@@ -1,0 +1,2 @@
+# Re-include the git-ignored research wiki for ripgrep (Claude Code's Grep tool).
+!docs/research/

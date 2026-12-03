@@ -1,0 +1,12 @@
+# Local-only research wiki (see docs/architecture/decisions/0002-local-only-research-wiki.md)
+docs/research/
+
+# Obsidian per-session UI state
+docs/.obsidian/workspace.json
+docs/.obsidian/workspaces.json
+
+# Plugin eval run output
+plugin/evals/results/
+
+node_modules/
+.DS_Store
