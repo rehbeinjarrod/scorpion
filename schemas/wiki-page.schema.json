@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "wiki"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "source-summary",
+        "concept",
+        "entity",
+        "comparison",
+        "overview",
+        "synthesis",
+        "answer"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "current",
+        "disputed",
+        "superseded"
+      ]
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "When the page was first written"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "When the page last changed"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      },
+      "description": "Primary-source URLs behind the page's findings"
+    },
+    "raw": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Relative paths to the sources the page was compiled from. At least one, unless the page is an answer."
+    },
+    "goal": {
+      "description": "The build goal a project page serves",
+      "type": "string",
+      "minLength": 1
+    },
+    "promoted-to": {
+      "description": "Committed docs this page's findings became",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "archived": {
+      "description": "When the page moved to the archive",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "type",
+    "kind",
+    "status",
+    "date",
+    "updated",
+    "sources",
+    "raw",
+    "tags"
+  ],
+  "additionalProperties": false,
+  "title": "Research wiki page",
+  "description": "Front matter of a page in the research wiki.",
+  "if": {
+    "properties": {
+      "kind": {
+        "const": "answer"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "raw": {
+        "minItems": 1
+      }
+    }
+  }
+}

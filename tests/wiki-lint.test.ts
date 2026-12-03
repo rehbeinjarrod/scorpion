@@ -1,0 +1,220 @@
+import assert from "node:assert/strict";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, test } from "node:test";
+import { runWiki } from "../src/wiki/cli.ts";
+import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
+
+const validPage = markdown(`
+type: wiki
+kind: concept
+status: current
+date: 2026-12-04
+updated: 2026-12-04
+sources:
+  - https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f
+raw:
+  - ../raw/2026-12-04-llm-wiki.md
+tags: [llm-wiki]
+`);
+
+const validReport = markdown(`
+type: report
+captured: 2026-12-04
+agent: research
+tags: [toolchain]
+`);
+
+const validClipping = markdown(`
+type: clipping
+captured: 2026-12-04
+url: https://fortelabs.com/blog/para/
+author: Tiago Forte
+published: 2023-01-10
+tags: [para]
+`);
+
+async function lint(cwd: string, ...args: string[]) {
+  const result = await runWiki({ args: ["lint", ...args], cwd });
+  return { ...result, json: JSON.parse(result.stdout) };
+}
+
+describe("wiki lint: front matter", () => {
+  test("a wiki whose pages and sources all match their schemas has no findings", async () => {
+    const cwd = await makeTestWiki({
+      "areas/llm-wiki.md": validPage,
+      "raw/2026-12-04-llm-wiki.md": validReport,
+      "raw/2026-12-04-para.md": validClipping,
+      "index.md": "# Index\n",
+      "log.md": "# Log\n",
+    });
+
+    const { exitCode, json } = await lint(cwd);
+
+    assert.deepEqual(json, { findings: [] });
+    assert.equal(exitCode, 0);
+  });
+
+  test("a page with invalid front matter is reported and the exit is non-zero", async () => {
+    const cwd = await makeTestWiki({
+      "areas/ok.md": validPage,
+      "projects/broken.md": markdown(`
+type: wiki
+kind: essay
+date: 2026-12-04
+updated: 2026-12-04
+sources: [not-a-url]
+raw: [../raw/x.md]
+tags: []
+`),
+    });
+
+    const { exitCode, json } = await lint(cwd);
+
+    assert.equal(exitCode, 1);
+    const files = new Set(json.findings.map((f: { file: string }) => f.file));
+    assert.deepEqual([...files], ["projects/broken.md"]);
+    const properties = json.findings.map(
+      (f: { property: string }) => f.property,
+    );
+    assert.ok(properties.includes("kind"), "flags the unknown kind");
+    assert.ok(properties.includes("status"), "flags the missing status");
+    assert.ok(properties.includes("sources.0"), "flags the non-URL source");
+    for (const finding of json.findings) {
+      assert.equal(finding.rule, "front-matter");
+      assert.equal(typeof finding.message, "string");
+    }
+  });
+
+  test("only an answer page may list no raw sources", async () => {
+    const cwd = await makeTestWiki({
+      "resources/answer.md": validPage
+        .replace("kind: concept", "kind: answer")
+        .replace("raw:\n  - ../raw/2026-12-04-llm-wiki.md", "raw: []"),
+      "resources/concept.md": validPage.replace(
+        "raw:\n  - ../raw/2026-12-04-llm-wiki.md",
+        "raw: []",
+      ),
+    });
+
+    const { json } = await lint(cwd);
+
+    assert.deepEqual(
+      json.findings.map((f: { file: string; property: string }) => [
+        f.file,
+        f.property,
+      ]),
+      [["resources/concept.md", "raw"]],
+    );
+  });
+
+  test("a page with no front matter is reported", async () => {
+    const cwd = await makeTestWiki({
+      "archives/bare.md": "# Just a heading\n",
+    });
+
+    const { exitCode, json } = await lint(cwd);
+
+    assert.equal(exitCode, 1);
+    assert.equal(json.findings.length, 1);
+    assert.equal(json.findings[0].file, "archives/bare.md");
+    assert.equal(json.findings[0].rule, "front-matter");
+  });
+
+  test("a source with invalid front matter is reported and the exit is non-zero", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-ok.md": validReport,
+      "raw/2026-12-04-clip.md": markdown(`
+type: clipping
+captured: 4 December 2026
+tags: [para]
+`),
+    });
+
+    const { exitCode, json } = await lint(cwd);
+
+    assert.equal(exitCode, 1);
+    assert.deepEqual(
+      json.findings
+        .map((f: { file: string; property: string }) => [f.file, f.property])
+        .sort(),
+      [
+        ["raw/2026-12-04-clip.md", "captured"],
+        ["raw/2026-12-04-clip.md", "url"],
+      ],
+    );
+  });
+
+  test("a source of an unknown type is reported", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-old.md": markdown(`
+type: research
+captured: 2026-12-04
+tags: []
+`),
+    });
+
+    const { exitCode, json } = await lint(cwd);
+
+    assert.equal(exitCode, 1);
+    assert.deepEqual(
+      json.findings.map((f: { file: string; property: string }) => [
+        f.file,
+        f.property,
+      ]),
+      [["raw/2026-12-04-old.md", "type"]],
+    );
+  });
+
+  test("attachments and the index and log are not checked as pages or sources", async () => {
+    const cwd = await makeTestWiki({
+      "raw/assets/figure.md": "no front matter here\n",
+      "index.md": "# Index\n",
+      "log.md": "# Log\n",
+      "AGENTS.md": "# Rules\n",
+    });
+
+    const { exitCode, json } = await lint(cwd);
+
+    assert.deepEqual(json, { findings: [] });
+    assert.equal(exitCode, 0);
+  });
+
+  test("lints the wiki folder named with --wiki", async () => {
+    const cwd = await makeTestWiki({});
+    const other = await makeTestWiki({
+      "areas/bare.md": "# No front matter\n",
+    });
+
+    const { exitCode, json } = await lint(
+      cwd,
+      "--wiki",
+      join(other, "docs", "research"),
+    );
+
+    assert.equal(exitCode, 1);
+    assert.equal(json.findings[0].file, "areas/bare.md");
+  });
+
+  test("does nothing and says so when the wiki folder is missing", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "scorpion-no-wiki-"));
+
+    const result = await runWiki({ args: ["lint"], cwd });
+
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /no research wiki/i);
+  });
+});
+
+describe("wiki command", () => {
+  test("an unknown subcommand is a usage error", async () => {
+    const cwd = await makeTestWiki({});
+
+    const result = await runWiki({ args: ["frobnicate"], cwd });
+
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /usage/i);
+  });
+});
