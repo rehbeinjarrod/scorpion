@@ -14,12 +14,27 @@ A requirements management product, built by agents from the docs in this repo.
 | `docs/templates/docs/` | doc templates | Starting point for every new research note, requirement and ADR |
 | `docs/templates/product/` | output | Templates the product ships; tests read them in place as fixtures |
 | `docs/guides/` | output | Diátaxis: `tutorials/`, `how-to/`, `reference/`, `explanation/` |
-| `schemas/` | shared | JSON Schemas for frontmatter, used by both doc linting and the product |
-| `src/`, `scripts/` | output | Product code; repo automation |
+| `schemas/` | generated output | JSON Schemas (2020-12) for front matter, generated from the Zod definitions in `src/schemas/` ([ADR 0003](docs/architecture/decisions/0003-zod-as-the-schema-source.md)). Don't edit them: change `src/schemas/` and run `npm run build`. |
+| `src/`, `scripts/` | output | Product code, including the shared wiki library in `src/wiki/`; thin repo entry points such as `scripts/wiki.ts` |
 | `tests/` | output | Deterministic pass/fail tests |
 | `evals/` | output | Scored evals of the product's LLM behaviour |
 | `plugin/` | output | Shipped Agent Skills in `skills/<name>/SKILL.md`, with their `claude plugin eval` cases in `evals/` |
 | `.claude/skills/` | tooling | Skills for building and maintaining this repo |
+
+## Code
+
+TypeScript, run directly by Node (>=22.18) with type stripping, so write erasable syntax only: no `enum`, no runtime `namespace`, no parameter properties, no `paths` aliases. Import relative files with their `.ts` extension, and type-only imports with `import type`.
+
+| Command | Does |
+|---|---|
+| `npm run typecheck` | `tsc --noEmit`, strict |
+| `npm run lint` / `npm run format` | Biome check / Biome fix and format |
+| `npm test` | `node:test` over `tests/**/*.test.ts` |
+| `npm run build` | Regenerates `schemas/*.json` and bundles `dist/wiki.mjs` with esbuild |
+| `npm run check:generated` | Fails when the committed `schemas/*.json` differ from a fresh build |
+| `npm run wiki -- lint` | Checks the research wiki; JSON findings, exit 1 when there are any |
+
+Tests drive a command's entry function (e.g. `runWiki` in `src/wiki/cli.ts`) against a temporary folder, and assert only on its output, exit code and the resulting files.
 
 ## Docs
 
