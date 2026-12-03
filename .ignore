@@ -1,2 +1,4 @@
 # Re-include the git-ignored research wiki for ripgrep (Claude Code's Grep tool).
+# .gitignore ignores the folder's contents, so re-include them, not just the folder.
 !docs/research/
+!docs/research/*

@@ -8,10 +8,10 @@ A requirements management product, built by agents from the docs in this repo.
 
 | Path | Role | Holds |
 |---|---|---|
-| `docs/research/` | input, local only | LLM-maintained research wiki. Read `docs/research/AGENTS.md` before writing there. |
+| `docs/research/` | input, local only except its rules file | LLM-maintained research wiki. Read `docs/research/AGENTS.md` before writing there. |
 | `docs/requirements/` | input | Product requirements |
 | `docs/architecture/` | input and output | ADRs in `decisions/`, system diagrams in `diagrams/`. Read `docs/architecture/AGENTS.md` before writing an ADR. |
-| `docs/templates/docs/` | doc templates | Starting point for every new research note, requirement and ADR |
+| `docs/templates/docs/` | doc templates | Starting point for every new research report, wiki page, requirement and ADR |
 | `docs/templates/product/` | output | Templates the product ships; tests read them in place as fixtures |
 | `docs/guides/` | output | Diátaxis: `tutorials/`, `how-to/`, `reference/`, `explanation/` |
 | `schemas/` | generated output | JSON Schemas (2020-12) for front matter, generated from the Zod definitions in `src/schemas/` ([ADR 0003](docs/architecture/decisions/0003-zod-as-the-schema-source.md)). Don't edit them: change `src/schemas/` and run `npm run build`. |
@@ -42,12 +42,14 @@ Tests drive a command's entry function (e.g. `runWiki` in `src/wiki/cli.ts`) aga
 
 - Link with Markdown links and paths relative to the current file, e.g. `[ADR 0001](../architecture/decisions/0001-markdown-links-with-relative-paths.md)` ([ADR 0001](docs/architecture/decisions/0001-markdown-links-with-relative-paths.md)).
 - Name files in kebab-case.
-- Open every doc with YAML frontmatter carrying `type`, `status`, `date` and `tags`, as the templates do.
+- Open every doc with YAML frontmatter carrying `type`, `status`, `date` and `tags`, as the templates do. Research wiki sources and pages follow the wiki's own schemas instead.
 - Record a decision as an ADR only when it passes the three tests in `docs/architecture/AGENTS.md`.
 
 ## Research is local only
 
-`docs/research/` is git-ignored ([ADR 0002](docs/architecture/decisions/0002-local-only-research-wiki.md)). It exists only in this checkout: clones, worktrees and cloud sessions start without it, so carry on from the committed docs when it's missing.
+Research output is a report: capture it, then ingest it, following [the wiki's rules](docs/research/AGENTS.md).
+
+`docs/research/` is git-ignored except for its rules file ([ADR 0002](docs/architecture/decisions/0002-local-only-research-wiki.md)). Its content exists only in this checkout: clones, worktrees and cloud sessions start without it, so carry on from the committed docs when it's missing.
 
 - Search it by naming the path, e.g. `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders.
 - When a committed doc uses a research finding, restate the finding and cite its primary source. Committed docs link only to committed files and external URLs.
