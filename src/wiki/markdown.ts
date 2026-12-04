@@ -1,5 +1,5 @@
 import GithubSlugger from "github-slugger";
-import type { Definition, Image, Link, Nodes } from "mdast";
+import type { Definition, Image, Link, Nodes, Root } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { frontmatterFromMarkdown } from "mdast-util-frontmatter";
 import { gfmFromMarkdown } from "mdast-util-gfm";
@@ -41,10 +41,7 @@ export type MarkdownOutline = {
  * Markdown, into the links and headings it holds, in document order.
  */
 export function readOutline(text: string): MarkdownOutline {
-  const tree = fromMarkdown(text, {
-    extensions: [frontmatter(["yaml"]), gfm()],
-    mdastExtensions: [frontmatterFromMarkdown(["yaml"]), gfmFromMarkdown()],
-  });
+  const tree = parseMarkdown(text);
   const slugger = new GithubSlugger();
   const outline: MarkdownOutline = { links: [], headings: [] };
   const visit = (node: Nodes): void => {
@@ -73,6 +70,14 @@ export function readOutline(text: string): MarkdownOutline {
   const lead = tree.children.find((node) => node.type === "paragraph");
   if (lead) outline.lead = textOf(lead).replace(/\s+/g, " ").trim();
   return outline;
+}
+
+/** Parses Markdown, with YAML front matter and GitHub Flavored Markdown. */
+export function parseMarkdown(text: string): Root {
+  return fromMarkdown(text, {
+    extensions: [frontmatter(["yaml"]), gfm()],
+    mdastExtensions: [frontmatterFromMarkdown(["yaml"]), gfmFromMarkdown()],
+  });
 }
 
 /**

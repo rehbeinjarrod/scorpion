@@ -13,7 +13,8 @@ export type Finding = {
     | "index-line"
     | "uncaptured-source"
     | "uningested-source"
-    | "log-heading";
+    | "log-heading"
+    | "grounding";
   /**
    * Path from the wiki root, with forward slashes. A committed doc outside the
    * wiki starts with `../`.
@@ -25,6 +26,10 @@ export type Finding = {
   line?: number;
   /** The link's URL as written. */
   link?: string;
+  /** The number, date or quotation that failed a grounding check. */
+  text?: string;
+  /** The sources, from the wiki root, a grounding check read. */
+  sources?: string[];
   message: string;
 };
 

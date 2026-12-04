@@ -8,6 +8,7 @@ import { wikiPage } from "../schemas/wiki-page.ts";
 import { wikiSource } from "../schemas/wiki-source.ts";
 import { displayPath, type Finding } from "./findings.ts";
 import { readFrontMatter } from "./front-matter.ts";
+import { checkGrounding } from "./grounding.ts";
 import { checkCommittedLinks, checkLinks, Outlines } from "./links.ts";
 import {
   checkStructure,
@@ -29,7 +30,8 @@ const uncommittedFolders = [".git", "node_modules"];
 /**
  * Checks the wiki at `root`: every page's and source's front matter, the
  * links and anchors in its pages, index and log, the committed docs under
- * `repo` that link into it, and the wiki's structure (see `checkStructure`).
+ * `repo` that link into it, the wiki's structure (see `checkStructure`), and
+ * that each page's numbers, dates and quotations appear in its sources.
  */
 export async function lintWiki(root: string, repo: string): Promise<Finding[]> {
   const findings: Finding[] = [];
@@ -79,6 +81,7 @@ export async function lintWiki(root: string, repo: string): Promise<Finding[]> {
       outlines,
     })),
   );
+  findings.push(...(await checkGrounding(root, pages)));
   return findings;
 }
 
