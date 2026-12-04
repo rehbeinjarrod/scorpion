@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { section as markdownSection } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
@@ -12,26 +13,7 @@ const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 describe("the spec-review skill's story ledger and grouped findings", () => {
   const skill = () =>
     readFileSync(join(repoRoot, ".claude/skills/spec-review/SKILL.md"), "utf8");
-  // The text under a heading, up to the next heading of the same or a higher
-  // level. Headings inside fenced blocks, such as an issue body's, don't count.
-  const section = (heading: string) => {
-    const level = heading.indexOf(" ");
-    const lines = skill().split("\n");
-    const start = lines.indexOf(heading);
-    if (start === -1) return "";
-    let fence = "";
-    const body: string[] = [];
-    for (const line of lines.slice(start + 1)) {
-      const marker = /^(`{3,})/.exec(line)?.[1];
-      if (marker && (!fence || marker === fence)) {
-        fence = fence ? "" : marker;
-      } else if (!fence && new RegExp(`^#{1,${level}} `).test(line)) {
-        break;
-      }
-      body.push(line);
-    }
-    return body.join("\n");
-  };
+  const section = (heading: string) => markdownSection(skill(), heading);
   const coverageBrief = () =>
     skill()
       .split("\n")
