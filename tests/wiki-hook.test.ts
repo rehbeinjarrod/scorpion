@@ -51,9 +51,17 @@ function toolInput(cwd: string, tool: string, path: string) {
   };
 }
 
+/** The index and log that make `raw/2026-12-04-one.md` captured. */
+const queued = `# Research index\n\n## Sources awaiting ingest\n\n- [One](raw/2026-12-04-one.md)\n`;
+const sourceLog = `# Research log\n\n## [${date}] source | One\n\n- **Source**: [One](raw/2026-12-04-one.md)\n`;
+
 describe("wiki hook guard", () => {
-  test("denies an edit to a source that exists", async () => {
-    const cwd = await makeTestWiki({ "raw/2026-12-04-one.md": source });
+  test("denies an edit to a captured source", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-one.md": source,
+      "index.md": queued,
+      "log.md": sourceLog,
+    });
     const result = await hook(
       cwd,
       "guard",
@@ -76,6 +84,72 @@ describe("wiki hook guard", () => {
       toolInput(cwd, "Write", "docs/research/raw/assets/figure.png"),
     );
     assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+  });
+
+  test("denies a write over an attachment while its source is uncaptured", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-one.md": "# Clipped without front matter\n",
+      "raw/assets/figure.png": "png",
+    });
+    const result = await hook(
+      cwd,
+      "guard",
+      toolInput(cwd, "Write", "docs/research/raw/assets/figure.png"),
+    );
+    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+  });
+
+  test("denies an edit to a captured source its log entry names by path", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-one.md": source,
+      "index.md": queued,
+      "log.md": `# Research log\n\n## [${date}] source | One\n\nSaved to \`raw/2026-12-04-one.md\`.\n`,
+    });
+    const result = await hook(
+      cwd,
+      "guard",
+      toolInput(cwd, "Write", "docs/research/raw/2026-12-04-one.md"),
+    );
+    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+  });
+
+  test("allows capture to fix the front matter of a logged, queued source", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-one.md": markdown("type: research\ndate: 2026-12-04"),
+      "index.md": queued,
+      "log.md": sourceLog,
+    });
+    const result = await hook(
+      cwd,
+      "guard",
+      toolInput(cwd, "Edit", "docs/research/raw/2026-12-04-one.md"),
+    );
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(result.json, {});
+  });
+
+  test("allows capture to complete a source no source log entry names", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-one.md": "# Clipped without front matter\n",
+      "index.md": queued,
+      "log.md": `# Research log\n\n## [${date}] ingest | One\n\n- **Source**: [One](raw/2026-12-04-one.md)\n`,
+    });
+    const result = await hook(
+      cwd,
+      "guard",
+      toolInput(cwd, "Edit", "docs/research/raw/2026-12-04-one.md"),
+    );
+    assert.deepEqual(result.json, {});
+  });
+
+  test("allows completing a source with no index or log", async () => {
+    const cwd = await makeTestWiki({ "raw/2026-12-04-one.md": source });
+    const result = await hook(
+      cwd,
+      "guard",
+      toolInput(cwd, "Write", "docs/research/raw/2026-12-04-one.md"),
+    );
+    assert.deepEqual(result.json, {});
   });
 
   test("allows writing a new source", async () => {
