@@ -304,4 +304,57 @@ describe("wiki lint: grounding", () => {
       [["linked to nothing", 15]],
     );
   });
+
+  test("skips the date that opens a Disputed or Superseded line, and checks the rest of it", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": paraSource,
+      "areas/para.md": page(
+        [
+          "# PARA",
+          "",
+          "PARA has 4 categories.",
+          "",
+          "> Disputed 2026-12-10: [newer](https://example.com/a) says 5 categories.",
+          "",
+          "> Superseded by [newer](https://example.com/b) on 2026-12-11: 4 categories since 2 June 2017.",
+          "",
+        ].join("\n"),
+      ),
+    });
+    assert.deepEqual(
+      (await grounding(cwd)).map((f) => f.text),
+      ["5"],
+    );
+  });
+
+  test("skips the date opening each of several marker lines stacked in one paragraph", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": paraSource,
+      "areas/para.md": page(
+        [
+          "# PARA",
+          "",
+          "PARA has 4 categories.",
+          "",
+          "> Disputed 2026-12-10: [newer](https://example.com/a) says 4 categories.",
+          "> Disputed 2026-12-12: [newest](https://example.com/c) says 4 categories.",
+          "",
+        ].join("\n"),
+      ),
+    });
+    assert.deepEqual(await grounding(cwd), []);
+  });
+
+  test("checks a marker date anywhere other than the opening of the line", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": paraSource,
+      "areas/para.md": page(
+        "# PARA\n\nIt was Disputed 2026-12-10: by nobody.\n",
+      ),
+    });
+    assert.deepEqual(
+      (await grounding(cwd)).map((f) => f.text),
+      ["2026-12-10"],
+    );
+  });
 });

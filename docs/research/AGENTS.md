@@ -126,7 +126,7 @@ The operations are `source`, `ingest`, `query`, `lint`, `review`, `move` and `pr
 - **Pages**: the pages it created or changed, each followed by `(new)` or `(updated)`.
 - **Skipped**: material left out, with a reason. Name the source's path when the whole source was skipped.
 
-A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**.
+An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and who started the ingest. A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**.
 
 Never edit or remove an earlier entry. The one exception is a move, which repoints an entry's links to the page that moved, so the log keeps reaching it.
 
@@ -165,7 +165,7 @@ Log a query only when it files a page, or when the index and the search both cam
 
 Two passes, then a `lint` log entry listing what was fixed and what remains:
 
-1. `npm run wiki -- lint` is the deterministic pass. It checks front matter, the relative links and anchors in pages, the index and the log (see "Links and anchors"), committed docs that link into the wiki, folder rules (a project's `goal`, an archived page's `archived`), orphans (pages nothing links to that the index doesn't list), pages missing from the index, index lines that point to missing pages, uncaptured and uningested sources, log headings, and grounding: every number, date and quotation in a page's prose must appear word for word in the prose of a source its `raw` lists, not just in its front matter or URLs. Answer pages are exempt. Code and the text of links to local files are skipped, curly and straight quotes count as the same, and so does any run of whitespace, but nothing else is loosened: write `2 June 2017` on the page if the source does, not `2017-06-02`. It prints JSON findings and exits non-zero when there are any.
+1. `npm run wiki -- lint` is the deterministic pass. It checks front matter, the relative links and anchors in pages, the index and the log (see "Links and anchors"), committed docs that link into the wiki, folder rules (a project's `goal`, an archived page's `archived`), orphans (pages nothing links to that the index doesn't list), pages missing from the index, index lines that point to missing pages, uncaptured and uningested sources, log headings, and grounding: every number, date and quotation in a page's prose must appear word for word in the prose of a source its `raw` lists, not just in its front matter or URLs. Answer pages are exempt. Code, the text of links to local files, and the date that opens a Disputed or Superseded line (see "Drafts and disputes") are skipped, curly and straight quotes count as the same, and so does any run of whitespace, but nothing else is loosened: write `2 June 2017` on the page if the source does, not `2017-06-02`. It prints JSON findings and exits non-zero when there are any.
 
    `npm run wiki -- lint --fix` first applies the safe fixes: it adds a missing page's index line under its folder's section, and repoints a broken link in a page or the index when exactly one file in the wiki has its name. It never edits the log or sources. It prints what it fixed and what remains; fix the rest by hand.
 2. Judgement checks: contradictions between pages, findings that newer sources have overtaken, concepts with no page, and gaps or questions worth researching next.
@@ -199,7 +199,7 @@ Restates a finding as a committed requirement in `docs/requirements/` or a new A
 
 ## Drafts and disputes
 
-- **Draft**: an ingest nobody watched sets `status: draft` on every page it writes or changes. An ingest the human started writes `current`. The human accepts a draft by setting it to `current`, in review or in Obsidian's properties panel. Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped.
+- **Draft**: an ingest nobody watched sets `status: draft` on every page it writes or changes. An ingest the human started writes `current`. The human accepts a draft by setting it to `current`, or to `disputed` when its body carries a Disputed line, in review or in Obsidian's properties panel. Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped.
 - **Disputed**: when a newer source contradicts a finding and neither plainly wins, keep the finding, add a dated line beneath it naming the newer source, and set the page to `disputed`:
 
   ```markdown

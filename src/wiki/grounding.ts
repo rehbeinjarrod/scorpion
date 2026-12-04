@@ -46,6 +46,15 @@ const numberPattern = /(?<![\p{L}\p{N}_.,])\d+(?:[.,]\d+)*/gu;
  */
 const quotationPattern = /"(?!\s)[^"]+(?<!\s)"|“(?!\s)[^”]+(?<!\s)”/g;
 
+/**
+ * The date that opens each contradiction marker line, as the wiki's rules
+ * write them: `Disputed YYYY-MM-DD:` or `Superseded by [source](…) on
+ * YYYY-MM-DD:`. It records when the ingest marked the finding, so no source
+ * holds it.
+ */
+const markerDatePattern =
+  /^[^\S\n]*(?:Disputed |Superseded by [^\n]*? on )(\d{4}-\d{2}-\d{2}):/dgmu;
+
 /** A URL with a scheme, such as `https:`, rather than a local path. */
 const absoluteUrl = /^[a-z][a-z\d+.-]*:/i;
 
@@ -53,7 +62,8 @@ const absoluteUrl = /^[a-z][a-z\d+.-]*:/i;
  * Checks that every number, date and quotation on each page appears word for
  * word in one of the sources its `raw` lists. Answer pages cite no sources and
  * are exempt. Code and the text of links to local files are skipped, since
- * they name things rather than claim them.
+ * they name things rather than claim them, and so is the date that opens a
+ * Disputed or Superseded line.
  */
 export async function checkGrounding(
   root: string,
@@ -267,6 +277,11 @@ function blockClaims(runs: Run[]): Claim[] {
     masked =
       masked.slice(0, start) + " ".repeat(end - start) + masked.slice(end);
   };
+
+  for (const match of masked.matchAll(markerDatePattern)) {
+    const markerDateSpan = match.indices?.[1];
+    if (markerDateSpan) blank(markerDateSpan[0], markerDateSpan[1]);
+  }
 
   const found: { at: number; claim: Claim }[] = [];
   for (const match of masked.matchAll(quotationPattern)) {
