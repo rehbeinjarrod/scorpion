@@ -82,8 +82,25 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the capture skill's steps for pasted text and URLs, and for leaving an unfetchable URL as a gap to clip; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-capture-skill.test.ts",
+          "name": "a URL is captured as a clipping of the page's own text, with its url"
+        },
+        {
+          "file": "tests/wiki-capture-skill.test.ts",
+          "name": "a URL whose full text can't be fetched is left as a gap for the operator to clip"
+        },
+        {
+          "file": "tests/wiki-capture-skill.test.ts",
+          "name": "pasted text is written as given, asking where it came from when nobody said"
+        },
+        {
+          "file": "tests/wiki-capture-skill.test.ts",
+          "name": "the wiki rules leave a URL whose full text can't be fetched as a gap for the operator to clip"
+        }
+      ],
+      "deletion": "Deleting the capture skill's steps for pasted text and URLs, or the skill's or the wiki rules' step leaving an unfetchable URL as a gap to clip",
       "mutation": null,
       "evalCase": null
     },
@@ -116,8 +133,17 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the capture skill's and the wiki rules' step appending a `source` log entry; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-capture-skill.test.ts",
+          "name": "capture appends a source entry linking the source to the log"
+        },
+        {
+          "file": "tests/wiki-capture-skill.test.ts",
+          "name": "the wiki rules say capture appends a source log entry"
+        }
+      ],
+      "deletion": "Deleting the capture skill's or the wiki rules' step appending a `source` log entry",
       "mutation": null,
       "evalCase": null
     },
