@@ -8,7 +8,7 @@ A requirements management product, built by agents from the docs in this repo.
 
 | Path | Role | Holds |
 |---|---|---|
-| `docs/research/` | input, local only except its rules file | LLM-maintained research wiki. Read `docs/research/AGENTS.md` before writing there. |
+| `docs/research/` | input, local only except its rules file and Obsidian dashboard | LLM-maintained research wiki. Read `docs/research/AGENTS.md` before writing there. |
 | `docs/requirements/` | input | Product requirements |
 | `docs/architecture/` | input and output | ADRs in `decisions/`, system diagrams in `diagrams/`. Read `docs/architecture/AGENTS.md` before writing an ADR. |
 | `docs/templates/docs/` | doc templates | Starting point for every new research report, wiki page, requirement and ADR |
@@ -49,7 +49,7 @@ Tests drive a command's entry function (e.g. `runWiki` in `src/wiki/cli.ts`) aga
 
 Research output is a report: capture it, then ingest it, following [the wiki's rules](docs/research/AGENTS.md).
 
-`docs/research/` is git-ignored except for its rules file ([ADR 0002](docs/architecture/decisions/0002-local-only-research-wiki.md)). Its content exists only in this checkout: clones, worktrees and cloud sessions start without it, so carry on from the committed docs when it's missing.
+`docs/research/` is git-ignored except for its rules file and its Obsidian dashboard, `dashboard.base` ([ADR 0002](docs/architecture/decisions/0002-local-only-research-wiki.md)). Its content exists only in this checkout: clones, worktrees and cloud sessions start without it, so carry on from the committed docs when it's missing.
 
 - Search it by naming the path, e.g. `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders.
 - When a committed doc uses a research finding, restate the finding and cite its primary source. Committed docs link only to committed files and external URLs.
