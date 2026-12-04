@@ -1,18 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { describe, test } from "node:test";
 import { runWiki } from "../src/wiki/cli.ts";
+import { fillTemplate } from "./helpers/templates.ts";
 import { makeTestWiki } from "./helpers/test-wiki.ts";
-
-const templates = new URL("../docs/templates/docs/", import.meta.url);
-
-/** Reads a doc template and fills its Obsidian placeholders. */
-async function fillTemplate(name: string): Promise<string> {
-  const template = await readFile(new URL(name, templates), "utf8");
-  return template
-    .replaceAll("{{date}}", "2026-12-04")
-    .replaceAll("{{title}}", "Filled template");
-}
 
 async function lint(files: Record<string, string>) {
   const cwd = await makeTestWiki({
