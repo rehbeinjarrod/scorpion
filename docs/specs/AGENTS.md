@@ -30,14 +30,14 @@ Open it with this front matter:
 
 ## Spec review and closure
 
-A spec review checks the whole spec, from its issue, against the code on `main`, using its sub-issues and PRs only as pointers. Two reviewers run side by side with fresh context:
+A spec review checks the whole spec, from its issue, against the code on `main`, using its sub-issues and PRs only as pointers. The operator runs it with the [`spec-review` skill](../../.claude/skills/spec-review/SKILL.md). Two reviewers run side by side with fresh context:
 
 - **Conformance**: does the code do what each story and decision asks? It reports missing or partial behaviour, scope creep and behaviour built wrong, quoting the spec line.
-- **Coverage**: for each story, which deterministic test would fail if the behaviour were removed? A story with no such test is a finding, even when the code works. Stories only an eval could pin are left out until an evals framework exists.
+- **Coverage**: for each story, which deterministic test would fail if the behaviour were removed? A story with no such test is a finding, even when the code works. Stories only an eval could pin are listed, but are not findings until an evals framework exists.
 
 Each run ends in exactly one outcome, never both:
 
-- **Findings.** Open each finding as a sub-issue of the spec, labelled `ready-for-agent`, and stop. The findings go through the normal issue flow, and the review runs again once they are fixed. The operator waives a finding by closing its sub-issue as "not planned" with a reason, and later reviews skip it.
+- **Findings.** Open each finding as a sub-issue of the spec, labelled `ready-for-agent`, and stop. The findings go through the normal issue flow, and the review runs again once they are fixed. The operator waives a finding by closing its sub-issue as "not planned" with a reason, and later reviews skip it. They also skip a finding an open sub-issue already carries.
 - **Clean.** Open one closure PR. It:
   - lands the spec here from the issue's final text, with the front matter above;
   - moves each ADR whose `spec` names the issue to `accepted`, and in the same edit sets its `spec` to the landed spec's path (see [the ADR rules](../architecture/AGENTS.md));
