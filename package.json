@@ -30,6 +30,7 @@
     "@types/mdast": "4.0.4",
     "@types/node": "24.19.4",
     "esbuild": "0.28.2",
+    "knap": "0.6.0",
     "typescript": "7.0.2"
   }
 }

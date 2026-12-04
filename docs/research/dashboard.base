@@ -1,0 +1,39 @@
+# The research wiki's review dashboard, for Obsidian's Bases core plugin.
+# Committed, like the wiki's rules file; the pages it shows stay local.
+# Syntax: https://obsidian.md/help/bases/syntax
+filters:
+  and:
+    - file.inFolder("research")
+    - 'type == "wiki"'
+views:
+  - type: table
+    name: By PARA folder
+    groupBy:
+      property: file.folder
+      direction: ASC
+    order:
+      - file.name
+      - kind
+      - status
+      - updated
+      - goal
+  - type: table
+    name: Drafts
+    filters:
+      and:
+        - 'status == "draft"'
+    order:
+      - file.name
+      - file.folder
+      - kind
+      - updated
+  - type: table
+    name: Disputed
+    filters:
+      and:
+        - 'status == "disputed"'
+    order:
+      - file.name
+      - file.folder
+      - kind
+      - updated

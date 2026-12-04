@@ -10,7 +10,7 @@ Carry a finding out of the wiki into the build: restate it, with its primary sou
 
 ## 1. Find the wiki
 
-List `docs/research/`. When it is missing, or holds nothing but `AGENTS.md`, there is no wiki here (a clone, worktree or cloud session): say so and stop.
+List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so and stop.
 
 Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
 

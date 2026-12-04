@@ -2,7 +2,7 @@
 
 This folder is the **Research wiki**: a local-only knowledge base that an agent maintains from sources the human curates. It follows Karpathy's LLM Wiki pattern ([LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)), and its pages are filed by actionability with PARA ([PARA](https://fortelabs.com/blog/para/)).
 
-This file is the wiki's one authoritative set of rules, and the only file here that git tracks ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). Every wiki skill reads it first. In a clone, worktree or cloud session this file may be all the folder holds: then there is no wiki here, so stop and say so.
+This file is the wiki's one authoritative set of rules. Git tracks it and the Obsidian dashboard, `dashboard.base`, and nothing else here ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). Every wiki skill reads this file first. In a clone, worktree or cloud session those two files may be all the folder holds: then there is no wiki here, so stop and say so.
 
 Terms follow the glossary in [CONTEXT.md](../../CONTEXT.md). "Project" means the PARA category only; call scorpion "the product" or "the repo".
 
@@ -17,7 +17,7 @@ Terms follow the glossary in [CONTEXT.md](../../CONTEXT.md). "Project" means the
 
 ## Sources
 
-A source is a **report** (written by a research agent, started from [the research report template](../templates/docs/research-report.md)) or a **clipping** (captured from the web, usually with Obsidian Web Clipper). Name it `raw/YYYY-MM-DD-kebab-title.md`, dated the day it was captured.
+A source is a **report** (written by a research agent, started from [the research report template](../templates/docs/research-report.md)) or a **clipping** (captured from the web, usually with Obsidian Web Clipper and [its research clipping template](../templates/docs/research-clipping-clipper.json)). Name it `raw/YYYY-MM-DD-kebab-title.md`, dated the day it was captured.
 
 Its front matter follows the source schema ([src/schemas/wiki-source.ts](../../src/schemas/wiki-source.ts), generated to [schemas/wiki-source.schema.json](../../schemas/wiki-source.schema.json)):
 
@@ -199,6 +199,13 @@ Restates a finding as a committed requirement in `docs/requirements/` or a new A
 - Restate the finding with its primary source. The committed doc never links back into the wiki, so it stands alone in clones; lint reports a committed doc that does.
 - Record the committed doc in the page's `promoted-to`, and offer to archive a project whose goal is now met.
 - Append a `promote` log entry.
+
+## Obsidian
+
+The wiki is viewed in the `docs` vault ([how to set it up](../guides/how-to/set-up-obsidian-for-research.md)).
+
+- **Web Clipper**: the research clipping template saves a clip to `raw/` as `YYYY-MM-DD-kebab-title.md`, dated the day it was clipped, with clipping front matter. A clip is still uncaptured until capture registers it. Web Clipper writes a value it couldn't find as an empty property, such as `author:`, which the schema refuses, so lint reports it until capture removes it.
+- **Dashboard**: `dashboard.base` is a Bases view of every page (`type: wiki`), grouped by PARA folder, with a view of the draft pages and one of the disputed pages. It reads only the pages' properties and changes nothing.
 
 ## Drafts and disputes
 

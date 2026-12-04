@@ -300,6 +300,12 @@ describe("wiki hook summary", () => {
   });
 });
 
+/** What a clone's wiki folder holds: only the files git tracks there. */
+const committedOnly = {
+  "AGENTS.md": "# Rules\n",
+  "dashboard.base": "views: []\n",
+};
+
 /** Asserts a hook's output for a folder with no wiki in it. */
 function assertNoWiki(mode: string, result: Awaited<ReturnType<typeof hook>>) {
   assert.equal(result.exitCode, 0);
@@ -330,10 +336,10 @@ describe("wiki hook without a research wiki", () => {
   }
 });
 
-describe("wiki hook with only the committed rules file", () => {
+describe("wiki hook with only the committed rules file and dashboard", () => {
   for (const [mode, input] of modeInputs) {
     test(`${mode} does nothing`, async () => {
-      const cwd = await makeTestWiki({ "AGENTS.md": "# Rules\n" });
+      const cwd = await makeTestWiki(committedOnly);
       assertNoWiki(mode, await hook(cwd, mode, input));
     });
   }
@@ -345,7 +351,7 @@ describe("wiki hook script without a research wiki", () => {
   const script = fileURLToPath(new URL("../scripts/wiki.ts", import.meta.url));
   for (const [mode, input] of modeInputs) {
     test(`${mode} does nothing`, async () => {
-      const cwd = await makeTestWiki({ "AGENTS.md": "# Rules\n" });
+      const cwd = await makeTestWiki(committedOnly);
       const child = spawnSync(process.execPath, [script, "hook", mode], {
         cwd,
         input: JSON.stringify(input),

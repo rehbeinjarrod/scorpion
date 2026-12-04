@@ -23,7 +23,7 @@ Research is an input to design and build. It is kept on this machine only, as an
 
 Chosen option: `docs/research/*` in `.gitignore`, plus a root `.ignore` containing `!docs/research/` and `!docs/research/*`. The research folder may optionally be its own git repo for history and backup.
 
-The wiki's rules file, `docs/research/AGENTS.md`, is committed: `.gitignore` ignores the folder's contents rather than the folder, and re-includes that one file, so the machinery has history while the content stays local.
+The wiki's rules file, `docs/research/AGENTS.md`, is committed: `.gitignore` ignores the folder's contents rather than the folder, and re-includes that one file, so the machinery has history while the content stays local. The wiki's Obsidian dashboard, `docs/research/dashboard.base`, is re-included the same way.
 
 ### Consequences
 
