@@ -11,7 +11,7 @@ The **Research wiki** is the local-only knowledge base that research feeds and t
 #### Who works the wiki
 
 **Operator**:
-The human the wiki belongs to. Only the operator accepts or rejects drafts, settles disputes, approves moves and promotes.
+The human the wiki belongs to. Only the operator watches an ingest, accepts or rejects drafts, settles disputes, approves moves, agrees to file an answer or fix a lint finding, and promotes. An agent asked to do any of these says it isn't the operator and leaves the item open.
 _Avoid_: the user, the human, owner
 
 **Researcher**:
@@ -41,8 +41,12 @@ A single claim on a page, backed by its primary source.
 _Avoid_: fact, insight
 
 **Draft**:
-A page written or changed by an ingest the operator didn't watch, not yet accepted by the operator. An ingest an agent started is unwatched, however it was started.
+A page written or changed by an unwatched ingest, not yet accepted by the operator.
 _Avoid_: unreviewed, pending
+
+**Watched ingest**:
+An ingest the operator asked to watch, so they discuss the takeaways before anything is written and its pages need no acceptance. Every other ingest is unwatched, however it was started and by whom.
+_Avoid_: human-started ingest, interactive ingest
 
 #### Filing (PARA)
 
