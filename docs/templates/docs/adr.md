@@ -3,6 +3,7 @@ type: adr
 status: proposed
 date: {{date}}
 decision-makers: []
+spec: "{{spec}}"
 tags: [adr]
 ---
 

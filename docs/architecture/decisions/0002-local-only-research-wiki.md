@@ -3,6 +3,7 @@ type: adr
 status: proposed
 date: 2026-12-04
 decision-makers: [Jarrod Rehbein]
+spec: https://github.com/rehbeinjarrod/scorpion/issues/1
 tags: [adr, research, git]
 ---
 

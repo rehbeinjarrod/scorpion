@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "adr"
+    },
+    "status": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "accepted",
+            "rejected"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^superseded by ADR-\\d{4}$"
+        }
+      ]
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "When the ADR was written"
+    },
+    "decision-makers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "spec": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$"
+        },
+        {
+          "type": "string",
+          "pattern": "^\\.\\.\\/\\.\\.\\/specs\\/[a-z0-9]+(?:-[a-z0-9]+)*\\.md$"
+        }
+      ],
+      "description": "The spec the ADR belongs to: its issue URL while the spec is in its issue, the landed spec's relative path from closure on"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "type",
+    "status",
+    "date",
+    "decision-makers",
+    "spec",
+    "tags"
+  ],
+  "additionalProperties": false,
+  "title": "Architecture decision record",
+  "description": "Front matter of an ADR."
+}
