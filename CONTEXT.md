@@ -28,6 +28,18 @@ _Avoid_: verification, QA, code review
 The one change that ends a spec, opened by a clean spec review: the spec lands in the repo, its ADRs are accepted, and its issue closes. The operator's merge is the acceptance.
 _Avoid_: sign-off, done
 
+**Story ledger**:
+A spec's record of how each of its stories is pinned, one row per story, or per part of a split story. A one-off event in a story is recorded as done, with its evidence. It sits beside the landed spec and, unlike it, stays mutable.
+_Avoid_: traceability matrix, coverage report
+
+**Pinned**:
+A story is pinned when a named deterministic test fails if what the story names is deleted.
+_Avoid_: covered, tested
+
+**Eval-only story**:
+A story, or part of one, that only an agent's judgement satisfies, so only an eval case can pin it. A story with an eval case is "covered by an eval", never "pinned".
+_Avoid_: untestable story
+
 ### Research wiki
 
 The **Research wiki** is the local-only knowledge base that research feeds and the build draws on. An agent maintains it, and it is filed by actionability (PARA).
