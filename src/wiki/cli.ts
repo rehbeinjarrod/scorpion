@@ -4,8 +4,10 @@ import { parseArgs } from "node:util";
 import { isoDate } from "../schemas/common.ts";
 import type { Finding } from "./findings.ts";
 import { fixWiki } from "./fix.ts";
+import { HookInputError, type HookMode, hookModes, runHook } from "./hook.ts";
 import { lintWiki } from "./lint.ts";
 import { applyMove, MoveError, planMove } from "./move.ts";
+import { defaultWikiPath } from "./presence.ts";
 import { type ParaFolder, paraFolders } from "./structure.ts";
 
 export type WikiInput = {
@@ -23,9 +25,6 @@ export type WikiOutput = {
   stderr: string;
 };
 
-/** Where the research wiki lives, relative to the repo root. */
-export const defaultWikiPath = "docs/research";
-
 const usage = `Usage: wiki <command> [options]
 
 Commands:
@@ -42,6 +41,15 @@ Commands:
                         until given --apply. The page is a path from the wiki
                         root or the working folder. --date is the archive
                         date and log date; it defaults to today.
+  hook <guard|lint|summary> [--wiki <dir>]
+                        Run as a Claude Code hook: read the hook's JSON on
+                        stdin and print hook-shaped JSON. guard (PreToolUse)
+                        denies an Edit or Write to a source that exists; lint
+                        (PostToolUse) returns the findings in an edited page,
+                        index or log; summary (SessionStart) lists sources
+                        awaiting ingest, draft and disputed counts and the
+                        latest five log entries. Each prints {} when there is
+                        no research wiki, and exits 1, never 2, on bad input.
 `;
 
 /**
@@ -55,6 +63,8 @@ export async function runWiki(input: WikiInput): Promise<WikiOutput> {
       return lint(rest, input.cwd);
     case "move":
       return move(rest, input.cwd);
+    case "hook":
+      return hook(rest, input.cwd, input.stdin ?? "");
     default:
       return { exitCode: 2, stdout: "", stderr: usage };
   }
@@ -159,6 +169,43 @@ async function move(args: string[], cwd: string): Promise<WikiOutput> {
     };
   } catch (error) {
     if (!(error instanceof MoveError)) throw error;
+    return { exitCode: 1, stdout: "", stderr: `${error.message}\n` };
+  }
+}
+
+/**
+ * Runs a hook mode. Errors exit 1, never 2: Claude Code reads exit 2 from a
+ * PreToolUse hook as a block, and a broken hook shouldn't block every edit.
+ */
+async function hook(
+  args: string[],
+  cwd: string,
+  stdin: string,
+): Promise<WikiOutput> {
+  let wiki: string;
+  let mode: HookMode;
+  try {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: { wiki: { type: "string", default: defaultWikiPath } },
+    });
+    const [modeArg, ...extra] = positionals;
+    const found = hookModes.find((m) => m === modeArg);
+    if (found === undefined || extra.length > 0) {
+      throw new Error(`hook takes one mode: ${hookModes.join(", ")}`);
+    }
+    wiki = resolve(cwd, values.wiki);
+    mode = found;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { exitCode: 1, stdout: "", stderr: `${reason}\n\n${usage}` };
+  }
+  try {
+    const output = await runHook(mode, stdin, wiki, cwd);
+    return { exitCode: 0, stdout: `${JSON.stringify(output)}\n`, stderr: "" };
+  } catch (error) {
+    if (!(error instanceof HookInputError)) throw error;
     return { exitCode: 1, stdout: "", stderr: `${error.message}\n` };
   }
 }

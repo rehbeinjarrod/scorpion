@@ -170,6 +170,16 @@ Two passes, then a `lint` log entry listing what was fixed and what remains:
    `npm run wiki -- lint --fix` first applies the safe fixes: it adds a missing page's index line under its folder's section, and repoints a broken link in a page or the index when exactly one file in the wiki has its name. It never edits the log or sources. It prints what it fixed and what remains; fix the rest by hand.
 2. Judgement checks: contradictions between pages, findings that newer sources have overtaken, concepts with no page, and gaps or questions worth researching next.
 
+### Hooks
+
+The repo's Claude Code settings run `node scripts/wiki.ts hook <mode>` for three conveniences. Each does nothing when there is no wiki here, and every rule they enforce is also in this file or in lint.
+
+- `guard`, before an Edit or Write: refuses to change a file in `raw/` that already exists. New sources can still be written.
+- `lint`, after an Edit or Write under the wiki: returns the lint findings in the page, index or log just changed. Fix them before moving on.
+- `summary`, when a session starts, resumes or compacts: sources awaiting ingest and capture, the draft and disputed page counts, and the latest five log entries. With no wiki here, it says so.
+
+Each hook is scoped with an `if` rule such as `Edit(docs/research/**)`. These rules do match git-ignored paths: checked in a live session on 2026-12-04. An `Edit(...)` rule doesn't match the Write tool, though, so each hook has one handler for Edit and one for Write.
+
 ### Review
 
 Weekly, started by the human:

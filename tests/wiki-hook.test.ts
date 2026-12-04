@@ -1,0 +1,307 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { runWiki } from "../src/wiki/cli.ts";
+import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
+
+const date = "2026-12-04";
+
+function page(status = "current", body = "# Page\n") {
+  return markdown(
+    `
+type: wiki
+kind: concept
+status: ${status}
+date: ${date}
+updated: ${date}
+sources: []
+raw: [../raw/2026-12-04-one.md]
+tags: []
+`,
+    body,
+  );
+}
+
+const source = markdown(`
+type: report
+captured: ${date}
+agent: research
+tags: []
+`);
+
+/** Runs a hook mode in `cwd`, as Claude Code would, and parses its JSON. */
+async function hook(cwd: string, mode: string, input: object) {
+  const result = await runWiki({
+    args: ["hook", mode],
+    cwd,
+    stdin: JSON.stringify({ cwd, ...input }),
+  });
+  return { ...result, json: JSON.parse(result.stdout) };
+}
+
+function toolInput(cwd: string, tool: string, path: string) {
+  return {
+    hook_event_name: "PreToolUse",
+    tool_name: tool,
+    tool_input: { file_path: join(cwd, path) },
+  };
+}
+
+describe("wiki hook guard", () => {
+  test("denies an edit to a source that exists", async () => {
+    const cwd = await makeTestWiki({ "raw/2026-12-04-one.md": source });
+    const result = await hook(
+      cwd,
+      "guard",
+      toolInput(cwd, "Edit", "docs/research/raw/2026-12-04-one.md"),
+    );
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.json.hookSpecificOutput.hookEventName, "PreToolUse");
+    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+    assert.match(
+      result.json.hookSpecificOutput.permissionDecisionReason,
+      /raw\/2026-12-04-one\.md/,
+    );
+  });
+
+  test("denies a write over a source that exists, attachments included", async () => {
+    const cwd = await makeTestWiki({ "raw/assets/figure.png": "png" });
+    const result = await hook(
+      cwd,
+      "guard",
+      toolInput(cwd, "Write", "docs/research/raw/assets/figure.png"),
+    );
+    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+  });
+
+  test("allows writing a new source", async () => {
+    const cwd = await makeTestWiki({ "raw/2026-12-04-one.md": source });
+    const result = await hook(
+      cwd,
+      "guard",
+      toolInput(cwd, "Write", "docs/research/raw/2026-12-05-two.md"),
+    );
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(result.json, {});
+  });
+
+  test("allows editing a page", async () => {
+    const cwd = await makeTestWiki({ "areas/page.md": page() });
+    const result = await hook(
+      cwd,
+      "guard",
+      toolInput(cwd, "Edit", "docs/research/areas/page.md"),
+    );
+    assert.deepEqual(result.json, {});
+  });
+});
+
+describe("wiki hook lint", () => {
+  function postToolUse(cwd: string, path: string) {
+    return {
+      ...toolInput(cwd, "Write", path),
+      hook_event_name: "PostToolUse",
+    };
+  }
+
+  test("returns the edited page's findings to Claude", async () => {
+    const cwd = await makeTestWiki({
+      "areas/broken.md": page("current", "# Broken\n\n[Gone](missing.md)\n"),
+      "areas/other.md": "no front matter\n",
+    });
+    const result = await hook(
+      cwd,
+      "lint",
+      postToolUse(cwd, "docs/research/areas/broken.md"),
+    );
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.json.decision, "block");
+    assert.match(result.json.reason, /missing\.md/);
+    assert.doesNotMatch(result.json.reason, /other\.md/);
+    assert.match(
+      result.json.reason,
+      /relative-link \(line 14\): No file at areas\/missing\.md/,
+    );
+    assert.match(result.json.reason, /orphan/);
+  });
+
+  test("returns nothing for a page with no findings", async () => {
+    const cwd = await makeTestWiki({
+      "areas/page.md": page(),
+      "raw/2026-12-04-one.md": source,
+      "index.md":
+        "# Index\n\n## Areas\n\n- [Page](areas/page.md): A page. (concept)\n",
+      "log.md": `# Log\n\n## [${date}] source | One\n\n- **Source**: [One](raw/2026-12-04-one.md)\n`,
+    });
+    const result = await hook(
+      cwd,
+      "lint",
+      postToolUse(cwd, "docs/research/areas/page.md"),
+    );
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(result.json, {});
+  });
+
+  test("ignores files outside the wiki's pages, index and log", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-05-two.md": "no front matter\n",
+    });
+    for (const path of [
+      "docs/research/raw/2026-12-05-two.md",
+      "src/thing.ts",
+      "docs/research/areas/notes.txt",
+    ]) {
+      const result = await hook(cwd, "lint", postToolUse(cwd, path));
+      assert.deepEqual(result.json, {}, path);
+    }
+  });
+});
+
+describe("wiki hook summary", () => {
+  test("reports sources awaiting ingest, draft and disputed counts and the last five log headings", async () => {
+    const headings = Array.from(
+      { length: 7 },
+      (_, i) => `## [2026-12-0${i + 1}] lint | Pass ${i + 1}`,
+    );
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-one.md": source,
+      "raw/2026-12-04-two.md": source,
+      "areas/a.md": page("draft"),
+      "areas/b.md": page("draft"),
+      "resources/c.md": page("disputed"),
+      "resources/d.md": page("current"),
+      "index.md": [
+        "# Index",
+        "",
+        "## Sources awaiting ingest",
+        "",
+        "- [Two](raw/2026-12-04-two.md)",
+        "",
+      ].join("\n"),
+      "log.md": [
+        "# Log",
+        "",
+        `## [${date}] source | One`,
+        "",
+        "- **Source**: [One](raw/2026-12-04-one.md)",
+        "",
+        `## [${date}] source | Two`,
+        "",
+        "- **Source**: [Two](raw/2026-12-04-two.md)",
+        "",
+        ...headings.flatMap((h) => [h, ""]),
+      ].join("\n"),
+    });
+    const result = await hook(cwd, "summary", {
+      hook_event_name: "SessionStart",
+      source: "startup",
+    });
+    assert.equal(result.exitCode, 0);
+    const context = result.json.hookSpecificOutput;
+    assert.equal(context.hookEventName, "SessionStart");
+    const text: string = context.additionalContext;
+    assert.match(text, /raw\/2026-12-04-two\.md/);
+    assert.doesNotMatch(text, /raw\/2026-12-04-one\.md/);
+    assert.match(text, /Drafts: 2/);
+    assert.match(text, /Disputed: 1/);
+    for (const heading of headings.slice(2)) assert.ok(text.includes(heading));
+    for (const heading of headings.slice(0, 2)) {
+      assert.ok(!text.includes(heading), heading);
+    }
+  });
+
+  test("says so when nothing awaits ingest and the log is empty", async () => {
+    const cwd = await makeTestWiki({ "areas/a.md": page() });
+    const result = await hook(cwd, "summary", {
+      hook_event_name: "SessionStart",
+      source: "compact",
+    });
+    const text: string = result.json.hookSpecificOutput.additionalContext;
+    assert.match(text, /awaiting ingest: none/i);
+    assert.match(text, /Drafts: 0/);
+  });
+});
+
+/** Asserts a hook's output for a folder with no wiki in it. */
+function assertNoWiki(mode: string, result: Awaited<ReturnType<typeof hook>>) {
+  assert.equal(result.exitCode, 0);
+  if (mode === "summary") {
+    const context = result.json.hookSpecificOutput;
+    assert.equal(context.hookEventName, "SessionStart");
+    assert.match(
+      context.additionalContext,
+      /No research wiki at docs\/research/,
+    );
+  } else {
+    assert.deepEqual(result.json, {});
+  }
+}
+
+const modeInputs = [
+  ["guard", { tool_name: "Edit", tool_input: { file_path: "/x/raw/a.md" } }],
+  ["lint", { tool_name: "Edit", tool_input: { file_path: "/x/areas/a.md" } }],
+  ["summary", { hook_event_name: "SessionStart", source: "resume" }],
+] as const;
+
+describe("wiki hook without a research wiki", () => {
+  for (const [mode, input] of modeInputs) {
+    test(`${mode} does nothing${mode === "summary" ? " and says so" : ""}`, async () => {
+      const cwd = await mkdtemp(join(tmpdir(), "scorpion-no-wiki-"));
+      assertNoWiki(mode, await hook(cwd, mode, input));
+    });
+  }
+});
+
+describe("wiki hook with only the committed rules file", () => {
+  for (const [mode, input] of modeInputs) {
+    test(`${mode} does nothing`, async () => {
+      const cwd = await makeTestWiki({ "AGENTS.md": "# Rules\n" });
+      assertNoWiki(mode, await hook(cwd, mode, input));
+    });
+  }
+});
+
+describe("wiki hook script without a research wiki", () => {
+  // The script answers before loading the library, so a clone or worktree
+  // without its dependencies installed still gets a quiet answer.
+  const script = fileURLToPath(new URL("../scripts/wiki.ts", import.meta.url));
+  for (const [mode, input] of modeInputs) {
+    test(`${mode} does nothing`, async () => {
+      const cwd = await makeTestWiki({ "AGENTS.md": "# Rules\n" });
+      const child = spawnSync(process.execPath, [script, "hook", mode], {
+        cwd,
+        input: JSON.stringify(input),
+        encoding: "utf8",
+      });
+      assertNoWiki(mode, {
+        exitCode: child.status ?? -1,
+        stdout: child.stdout,
+        stderr: child.stderr,
+        json: JSON.parse(child.stdout),
+      });
+    });
+  }
+});
+
+describe("wiki hook input", () => {
+  test("rejects an unknown mode", async () => {
+    const cwd = await makeTestWiki({});
+    const result = await runWiki({ args: ["hook", "nope"], cwd, stdin: "{}" });
+    assert.equal(result.exitCode, 1);
+  });
+
+  test("rejects stdin that isn't JSON", async () => {
+    const cwd = await makeTestWiki({ "index.md": "# Index\n" });
+    const result = await runWiki({
+      args: ["hook", "guard"],
+      cwd,
+      stdin: "not json",
+    });
+    assert.equal(result.exitCode, 1);
+    assert.match(result.stderr, /JSON/);
+  });
+});
