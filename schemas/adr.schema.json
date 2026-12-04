@@ -66,5 +66,19 @@
   ],
   "additionalProperties": false,
   "title": "Architecture decision record",
-  "description": "Front matter of an ADR."
+  "description": "Front matter of an ADR.",
+  "if": {
+    "properties": {
+      "status": {
+        "pattern": "^(?:accepted|superseded by ADR-\\d{4})$"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "spec": {
+        "pattern": "^\\.\\.\\/\\.\\.\\/specs\\/[a-z0-9]+(?:-[a-z0-9]+)*\\.md$"
+      }
+    }
+  }
 }
