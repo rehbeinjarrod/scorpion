@@ -21,6 +21,8 @@ export type LogEntry = {
   heading: string;
   /** The operation, when the heading is in the agreed form. */
   operation: LogOperation | undefined;
+  /** The heading's date, when the heading is in the agreed form. */
+  date: string | undefined;
   /** The lines after the heading, up to the next entry. */
   body: { line: number; text: string }[];
 };
@@ -51,10 +53,12 @@ export function readLog(text: string): LogEntry[] {
       fence = undefined;
     } else if (fence === undefined && /^(## |#{1,6} +\[)/.test(content)) {
       const heading = content.trim();
+      const match = parseHeading(heading);
       entries.push({
         line,
         heading,
-        operation: operationOf(heading),
+        operation: match?.operation,
+        date: match?.date,
         body: [],
       });
       return;
@@ -64,23 +68,30 @@ export function readLog(text: string): LogEntry[] {
   return entries;
 }
 
-/** The heading's operation, or `undefined` when it isn't in the agreed form. */
-function operationOf(heading: string): LogOperation | undefined {
+/**
+ * The heading's date and operation, or `undefined` when it isn't in the
+ * agreed form.
+ */
+function parseHeading(
+  heading: string,
+): { date: string; operation: LogOperation } | undefined {
   const match = headingForm.exec(heading);
-  if (!match || !isoDate.safeParse(match[1]).success) return undefined;
-  return logOperations.find((operation) => operation === match[2]);
+  if (!match?.[1] || !isoDate.safeParse(match[1]).success) return undefined;
+  const operation = logOperations.find((op) => op === match[2]);
+  return operation === undefined ? undefined : { date: match[1], operation };
 }
 
 /**
- * The body lines of an entry's Skipped bullet: the bullet itself and what
- * continues it, up to the next top-level bullet.
+ * The body lines of an entry's bullet with the given bold name, such as
+ * `Skipped` or `Pages`: the bullet itself and what continues it, up to the
+ * next top-level bullet.
  */
-export function skippedLines(entry: LogEntry): LogEntry["body"] {
+export function bulletLines(entry: LogEntry, name: string): LogEntry["body"] {
   const lines: LogEntry["body"] = [];
   let inside = false;
   for (const bodyLine of entry.body) {
     if (/^[-*+] /.test(bodyLine.text)) {
-      inside = /^[-*+] \*\*Skipped\*\*/.test(bodyLine.text);
+      inside = bodyLine.text.startsWith(`**${name}**`, 2);
     }
     if (inside) lines.push(bodyLine);
   }

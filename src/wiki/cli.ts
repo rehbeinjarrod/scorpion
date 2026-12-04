@@ -8,6 +8,7 @@ import { HookInputError, type HookMode, hookModes, runHook } from "./hook.ts";
 import { lintWiki } from "./lint.ts";
 import { applyMove, MoveError, planMove } from "./move.ts";
 import { defaultWikiPath } from "./presence.ts";
+import { reviewWiki } from "./review.ts";
 import { type ParaFolder, paraFolders } from "./structure.ts";
 
 export type WikiInput = {
@@ -41,6 +42,13 @@ Commands:
                         until given --apply. The page is a path from the wiki
                         root or the working folder. --date is the archive
                         date and log date; it defaults to today.
+  review [--wiki <dir>] [--date <YYYY-MM-DD>]
+                        List what the weekly review settles, as JSON: draft
+                        pages with the ingests since their last review,
+                        disputed pages outside the archive, every project's
+                        goal, and each area's last ingest or filed query
+                        that no review rejected, stale from 90 days.
+                        Changes nothing. --date defaults to today.
   hook <guard|lint|summary> [--wiki <dir>]
                         Run as a Claude Code hook: read the hook's JSON on
                         stdin and print hook-shaped JSON. guard (PreToolUse)
@@ -64,6 +72,8 @@ export async function runWiki(input: WikiInput): Promise<WikiOutput> {
       return lint(rest, input.cwd);
     case "move":
       return move(rest, input.cwd);
+    case "review":
+      return review(rest, input.cwd);
     case "hook":
       return hook(rest, input.cwd, input.stdin ?? "");
     default:
@@ -172,6 +182,41 @@ async function move(args: string[], cwd: string): Promise<WikiOutput> {
     if (!(error instanceof MoveError)) throw error;
     return { exitCode: 1, stdout: "", stderr: `${error.message}\n` };
   }
+}
+
+async function review(args: string[], cwd: string): Promise<WikiOutput> {
+  let wiki: string;
+  let date: string;
+  try {
+    const { values } = parseArgs({
+      args,
+      options: {
+        wiki: { type: "string", default: defaultWikiPath },
+        date: { type: "string", default: today() },
+      },
+    });
+    if (!isoDate.safeParse(values.date).success) {
+      throw new Error(`--date must be a date written YYYY-MM-DD`);
+    }
+    wiki = resolve(cwd, values.wiki);
+    date = values.date;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { exitCode: 2, stdout: "", stderr: `${reason}\n\n${usage}` };
+  }
+  if (!(await isDirectory(wiki))) {
+    return {
+      exitCode: 0,
+      stdout: "",
+      stderr: `No research wiki at ${wiki}; nothing to review.\n`,
+    };
+  }
+  const report = await reviewWiki(wiki, date);
+  return {
+    exitCode: 0,
+    stdout: `${JSON.stringify(report, null, 2)}\n`,
+    stderr: "",
+  };
 }
 
 /**
