@@ -1,0 +1,181 @@
+# Research wiki
+
+This folder is the **Research wiki**: a local-only knowledge base that an agent maintains from sources the human curates. It follows Karpathy's LLM Wiki pattern ([LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)), and its pages are filed by actionability with PARA ([PARA](https://fortelabs.com/blog/para/)).
+
+This file is the wiki's one authoritative set of rules, and the only file here that git tracks ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). Every wiki skill reads it first. In a clone, worktree or cloud session this file may be all the folder holds: then there is no wiki here, so stop and say so.
+
+Terms follow the glossary in [CONTEXT.md](../../CONTEXT.md). "Project" means the PARA category only; call scorpion "the product" or "the repo".
+
+## Layers
+
+| Layer | Where | Holds |
+|---|---|---|
+| Sources | `raw/` | Reports and clippings, kept exactly as they arrived. Attachments go in `raw/assets/`. |
+| Pages | `projects/`, `areas/`, `resources/`, `archives/` | The pages the agent maintains, filed by PARA. The folder a page sits in is its filing; no property repeats it. |
+| Index | `index.md` | The catalog, read first by every query. |
+| Log | `log.md` | Append-only history, one entry per operation. |
+
+## Sources
+
+A source is a **report** (written by a research agent, started from [the research report template](../templates/docs/research-report.md)) or a **clipping** (captured from the web, usually with Obsidian Web Clipper). Name it `raw/YYYY-MM-DD-kebab-title.md`, dated the day it was captured.
+
+Its front matter follows the source schema ([src/schemas/wiki-source.ts](../../src/schemas/wiki-source.ts), generated to [schemas/wiki-source.schema.json](../../schemas/wiki-source.schema.json)):
+
+| Property | Holds |
+|---|---|
+| `type` | `report` or `clipping` |
+| `captured` | The date it was captured |
+| `agent` | Reports only: the research agent that wrote it |
+| `url` | Clippings only: where it was captured from |
+| `author`, `published` | Who wrote it and when it was published, where known |
+| `tags` | Free-form tags |
+
+Never change a source once it is captured. New sources can always be created.
+
+A source **counts as captured** when it has valid source front matter, a line in the index under "Sources awaiting ingest" (until it is ingested), and a `source` log entry naming it. A file in `raw/` that is not captured is a job for capture.
+
+A source **counts as ingested** when some page lists it in `raw`, or a log entry's Skipped bullet names the whole source. Until then it sits in the index under "Sources awaiting ingest".
+
+## Pages
+
+Start every page from [the wiki page template](../templates/docs/wiki-page.md). Its front matter follows the page schema ([src/schemas/wiki-page.ts](../../src/schemas/wiki-page.ts), generated to [schemas/wiki-page.schema.json](../../schemas/wiki-page.schema.json)):
+
+| Property | Holds |
+|---|---|
+| `type` | Always `wiki` |
+| `kind` | What sort of page it is (below) |
+| `status` | `draft`, `current`, `disputed` or `superseded` (see [Drafts and disputes](#drafts-and-disputes)) |
+| `date`, `updated` | When the page was first written and when it last changed |
+| `sources` | The primary-source URLs behind its findings |
+| `raw` | Relative paths to the sources it was compiled from, such as `../raw/2026-12-04-para.md`. At least one, unless `kind` is `answer`. |
+| `goal` | Projects only, and required there: the build goal it serves, ideally a requirement or ADR |
+| `promoted-to` | The committed docs its findings became |
+| `archived` | Archives only, and required there: the date it moved to the archive |
+| `tags` | Free-form tags |
+
+Page kinds:
+
+- `source-summary`: what one source says.
+- `concept`: one idea, across every source that bears on it.
+- `entity`: one named thing, such as a tool, standard, product or organisation.
+- `comparison`: options set side by side.
+- `overview`: a map of a subject that links the pages on it.
+- `synthesis`: a conclusion drawn across several sources.
+- `answer`: a query answer filed back into the wiki (see [Query](#query)).
+
+Every finding keeps its primary-source link. Keep `raw` as plain paths, and link the same sources from the page's Sources section so they are clickable.
+
+## Filing and moves (PARA)
+
+File a new page by asking, in order ([BASB](https://fortelabs.com/blog/basboverview/)):
+
+1. **Project**: does it serve a live build goal? Then file it in `projects/` and name the goal in `goal`.
+2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.
+3. **Resource**: is it reference research worth keeping? Then `resources/`.
+4. Otherwise don't keep it: list the material under Skipped.
+
+Archives hold whatever is no longer active, moved there whole. Nothing is deleted, and a page can always come back out ([PARA](https://fortelabs.com/blog/para/)). Move a page when:
+
+| From | To | When |
+|---|---|---|
+| Project | Archive | Its goal is met, its findings are promoted, or the goal is dropped. |
+| Area | Archive | No ingest and no filed query has touched it for 90 days. The review proposes the move; the human decides. |
+| Resource | Archive | The human has lost interest in it. |
+| Resource | Project | A build goal starts depending on it. Move it, or link it from a new project page. |
+| Archive | Any | It is active again. |
+
+Archived pages are point-in-time records. Nothing changes them except a "See newer" line linking the page that replaces them.
+
+Every move uses the wiki command's move, which shows a dry run until it is given `--apply`. A move rewrites the page's outbound links and every inbound link, updates the index, sets `archived` when the page goes into the archive and clears it when the page comes out, and appends a `move` log entry. Where the command can't be used, make every one of those changes by hand.
+
+## Index
+
+`index.md` has one section per PARA folder, then "Sources awaiting ingest". One line per page: its link, a one-sentence summary and its kind. One line per source awaiting ingest: its link. Ingest takes a source's line out of the queue.
+
+## Log
+
+Every entry opens with a heading in exactly this form, so that `grep "^## \[" docs/research/log.md | tail -5` lists the last five:
+
+```markdown
+## [YYYY-MM-DD] <operation> | <Title>
+```
+
+The operations are `source`, `ingest`, `query`, `lint`, `review`, `move` and `promote`. The body holds whichever of these bullets apply, each a list of relative links:
+
+- **Source**: the source the operation read.
+- **Pages**: the pages it created or changed, each followed by `(new)` or `(updated)`.
+- **Skipped**: material left out, with a reason. Name the source's path when the whole source was skipped.
+
+Never edit or remove an earlier entry.
+
+## Operations
+
+### Capture
+
+Registers a source: it gets source front matter, a line under "Sources awaiting ingest" in the index, and a `source` log entry. Capture never changes a source that already exists.
+
+Research output is a report: capture it, then ingest it. A research agent running in the background only captures; the session that started it ingests each report as it lands.
+
+### Ingest
+
+Compiles one captured source into pages. Run one ingest at a time, because the index and log are shared.
+
+1. Read the source. When the human started the ingest, discuss the takeaways with them before writing.
+2. Sort the source as **new**, an **update**, **disputed** or **no new material**. A source with no new material is logged with its path under Skipped.
+3. File and write pages in PARA order. Each finding keeps its primary-source link, and each page lists the source in `raw`.
+4. Update every related page the source confirms, contradicts or extends, with links in both directions. Mark contradictions as below; never overwrite a finding silently. Leave archived pages alone apart from a "See newer" line.
+5. Update the index and append an `ingest` log entry.
+6. Run `npm run wiki -- lint` and fix what it finds on the pages this ingest touched.
+
+Done when every finding in the source is on a page or listed under Skipped, and lint is clean for the touched pages.
+
+### Query
+
+1. Read `index.md`.
+2. Search the wiki with its path named explicitly, as in `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders; Claude Code's Grep tool honours the root `.ignore` re-include.
+3. Read the pages, then answer with links to every page used.
+
+When an answer combines or compares two or more pages, offer to file it as an `answer` page in the PARA folder of the work it serves. File it only if the human agrees.
+
+Log a query only when it files a page, or when the index and the search both came up empty. The second kind records a gap worth researching.
+
+### Lint
+
+Two passes, then a `lint` log entry listing what was fixed and what remains:
+
+1. `npm run wiki -- lint` is the deterministic pass. Today it checks front matter; as its rules land it also checks folder rules, links and anchors, orphans, the index, uncaptured and uningested sources, grounding against sources, log headings, and committed docs that link into the wiki. It prints JSON findings and exits non-zero when there are any.
+2. Judgement checks: contradictions between pages, findings that newer sources have overtaken, concepts with no page, and gaps or questions worth researching next.
+
+### Review
+
+Weekly, started by the human:
+
+- Settle each draft and each disputed page with the human, one at a time.
+- Check that every project still serves a live goal; propose archiving the rest.
+- Propose archiving every area untouched for 90 days.
+- Apply the agreed moves and append a `review` log entry.
+
+### Promote
+
+Restates a finding as a committed requirement in `docs/requirements/` or a new ADR. An ADR must pass the three tests in [docs/architecture/AGENTS.md](../architecture/AGENTS.md) and starts as `proposed`.
+
+- Restate the finding with its primary source. The committed doc never links back into the wiki, so it stands alone in clones.
+- Record the committed doc in the page's `promoted-to`, and offer to archive a project whose goal is now met.
+- Append a `promote` log entry.
+
+## Drafts and disputes
+
+- **Draft**: an ingest nobody watched sets `status: draft` on every page it writes or changes. An ingest the human started writes `current`. The human accepts a draft by setting it to `current`, in review or in Obsidian's properties panel. Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped.
+- **Disputed**: when a newer source contradicts a finding and neither plainly wins, keep the finding, add a dated line beneath it naming the newer source, and set the page to `disputed`:
+
+  ```markdown
+  > Disputed YYYY-MM-DD: [newer source](https://…) says …
+  ```
+
+- **Superseded finding**: when a newer source plainly replaces a finding, keep it and add a dated line beneath it:
+
+  ```markdown
+  > Superseded by [newer source](https://…) on YYYY-MM-DD: …
+  ```
+
+- **Superseded page**: when another page replaces a whole page, set it to `superseded` and link the page that replaces it.

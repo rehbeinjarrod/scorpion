@@ -21,11 +21,14 @@ Research is an input to design and build. It is kept on this machine only, as an
 
 ## Decision outcome
 
-Chosen option: `docs/research/` in `.gitignore`, plus a root `.ignore` containing `!docs/research/`. The research folder may optionally be its own git repo for history and backup.
+Chosen option: `docs/research/*` in `.gitignore`, plus a root `.ignore` containing `!docs/research/` and `!docs/research/*`. The research folder may optionally be its own git repo for history and backup.
+
+The wiki's rules file, `docs/research/AGENTS.md`, is committed: `.gitignore` ignores the folder's contents rather than the folder, and re-includes that one file, so the machinery has history while the content stays local.
 
 ### Consequences
 
 - Good, because the intent is visible in the repo to agents and humans.
+- Good, because the wiki's rules have history and are the same in every clone.
 - Good, because ripgrep, and so Claude Code's Grep tool, honours `.ignore` re-includes ([ripgrep guide](https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md)).
 - Bad, because Claude Code's shell `grep` (ugrep) still skips the folder (tested locally on Claude Code 2.1.334). Agents search it by passing the path explicitly, as `AGENTS.md` says.
 - Bad, because research is absent from other clones, worktrees and cloud sessions. Committed docs restate findings and link to primary sources instead of linking into `docs/research/`.
