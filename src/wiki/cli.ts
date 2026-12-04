@@ -44,12 +44,13 @@ Commands:
   hook <guard|lint|summary> [--wiki <dir>]
                         Run as a Claude Code hook: read the hook's JSON on
                         stdin and print hook-shaped JSON. guard (PreToolUse)
-                        denies an Edit or Write to a source that exists; lint
-                        (PostToolUse) returns the findings in an edited page,
-                        index or log; summary (SessionStart) lists sources
-                        awaiting ingest, draft and disputed counts and the
-                        latest five log entries. Each prints {} when there is
-                        no research wiki, and exits 1, never 2, on bad input.
+                        denies an Edit or Write to a captured source or an
+                        existing attachment; lint (PostToolUse) returns the
+                        findings in an edited page, index or log; summary
+                        (SessionStart) lists sources awaiting ingest, draft
+                        and disputed counts and the latest five log entries.
+                        Each prints {} when there is no research wiki, and
+                        exits 1, never 2, on bad input.
 `;
 
 /**

@@ -30,7 +30,7 @@ Its front matter follows the source schema ([src/schemas/wiki-source.ts](../../s
 | `author`, `published` | Who wrote it and when it was published, where known |
 | `tags` | Free-form tags |
 
-Never change a source once it is captured. New sources can always be created.
+Never change a source once it is captured. New sources can always be created. Until a source counts as captured (below), capture may complete it: fit its front matter to the schema and its name to the pattern, leaving its body as it arrived. Attachments never change.
 
 A source **counts as captured** when it has valid source front matter, a line in the index under "Sources awaiting ingest" (until it is ingested), and a `source` log entry naming it. A file in `raw/` that is not captured is a job for capture.
 
@@ -134,7 +134,7 @@ Never edit or remove an earlier entry. The one exception is a move, which repoin
 
 ### Capture
 
-Registers a source: it gets source front matter, a line under "Sources awaiting ingest" in the index, and a `source` log entry. Capture never changes a source that already exists.
+Registers a source: it gets source front matter, a line under "Sources awaiting ingest" in the index, and a `source` log entry. Capture never changes a source once it counts as captured, and before that changes only its front matter and file name.
 
 Research output is a report: capture it, then ingest it. A research agent running in the background only captures; the session that started it ingests each report as it lands.
 
@@ -174,7 +174,7 @@ Two passes, then a `lint` log entry listing what was fixed and what remains:
 
 The repo's Claude Code settings run `node scripts/wiki.ts hook <mode>` for three conveniences. Each does nothing when there is no wiki here, and every rule they enforce is also in this file or in lint.
 
-- `guard`, before an Edit or Write: refuses to change a file in `raw/` that already exists. New sources can still be written.
+- `guard`, before an Edit or Write: refuses to change a file in `raw/` that already exists, unless lint reports it as not yet captured, so capture can complete it. Attachments in `raw/assets/` always stay as they are. New sources can still be written.
 - `lint`, after an Edit or Write under the wiki: returns the lint findings in the page, index or log just changed. Fix them before moving on.
 - `summary`, when a session starts, resumes or compacts: sources awaiting ingest and capture, the draft and disputed page counts, and the latest five log entries. With no wiki here, it says so.
 

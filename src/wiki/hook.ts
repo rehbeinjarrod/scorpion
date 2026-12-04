@@ -2,7 +2,12 @@ import { lstat, readFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { displayPath, type Finding } from "./findings.ts";
 import { readFrontMatter } from "./front-matter.ts";
-import { lintWiki, markdownFiles } from "./lint.ts";
+import {
+  attachmentsFolder,
+  lintWiki,
+  markdownFiles,
+  sourcesFolder,
+} from "./lint.ts";
 import { readLog } from "./log.ts";
 import { hasWiki, noWikiHookOutput } from "./presence.ts";
 import { indexFile, logFile, paraFolders } from "./structure.ts";
@@ -20,8 +25,6 @@ type HookInput = {
 
 /** What a hook prints: an empty object changes nothing. */
 type HookOutput = Record<string, unknown>;
-
-const sourcesFolder = "raw";
 
 /** How many log headings the session-start summary shows. */
 const logHeadingCount = 5;
@@ -84,7 +87,12 @@ function inside(dir: string, file: string): string | undefined {
   return isAbsolute(path) ? undefined : path;
 }
 
-/** PreToolUse: denies an Edit or Write to a source that already exists. */
+/**
+ * PreToolUse: denies an Edit or Write to a file in the sources folder that
+ * already exists, unless lint reports it as an uncaptured source, so capture
+ * can complete it. A source is locked once it counts as captured, and
+ * attachments always are.
+ */
 async function guard(
   input: HookInput,
   wiki: string,
@@ -92,13 +100,21 @@ async function guard(
 ): Promise<HookOutput> {
   const file = toolFile(input, repo);
   const sources = join(wiki, sourcesFolder);
-  if (file === undefined || inside(sources, file) === undefined) return {};
+  const path = file === undefined ? undefined : inside(sources, file);
+  if (file === undefined || path === undefined) return {};
   if (!(await exists(file))) return {};
+  if (path.split(sep)[0] !== attachmentsFolder) {
+    const shown = displayPath(wiki, file);
+    const uncaptured = (await lintWiki(wiki, repo)).some(
+      (f) => f.rule === "uncaptured-source" && f.file === shown,
+    );
+    if (uncaptured) return {};
+  }
   return {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
-      permissionDecisionReason: `${displayPath(wiki, file)} is a source, and a source never changes once it has arrived. Capture a new source instead (see docs/research/AGENTS.md).`,
+      permissionDecisionReason: `${displayPath(wiki, file)} is a captured source or attachment, and those never change. Capture a new source instead (see docs/research/AGENTS.md).`,
     },
   };
 }
