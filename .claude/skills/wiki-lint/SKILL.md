@@ -1,7 +1,6 @@
 ---
 name: wiki-lint
 description: Research wiki lint, health-checking the whole wiki with the deterministic script and then judgement checks, and logging what is still open.
-disable-model-invocation: true
 ---
 
 # Lint
