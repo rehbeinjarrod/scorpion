@@ -9,7 +9,7 @@ Capture is the only way into the wiki's sources folder. It ends with a source th
 
 ## 1. Find the wiki
 
-List `docs/research/`. When it is missing, or holds nothing but `AGENTS.md`, there is no wiki here (a clone, worktree or cloud session): say so and stop.
+List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so and stop.
 
 Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
 
@@ -18,11 +18,11 @@ Read `docs/research/AGENTS.md` in full. It is the authority for every step below
 A new source is named `docs/research/raw/YYYY-MM-DD-kebab-title.md`, dated today. Its title is its first heading, else its old `title` property, else the words of its name or URL. Its front matter fits the source schema (`src/schemas/wiki-source.ts`), with `captured` set to the date in its file name. The body stays exactly as it arrived: capture adds front matter and nothing else. Take the branch that fits:
 
 - **Report**, a research agent's output: `type: report`, with `agent` naming the agent that wrote it; ask the human when nobody has said. A report already in a file outside `raw/` moves in with `mv` before it gets front matter, so the repo keeps one copy.
-- **URL**: a clipping holds the page's own text, never a summary of it. Fetch the page in a way that returns its text unprocessed and write it as `type: clipping` with `url` set to the address; `published` is the publication date, not a later update. When the fetch you have returns only a summary or an extract, ask the human to clip the page with Obsidian Web Clipper, then complete that file as an uncaptured source.
+- **URL**: a clipping holds the page's own text, never a summary of it. Fetch the page in a way that returns its text unprocessed and write it as `type: clipping` with `url` set to the address; `published` is the publication date, not a later update. When the fetch you have returns only a summary or an extract, ask the human to clip the page with Obsidian Web Clipper's research clipping template, then complete that file as an uncaptured source.
 - **Pasted text**: written as given. Ask where it came from when the conversation doesn't say: text from the web is a clipping with its `url`, and a research agent's output is a report.
 - **Uncaptured source**, a file already in `raw/`, usually from Web Clipper: run `npm run wiki -- lint` and complete only what its `uncaptured-source` finding says it lacks, in this order:
   1. A misnamed file that no index line or log entry links yet is renamed with `mv`, dated today. A misnamed file something already links keeps its name.
-  2. Front matter is rewritten to fit the schema, keeping what it records. Web Clipper's `source` becomes `url`. `author` becomes one string of plain names, with `[[ ]]` stripped and several authors joined by commas. `published` becomes a `YYYY-MM-DD` date. `tags` carry over. An older report's `type: research` becomes `type: report`, with `agent` asked for when the file doesn't name it. Properties the schema has no place for go.
+  2. Front matter is rewritten to fit the schema, keeping what it records. Web Clipper's `source` becomes `url`. `author` becomes one string of plain names, with `[[ ]]` stripped and several authors, whether written as a list or in one string, joined by commas. `published` becomes a `YYYY-MM-DD` date. `tags` carry over. An older report's `type: research` becomes `type: report`, with `agent` asked for when the file doesn't name it. Properties the schema has no place for go, and so does an empty one, such as the `author:` Web Clipper writes when the page names no author.
 
 The source guard lets capture edit a file in `raw/` only while lint reports it uncaptured. Attachments go in `raw/assets/`.
 

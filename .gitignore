@@ -1,7 +1,8 @@
-# Local-only research wiki: its contents stay on this machine, its rules file is
-# committed (see docs/architecture/decisions/0002-local-only-research-wiki.md)
+# Local-only research wiki: its contents stay on this machine, its rules file and
+# dashboard are committed (see docs/architecture/decisions/0002-local-only-research-wiki.md)
 docs/research/*
 !docs/research/AGENTS.md
+!docs/research/dashboard.base
 
 # Obsidian per-session UI state
 docs/.obsidian/workspace.json
