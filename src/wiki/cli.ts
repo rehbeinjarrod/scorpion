@@ -2,7 +2,7 @@ import { stat } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { isoDate } from "../schemas/common.ts";
-import type { Finding } from "./findings.ts";
+import { displayPath, type Finding } from "./findings.ts";
 import { fixWiki } from "./fix.ts";
 import { HookInputError, type HookMode, hookModes, runHook } from "./hook.ts";
 import { lintWiki } from "./lint.ts";
@@ -29,9 +29,12 @@ export type WikiOutput = {
 const usage = `Usage: wiki <command> [options]
 
 Commands:
-  lint [--wiki <dir>] [--fix]
+  lint [<file>] [--wiki <dir>] [--fix]
                         Check the research wiki. Prints JSON findings and
-                        exits 1 when there are any. With --fix, first adds
+                        exits 1 when there are any. Given a file, a path
+                        from the wiki root or the working folder, such as a
+                        page or a committed doc, reports only that file's
+                        findings. With --fix, first adds
                         missing index lines and repoints broken links that
                         have exactly one match, then prints what it fixed
                         and what remains.
@@ -84,16 +87,20 @@ export async function runWiki(input: WikiInput): Promise<WikiOutput> {
 async function lint(args: string[], cwd: string): Promise<WikiOutput> {
   let wiki: string;
   let fix: boolean;
+  let fileArg: string | undefined;
   try {
-    const { values } = parseArgs({
+    const { values, positionals } = parseArgs({
       args,
+      allowPositionals: true,
       options: {
         wiki: { type: "string", default: defaultWikiPath },
         fix: { type: "boolean", default: false },
       },
     });
+    if (positionals.length > 1) throw new Error("lint takes at most one file");
     wiki = resolve(cwd, values.wiki);
     fix = values.fix;
+    fileArg = positionals[0];
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { exitCode: 2, stdout: "", stderr: `${reason}\n\n${usage}` };
@@ -105,11 +112,31 @@ async function lint(args: string[], cwd: string): Promise<WikiOutput> {
       stderr: `No research wiki at ${wiki}; nothing to lint.\n`,
     };
   }
-  let findings = await lintWiki(wiki, cwd);
+  /** The file whose findings to report, from the wiki root; all when unset. */
+  let onlyFile: string | undefined;
+  if (fileArg !== undefined) {
+    const fromWiki = resolve(wiki, fileArg);
+    const file = (await isFile(fromWiki)) ? fromWiki : resolve(cwd, fileArg);
+    if (!(await isFile(file))) {
+      return {
+        exitCode: 2,
+        stdout: "",
+        stderr: `No file at ${fileArg}\n\n${usage}`,
+      };
+    }
+    onlyFile = displayPath(wiki, file);
+  }
+  const lintFindings = async () => {
+    const all = await lintWiki(wiki, cwd);
+    return onlyFile === undefined
+      ? all
+      : all.filter((f) => f.file === onlyFile);
+  };
+  let findings = await lintFindings();
   let report: { fixed?: Finding[]; findings: Finding[] } = { findings };
   if (fix) {
     const fixed = await fixWiki(wiki, findings);
-    if (fixed.length > 0) findings = await lintWiki(wiki, cwd);
+    if (fixed.length > 0) findings = await lintFindings();
     report = { fixed, findings };
   }
   return {
