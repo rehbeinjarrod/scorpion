@@ -18,7 +18,7 @@ A requirements management product, built by agents from the docs in this repo.
 | `src/`, `scripts/` | output | Product code, including the shared wiki library in `src/wiki/`; thin repo entry points such as `scripts/wiki.ts` |
 | `tests/` | output | Deterministic pass/fail tests |
 | `evals/` | output | Scored evals of the product's LLM behaviour |
-| `plugin/` | output | Shipped Agent Skills in `skills/<name>/SKILL.md`, with their `claude plugin eval` cases in `evals/` |
+| `plugin/` | output | Shipped Agent Skills in `skills/<name>/SKILL.md`, with their `claude plugin eval` cases in `evals/`; hooks in `hooks/`; generated bundles in `dist/` |
 | `.claude/skills/` | tooling | Skills for building and maintaining this repo |
 
 ## Code
@@ -30,9 +30,11 @@ TypeScript, run directly by Node (>=22.18) with type stripping, so write erasabl
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm run lint` / `npm run format` | Biome check / Biome fix and format |
 | `npm test` | `node:test` over `tests/**/*.test.ts` |
-| `npm run build` | Regenerates `schemas/*.json` and bundles `dist/wiki.mjs` with esbuild |
-| `npm run check:generated` | Fails when the committed `schemas/*.json` differ from a fresh build |
+| `npm run build` | Regenerates `schemas/*.json` and the plugin's bundles in `plugin/dist/` with esbuild |
+| `npm run check:generated` | Fails when the committed `schemas/*.json` or `plugin/dist/` bundles differ from a fresh build |
 | `npm run wiki -- lint` | Checks the research wiki; JSON findings, exit 1 when there are any. `--fix` applies the safe fixes first |
+
+The plugin's code ships as single-file esbuild bundles in `plugin/dist/`, committed, so the plugin installs with no install step; its hooks and skills call them through `${CLAUDE_PLUGIN_ROOT}`. Don't add a top-level `bin/`: claude.ai and Cowork refuse plugins that have one.
 
 Tests drive a command's entry function (e.g. `runWiki` in `src/wiki/cli.ts`) against a temporary folder, and assert only on its output, exit code and the resulting files.
 

@@ -1,9 +1,10 @@
 // Regenerates every build output: the JSON Schemas in `schemas/` from the Zod
-// definitions, and the bundled wiki command in `dist/`.
+// definitions, and the plugin's bundles in `plugin/dist/`.
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
 import { generateJsonSchemas } from "../src/schemas/index.ts";
+import { buildBundles, bundleDir } from "./bundles.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const schemasDir = `${root}schemas/`;
@@ -18,18 +19,14 @@ for (const [name, content] of generated) {
   await writeFile(schemasDir + name, content);
 }
 
-await build({
-  entryPoints: [`${root}scripts/wiki.ts`],
-  outfile: `${root}dist/wiki.mjs`,
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  target: "node22.18",
-  minify: true,
-  logLevel: "warning",
-  // `yaml` ships CommonJS, whose `require` calls an ESM bundle can't serve
-  // without this.
-  banner: {
-    js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);',
-  },
-});
+// The build owns the bundle folder, so anything else in it goes.
+const bundles = await buildBundles();
+await mkdir(root + bundleDir, { recursive: true });
+for (const name of await readdir(root + bundleDir)) {
+  if (!bundles.has(bundleDir + name))
+    await rm(root + bundleDir + name, { recursive: true });
+}
+for (const [path, content] of bundles) {
+  await mkdir(dirname(root + path), { recursive: true });
+  await writeFile(root + path, content);
+}
