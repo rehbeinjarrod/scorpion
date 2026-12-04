@@ -33,7 +33,7 @@ TypeScript, run directly by Node (>=22.18) with type stripping, so write erasabl
 | `npm test` | `node:test` over `tests/**/*.test.ts` |
 | `npm run build` | Regenerates `schemas/*.json` and the plugin's bundles in `plugin/dist/` with esbuild |
 | `npm run check:generated` | Fails when the committed `schemas/*.json` or `plugin/dist/` bundles differ from a fresh build |
-| `npm run wiki -- lint` | Checks the research wiki; JSON findings, exit 1 when there are any. `--fix` applies the safe fixes first |
+| `npm run wiki -- lint [<file>]` | Checks the research wiki, or only one file's findings; JSON findings, exit 1 when there are any. `--fix` applies the safe fixes first |
 
 The plugin's code ships as single-file esbuild bundles in `plugin/dist/`, committed, so the plugin installs with no install step; its hooks and skills call them through `${CLAUDE_PLUGIN_ROOT}`. Don't add a top-level `bin/`: claude.ai and Cowork refuse plugins that have one.
 

@@ -240,6 +240,94 @@ tags: []
   });
 });
 
+describe("wiki lint: a single file", () => {
+  /** A clean page and a broken one, both on the index. */
+  async function wikiWithOneBrokenPage() {
+    return makeTestWiki({
+      "areas/llm-wiki.md": validPage,
+      "areas/bare.md": "# No front matter\n",
+      "raw/2026-12-04-llm-wiki.md": validReport,
+      "index.md": [
+        "# Index",
+        "",
+        "## Areas",
+        "",
+        "- [LLM wiki](areas/llm-wiki.md): What it is. (concept)",
+        "- [Bare](areas/bare.md): No front matter. (concept)",
+        "",
+      ].join("\n"),
+      "log.md": [
+        "# Log",
+        "",
+        "## [2026-12-04] source | LLM wiki",
+        "",
+        "- **Source**: [LLM wiki](raw/2026-12-04-llm-wiki.md)",
+        "",
+      ].join("\n"),
+    });
+  }
+
+  test("reports only the named file's findings, and exits 1 when it has any", async () => {
+    const cwd = await wikiWithOneBrokenPage();
+
+    const { exitCode, all } = await lint(cwd, "areas/bare.md");
+
+    assert.equal(exitCode, 1);
+    assert.ok(all.length > 0);
+    assert.deepEqual(
+      [...new Set(all.map((f: { file: string }) => f.file))],
+      ["areas/bare.md"],
+    );
+  });
+
+  test("exits 0 with no findings when only another file has findings", async () => {
+    const cwd = await wikiWithOneBrokenPage();
+    const whole = await lint(cwd);
+    assert.ok(
+      whole.all.some((f: { file: string }) => f.file === "areas/bare.md"),
+      "the wiki as a whole has findings",
+    );
+
+    const { exitCode, all } = await lint(cwd, "areas/llm-wiki.md");
+
+    assert.deepEqual(all, []);
+    assert.equal(exitCode, 0);
+  });
+
+  test("takes the file as a path from the working folder too", async () => {
+    const cwd = await wikiWithOneBrokenPage();
+
+    const { exitCode, all } = await lint(cwd, "docs/research/areas/bare.md");
+
+    assert.equal(exitCode, 1);
+    assert.equal(all[0].file, "areas/bare.md");
+  });
+
+  test("a file that doesn't exist is a usage error", async () => {
+    const cwd = await wikiWithOneBrokenPage();
+
+    const result = await runWiki({
+      args: ["lint", "areas/missing.md"],
+      cwd,
+    });
+
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /areas\/missing\.md/);
+  });
+
+  test("takes at most one file", async () => {
+    const cwd = await wikiWithOneBrokenPage();
+
+    const result = await runWiki({
+      args: ["lint", "areas/bare.md", "areas/llm-wiki.md"],
+      cwd,
+    });
+
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /usage/i);
+  });
+});
+
 describe("wiki command", () => {
   test("an unknown subcommand is a usage error", async () => {
     const cwd = await makeTestWiki({});
