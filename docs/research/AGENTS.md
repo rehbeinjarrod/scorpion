@@ -120,13 +120,14 @@ Every entry opens with a heading in exactly this form, so that `grep "^## \[" do
 ## [YYYY-MM-DD] <operation> | <Title>
 ```
 
-The operations are `source`, `ingest`, `query`, `lint`, `review`, `move` and `promote`. The body holds whichever of these bullets apply, each a list of relative links:
+The operations are `source`, `ingest`, `query`, `lint`, `review`, `move` and `promote`. The body holds whichever of these bullets apply, each a list of relative links unless it says otherwise:
 
 - **Source**: the source the operation read.
 - **Pages**: the pages it created or changed, each followed by `(new)` or `(updated)`.
 - **Skipped**: material left out, with a reason. Name the source's path when the whole source was skipped.
+- **Open**: `lint` entries only: every finding still open, one sub-bullet each, naming a missing file in code rather than linking it. Never list one under Skipped, which would mark a source it names as ingested.
 
-An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and who started the ingest. A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**.
+An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and who started the ingest. A `lint` entry opens its body with a line counting what it fixed and what is still open. A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**.
 
 Never edit or remove an earlier entry. The one exception is a move, which repoints an entry's links to the page that moved, so the log keeps reaching it.
 
@@ -163,12 +164,12 @@ Log a query only when it files a page, or when the index and the search both cam
 
 ### Lint
 
-Two passes, then a `lint` log entry listing what was fixed and what remains:
+Started only by the human. Two passes, then a `lint` log entry listing what was fixed and what remains:
 
 1. `npm run wiki -- lint` is the deterministic pass. It checks front matter, the relative links and anchors in pages, the index and the log (see "Links and anchors"), committed docs that link into the wiki, folder rules (a project's `goal`, an archived page's `archived`), orphans (pages nothing links to that the index doesn't list), pages missing from the index, index lines that point to missing pages, uncaptured and uningested sources, log headings, and grounding: every number, date and quotation in a page's prose must appear word for word in the prose of a source its `raw` lists, not just in its front matter or URLs. Answer pages are exempt. Code, the text of links to local files, and the date that opens a Disputed or Superseded line (see "Drafts and disputes") are skipped, curly and straight quotes count as the same, and so does any run of whitespace, but nothing else is loosened: write `2 June 2017` on the page if the source does, not `2017-06-02`. It prints JSON findings and exits non-zero when there are any.
 
    `npm run wiki -- lint --fix` first applies the safe fixes: it adds a missing page's index line under its folder's section, and repoints a broken link in a page or the index when exactly one file in the wiki has its name. It never edits the log or sources. It prints what it fixed and what remains; fix the rest by hand.
-2. Judgement checks: contradictions between pages, findings that newer sources have overtaken, concepts with no page, and gaps or questions worth researching next.
+2. Judgement checks: contradictions between pages, findings that newer sources have overtaken, claims the cited sources don't make, concepts with no page, and gaps or questions worth researching next. These change pages only as the human agrees: an overtaken or contradicted finding gets the markers in "Drafts and disputes", an unsupported claim is reworded to what its sources say, and a missing page or a gap stays open until a source fills it.
 
 ### Hooks
 
