@@ -6,7 +6,7 @@ Read [`AGENTS.md`](../../../AGENTS.md) at the repo root for the layout and comma
 
 ## What counts
 
-A **deterministic test** is a pass/fail check the repo runs the same way every time: a test in `tests/**/*.test.ts` run by `npm test`, or a check script such as `npm run check:generated`, `npm run typecheck`, `npm run lint` or `npm run wiki -- lint` when it fails on the behaviour in question. A test pins a story only when deleting or breaking the story's behaviour would turn it red. A test that merely touches the same file, or passes either way, doesn't pin it.
+A **deterministic test** is a pass/fail check the repo runs the same way every time: a test that `npm test` runs, or one of the repo's check scripts when it fails on the behaviour in question. A test pins a story only when deleting or breaking the story's behaviour would turn it red. A test that merely touches the same file, or passes either way, doesn't pin it.
 
 An **eval-only** story is one whose behaviour is what an LLM does: an agent or skill following a doc, a rules file or a `SKILL.md`. Only a scored eval of that behaviour could pin it. The repo has no evals framework yet, so an eval-only story is listed, never a finding. When a story mixes the two, the part a deterministic test could pin, such as a file's front matter or a command's output, is held to the test bar; only the rest is eval-only.
 

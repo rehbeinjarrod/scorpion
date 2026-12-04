@@ -7,11 +7,9 @@ argument-hint: <spec issue number>
 
 # Spec review
 
-Check one whole spec, from its issue, against the code as it stands on `main`. Two fresh-context reviewers run in parallel: **conformance** (does the code do what each story and decision asks?) and **coverage** (does a deterministic test pin each story?). The run ends in exactly one outcome: **findings**, opened as sub-issues of the spec, or **clean**.
+Check one whole spec, from its issue, against the code as it stands on `main`, with a conformance and a coverage reviewer, and end in exactly one outcome. [`docs/specs/AGENTS.md`](../../../docs/specs/AGENTS.md) defines the review and its outcomes; where this skill and those rules disagree, the rules win.
 
-[`docs/specs/AGENTS.md`](../../../docs/specs/AGENTS.md) is the authority for the loop; where this skill and those rules disagree, the rules win. Terms follow [CONTEXT.md](../../../CONTEXT.md).
-
-The argument is the spec issue's number. When none was given, ask for it.
+The argument is the spec issue's number.
 
 ## 1. Pin `main`
 
@@ -30,10 +28,8 @@ Fetch, for spec issue `N`:
 - **Each sub-issue's PRs**: for each sub-issue `S`,
 
   ```bash
-  gh api graphql -F n=S -f query='query($n:Int!){repository(owner:"{owner}",name:"{repo}"){issue(number:$n){closedByPullRequestsReferences(first:20,includeClosedPrs:true){nodes{number title state}}}}}' --jq '.data.repository.issue.closedByPullRequestsReferences.nodes'
+  gh api graphql -F owner='{owner}' -F repo='{repo}' -F n=S -f query='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){issue(number:$n){closedByPullRequestsReferences(first:20,includeClosedPrs:true){nodes{number title state}}}}}' --jq '.data.repository.issue.closedByPullRequestsReferences.nodes[] | select(.state == "MERGED")'
   ```
-
-  with the owner and repo from `gh repo view --json owner,name`.
 
 Sort the sub-issues into three sets:
 
@@ -72,7 +68,7 @@ Done when every finding is waived, open or new.
 
 ## 5. Report
 
-Show the two reports side by side, each verbatim under its own heading:
+Show the two reports side by side, each exactly as its reviewer returned it, under its own heading:
 
 ```markdown
 ## Conformance
@@ -89,7 +85,7 @@ Show the two reports side by side, each verbatim under its own heading:
 - Coverage 5 → open in #44
 ```
 
-Keep the axes apart: no merging, deduplicating or reranking across them, and no single worst finding overall. Leave "Already decided" out when step 4 skipped nothing.
+Each axis stands alone, in its reviewer's order, so one can't mask the other. Leave "Already decided" out when step 4 skipped nothing.
 
 End with one line: the new findings per axis, and how many step 4 skipped.
 
@@ -102,11 +98,14 @@ Take exactly one.
 When step 4 left any new finding, open each one as its own issue, then link it as a sub-issue of the spec:
 
 ```bash
-gh issue create --label ready-for-agent --title "<the finding, as the work to do>" --body-file <file>
+gh issue create --label ready-for-agent --title "<the finding, as the work to do>" --body "$(cat <<'EOF'
+<body>
+EOF
+)"
 gh api --method POST repos/{owner}/{repo}/issues/N/sub_issues -F sub_issue_id=<id>
 ```
 
-where `<id>` is the new issue's database id, from `gh api repos/{owner}/{repo}/issues/<new number> --jq .id`, not its number. Write the body in the repo's ticket shape:
+where `<id>` is the new issue's database id, from `gh api repos/{owner}/{repo}/issues/<new number> --jq .id`, not its number. Write the body in this shape:
 
 ```markdown
 ## Parent
@@ -128,10 +127,8 @@ Found by spec review (<conformance | coverage>) at <commit>.
 None (can start immediately)
 ```
 
-Give two findings that need the same change one issue, and name both in it.
-
-List the issues you opened, each with its number and title, and stop. Fixes go through the normal ticket flow, and the operator runs the review again once they land. The operator waives a finding by closing its sub-issue as "not planned" with a reason.
+List the issues you opened, each with its number and title, and stop. The operator runs the review again once they are fixed or waived.
 
 ### Clean
 
-When step 4 left no new finding, say the spec is clean at the commit, list anything step 4 skipped, and stop. A clean run changes nothing: no issue, comment, label, branch or file.
+When step 4 left no new finding, the rules call for the closure PR. This skill doesn't open it yet ([#37](https://github.com/rehbeinjarrod/scorpion/issues/37) adds it), so say the spec is clean at the commit, list anything step 4 skipped, and stop, leaving the tracker and the repo as they were.
