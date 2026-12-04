@@ -30,7 +30,7 @@ Open it with this front matter:
 
 ## Spec review and closure
 
-A spec review checks the whole spec, from its issue, against the code on `main`, using its sub-issues and PRs only as pointers. Two reviewers run side by side with fresh context:
+A spec review checks the whole spec, from its issue, against the code on `main`, using its sub-issues and PRs only as pointers. The operator runs it with the [`spec-review` skill](../../.claude/skills/spec-review/SKILL.md). Two reviewers run side by side with fresh context:
 
 - **Conformance**: does the code do what each story and decision asks? It reports missing or partial behaviour, scope creep and behaviour built wrong, quoting the spec line.
 - **Coverage**: for each story, which deterministic test would fail if the behaviour were removed? A story with no such test is a finding, even when the code works. Stories only an eval could pin are left out until an evals framework exists.
