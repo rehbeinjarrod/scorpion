@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { section } from "./helpers/markdown.ts";
+import { bullet, section } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
@@ -14,11 +14,9 @@ const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 describe("the wiki-capture skill and the rules' Capture section", () => {
   const skill = () => read(".claude/skills/wiki-capture/SKILL.md");
   const rules = () => read("docs/research/AGENTS.md");
-  // Step 2's bullet for one kind of source, from its bold label up to the next.
+  // Step 2's bullet for one kind of source.
   const sourceBullet = (label: string) =>
-    section(skill(), "## 2. Put the source in raw/")
-      .split(/\n(?=- \*\*)/)
-      .find((bullet) => bullet.startsWith(`- **${label}**`)) ?? "";
+    bullet(skill(), "## 2. Put the source in raw/", label);
 
   // Story 4a.
   test("a URL is captured as a clipping of the page's own text, with its url", () => {

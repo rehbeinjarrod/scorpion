@@ -184,8 +184,13 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the ingest skill's start on a named source, and its queue when given no argument; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "ingest starts on a named source, or lists the queue when given none"
+        }
+      ],
+      "deletion": "Deleting the ingest skill's start on a named source, or its queue when given no argument",
       "mutation": null,
       "evalCase": null
     },
@@ -204,8 +209,17 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the ingest skill's step discussing takeaways with the operator before writing, when asked to watch; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "a watched ingest discusses the takeaways with the operator before writing"
+        },
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "the wiki rules say a watched ingest discusses the takeaways before writing"
+        }
+      ],
+      "deletion": "Deleting the ingest skill's or the wiki rules' step discussing takeaways with the operator before writing, when asked to watch",
       "mutation": null,
       "evalCase": null
     },
@@ -249,8 +263,17 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the wiki rules' and ingest skill's rule that an unwatched ingest marks every page it writes or changes as a draft; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "an unwatched ingest marks every page it writes or changes as a draft"
+        },
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "the wiki rules say an unwatched ingest, however started, writes drafts"
+        }
+      ],
+      "deletion": "Deleting the wiki rules' or ingest skill's rule that an unwatched ingest marks every page it writes or changes as a draft",
       "mutation": null,
       "evalCase": null
     },
@@ -269,8 +292,13 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the ingest skill's sort of each source as new, an update, disputed or no new material; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "ingest sorts each source as new, an update, disputed or no new material"
+        }
+      ],
+      "deletion": "Deleting or reordering the ingest skill's sort of each source as no new material, disputed, an update or new, or deleting the wiki rules' sort",
       "mutation": null,
       "evalCase": null
     },
@@ -289,8 +317,17 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the wiki rules' PARA filing order: project, then area, then resource; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "the wiki rules file a new page in PARA order: project, then area, then resource"
+        },
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "the ingest skill files a new page in PARA order: project, then area, then resource"
+        }
+      ],
+      "deletion": "Deleting or reordering the wiki rules' or the ingest skill's PARA filing order (project, then area, then resource), or the rules' Ingest step filing pages in PARA order",
       "mutation": null,
       "evalCase": null
     },
@@ -327,8 +364,13 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the ingest skill's step updating related pages with links in both directions; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "ingest updates every related page with links in both directions"
+        }
+      ],
+      "deletion": "Deleting the ingest skill's or the wiki rules' step updating related pages with links in both directions",
       "mutation": null,
       "evalCase": null
     },
@@ -376,8 +418,13 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the wiki rules' disputed marker: a dated line naming the newer source; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "a contradicted finding gets a dated Disputed line naming the newer source"
+        }
+      ],
+      "deletion": "Deleting the wiki rules' or the ingest skill's disputed marker, a dated line naming the newer source, or the rules' Ingest step never overwriting a finding silently",
       "mutation": null,
       "evalCase": null
     },
@@ -396,8 +443,13 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the wiki rules' \"Superseded by …\" marker; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "a finding a newer source plainly replaces gets a Superseded by line"
+        }
+      ],
+      "deletion": "Deleting the wiki rules' or the ingest skill's \"Superseded by …\" marker",
       "mutation": null,
       "evalCase": null
     },
@@ -416,8 +468,13 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the wiki rules' and ingest skill's rule leaving archived pages unchanged apart from a \"see newer\" link; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "ingest leaves archived pages unchanged apart from a See newer line"
+        }
+      ],
+      "deletion": "Deleting the wiki rules' or ingest skill's rule leaving archived pages unchanged apart from a \"see newer\" link",
       "mutation": null,
       "evalCase": null
     },
@@ -465,8 +522,13 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the ingest skill's step linting the pages it touched before finishing; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "ingest lints the pages it touched before finishing"
+        }
+      ],
+      "deletion": "Deleting the ingest skill's or the wiki rules' step linting the pages it touched before finishing",
       "mutation": null,
       "evalCase": null
     },
@@ -494,8 +556,13 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the wiki rules' one-ingest-at-a-time rule, with background research agents only capturing; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "ingests run one at a time, and background research agents only capture"
+        }
+      ],
+      "deletion": "Deleting the wiki rules' or the ingest skill's one-ingest-at-a-time rule, or the wiki rules' line that background research agents only capture",
       "mutation": null,
       "evalCase": null
     },
