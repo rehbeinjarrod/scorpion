@@ -1,0 +1,343 @@
+import assert from "node:assert/strict";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, test } from "node:test";
+import { runWiki } from "../src/wiki/cli.ts";
+import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
+
+const today = "2026-12-04";
+
+function page(
+  { status = "current", date = "2026-11-01", extra = "" } = {},
+  body = "# Page\n",
+) {
+  return markdown(
+    `
+type: wiki
+kind: concept
+status: ${status}
+date: ${date}
+updated: ${date}
+sources: []
+raw: [../raw/2026-11-01-one.md]
+tags: []
+${extra}
+`,
+    body,
+  );
+}
+
+/** Runs `wiki review` in `cwd` and parses its JSON. */
+async function review(cwd: string, ...args: string[]) {
+  const result = await runWiki({
+    args: ["review", "--date", today, ...args],
+    cwd,
+  });
+  return { ...result, json: JSON.parse(result.stdout || "null") };
+}
+
+describe("wiki review", () => {
+  test("lists drafts with the model-started ingests since their last review", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": page({ status: "draft" }),
+      "areas/b.md": page(
+        { status: "draft" },
+        "# B\n\nA finding.\n\n> Disputed 2026-12-01: [newer](https://example.com) says otherwise.\n",
+      ),
+      "resources/c.md": page(),
+      "log.md": `# Research log
+
+## [2026-11-01] ingest | One
+
+Sorted as new. Started by the model, so its pages are drafts.
+
+- **Source**: [One](raw/2026-11-01-one.md)
+- **Pages**: [A](areas/a.md) (new)
+
+## [2026-11-08] review | Weekly review
+
+- **Pages**: [A](areas/a.md) (updated)
+
+## [2026-11-20] ingest | Two
+
+Sorted as update. Started by the model, so its pages are drafts.
+
+- **Source**: [Two](raw/2026-11-20-two.md)
+- **Pages**: [A](areas/a.md) (updated), [B](areas/b.md) (new)
+
+## [2026-11-21] lint | Whole wiki
+
+- **Pages**: [A](areas/a.md) (updated)
+
+## [2026-12-01] ingest | Three
+
+Sorted as update. Started by the human.
+
+- **Source**: [Three](raw/2026-12-01-three.md)
+- **Pages**: [B](areas/b.md) (updated)
+
+## [2026-12-02] ingest | Four
+
+Sorted as disputed. Started by the model, so its pages are drafts.
+
+- **Source**: [Four](raw/2026-12-02-four.md)
+- **Pages**: [B](areas/b.md) (updated)
+`,
+    });
+    const result = await review(cwd);
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.stderr, "");
+    assert.deepEqual(result.json.drafts, [
+      {
+        page: "areas/a.md",
+        disputedLine: false,
+        ingests: [{ line: 14, heading: "## [2026-11-20] ingest | Two" }],
+      },
+      {
+        page: "areas/b.md",
+        disputedLine: true,
+        ingests: [
+          { line: 14, heading: "## [2026-11-20] ingest | Two" },
+          { line: 32, heading: "## [2026-12-02] ingest | Four" },
+        ],
+      },
+    ]);
+  });
+
+  test("lists disputed pages, but not current, superseded or archived ones, nor archived drafts", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": page({ status: "disputed" }),
+      "resources/b.md": page({ status: "superseded" }),
+      "resources/c.md": page(),
+      "archives/d.md": page({
+        status: "disputed",
+        extra: "archived: 2026-11-02",
+      }),
+      "archives/e.md": page({
+        status: "draft",
+        extra: "archived: 2026-11-02",
+      }),
+    });
+    const { json } = await review(cwd);
+    assert.deepEqual(json.drafts, []);
+    assert.deepEqual(json.disputed, [{ page: "areas/a.md" }]);
+  });
+
+  test("lists every project with its goal", async () => {
+    const cwd = await makeTestWiki({
+      "projects/a.md": page({ extra: 'goal: "Issue #12"' }),
+      "projects/b.md": page(),
+      "areas/c.md": page({ extra: "goal: Not a project" }),
+    });
+    const { json } = await review(cwd);
+    assert.deepEqual(json.projects, [
+      { page: "projects/a.md", goal: "Issue #12" },
+      { page: "projects/b.md", goal: null },
+    ]);
+  });
+
+  test("dates each area by its last ingest or filed query, stale from 90 days", async () => {
+    const cwd = await makeTestWiki({
+      "areas/fresh.md": page(),
+      "areas/queried.md": page(),
+      "areas/stale.md": page(),
+      "areas/edge.md": page(),
+      "areas/unlogged.md": page({ date: "2026-10-01" }),
+      "areas/old-unlogged.md": page({ date: "2026-01-01" }),
+      "resources/r.md": page(),
+      "log.md": `# Research log
+
+## [2026-06-01] ingest | Old
+
+- **Pages**: [Stale](areas/stale.md) (new), [Fresh](areas/fresh.md) (new), [Queried](areas/queried.md) (new)
+
+## [2026-09-05] ingest | Edge
+
+- **Pages**: [Edge](areas/edge.md) (new)
+
+## [2026-09-06] ingest | Recent
+
+- **Pages**: [Fresh](areas/fresh.md) (updated)
+
+## [2026-10-01] query | Filed answer
+
+- **Pages**: [Queried](areas/queried.md) (updated)
+
+## [2026-11-01] lint | Whole wiki
+
+- **Pages**: [Stale](areas/stale.md) (updated)
+
+## [2026-11-02] move | Stale
+
+- **Pages**: [Stale](areas/stale.md) (updated)
+
+## [2026-11-03] review | Weekly review
+
+- **Pages**: [Stale](areas/stale.md) (updated)
+`,
+    });
+    const { json } = await review(cwd);
+    assert.deepEqual(json.areas, [
+      {
+        page: "areas/edge.md",
+        lastTouched: "2026-09-05",
+        touchedBy: "## [2026-09-05] ingest | Edge",
+        days: 90,
+        stale: true,
+      },
+      {
+        page: "areas/fresh.md",
+        lastTouched: "2026-09-06",
+        touchedBy: "## [2026-09-06] ingest | Recent",
+        days: 89,
+        stale: false,
+      },
+      {
+        page: "areas/old-unlogged.md",
+        lastTouched: "2026-01-01",
+        touchedBy: null,
+        days: 337,
+        stale: true,
+      },
+      {
+        page: "areas/queried.md",
+        lastTouched: "2026-10-01",
+        touchedBy: "## [2026-10-01] query | Filed answer",
+        days: 64,
+        stale: false,
+      },
+      {
+        page: "areas/stale.md",
+        lastTouched: "2026-06-01",
+        touchedBy: "## [2026-06-01] ingest | Old",
+        days: 186,
+        stale: true,
+      },
+      {
+        page: "areas/unlogged.md",
+        lastTouched: "2026-10-01",
+        touchedBy: null,
+        days: 64,
+        stale: false,
+      },
+    ]);
+  });
+
+  test("leaves out only a model-started ingest a later review rejected when dating an area", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": page(),
+      "areas/b.md": page(),
+      "areas/c.md": page(),
+      "log.md": `# Research log
+
+## [2026-11-10] ingest | Rejected, first read
+
+Sorted as new. Started by the human.
+
+- **Source**: [Rejected](raw/2026-11-20-rejected.md)
+- **Pages**: [C](areas/c.md) (new)
+
+## [2026-11-12] ingest | Disputing
+
+Sorted as disputed. Started by the model, so its pages are drafts.
+
+- **Source**: [Disputing](raw/2026-11-12-disputing.md)
+- **Pages**: [B](areas/b.md) (updated)
+
+## [2026-06-01] ingest | Old
+
+Sorted as new. Started by the human.
+
+- **Source**: [Old](raw/2026-06-01-old.md)
+- **Pages**: [A](areas/a.md) (new)
+
+## [2026-11-20] ingest | Rejected
+
+Sorted as update. Started by the model, so its pages are drafts.
+
+- **Source**: [Rejected](raw/2026-11-20-rejected.md)
+- **Pages**: [A](areas/a.md) (updated)
+
+## [2026-11-27] review | Weekly review
+
+Accepted 0, rejected 1, disputes settled 0 of 0, moved 0.
+
+- **Pages**: [A](areas/a.md) (updated)
+- **Skipped**:
+  - [Rejected](raw/2026-11-20-rejected.md), rejected in review
+  - [Disputing](raw/2026-11-12-disputing.md), its dispute settled for the older finding
+`,
+    });
+    const { json } = await review(cwd);
+    assert.deepEqual(json.areas, [
+      {
+        page: "areas/a.md",
+        lastTouched: "2026-06-01",
+        touchedBy: "## [2026-06-01] ingest | Old",
+        days: 186,
+        stale: true,
+      },
+      {
+        page: "areas/b.md",
+        lastTouched: "2026-11-12",
+        touchedBy: "## [2026-11-12] ingest | Disputing",
+        days: 22,
+        stale: false,
+      },
+      {
+        page: "areas/c.md",
+        lastTouched: "2026-11-10",
+        touchedBy: "## [2026-11-10] ingest | Rejected, first read",
+        days: 24,
+        stale: false,
+      },
+    ]);
+  });
+
+  test("names an area with no date and no log entry as stale", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": markdown("type: wiki\nkind: concept\nstatus: current"),
+    });
+    const { json } = await review(cwd);
+    assert.deepEqual(json.areas, [
+      {
+        page: "areas/a.md",
+        lastTouched: null,
+        touchedBy: null,
+        days: null,
+        stale: true,
+      },
+    ]);
+  });
+
+  test("names the date it reviewed as of", async () => {
+    const cwd = await makeTestWiki({});
+    const { json } = await review(cwd);
+    assert.deepEqual(json, {
+      date: today,
+      drafts: [],
+      disputed: [],
+      projects: [],
+      areas: [],
+    });
+  });
+
+  test("does nothing and says so when there is no wiki", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "scorpion-no-wiki-"));
+    const result = await runWiki({ args: ["review"], cwd });
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /No research wiki/);
+  });
+
+  test("refuses a date that isn't YYYY-MM-DD", async () => {
+    const cwd = await makeTestWiki({});
+    const result = await runWiki({
+      args: ["review", "--date", "4 Dec 2026"],
+      cwd,
+    });
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /--date/);
+  });
+});

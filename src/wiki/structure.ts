@@ -1,7 +1,7 @@
 import { dirname, resolve } from "node:path";
 import { displayPath, type Finding } from "./findings.ts";
 import { type Outlines, resolveLink } from "./links.ts";
-import { type LogEntry, logOperations, readLog, skippedLines } from "./log.ts";
+import { bulletLines, type LogEntry, logOperations, readLog } from "./log.ts";
 import type { MarkdownOutline } from "./markdown.ts";
 
 /** The PARA folders that hold pages, in filing order. */
@@ -156,7 +156,7 @@ async function checkSources(
       ? undefined
       : await wiki.outlines.get(wiki.log.path);
   const sourceEntries = log.filter((entry) => entry.operation === "source");
-  const skipped = log.map(skippedLines);
+  const skipped = log.map((entry) => bulletLines(entry, "Skipped"));
 
   const findings: Finding[] = [];
   for (const source of wiki.sources) {

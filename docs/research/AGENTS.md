@@ -123,13 +123,13 @@ Every entry opens with a heading in exactly this form, so that `grep "^## \[" do
 The operations are `source`, `ingest`, `query`, `lint`, `review`, `move` and `promote`. The body holds whichever of these bullets apply, each a list of relative links unless it says otherwise:
 
 - **Source**: the source the operation read.
-- **Pages**: the pages it created or changed, each followed by `(new)` or `(updated)`.
+- **Pages**: the pages it created or changed, each followed by `(new)` or `(updated)`, or a page a rejected draft removed, named in code and followed by `(removed)`.
 - **Skipped**: material left out, with a reason. Name the source's path when the whole source was skipped.
 - **Open**: `lint` entries only: every finding still open, one sub-bullet each, naming a missing file in code rather than linking it. Never list one under Skipped, which would mark a source it names as ingested.
 
-An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and who started the ingest. A `lint` entry opens its body with a line counting what it fixed and what is still open. A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**.
+An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and who started the ingest, as "Started by the human." or "Started by the model, so its pages are drafts.": the review reads it to find the ingests a rejection undoes. A `lint` entry opens its body with a line counting what it fixed and what is still open. A `review` entry opens its body with a line counting the drafts accepted and rejected, the disputes settled and the moves made, lists every page it changed under **Pages**, and names under **Skipped** each source a rejection or a settled dispute left on no page, the first with the reason "rejected in review" and the second with a reason that doesn't say "rejected". A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**.
 
-Never edit or remove an earlier entry. The one exception is a move, which repoints an entry's links to the page that moved, so the log keeps reaching it.
+Never edit or remove an earlier entry, with two exceptions: a move repoints an entry's links to the page that moved, so the log keeps reaching it, and rejecting a draft replaces each link to a page it removes with that page's path in code, so the entry still names it.
 
 ## Operations
 
@@ -183,12 +183,13 @@ Each hook is scoped with an `if` rule such as `Edit(docs/research/**)`. These ru
 
 ### Review
 
-Weekly, started by the human:
+Weekly, started by the human. `npm run wiki -- review` gathers what it settles, as JSON, and changes nothing. It leaves archived pages out and lists the draft pages, each with the ingests the model started since the last `review` entry that lists the page; the disputed pages; every project's `goal`; and each area's last ingest or filed query, from the entries that list it under Pages (or its `date` when none does), leaving out a model-started ingest whose source a later `review` entry's Skipped bullet names on a line saying "rejected", stale from 90 days.
 
-- Settle each draft and each disputed page with the human, one at a time.
+- Settle each draft with the human, one at a time: accept it, or reject it (see "Drafts and disputes").
+- Settle each disputed page's Disputed lines with the human, one at a time. Archived pages stay as they are.
 - Check that every project still serves a live goal; propose archiving the rest.
 - Propose archiving every area untouched for 90 days.
-- Apply the agreed moves and append a `review` log entry.
+- Apply only the moves the human approves, each with the wiki command's move, and append a `review` log entry last.
 
 ### Promote
 
@@ -200,12 +201,14 @@ Restates a finding as a committed requirement in `docs/requirements/` or a new A
 
 ## Drafts and disputes
 
-- **Draft**: an ingest nobody watched sets `status: draft` on every page it writes or changes. An ingest the human started writes `current`. The human accepts a draft by setting it to `current`, or to `disputed` when its body carries a Disputed line, in review or in Obsidian's properties panel. Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped.
+- **Draft**: an ingest nobody watched sets `status: draft` on every page it writes or changes. An ingest the human started writes `current`. The human accepts a draft by setting it to `current`, or to `disputed` when its body carries a Disputed line, in review or in Obsidian's properties panel; either counts. Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped: a page the ingest created is removed, with its index line and the links to it, and a page it changed loses what it added (its findings, Disputed and Superseded lines, links, and the source in `raw`) and gets back its earlier status. An ingest the human started is never undone this way.
 - **Disputed**: when a newer source contradicts a finding and neither plainly wins, keep the finding, add a dated line beneath it naming the newer source, and set the page to `disputed`:
 
   ```markdown
   > Disputed YYYY-MM-DD: [newer source](https://…) says …
   ```
+
+  The review settles it with the human: when the newer source wins, the line becomes a Superseded line; when the older finding stands, the line goes, and so does the newer source from `raw` unless the page still uses it. The page returns to `current` once no Disputed line remains.
 
 - **Superseded finding**: when a newer source plainly replaces a finding, keep it and add a dated line beneath it:
 
