@@ -29,12 +29,12 @@ The one change that ends a spec, opened by a clean spec review: the spec lands i
 _Avoid_: sign-off, done
 
 **Story ledger**:
-A spec's record of how each of its stories is pinned, one row per story, or per part of a split story. A one-off event in a story is recorded as done, with its evidence. It sits beside the landed spec and, unlike it, stays mutable.
+A spec's record of how each of its stories is pinned, one row per story, or per part of a split story. A one-off event in a story is recorded as done, with its evidence.
 _Avoid_: traceability matrix, coverage report
 
 **Pinned**:
 A story is pinned when a named deterministic test fails if what the story names is deleted.
-_Avoid_: covered, tested
+_Avoid_: tested, covered (an eval case covers; only a test pins)
 
 **Eval-only story**:
 A story, or part of one, that only an agent's judgement satisfies, so only an eval case can pin it. A story with an eval case is "covered by an eval", never "pinned".

@@ -7,6 +7,11 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
+// The text under a heading, up to the next heading of level 1 to 3.
+function sectionOf(text: string, heading: string) {
+  return text.split(heading)[1]?.split(/^#{1,3} /m)[0] ?? "";
+}
+
 function git(...args: string[]) {
   return spawnSync("git", args, { cwd: repoRoot, encoding: "utf8" });
 }
@@ -64,10 +69,7 @@ describe("committed docs", () => {
   // Ingest, query, lint and review file and check goals the same way the
   // rules define them, so a page's goal never drifts back to progress prose.
   const goalDefinitions: [path: string, find: (text: string) => string][] = [
-    [
-      "docs/research/AGENTS.md",
-      (text) => text.split("### Goals")[1]?.split(/^#{1,3} /m)[0] ?? "",
-    ],
+    ["docs/research/AGENTS.md", (text) => sectionOf(text, "### Goals")],
     ...["wiki-ingest", "wiki-query", "wiki-lint", "wiki-review"].map(
       (skill): [string, (text: string) => string] => [
         `.claude/skills/${skill}/SKILL.md`,
@@ -109,15 +111,13 @@ describe("committed docs", () => {
     assert.match(rules, /the operator's merge is the acceptance/i);
     assert.match(rules, /only the operator moves an ADR to `rejected`/i);
   });
+
   // Spec review classifies every story by one written rule, so a story's
   // class doesn't depend on which reviewer run looked at it.
   describe("the specs rules file's story ledger rule", () => {
     const rules = () =>
       readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8");
-    const section = (heading: string) =>
-      rules()
-        .split(`### ${heading}\n`)[1]
-        ?.split(/^#{1,3} /m)[0] ?? "";
+    const section = (heading: string) => sectionOf(rules(), `### ${heading}\n`);
     // A clause is its list item, up to the next clause.
     const clause = (n: number) =>
       section("Classifying a story")
@@ -130,7 +130,7 @@ describe("committed docs", () => {
       assert.match(review, /^### Classifying a story$/m);
       assert.match(
         section("Classifying a story"),
-        /in order.*first (?:clause )?that matches decides/i,
+        /in order: the first that matches decides,/i,
       );
     });
 
@@ -174,7 +174,7 @@ describe("committed docs", () => {
       const ledger = section("The story ledger");
 
       assert.match(ledger, /`docs\/specs\/<spec-slug>\.ledger\.json`/);
-      assert.match(ledger, /mutable/i);
+      assert.match(ledger, /\bthe ledger is mutable\b/i);
       assert.match(ledger, /spec review writes it/i);
     });
   });
@@ -182,9 +182,10 @@ describe("committed docs", () => {
   // One meaning for each term across reviews, specs and code.
   describe("the glossary's story ledger terms", () => {
     const building = () =>
-      readFileSync(join(repoRoot, "CONTEXT.md"), "utf8")
-        .split("### Building the product\n")[1]
-        ?.split(/^#{1,3} /m)[0] ?? "";
+      sectionOf(
+        readFileSync(join(repoRoot, "CONTEXT.md"), "utf8"),
+        "### Building the product\n",
+      );
     const definition = (term: string) =>
       building().split(`**${term}**:\n`)[1]?.split("\n")[0] ?? "";
 
