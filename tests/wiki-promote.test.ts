@@ -42,7 +42,7 @@ tags: []
   );
 }
 
-/** A committed requirement that restates the finding with the given body. */
+/** A committed requirement whose Sources section holds `sources`. */
 function requirement(sources: string): string {
   return markdown(
     `
@@ -98,7 +98,7 @@ function promotedWiki(requirementSources: string) {
       "",
       "## [2026-12-04] promote | Heading links work in Obsidian",
       "",
-      "Promoted to [Heading links work in Obsidian](../requirements/obsidian-heading-links.md).",
+      "Promoted to [Heading links work in Obsidian](../requirements/obsidian-heading-links.md), a new requirement.",
       "",
       "- **Pages**: [Obsidian anchors](projects/obsidian-anchors.md) (updated)",
       "",

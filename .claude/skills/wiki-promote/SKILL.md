@@ -23,7 +23,7 @@ Promote only a settled finding. Stop and say what has to happen first when:
 - the page is `draft`: accept it in review first;
 - a Disputed line sits beneath the finding: settle it in review first;
 - a Superseded line sits beneath it: promote the newer finding the line restates instead;
-- the page is in `archives/`: archived pages don't change, so offer to move it back out with `npm run wiki -- move <page> <folder>`, then promote;
+- the page is in `archives/`: archived pages don't change, so offer to move it back out with `npm run wiki -- move <page> <folder>`, then promote. A page moved into `projects/` needs a `goal` added by hand;
 - no primary-source URL backs the finding, only a report: it can't stand alone yet. Offer research that finds a primary source.
 
 Done when you can state the finding in one sentence and name the URL behind it.
@@ -33,7 +33,7 @@ Done when you can state the finding in one sentence and name the URL behind it.
 Ask the human: a requirement, or a new ADR? Recommend one:
 
 - **Requirement**: the finding says what the product must do or must not do. It can go in a new requirement or extend one already in `docs/requirements/`; list the existing ones and ask.
-- **ADR**: the finding settles a decision about how the product or repo is built. Read `docs/architecture/AGENTS.md`, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of the three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement or the one line in the nearest `AGENTS.md` that the architecture rules give a failed decision. That line isn't a promote; it gets no `promoted-to` and no log entry. A promote never edits an existing ADR: once accepted, an ADR only changes status, so a decision that replaces one is a new ADR, and the old one's status change is the human's.
+- **ADR**: the finding settles a decision about how the product or repo is built. Read `docs/architecture/AGENTS.md`, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of the three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or what the architecture rules give a failed decision (one line in the nearest `AGENTS.md`, or nothing when a config file already shows it). That isn't a promote; it gets no `promoted-to` and no log entry. A promote never edits an existing ADR: once accepted, an ADR only changes status, so a decision that replaces one is a new ADR. Name the ADR it would supersede and leave that status change to the human.
 
 Done when the human has chosen the kind and, for a requirement, new or which existing one.
 
