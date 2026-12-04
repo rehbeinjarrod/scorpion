@@ -16,6 +16,7 @@ import {
 const repo = new URL("../", import.meta.url);
 const templatePath = "docs/templates/docs/research-clipping-clipper.json";
 const dashboardPath = "docs/research/dashboard.base";
+const corePluginsPath = "docs/.obsidian/core-plugins.json";
 
 async function clipperTemplate(): Promise<ClipperTemplate> {
   return JSON.parse(await readFile(new URL(templatePath, repo), "utf8"));
@@ -184,5 +185,16 @@ describe("research dashboard", () => {
     assert.equal(ignored(dashboardPath), false);
     assert.equal(ignored("docs/research/index.md"), true);
     assert.equal(ignored("docs/research/raw/2026-12-04-x.md"), true);
+  });
+});
+
+describe("vault config", () => {
+  test("Obsidian Sync is off, so research never leaves this machine", async () => {
+    const corePlugins = JSON.parse(
+      await readFile(new URL(corePluginsPath, repo), "utf8"),
+    ) as Record<string, unknown>;
+
+    // Strictly false: a missing key leaves Sync to Obsidian's own default.
+    assert.equal(corePlugins.sync, false);
   });
 });
