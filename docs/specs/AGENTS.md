@@ -37,7 +37,7 @@ A spec review checks the whole spec, from its issue, against the code on `main`,
 
 Each run ends in exactly one outcome, never both:
 
-- **Findings.** Open each finding as a sub-issue of the spec, labelled `ready-for-agent`, and stop. The findings go through the normal issue flow, and the review runs again once they are fixed. The operator waives a finding by closing its sub-issue as "not planned" with a reason, and later reviews skip it. They also skip a finding an open sub-issue already carries.
+- **Findings.** Open each finding as a sub-issue of the spec, labelled `ready-for-agent`, and stop. The findings go through the normal issue flow, and the review runs again once they are fixed. The operator waives a finding by closing its sub-issue as "not planned" with a reason, and later reviews skip it. They also skip a finding an open sub-issue already carries. A closure PR still open from an earlier clean run is closed, since the spec is no longer clean.
 - **Clean.** Open one closure PR. It:
   - lands the spec here from the issue's final text, with the front matter above;
   - moves each ADR whose `spec` names the issue to `accepted`, and in the same edit sets its `spec` to the landed spec's path (see [the ADR rules](../architecture/AGENTS.md));
