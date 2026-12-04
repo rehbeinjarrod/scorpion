@@ -61,6 +61,43 @@ describe("committed docs", () => {
     assert.match(rules, /no build step starts a wiki operation/i);
   });
 
+  // Ingest, query, lint and review file and check goals the same way the
+  // rules define them, so a page's goal never drifts back to progress prose.
+  const goalDefinitions: [path: string, find: (text: string) => string][] = [
+    [
+      "docs/research/AGENTS.md",
+      (text) => text.split("### Goals")[1]?.split(/^#{1,3} /m)[0] ?? "",
+    ],
+    ...["wiki-ingest", "wiki-query", "wiki-lint", "wiki-review"].map(
+      (skill): [string, (text: string) => string] => [
+        `.claude/skills/${skill}/SKILL.md`,
+        (text) =>
+          text
+            .split("\n")
+            .find((line) => /`goal`.*one fixed link/.test(line)) ?? "",
+      ],
+    ),
+  ];
+  for (const [path, find] of goalDefinitions) {
+    test(`${path} defines a project's goal as one fixed link to a spec issue, requirement, ADR or landed spec`, () => {
+      const definition = find(readFileSync(join(repoRoot, path), "utf8"));
+
+      assert.match(
+        definition,
+        /one fixed link/,
+        `${path} has no goal definition`,
+      );
+      for (const target of [
+        /GitHub issue URL/,
+        /requirement/,
+        /ADR/,
+        /landed spec/,
+      ]) {
+        assert.match(definition, target);
+      }
+    });
+  }
+
   // One glossary term names who approves everywhere.
   test("the ADR rules name the operator, not the human, as who accepts and rejects", () => {
     const rules = readFileSync(
