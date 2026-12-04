@@ -191,7 +191,7 @@ function frontMatterFinding(
 }
 
 /** Lists Markdown files under `dir`, sorted, skipping the named subfolders. */
-async function markdownFiles(
+export async function markdownFiles(
   dir: string,
   skip: readonly string[] = [],
 ): Promise<string[]> {

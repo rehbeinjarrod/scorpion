@@ -84,9 +84,16 @@ Archives hold whatever is no longer active, moved there whole. Nothing is delete
 | Resource | Project | A build goal starts depending on it. Move it, or link it from a new project page. |
 | Archive | Any | It is active again. |
 
-Archived pages are point-in-time records. Nothing changes them except a "See newer" line linking the page that replaces them.
+Archived pages are point-in-time records. Nothing changes them except a "See newer" line linking the page that replaces them, and a move repointing a link to the page that moved.
 
-Every move uses the wiki command's move, which shows a dry run until it is given `--apply`. A move rewrites the page's outbound links and every inbound link, updates the index, sets `archived` when the page goes into the archive and clears it when the page comes out, and appends a `move` log entry. Where the command can't be used, make every one of those changes by hand.
+Every move uses the wiki command's move, which shows a dry run until it is given `--apply`:
+
+```sh
+npm run wiki -- move areas/llm-wiki.md archives          # prints every change as JSON
+npm run wiki -- move areas/llm-wiki.md archives --apply  # makes them
+```
+
+The page goes to the top of the target folder under the same name. A move rewrites the page's outbound links (and the `raw` and `promoted-to` paths its new folder would break) and every inbound link from pages, the index and the log, moves its index line to the new folder's section, sets `archived` when the page goes into the archive and clears it when the page comes out, and appends a `move` log entry. Within each file it rewrites only those link URLs and properties in place, leaving every other byte as it was, apart from the index line it moves and the log entry it appends. A move into `projects` still needs a `goal` added by hand. If any file can't be written, nothing changes. Where the command can't be used, make every one of those changes by hand.
 
 ## Links and anchors
 
@@ -119,7 +126,9 @@ The operations are `source`, `ingest`, `query`, `lint`, `review`, `move` and `pr
 - **Pages**: the pages it created or changed, each followed by `(new)` or `(updated)`.
 - **Skipped**: material left out, with a reason. Name the source's path when the whole source was skipped.
 
-Never edit or remove an earlier entry.
+A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**.
+
+Never edit or remove an earlier entry. The one exception is a move, which repoints an entry's links to the page that moved, so the log keeps reaching it.
 
 ## Operations
 
