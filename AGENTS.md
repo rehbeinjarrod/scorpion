@@ -10,6 +10,7 @@ A requirements management product, built by agents from the docs in this repo.
 |---|---|---|
 | `docs/research/` | input, local only except its rules file and Obsidian dashboard | LLM-maintained research wiki. Read `docs/research/AGENTS.md` before writing there. |
 | `docs/requirements/` | input | Product requirements |
+| `docs/specs/` | input | Landed specs: the fixed record of each built spec, slices of the requirements. Specs are worked in their issue and land here at closure. Read `docs/specs/AGENTS.md` before reviewing or closing a spec. |
 | `docs/architecture/` | input and output | ADRs in `decisions/`, system diagrams in `diagrams/`. Read `docs/architecture/AGENTS.md` before writing an ADR. |
 | `docs/templates/docs/` | doc templates | Starting point for every new research report, wiki page, requirement and ADR |
 | `docs/templates/product/` | output | Templates the product ships; tests read them in place as fixtures |
