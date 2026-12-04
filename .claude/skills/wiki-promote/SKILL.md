@@ -1,0 +1,97 @@
+---
+name: wiki-promote
+description: Research wiki promote, restating a finding as a committed requirement or a new ADR that stands alone without the wiki.
+disable-model-invocation: true
+---
+
+# Promote
+
+Carry a finding out of the wiki into the build: restate it, with its primary source, in a requirement in `docs/requirements/` or a new ADR in `docs/architecture/decisions/`. The committed doc must stand alone in clones, worktrees and cloud sessions, where the wiki doesn't exist. Only the human starts a promote. It ends with a `promote` log entry.
+
+## 1. Find the wiki
+
+List `docs/research/`. When it is missing, or holds nothing but `AGENTS.md`, there is no wiki here (a clone, worktree or cloud session): say so and stop.
+
+Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
+
+## 2. Pin down the finding
+
+The human names the finding, or the page it is on. When they name only a page, show its findings and ask which. Read the page, every source in its `raw`, and the primary-source URLs in its `sources` that back the finding.
+
+Promote only a settled finding. Stop and say what has to happen first when:
+
+- the page is `draft`: accept it in review first;
+- a Disputed line sits beneath the finding: settle it in review first;
+- a Superseded line sits beneath it: promote the newer finding the line restates instead;
+- the page is in `archives/`: archived pages don't change, so offer to move it back out with `npm run wiki -- move <page> <folder>`, then promote. A page moved into `projects/` needs a `goal` added by hand;
+- no primary-source URL backs the finding, only a report: it can't stand alone yet. Offer research that finds a primary source.
+
+Done when you can state the finding in one sentence and name the URL behind it.
+
+## 3. Choose where it goes
+
+Ask the human: a requirement, or a new ADR? Recommend one:
+
+- **Requirement**: the finding says what the product must do or must not do. It can go in a new requirement or extend one already in `docs/requirements/`; list the existing ones and ask.
+- **ADR**: the finding settles a decision about how the product or repo is built. Read `docs/architecture/AGENTS.md`, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of the three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or what the architecture rules give a failed decision (one line in the nearest `AGENTS.md`, or nothing when a config file already shows it). That isn't a promote; it gets no `promoted-to` and no log entry. A promote never edits an existing ADR: once accepted, an ADR only changes status, so a decision that replaces one is a new ADR. Name the ADR it would supersede and leave that status change to the human.
+
+Done when the human has chosen the kind and, for a requirement, new or which existing one.
+
+## 4. Draft the committed doc
+
+Write the doc in the conversation first, and show it:
+
+- **New requirement**: start from `docs/templates/docs/requirement.md`, at `docs/requirements/<kebab-title>.md`, with `status: draft`, today in `date`, and tags.
+- **Existing requirement**: change only what the finding adds, and leave its `status` for the human.
+- **New ADR**: start from `docs/templates/docs/adr.md`, at `docs/architecture/decisions/NNNN-kebab-title.md` with the next unused number, `status: proposed` and today in `date`. Keep only the sections with something non-obvious to say, and list a rejected option only with its reason.
+
+In every case:
+
+- Restate the finding in the doc's own words, with its primary-source link beside it, under Sources in a requirement or More information in an ADR. Numbers, dates and quotations stay exactly as the primary source gives them.
+- Link nothing in `docs/research/`: no page, source, index or log, and not the rules file either. Don't name wiki paths in prose. Cite the primary source the finding rests on, never the report that carried it.
+- Links to other committed docs are relative to the doc, per [ADR 0001](../../../docs/architecture/decisions/0001-markdown-links-with-relative-paths.md).
+
+Write the file only when the human agrees to the draft. Done when the doc is written.
+
+## 5. Record it on the page
+
+Add the committed doc's path, relative to the page, to the page's `promoted-to`, creating the property when it is missing, such as `../../requirements/obsidian-heading-links.md` from a page in `projects/`. Set `updated` to today. Change nothing else on the page.
+
+Edit with the Edit tool, so the repo's lint hook checks the change.
+
+## 6. Log
+
+Append a `promote` log entry to `docs/research/log.md`, titled after the committed doc, in the rules' Log form:
+
+```markdown
+## [YYYY-MM-DD] promote | Heading links work in Obsidian
+
+Promoted to [Heading links work in Obsidian](../requirements/obsidian-heading-links.md), a new requirement.
+
+- **Pages**: [Obsidian anchors](projects/obsidian-anchors.md) (updated)
+```
+
+- The opening line links the committed doc, relative to the log, and says whether it is a new requirement, an updated requirement or a new ADR.
+- **Pages** lists the page given `promoted-to`.
+
+## 7. Offer to archive a finished project
+
+When the page is in `projects/`, read its `goal` and say whether this promote meets it. It is met when the goal names the committed doc, or when the human says the findings it needed are all promoted now. Otherwise the project stays.
+
+When the goal is met, offer to archive the project:
+
+1. Run `npm run wiki -- move <page> archives` and show the dry run.
+2. When the human agrees, run it again with `--apply`. It moves the page, rewrites its links and its `promoted-to` path where needed, sets `archived`, updates the index and appends a `move` log entry after the `promote` entry.
+
+Archive only with `wiki move`, never by hand.
+
+## 8. Check
+
+Run `npm run wiki -- lint`. Done when:
+
+- no `committed-link` finding names the committed doc. A promote whose doc links into the wiki isn't done: rewrite the link as a restated finding with its primary source;
+- no finding names the page, the index or the log. Findings that were there before the promote are not this promote's to fix.
+
+Then read the committed doc once more as someone without the wiki would: every claim stands on what it says and the links it gives.
+
+Report the committed doc's path, the page that records it and whether a project was archived. The wiki stays local, so the committed doc is the only file to commit; offer to commit it, and commit only when the human says so.
