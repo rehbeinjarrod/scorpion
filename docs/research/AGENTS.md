@@ -44,7 +44,7 @@ Start every page from [the wiki page template](../templates/docs/wiki-page.md). 
 |---|---|
 | `type` | Always `wiki` |
 | `kind` | What sort of page it is (below) |
-| `status` | `draft`, `current`, `disputed` or `superseded` (see [Drafts and disputes](#drafts-and-disputes)) |
+| `status` | `draft`, `current`, `disputed` or `superseded` (see "Drafts and disputes" below) |
 | `date`, `updated` | When the page was first written and when it last changed |
 | `sources` | The primary-source URLs behind its findings |
 | `raw` | Relative paths to the sources it was compiled from, such as `../raw/2026-12-04-para.md`. At least one, unless `kind` is `answer`. |
@@ -87,6 +87,19 @@ Archives hold whatever is no longer active, moved there whole. Nothing is delete
 Archived pages are point-in-time records. Nothing changes them except a "See newer" line linking the page that replaces them.
 
 Every move uses the wiki command's move, which shows a dry run until it is given `--apply`. A move rewrites the page's outbound links and every inbound link, updates the index, sets `archived` when the page goes into the archive and clears it when the page comes out, and appends a `move` log entry. Where the command can't be used, make every one of those changes by hand.
+
+## Links and anchors
+
+Link with Markdown links and relative paths ([ADR 0001](../architecture/decisions/0001-markdown-links-with-relative-paths.md)). Every link must work on GitHub, in Obsidian and for agents, so lint holds links to the stricter of the two anchor rules:
+
+- **GitHub** gives each heading a slug: lowercased, punctuation other than `-` and `_` removed, spaces turned into `-`, and a repeated slug suffixed `-1`, `-2` and so on ([github-slugger](https://github.com/Flet/github-slugger)). An `#anchor` must equal one of the target file's slugs.
+- **Obsidian** has no slugs. It decodes the link with `decodeURI`, then compares the fragment with each heading after both go through its `stripHeading` and are lowercased: the ASCII characters ``!"#$%&()*+,.:;<=>?@^`{|}~/[]\`` and line breaks become spaces, runs of whitespace collapse to one, and the ends are trimmed. The first heading in the file that matches wins, and there is no `-1` suffix for duplicates ([`stripHeading` in obsidian.d.ts](https://github.com/obsidianmd/obsidian-api/blob/master/obsidian.d.ts); confirmed against the matching code shipped in Obsidian 1.15.1 desktop). Obsidian does not accept GitHub slugs ([feature request](https://forum.obsidian.md/t/support-gfm-style-kebab-case-heading-slug-anchor-targets/30350)).
+
+So a GitHub slug works in Obsidian only when it reaches the same heading there, which in practice means the heading is a single word, or words joined by `-` or `_`, and is the first heading with that text. To link a longer heading, link its file and name the heading in words. This was confirmed for Obsidian 1.15.1 on desktop only; mobile and later versions are unverified, so re-check `stripHeading` after Obsidian upgrades.
+
+Lint checks the links in pages, the index and the log. It skips links inside sources, because sources never change.
+
+Committed docs outside the wiki (the Markdown files git tracks or would track) never link into it, apart from to this file, because the wiki's contents don't exist in clones.
 
 ## Index
 
@@ -143,7 +156,7 @@ Log a query only when it files a page, or when the index and the search both cam
 
 Two passes, then a `lint` log entry listing what was fixed and what remains:
 
-1. `npm run wiki -- lint` is the deterministic pass. Today it checks front matter; as its rules land it also checks folder rules, links and anchors, orphans, the index, uncaptured and uningested sources, grounding against sources, log headings, and committed docs that link into the wiki. It prints JSON findings and exits non-zero when there are any.
+1. `npm run wiki -- lint` is the deterministic pass. Today it checks front matter, the relative links and anchors in pages, the index and the log (see "Links and anchors"), and committed docs that link into the wiki. As its rules land it also checks folder rules, orphans, index lines that point to missing pages, uncaptured and uningested sources, grounding against sources and log headings. It prints JSON findings and exits non-zero when there are any.
 2. Judgement checks: contradictions between pages, findings that newer sources have overtaken, concepts with no page, and gaps or questions worth researching next.
 
 ### Review
