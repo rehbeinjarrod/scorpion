@@ -35,9 +35,17 @@ published: 2023-01-10
 tags: [para]
 `);
 
+/**
+ * Lints the wiki in `cwd`. `json.findings` holds only the front matter
+ * findings, which this file tests; `all` holds every finding.
+ */
 async function lint(cwd: string, ...args: string[]) {
   const result = await runWiki({ args: ["lint", ...args], cwd });
-  return { ...result, json: JSON.parse(result.stdout) };
+  const all = JSON.parse(result.stdout).findings;
+  const findings = all.filter(
+    (f: { rule: string }) => f.rule === "front-matter",
+  );
+  return { ...result, all, json: { findings } };
 }
 
 describe("wiki lint: front matter", () => {
@@ -46,14 +54,39 @@ describe("wiki lint: front matter", () => {
       "areas/llm-wiki.md": validPage,
       "raw/2026-12-04-llm-wiki.md": validReport,
       "raw/2026-12-04-para.md": validClipping,
-      "index.md": "# Index\n",
-      "log.md": "# Log\n",
+      "index.md": [
+        "# Index",
+        "",
+        "## Areas",
+        "",
+        "- [LLM wiki](areas/llm-wiki.md): What it is. (concept)",
+        "",
+        "## Sources awaiting ingest",
+        "",
+        "- [PARA](raw/2026-12-04-para.md)",
+        "",
+      ].join("\n"),
+      "log.md": [
+        "# Log",
+        "",
+        "## [2026-12-04] source | LLM wiki",
+        "",
+        "- **Source**: [LLM wiki](raw/2026-12-04-llm-wiki.md)",
+        "",
+        "## [2026-12-04] source | PARA",
+        "",
+        "- **Source**: [PARA](raw/2026-12-04-para.md)",
+        "",
+      ].join("\n"),
     });
 
-    const { exitCode, json } = await lint(cwd);
+    const { exitCode, all } = await lint(cwd);
 
-    assert.deepEqual(json, { findings: [] });
-    assert.equal(exitCode, 0);
+    assert.deepEqual(
+      all.map((f: { rule: string }) => f.rule),
+      ["uningested-source"],
+    );
+    assert.equal(exitCode, 1, "the queued source is not ingested yet");
   });
 
   test("a page with invalid front matter is reported and the exit is non-zero", async () => {
@@ -175,10 +208,9 @@ tags: []
       "AGENTS.md": "# Rules\n",
     });
 
-    const { exitCode, json } = await lint(cwd);
+    const { json } = await lint(cwd);
 
     assert.deepEqual(json, { findings: [] });
-    assert.equal(exitCode, 0);
   });
 
   test("lints the wiki folder named with --wiki", async () => {

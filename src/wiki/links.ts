@@ -41,17 +41,18 @@ export class Outlines {
 /**
  * Checks that every relative link in `file` reaches an existing file, and
  * that every anchor into a Markdown file matches one of its headings' GitHub
- * slugs.
+ * slugs. A link to a missing file is reported under `missingRule`.
  */
 export async function checkLinks(
   root: string,
   file: string,
   outlines: Outlines,
+  missingRule: "relative-link" | "index-line" = "relative-link",
 ): Promise<Finding[]> {
   const findings: Finding[] = [];
   const from = displayPath(root, file);
   for (const { url, line } of (await outlines.get(file)).links) {
-    const link = parseRelativeLink(file, url);
+    const link = resolveLink(file, url);
     if (link === undefined) continue;
     const at = { file: from, line, link: url };
     if (link === "malformed") {
@@ -65,9 +66,12 @@ export async function checkLinks(
     const kind = await kindOf(link.target);
     if (kind === undefined) {
       findings.push({
-        rule: "relative-link",
+        rule: missingRule,
         ...at,
-        message: `No file at ${displayPath(root, link.target)}`,
+        message:
+          missingRule === "index-line"
+            ? `The index lists ${displayPath(root, link.target)}, which doesn't exist`
+            : `No file at ${displayPath(root, link.target)}`,
       });
       continue;
     }
@@ -117,7 +121,7 @@ export async function checkCommittedLinks(
 ): Promise<Finding[]> {
   const findings: Finding[] = [];
   for (const { url, line } of (await outlines.get(file)).links) {
-    const link = parseRelativeLink(file, url);
+    const link = resolveLink(file, url);
     if (link === undefined || link === "malformed") continue;
     const inside = relative(root, link.target);
     if (
@@ -145,7 +149,7 @@ export async function checkCommittedLinks(
  * link that isn't relative (a URL with a scheme, or a root or protocol-relative
  * path) and `"malformed"` when its percent-encoding can't be decoded.
  */
-function parseRelativeLink(
+export function resolveLink(
   file: string,
   url: string,
 ): RelativeLink | "malformed" | undefined {
@@ -169,7 +173,9 @@ function parseRelativeLink(
 }
 
 /** Whether `path` is a file, a folder, or not there at all. */
-async function kindOf(path: string): Promise<"file" | "folder" | undefined> {
+export async function kindOf(
+  path: string,
+): Promise<"file" | "folder" | undefined> {
   try {
     return (await stat(path)).isFile() ? "file" : "folder";
   } catch {

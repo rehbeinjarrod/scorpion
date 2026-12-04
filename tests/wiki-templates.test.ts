@@ -21,7 +21,11 @@ async function lint(files: Record<string, string>) {
     ...files,
   });
   const result = await runWiki({ args: ["lint"], cwd });
-  return JSON.parse(result.stdout).findings as { property?: string }[];
+  const findings = JSON.parse(result.stdout).findings as {
+    rule: string;
+    property?: string;
+  }[];
+  return findings.filter((finding) => finding.rule === "front-matter");
 }
 
 describe("wiki templates", () => {

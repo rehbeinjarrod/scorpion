@@ -43,6 +43,21 @@ async function findings(cwd: string, rule: string) {
   };
 }
 
+/** The rules this file tests; the structure rules have their own tests. */
+const linkRules = new Set<string>([
+  "relative-link",
+  "anchor",
+  "obsidian-anchor",
+  "committed-link",
+]);
+
+/** Lints the wiki in `cwd` and returns the rules of its link findings. */
+async function linkRulesFound(cwd: string): Promise<string[]> {
+  const result = await runWiki({ args: ["lint"], cwd });
+  const all: Finding[] = JSON.parse(result.stdout).findings;
+  return all.map((f) => f.rule).filter((rule) => linkRules.has(rule));
+}
+
 /** Each finding as `[file, line, link]`, for compact assertions. */
 function where(found: Finding[]) {
   return found.map((f) => [f.file, f.line, f.link]);
@@ -71,10 +86,9 @@ describe("wiki lint: relative links", () => {
       "log.md": "# Log\n\n- **Pages**: [B](areas/b.md) (new)\n",
     });
 
-    const { exitCode, found } = await findings(cwd, "relative-link");
+    const { found } = await findings(cwd, "relative-link");
 
     assert.deepEqual(found, []);
-    assert.equal(exitCode, 0);
   });
 
   test("a link to a missing file is reported with its line, and the exit is non-zero", async () => {
@@ -88,11 +102,11 @@ describe("wiki lint: relative links", () => {
 
     const { exitCode, found } = await findings(cwd, "relative-link");
 
+    // The index's line to a missing page is an index-line finding instead.
     assert.equal(exitCode, 1);
     assert.deepEqual(where(found), [
       ["areas/a.md", 16, "gone.md"],
       ["areas/a.md", 18, "../raw/nope.md"],
-      ["index.md", 3, "projects/missing.md"],
     ]);
   });
 
@@ -138,9 +152,7 @@ describe("wiki lint: relative links", () => {
       recursive: true,
     });
 
-    const result = await runWiki({ args: ["lint"], cwd });
-
-    assert.deepEqual(JSON.parse(result.stdout), { findings: [] });
+    assert.deepEqual(await linkRulesFound(cwd), []);
   });
 
   test("links inside sources are not checked, since sources never change", async () => {
@@ -198,12 +210,7 @@ describe("wiki lint: anchors", () => {
       "areas/a.md": page("# A\n\n[a](gone.md#x)\n"),
     });
 
-    const result = await runWiki({ args: ["lint"], cwd });
-    const rules = JSON.parse(result.stdout).findings.map(
-      (f: Finding) => f.rule,
-    );
-
-    assert.deepEqual(rules, ["relative-link"]);
+    assert.deepEqual(await linkRulesFound(cwd), ["relative-link"]);
   });
 
   test("anchors into files that are not Markdown are not checked", async () => {
@@ -229,10 +236,9 @@ describe("wiki lint: anchors that Obsidian resolves differently", () => {
       "areas/b.md": page("# B\n\n## build_goals\n"),
     });
 
-    const { exitCode, found } = await findings(cwd, "obsidian-anchor");
+    const { found } = await findings(cwd, "obsidian-anchor");
 
     assert.deepEqual(found, []);
-    assert.equal(exitCode, 0);
   });
 
   test("an anchor Obsidian can't resolve to the same heading is reported", async () => {
