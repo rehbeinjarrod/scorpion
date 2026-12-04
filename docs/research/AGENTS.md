@@ -1,10 +1,16 @@
 # Research wiki
 
-This folder is the **Research wiki**: a local-only knowledge base that an agent maintains from sources the human curates. It follows Karpathy's LLM Wiki pattern ([LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)), and its pages are filed by actionability with PARA ([PARA](https://fortelabs.com/blog/para/)).
+This folder is the **Research wiki**: a local-only knowledge base that researchers maintain from sources the operator curates. It follows Karpathy's LLM Wiki pattern ([LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)), and its pages are filed by actionability with PARA ([PARA](https://fortelabs.com/blog/para/)).
 
 This file is the wiki's one authoritative set of rules. Git tracks it and the Obsidian dashboard, `dashboard.base`, and nothing else here ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). Every wiki skill reads this file first. In a clone, worktree or cloud session those two files may be all the folder holds: then there is no wiki here, so stop and say so.
 
 Terms follow the glossary in [CONTEXT.md](../../CONTEXT.md). "Project" means the PARA category only; call scorpion "the product" or "the repo".
+
+## Who works the wiki
+
+A **researcher** is the operator or an agent acting for them. Any researcher may start capture, ingest, query and lint. Only the operator starts review and promote. Agents are trusted to follow these rules: no hook, script or lint rule checks who is present.
+
+These steps are the **operator's** alone: watching an ingest, accepting or rejecting drafts, settling disputes, approving moves, agreeing to file an answer page, agreeing to fix a lint finding by hand, and promoting. Only the operator answers a question about one. An agent asked one, such as an orchestrator a skill's question reaches, says it isn't the operator and doesn't answer, and the step goes on as if the operator had not agreed: the item stays open and nothing more is written for it. Where a step already knows an agent directs it, as in an agent-started lint, it doesn't ask.
 
 ## Layers
 
@@ -79,8 +85,8 @@ Archives hold whatever is no longer active, moved there whole. Nothing is delete
 | From | To | When |
 |---|---|---|
 | Project | Archive | Its goal is met, its findings are promoted, or the goal is dropped. |
-| Area | Archive | No ingest and no filed query has touched it for 90 days. The review proposes the move; the human decides. |
-| Resource | Archive | The human has lost interest in it. |
+| Area | Archive | No ingest and no filed query has touched it for 90 days. The review proposes the move; the operator decides. |
+| Resource | Archive | The operator has lost interest in it. |
 | Resource | Project | A build goal starts depending on it. Move it, or link it from a new project page. |
 | Archive | Any | It is active again. |
 
@@ -127,7 +133,7 @@ The operations are `source`, `ingest`, `query`, `lint`, `review`, `move` and `pr
 - **Skipped**: material left out, with a reason. Name the source's path when the whole source was skipped.
 - **Open**: `lint` entries only: every finding still open, one sub-bullet each, naming a missing file in code rather than linking it. Never list one under Skipped, which would mark a source it names as ingested.
 
-An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and who started the ingest, as "Started by the human." or "Started by the model, so its pages are drafts.": the review reads it to find the ingests a rejection undoes. A `lint` entry opens its body with a line counting what it fixed and what is still open. A `review` entry opens its body with a line counting the drafts accepted and rejected, the disputes settled and the moves made, lists every page it changed under **Pages**, and names under **Skipped** each source a rejection or a settled dispute left on no page, the first with the reason "rejected in review" and the second with a reason that doesn't say "rejected". A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**. A `promote` entry opens its body with a line linking the committed doc and saying whether it is a new requirement, an updated requirement or a new ADR, then lists the page that records it under **Pages**.
+An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and whether the ingest was watched, as "Watched by the operator." or "Unwatched, so its pages are drafts.": the review reads it to find the ingests a rejection undoes. Earlier entries may say "Started by the human." or "Started by the model, so its pages are drafts." instead, and the review reads those the same way. A `source` entry for a URL waiting to be clipped is titled after the URL and opens its body with the line "Not captured: waiting for the operator to clip it with Web Clipper." (see [Capture](#capture)). A `lint` entry opens its body with a line counting what it fixed and what is still open. A `review` entry opens its body with a line counting the drafts accepted and rejected, the disputes settled and the moves made, lists every page it changed under **Pages**, and names under **Skipped** each source a rejection or a settled dispute left on no page, the first with the reason "rejected in review" and the second with a reason that doesn't say "rejected". A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**. A `promote` entry opens its body with a line linking the committed doc and saying whether it is a new requirement, an updated requirement or a new ADR, then lists the page that records it under **Pages**.
 
 Never edit or remove an earlier entry, with two exceptions: a move repoints an entry's links to the page that moved, so the log keeps reaching it, and rejecting a draft replaces each link to a page it removes with that page's path in code, so the entry still names it.
 
@@ -139,11 +145,13 @@ Registers a source: it gets source front matter, a line under "Sources awaiting 
 
 Research output is a report: capture it, then ingest it. A research agent running in the background only captures; the session that started it ingests each report as it lands.
 
+A clipping holds a page's own text, never a summary of it. When the only fetch available returns a summary or an extract, the operator clips the page with Web Clipper and capture completes that file. When nobody can clip it now, as when an agent researcher captures alone, capture writes nothing to `raw/` and appends a `source` log entry titled after the URL, whose body is the one line "Not captured: waiting for the operator to clip it with Web Clipper.". The session-start summary lists the URL until a clipping with that `url` counts as captured.
+
 ### Ingest
 
 Compiles one captured source into pages. Run one ingest at a time, because the index and log are shared.
 
-1. Read the source. When the human started the ingest, discuss the takeaways with them before writing.
+1. Read the source. When the ingest is watched, discuss the takeaways with the operator, and write nothing until they agree.
 2. Sort the source as **new**, an **update**, **disputed** or **no new material**. A source with no new material is logged with its path under Skipped.
 3. File and write pages in PARA order. Each finding keeps its primary-source link, and each page lists the source in `raw`.
 4. Update every related page the source confirms, contradicts or extends, with links in both directions. Mark contradictions as below; never overwrite a finding silently. Leave archived pages alone apart from a "See newer" line.
@@ -152,24 +160,26 @@ Compiles one captured source into pages. Run one ingest at a time, because the i
 
 Done when every finding in the source is on a page or listed under Skipped, and lint is clean for the touched pages.
 
+An ingest is a **watched ingest** only when the operator asks to watch it: with a `watch` argument (`/wiki-ingest raw/x.md watch`), or in their own words to the agent that runs it. An agent never asks to watch on its own behalf, and a scheduled or headless ingest is never watched. A watched ingest writes `current` pages. Every other ingest, however it was started and by whom, is unwatched: it writes drafts, never waits for anyone, and the review can undo it (see "Drafts and disputes").
+
 ### Query
 
 1. Read `index.md`.
 2. Search the wiki with its path named explicitly, as in `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders; Claude Code's Grep tool honours the root `.ignore` re-include.
 3. Read the pages, then answer with links to every page used.
 
-When an answer combines or compares two or more pages, offer to file it as an `answer` page in the PARA folder of the work it serves. File it only if the human agrees.
+When an answer combines or compares two or more pages, offer to file it as an `answer` page in the PARA folder of the work it serves. File it only if the operator agrees; otherwise the answer stays in the conversation.
 
 Log a query only when it files a page, or when the index and the search both came up empty. The second kind records a gap worth researching.
 
 ### Lint
 
-Started only by the human. Two passes, then a `lint` log entry listing what was fixed and what remains:
+Started by any researcher. Two passes, then a `lint` log entry listing what was fixed and what remains. An agent-started lint runs both passes, fixes only what `--fix` fixes, and lists every other finding, judgement findings included, as open:
 
 1. `npm run wiki -- lint` is the deterministic pass. It checks front matter, the relative links and anchors in pages, the index and the log (see "Links and anchors"), committed docs that link into the wiki, folder rules (a project's `goal`, an archived page's `archived`), orphans (pages nothing links to that the index doesn't list), pages missing from the index, index lines that point to missing pages, uncaptured and uningested sources, log headings, and grounding: every number, date and quotation in a page's prose must appear word for word in the prose of a source its `raw` lists, not just in its front matter or URLs. Answer pages are exempt. Code, the text of links to local files, and the date that opens a Disputed or Superseded line (see "Drafts and disputes") are skipped, curly and straight quotes count as the same, and so does any run of whitespace, but nothing else is loosened: write `2 June 2017` on the page if the source does, not `2017-06-02`. It prints JSON findings and exits non-zero when there are any.
 
-   `npm run wiki -- lint --fix` first applies the safe fixes: it adds a missing page's index line under its folder's section, and repoints a broken link in a page or the index when exactly one file in the wiki has its name. It never edits the log or sources. It prints what it fixed and what remains; fix the rest by hand.
-2. Judgement checks: contradictions between pages, findings that newer sources have overtaken, claims the cited sources don't make, concepts with no page, and gaps or questions worth researching next. These change pages only as the human agrees: an overtaken or contradicted finding gets the markers in "Drafts and disputes", an unsupported claim is reworded to what its sources say, and a missing page or a gap stays open until a source fills it.
+   `npm run wiki -- lint --fix` first applies the safe fixes: it adds a missing page's index line under its folder's section, and repoints a broken link in a page or the index when exactly one file in the wiki has its name. It never edits the log or sources. It prints what it fixed and what remains; fix the rest by hand, as the operator agrees.
+2. Judgement checks: contradictions between pages, findings that newer sources have overtaken, claims the cited sources don't make, concepts with no page, and gaps or questions worth researching next. These change pages only as the operator agrees: an overtaken or contradicted finding gets the markers in "Drafts and disputes", an unsupported claim is reworded to what its sources say, and a missing page or a gap stays open until a source fills it.
 
 ### Hooks
 
@@ -177,23 +187,23 @@ The repo's Claude Code settings run `node scripts/wiki.ts hook <mode>` for three
 
 - `guard`, before an Edit or Write: refuses to change a file in `raw/` that already exists, unless lint reports it as not yet captured, so capture can complete it. Attachments in `raw/assets/` always stay as they are. New sources can still be written.
 - `lint`, after an Edit or Write under the wiki: returns the lint findings in the page, index or log just changed. Fix them before moving on.
-- `summary`, when a session starts, resumes or compacts: sources awaiting ingest and capture, the draft and disputed page counts, and the latest five log entries. With no wiki here, it says so.
+- `summary`, when a session starts, resumes or compacts: sources awaiting ingest and capture, URLs waiting to be clipped, the draft and disputed page counts, and the latest five log entries. With no wiki here, it says so.
 
 Each hook is scoped with an `if` rule such as `Edit(docs/research/**)`. These rules do match git-ignored paths: checked in a live session on 2026-12-04. An `Edit(...)` rule doesn't match the Write tool, though, so each hook has one handler for Edit and one for Write.
 
 ### Review
 
-Weekly, started by the human. `npm run wiki -- review` gathers what it settles, as JSON, and changes nothing. It leaves archived pages out and lists the draft pages, each with the ingests the model started since the last `review` entry that lists the page; the disputed pages; every project's `goal`; and each area's last ingest or filed query, from the entries that list it under Pages (or its `date` when none does), leaving out a model-started ingest whose source a later `review` entry's Skipped bullet names on a line saying "rejected", stale from 90 days.
+Weekly, started only by the operator. `npm run wiki -- review` gathers what it settles, as JSON, and changes nothing. It leaves archived pages out and lists the draft pages, each with the unwatched ingests since the last `review` entry that lists the page; the disputed pages; every project's `goal`; and each area's last ingest or filed query, from the entries that list it under Pages (or its `date` when none does), leaving out an unwatched ingest whose source a later `review` entry's Skipped bullet names on a line saying "rejected", stale from 90 days.
 
-- Settle each draft with the human, one at a time: accept it, or reject it (see "Drafts and disputes").
-- Settle each disputed page's Disputed lines with the human, one at a time. Archived pages stay as they are.
+- Settle each draft with the operator, one at a time: accept it, or reject it (see "Drafts and disputes").
+- Settle each disputed page's Disputed lines with the operator, one at a time. Archived pages stay as they are.
 - Check that every project still serves a live goal; propose archiving the rest.
 - Propose archiving every area untouched for 90 days.
-- Apply only the moves the human approves, each with the wiki command's move, and append a `review` log entry last.
+- Apply only the moves the operator approves, each with the wiki command's move, and append a `review` log entry last.
 
 ### Promote
 
-Restates a finding as a committed requirement in `docs/requirements/` or a new ADR. An ADR must pass the three tests in [docs/architecture/AGENTS.md](../architecture/AGENTS.md) and starts as `proposed`.
+Started only by the operator. Restates a finding as a committed requirement in `docs/requirements/` or a new ADR. An ADR must pass the three tests in [docs/architecture/AGENTS.md](../architecture/AGENTS.md) and starts as `proposed`.
 
 - Promote only a settled finding: not one on a draft or archived page, nor one under a Disputed or Superseded line.
 - Restate the finding with its primary source. The committed doc never links back into the wiki, so it stands alone in clones; lint reports a committed doc that does.
@@ -209,14 +219,14 @@ The wiki is viewed in the `docs` vault ([how to set it up](../guides/how-to/set-
 
 ## Drafts and disputes
 
-- **Draft**: an ingest nobody watched sets `status: draft` on every page it writes or changes. An ingest the human started writes `current`. The human accepts a draft by setting it to `current`, or to `disputed` when its body carries a Disputed line, in review or in Obsidian's properties panel; either counts. Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped: a page the ingest created is removed, with its index line and the links to it, and a page it changed loses what it added (its findings, Disputed and Superseded lines, links, and the source in `raw`) and gets back its earlier status. An ingest the human started is never undone this way.
+- **Draft**: an unwatched ingest sets `status: draft` on every page it writes or changes. A watched ingest writes `current`. The operator accepts a draft by setting it to `current`, or to `disputed` when its body carries a Disputed line, in review or in Obsidian's properties panel; either counts. Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped: a page the ingest created is removed, with its index line and the links to it, and a page it changed loses what it added (its findings, Disputed and Superseded lines, links, and the source in `raw`) and gets back its earlier status. A watched ingest is never undone this way.
 - **Disputed**: when a newer source contradicts a finding and neither plainly wins, keep the finding, add a dated line beneath it naming the newer source, and set the page to `disputed`:
 
   ```markdown
   > Disputed YYYY-MM-DD: [newer source](https://…) says …
   ```
 
-  The review settles it with the human: when the newer source wins, the line becomes a Superseded line; when the older finding stands, the line goes, and so does the newer source from `raw` unless the page still uses it. The page returns to `current` once no Disputed line remains.
+  The review settles it with the operator: when the newer source wins, the line becomes a Superseded line; when the older finding stands, the line goes, and so does the newer source from `raw` unless the page still uses it. The page returns to `current` once no Disputed line remains.
 
 - **Superseded finding**: when a newer source plainly replaces a finding, keep it and add a dated line beneath it:
 

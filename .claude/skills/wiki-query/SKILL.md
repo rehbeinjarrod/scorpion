@@ -5,7 +5,7 @@ description: Research wiki query, answering a question from the wiki's compiled 
 
 # Query
 
-Answer from the wiki's compiled pages: every claim in an answer traces to a page. A query writes only an `answer` page the human agrees to, or a log entry recording a gap.
+Answer from the wiki's compiled pages: every claim in an answer traces to a page. Any researcher, the operator or an agent, may run a query. A query writes only an `answer` page the operator agrees to, or a log entry recording a gap.
 
 ## 1. Find the wiki
 
@@ -31,7 +31,7 @@ Read every page from steps 2 and 3, and follow their links to related pages that
 
 ## 5. Offer to file it
 
-When the answer combines or compares two or more pages, offer to file it as an `answer` page, and file it only when the human agrees:
+When the answer combines or compares two or more pages, offer to file it as an `answer` page, and file it only when the operator agrees. Only the operator answers this offer. An agent that receives it, such as an orchestrator that started the query, says it isn't the operator and doesn't answer; when you already know an agent directs this query, don't offer. Without the operator's yes, file nothing: the answer stays in the conversation, and step 6 still applies. With it:
 
 1. Start from `docs/templates/docs/wiki-page.md`, named in kebab-case after its title, with `kind: answer`, `status: current`, today in `date` and `updated`, `raw: []`, and the primary-source URLs of the findings it uses in `sources`. The body states the answer; links in it are relative to the page itself. Related links every page it draws on, and Sources links the primary sources.
 2. File it by the rules' filing order. In `projects/` it names the `goal`.

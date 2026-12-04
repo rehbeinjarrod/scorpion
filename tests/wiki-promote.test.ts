@@ -91,7 +91,7 @@ function promotedWiki(requirementSources: string) {
       "",
       "## [2026-12-04] ingest | Obsidian anchors",
       "",
-      "New. Started by the human.",
+      "Sorted as new. Watched by the operator.",
       "",
       `- **Source**: [Obsidian anchors](raw/${sourceName})`,
       "- **Pages**: [Obsidian anchors](projects/obsidian-anchors.md) (new)",
