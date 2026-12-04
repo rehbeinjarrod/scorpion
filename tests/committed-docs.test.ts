@@ -60,4 +60,16 @@ describe("committed docs", () => {
 
     assert.match(rules, /no build step starts a wiki operation/i);
   });
+
+  // One glossary term names who approves everywhere.
+  test("the ADR rules name the operator, not the human, as who accepts and rejects", () => {
+    const rules = readFileSync(
+      join(repoRoot, "docs/architecture/AGENTS.md"),
+      "utf8",
+    );
+
+    assert.doesNotMatch(rules, /\bthe human\b/i);
+    assert.match(rules, /the operator's merge is the acceptance/i);
+    assert.match(rules, /only the operator moves an ADR to `rejected`/i);
+  });
 });
