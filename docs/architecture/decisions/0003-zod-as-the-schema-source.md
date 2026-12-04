@@ -1,9 +1,9 @@
 ---
 type: adr
-status: proposed
+status: accepted
 date: 2026-12-04
 decision-makers: [Jarrod Rehbein]
-spec: https://github.com/rehbeinjarrod/scorpion/issues/1
+spec: ../../specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md
 tags: [adr, schemas, typescript]
 ---
 
