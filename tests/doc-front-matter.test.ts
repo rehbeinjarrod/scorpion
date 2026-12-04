@@ -38,6 +38,18 @@ async function markdownIn(folder: URL): Promise<string[]> {
   );
 }
 
+/**
+ * Names a spec after its title, by the closure rule: lowercase, every run of
+ * characters other than a–z and 0–9 becomes one hyphen, and hyphens are
+ * trimmed from both ends.
+ */
+function kebabCase(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 /** Fills a doc template's placeholders and reads its front matter. */
 async function filledFrontMatter(name: string): Promise<unknown> {
   return frontMatterOf(
@@ -88,6 +100,18 @@ describe("committed specs", () => {
     for (const name of await markdownIn(specs)) {
       const text = await readFile(new URL(name, specs), "utf8");
       assertValid(landedSpec, frontMatterOf(text), name);
+    }
+  });
+
+  // A landed spec is named after its title, in kebab-case, with no number:
+  // the issue URL in its front matter is the stable identifier.
+  test("every landed spec is named in kebab-case after its title", async () => {
+    for (const name of await markdownIn(specs)) {
+      const text = await readFile(new URL(name, specs), "utf8");
+      const body = text.replace(/^---\n[\s\S]*?\n---\n/, "");
+      const title = body.match(/^# (.+)$/m)?.[1];
+      assert.ok(title, `${name} has no # title`);
+      assert.equal(name, `${kebabCase(title)}.md`);
     }
   });
 });

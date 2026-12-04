@@ -12,9 +12,13 @@ function git(...args: string[]) {
 }
 
 describe("committed docs", () => {
-  // The glossary and the wiki's rules must be the same in every clone, so
-  // neither can share the research wiki's local-only fate.
-  for (const path of ["CONTEXT.md", "docs/research/AGENTS.md"]) {
+  // The glossary and the wiki's and specs' rules must be the same in every
+  // clone, so none can share the research wiki's local-only fate.
+  for (const path of [
+    "CONTEXT.md",
+    "docs/research/AGENTS.md",
+    "docs/specs/AGENTS.md",
+  ]) {
     test(`${path} exists, git tracks it and doesn't ignore it`, () => {
       assert.ok(existsSync(join(repoRoot, path)), `${path} is missing`);
       assert.equal(
@@ -36,5 +40,24 @@ describe("committed docs", () => {
     assert.ok(rule, "AGENTS.md has no line saying research output is a report");
     assert.match(rule, /capture it, then ingest it/i);
     assert.match(rule, /\]\(docs\/research\/AGENTS\.md\)/);
+  });
+
+  test("the root AGENTS.md layout table lists docs/specs/ and points at its rules file", () => {
+    const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
+    const row = agents
+      .split("\n")
+      .find((line) => /^\|\s*`docs\/specs\/`\s*\|/.test(line));
+
+    assert.ok(row, "AGENTS.md's layout table has no docs/specs/ row");
+    assert.match(row, /docs\/specs\/AGENTS\.md/);
+  });
+
+  test("the wiki's rules say no build step starts a wiki operation", () => {
+    const rules = readFileSync(
+      join(repoRoot, "docs/research/AGENTS.md"),
+      "utf8",
+    );
+
+    assert.match(rules, /no build step starts a wiki operation/i);
   });
 });
