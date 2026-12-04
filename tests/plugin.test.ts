@@ -1,13 +1,23 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmod, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import {
+  chmod,
+  copyFile,
+  mkdtemp,
+  readdir,
+  readFile,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { makeTestWiki } from "./helpers/test-wiki.ts";
 
-const pluginRoot = fileURLToPath(new URL("../plugin/", import.meta.url));
+const repoRoot = fileURLToPath(new URL("../", import.meta.url));
+const pluginRoot = join(repoRoot, "plugin");
 
 /** The plugin's SessionStart command, as its hooks file declares it. */
 async function sessionStartCommand(): Promise<string> {
@@ -86,7 +96,25 @@ describe("plugin SessionStart node check", () => {
   });
 });
 
+/**
+ * Copies a committed bundle alone into a fresh temporary folder, with no
+ * `node_modules` beside it or above it, and returns its path. Run in place,
+ * Node would resolve a bare import from the repo's `node_modules`, so a
+ * runtime dependency would go unnoticed.
+ */
+async function isolatedBundle(name: string): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "scorpion-bundle-"));
+  const bundle = join(dir, name);
+  await copyFile(join(pluginRoot, "dist", name), bundle);
+  return bundle;
+}
+
 describe("plugin bundle", () => {
+  // A new bundle needs its own run test below, beside the wiki bundle's.
+  test("the wiki bundle is the only committed bundle", async () => {
+    assert.deepEqual(await readdir(join(pluginRoot, "dist")), ["wiki.mjs"]);
+  });
+
   test("the committed wiki bundle runs on its own", async () => {
     const cwd = await makeTestWiki({
       "index.md": "# Research index\n",
@@ -94,7 +122,7 @@ describe("plugin bundle", () => {
     });
     const child = spawnSync(
       process.execPath,
-      [join(pluginRoot, "dist", "wiki.mjs"), "lint"],
+      [await isolatedBundle("wiki.mjs"), "lint"],
       { cwd, encoding: "utf8" },
     );
     assert.equal(child.stderr, "");
@@ -106,10 +134,22 @@ describe("plugin bundle", () => {
     const cwd = await mkdtemp(join(tmpdir(), "scorpion-no-wiki-"));
     const child = spawnSync(
       process.execPath,
-      [join(pluginRoot, "dist", "wiki.mjs"), "hook", "guard"],
+      [await isolatedBundle("wiki.mjs"), "hook", "guard"],
       { cwd, input: "{}", encoding: "utf8" },
     );
     assert.equal(child.status, 0);
     assert.deepEqual(JSON.parse(child.stdout), {});
   });
+});
+
+describe("plugin layout", () => {
+  // claude.ai and Cowork refuse a plugin with a top-level `bin/`.
+  for (const [name, root] of [
+    ["the repo", repoRoot],
+    ["plugin/", pluginRoot],
+  ] as const) {
+    test(`${name} has no top-level bin/`, () => {
+      assert.equal(existsSync(join(root, "bin")), false);
+    });
+  }
 });

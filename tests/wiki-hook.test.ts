@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
@@ -436,5 +436,104 @@ describe("wiki hook input", () => {
     });
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr, /JSON/);
+  });
+});
+
+/** One hook as `.claude/settings.json` registers it, flattened. */
+interface Registration {
+  event: string;
+  matcher: string;
+  type: string;
+  if: string | undefined;
+  command: string;
+}
+
+/** Every hook the repo's `.claude/settings.json` registers. */
+async function registrations(): Promise<Registration[]> {
+  const settings = JSON.parse(
+    await readFile(
+      new URL("../.claude/settings.json", import.meta.url),
+      "utf8",
+    ),
+  ) as {
+    hooks: Record<
+      string,
+      {
+        matcher?: string;
+        hooks: { type: string; if?: string; command: string }[];
+      }[]
+    >;
+  };
+  return Object.entries(settings.hooks).flatMap(([event, groups]) =>
+    groups.flatMap((group) =>
+      group.hooks.map((hook) => ({
+        event,
+        matcher: group.matcher ?? "",
+        type: hook.type,
+        if: hook.if,
+        command: hook.command,
+      })),
+    ),
+  );
+}
+
+/** The command that runs a wiki hook mode from the project root. */
+const modeCommand = (mode: string) =>
+  `cd "$CLAUDE_PROJECT_DIR" && node scripts/wiki.ts hook ${mode}`;
+
+/** Whether a hook matcher, a regex Claude Code matches whole, matches `value`. */
+function matches(matcher: string, value: string): boolean {
+  return matcher === "" || new RegExp(`^(?:${matcher})$`).test(value);
+}
+
+/** The `if` conditions of the command hooks running `mode` for `value` on `event`. */
+async function conditionsRunning(
+  event: string,
+  value: string,
+  mode: string,
+): Promise<(string | undefined)[]> {
+  return (await registrations())
+    .filter(
+      (hook) =>
+        hook.event === event &&
+        hook.type === "command" &&
+        matches(hook.matcher, value) &&
+        hook.command === modeCommand(mode),
+    )
+    .map((hook) => hook.if);
+}
+
+describe("wiki hook registration in .claude/settings.json", () => {
+  for (const tool of ["Edit", "Write"]) {
+    test(`the source guard runs before ${tool} on a source`, async () => {
+      const ifs = await conditionsRunning("PreToolUse", tool, "guard");
+      assert.ok(ifs.includes(`${tool}(docs/research/raw/**)`), String(ifs));
+    });
+
+    test(`the page lint runs after ${tool} under the wiki`, async () => {
+      const ifs = await conditionsRunning("PostToolUse", tool, "lint");
+      assert.ok(ifs.includes(`${tool}(docs/research/**)`), String(ifs));
+    });
+  }
+
+  for (const source of ["startup", "resume", "compact"]) {
+    test(`the summary runs at session start on ${source}`, async () => {
+      assert.deepEqual(
+        await conditionsRunning("SessionStart", source, "summary"),
+        [undefined],
+      );
+    });
+  }
+
+  test("each mode is registered only on its own event", async () => {
+    const events: Record<string, string> = {
+      guard: "PreToolUse",
+      lint: "PostToolUse",
+      summary: "SessionStart",
+    };
+    for (const hook of await registrations()) {
+      const mode = /node scripts\/wiki\.ts hook (\w+)/.exec(hook.command)?.[1];
+      if (mode !== undefined) assert.equal(hook.event, events[mode], mode);
+    }
   });
 });
