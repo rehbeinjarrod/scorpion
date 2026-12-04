@@ -43,14 +43,18 @@ Done when every sub-issue is in exactly one set.
 
 ## 3. Review
 
-Spawn the two reviewers in one message, as two `general-purpose` subagents, so they run in parallel with fresh context. Give each the same material, and only this:
+Spawn both reviewers in one message, as two `general-purpose` subagents, so they run in parallel with fresh context. Each prompt includes:
 
 - the spec issue's number, title, URL and full body, verbatim;
 - the commit from step 1, and that the working tree at the repo root is that commit;
-- the **done** sub-issues, each as `#S title` with its merged PRs as `PR #P title`, labelled as pointers to where to look, never as the scope;
-- its brief: tell the conformance reviewer to read [`conformance.md`](conformance.md), and the coverage reviewer [`coverage.md`](coverage.md), by their absolute paths, and follow them.
+- the **done** sub-issues, each as `#S title` with its merged PRs as `PR #P title`, as pointers to where to look;
+- its brief, below, pasted in full.
 
 Keep the waived and open sub-issues out of both prompts: each reviewer judges the code alone, and step 4 sets its findings against the tracker.
+
+**Conformance brief**: "Judge the whole tree at this commit, not a diff, against the spec. The sub-issues and PRs point to where to look; the spec alone is the scope, and it is a slice of the requirements, so judge against the spec, not `docs/requirements/`. Report: (a) stories or decisions the spec asked for that are missing or partial; (b) behaviour traceable to this spec's sub-issues or PRs that the spec didn't ask for (scope creep); (c) stories or decisions that look implemented but where the implementation looks wrong. Quote the spec line for each finding, with `path:line` evidence. Change nothing. Under 400 words."
+
+**Coverage brief**: "For each user story in the spec, find the deterministic test that would fail if the story's behaviour were removed: a test `npm test` runs, or a repo check script that fails on that behaviour. A test pins a story only when breaking the behaviour turns it red; read its assertions. Report: (a) stories no such test pins, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it; (b) stories only an eval could pin, because their behaviour is what an agent does when it follows a doc, rules file or skill. Name these, but they aren't findings until an evals framework exists. When a story mixes the two, hold the part a test could pin, such as front matter or a command's output, to the test bar. Change nothing. Under 400 words."
 
 Done when both reports are back.
 
@@ -66,28 +70,13 @@ Match on substance, not wording. When a finding only partly overlaps a waived or
 
 Done when every finding is waived, open or new.
 
-## 5. Report
+## 5. Aggregate
 
-Show the two reports side by side, each exactly as its reviewer returned it, under its own heading:
+Present the two reports under `## Conformance` and `## Coverage` headings, verbatim or lightly cleaned, the coverage report's eval-only stories included. Mark each finding step 4 skipped with the sub-issue it matches, e.g. `(waived in #41)` or `(open in #44)`.
 
-```markdown
-## Conformance
+Each axis stands alone, in its reviewer's order, so one can't mask the other: a change can pass one and fail the other.
 
-<the conformance report>
-
-## Coverage
-
-<the coverage report, its eval-only stories included>
-
-## Already decided
-
-- Conformance 2 → waived in #41
-- Coverage 5 → open in #44
-```
-
-Each axis stands alone, in its reviewer's order, so one can't mask the other. Leave "Already decided" out when step 4 skipped nothing.
-
-End with one line: the new findings per axis, and how many step 4 skipped.
+End with a one-line summary: the new findings per axis, how many step 4 skipped, and the worst new finding within each axis, if any.
 
 ## 6. Outcome
 
