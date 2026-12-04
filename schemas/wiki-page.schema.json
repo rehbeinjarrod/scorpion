@@ -56,9 +56,17 @@
       "description": "Relative paths to the sources the page was compiled from. At least one, unless the page is an answer."
     },
     "goal": {
-      "description": "The build goal a project page serves",
-      "type": "string",
-      "minLength": 1
+      "description": "The build outcome a project page serves, as one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec. It never tracks progress.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$"
+        },
+        {
+          "type": "string",
+          "pattern": "^\\.\\.\\/\\.\\.\\/(?:requirements|architecture\\/decisions|specs)\\/[a-z0-9]+(?:-[a-z0-9]+)*\\.md$"
+        }
+      ]
     },
     "promoted-to": {
       "description": "Committed docs this page's findings became",

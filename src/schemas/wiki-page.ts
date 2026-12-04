@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { isoDate, tags } from "./common.ts";
+import { githubIssueUrl } from "./github.ts";
 
 export const pageKinds = [
   "source-summary",
@@ -17,6 +18,16 @@ export const pageStatuses = [
   "disputed",
   "superseded",
 ] as const;
+
+/**
+ * A relative path from a page in a PARA folder to a requirement, an ADR or a
+ * landed spec, e.g. `../../architecture/decisions/0003-zod-as-the-schema-source.md`.
+ */
+const goalPath = z
+  .string()
+  .regex(
+    /^\.\.\/\.\.\/(?:requirements|architecture\/decisions|specs)\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/,
+  );
 
 /**
  * Front matter of a research wiki page. The PARA folder a page sits in is
@@ -37,10 +48,15 @@ export const wikiPage = z
         "Relative paths to the sources the page was compiled from. At least one, unless the page is an answer.",
     }),
     goal: z
-      .string()
-      .min(1)
+      .union([githubIssueUrl, goalPath], {
+        error:
+          "Must be one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec",
+      })
       .optional()
-      .meta({ description: "The build goal a project page serves" }),
+      .meta({
+        description:
+          "The build outcome a project page serves, as one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec. It never tracks progress.",
+      }),
     "promoted-to": z
       .array(z.string().min(1))
       .optional()
