@@ -127,7 +127,7 @@ The operations are `source`, `ingest`, `query`, `lint`, `review`, `move` and `pr
 - **Skipped**: material left out, with a reason. Name the source's path when the whole source was skipped.
 - **Open**: `lint` entries only: every finding still open, one sub-bullet each, naming a missing file in code rather than linking it. Never list one under Skipped, which would mark a source it names as ingested.
 
-An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and who started the ingest, as "Started by the human." or "Started by the model, so its pages are drafts.": the review reads it to find the ingests a rejection undoes. A `lint` entry opens its body with a line counting what it fixed and what is still open. A `review` entry opens its body with a line counting the drafts accepted and rejected, the disputes settled and the moves made, lists every page it changed under **Pages**, and names under **Skipped** each source a rejection or a settled dispute left on no page, the first with the reason "rejected in review" and the second with a reason that doesn't say "rejected". A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**.
+An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and who started the ingest, as "Started by the human." or "Started by the model, so its pages are drafts.": the review reads it to find the ingests a rejection undoes. A `lint` entry opens its body with a line counting what it fixed and what is still open. A `review` entry opens its body with a line counting the drafts accepted and rejected, the disputes settled and the moves made, lists every page it changed under **Pages**, and names under **Skipped** each source a rejection or a settled dispute left on no page, the first with the reason "rejected in review" and the second with a reason that doesn't say "rejected". A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**. A `promote` entry opens its body with a line linking the committed doc and saying whether it is a new requirement, an updated requirement or a new ADR, then lists the page that records it under **Pages**.
 
 Never edit or remove an earlier entry, with two exceptions: a move repoints an entry's links to the page that moved, so the log keeps reaching it, and rejecting a draft replaces each link to a page it removes with that page's path in code, so the entry still names it.
 
@@ -195,7 +195,8 @@ Weekly, started by the human. `npm run wiki -- review` gathers what it settles, 
 
 Restates a finding as a committed requirement in `docs/requirements/` or a new ADR. An ADR must pass the three tests in [docs/architecture/AGENTS.md](../architecture/AGENTS.md) and starts as `proposed`.
 
-- Restate the finding with its primary source. The committed doc never links back into the wiki, so it stands alone in clones.
+- Promote only a settled finding: not one on a draft or archived page, nor one under a Disputed or Superseded line.
+- Restate the finding with its primary source. The committed doc never links back into the wiki, so it stands alone in clones; lint reports a committed doc that does.
 - Record the committed doc in the page's `promoted-to`, and offer to archive a project whose goal is now met.
 - Append a `promote` log entry.
 
