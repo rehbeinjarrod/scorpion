@@ -1,0 +1,1280 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/1",
+  "rows": [
+    {
+      "story": 1,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-lint.test.ts",
+          "name": "a source with invalid front matter is reported and the exit is non-zero"
+        },
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a source missing front matter, its queue line or its log entry is a job for capture"
+        }
+      ],
+      "deletion": "Lint stops validating source front matter, or stops reporting a source capture never completed",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 1,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent sending every new source through capture",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-templates.test.ts",
+          "name": "a report made from the research report template is a valid source"
+        }
+      ],
+      "deletion": "Dropping the report source type or breaking the research report template",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent capturing a research agent's output as a Report",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-obsidian.test.ts",
+          "name": "a clip lands in the sources folder under a dated kebab-case name"
+        },
+        {
+          "file": "tests/wiki-obsidian.test.ts",
+          "name": "with the template's own property types, a clip's front matter is valid source front matter, so lint has it awaiting capture"
+        },
+        {
+          "file": "tests/wiki-obsidian.test.ts",
+          "name": "a clip records the page's address, author and publication date"
+        }
+      ],
+      "deletion": "Changing the Web Clipper template's folder, file name or source properties",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the capture skill's steps for pasted text and URLs, and for leaving an unfetchable URL as a gap to clip; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent capturing pasted text or a URL on request, and leaving an unfetchable URL as a gap",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a source missing front matter, its queue line or its log entry is a job for capture"
+        }
+      ],
+      "deletion": "Lint stops reporting a source in raw/ that was never captured",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the capture skill's and the wiki rules' step appending a `source` log entry; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent appending the source log entry when it captures",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "denies an edit to a captured source"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "denies a write over a source that exists, attachments included"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "allows writing a new source"
+        }
+      ],
+      "deletion": "The source guard hook allowing edits to an existing source, or blocking a new one",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the ingest skill's start on a named source, and its queue when given no argument; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent ingesting the named source, or showing the queue",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the ingest skill's step discussing takeaways with the operator before writing, when asked to watch; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent discussing takeaways before writing in a watched ingest",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says research output is a report to capture, then ingest, by the wiki's rules"
+        }
+      ],
+      "deletion": "Deleting \"then ingest it\" from the root AGENTS.md rule, so research no longer sets ingest as its follow-up",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent ingesting a research report as a follow-up without being asked",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the wiki rules' and ingest skill's rule that an unwatched ingest marks every page it writes or changes as a draft; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent marking an unwatched ingest's pages as drafts",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the ingest skill's sort of each source as new, an update, disputed or no new material; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent sorting a source correctly",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the wiki rules' PARA filing order: project, then area, then resource; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent filing a page by PARA order",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a project with a goal and an archived page with an archive date pass"
+        },
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a project with no goal and an archived page with no archive date are reported"
+        }
+      ],
+      "deletion": "Lint stops reporting a project with no goal",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the ingest skill's step updating related pages with links in both directions; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent linking related pages both ways",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-lint.test.ts",
+          "name": "a page with invalid front matter is reported and the exit is non-zero"
+        },
+        {
+          "file": "tests/wiki-lint.test.ts",
+          "name": "only an answer page may list no raw sources"
+        }
+      ],
+      "deletion": "The page schema no longer requiring primary-source URLs in `sources` or a `raw` source on every page but an answer",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent keeping each finding's primary-source link",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the wiki rules' disputed marker: a dated line naming the newer source; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent marking a contradicted finding as disputed",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the wiki rules' \"Superseded by …\" marker; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent marking a replaced finding as superseded",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the wiki rules' and ingest skill's rule leaving archived pages unchanged apart from a \"see newer\" link; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [],
+      "deletion": "No hook blocks an edit to an archived page other than a \"see newer\" link; none exists yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "headings in another format or with an unknown operation are reported"
+        },
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a page linked only from another page is not an orphan, but is missing from the index"
+        }
+      ],
+      "deletion": "Lint stops reporting a page missing from the index, or a log heading off the agreed format; no lint checks a log entry's Source, Pages and Skipped bullets",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent updating the index and appending a full log entry on each ingest",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the ingest skill's step linting the pages it touched before finishing; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "part": "b",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "returns the edited page's findings to Claude"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "ignores files outside the wiki's pages, index and log"
+        }
+      ],
+      "deletion": "The page-lint hook no longer returning an edited page's findings",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the wiki rules' one-ingest-at-a-time rule, with background research agents only capturing; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "Agents running ingests one at a time",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the query skill's order: index first, then search naming the folder, then pages; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent answering from the wiki in that order",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the query skill's rule that every answer links the pages it used; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent linking the pages behind an answer",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the query skill's rule filing a combining answer as an `answer` page only with the operator's agreement; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent filing an answer page only when agreed",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the wiki rules' and query skill's rule logging a query only when it files a page or finds nothing; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent logging only those queries",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-lint.test.ts",
+          "name": "a wiki whose pages and sources all match their schemas has no findings"
+        },
+        {
+          "file": "tests/wiki-lint.test.ts",
+          "name": "a page with invalid front matter is reported and the exit is non-zero"
+        }
+      ],
+      "deletion": "Lint stops validating page front matter against the schema",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a project with no goal and an archived page with no archive date are reported"
+        }
+      ],
+      "deletion": "Lint stops enforcing a project's goal or an archived page's archive date",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-links.test.ts",
+          "name": "a link to a missing file is reported with its line, and the exit is non-zero"
+        },
+        {
+          "file": "tests/wiki-links.test.ts",
+          "name": "an anchor with no matching heading is reported"
+        },
+        {
+          "file": "tests/wiki-links.test.ts",
+          "name": "an anchor Obsidian can't resolve to the same heading is reported"
+        }
+      ],
+      "deletion": "Lint stops checking relative links, anchors, or anchors Obsidian resolves differently",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a page with no inbound links that is missing from the index is reported as an orphan"
+        }
+      ],
+      "deletion": "Lint stops reporting orphan pages",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "an index line that points to a missing page is reported once, with its line"
+        }
+      ],
+      "deletion": "Lint stops reporting index lines to missing pages",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a captured source that no page cites and no log entry skips is reported"
+        }
+      ],
+      "deletion": "Lint stops reporting sources not yet ingested",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-grounding.test.ts",
+          "name": "reports a number that appears in none of the page's sources"
+        },
+        {
+          "file": "tests/wiki-grounding.test.ts",
+          "name": "reports a date that appears in none of the page's sources"
+        },
+        {
+          "file": "tests/wiki-grounding.test.ts",
+          "name": "reports a quotation that appears in none of the page's sources"
+        }
+      ],
+      "deletion": "Lint stops checking a page's numbers, dates or quotations against its sources",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "headings in another format or with an unknown operation are reported"
+        }
+      ],
+      "deletion": "Lint stops checking log headings' format and operation",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-links.test.ts",
+          "name": "a committed doc that links into the wiki is reported"
+        }
+      ],
+      "deletion": "Lint stops reporting committed docs that link into the wiki",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "adds missing index lines under the page's folder and repairs links with exactly one match"
+        },
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "leaves the log and archived pages alone and reports what it can't fix"
+        }
+      ],
+      "deletion": "`lint --fix` stops applying the safe fixes, or starts touching the log or archives",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the lint skill's judgement pass and its rule changing pages only as the operator agrees, logging the rest as open; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent finding contradictions, stale claims and gaps",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-lint.test.ts",
+          "name": "a page with invalid front matter is reported and the exit is non-zero"
+        },
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a clean wiki needs no fixes and exits zero"
+        }
+      ],
+      "deletion": "Lint's findings no longer returned as JSON, or its exit code no longer non-zero on findings",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-review.test.ts",
+          "name": "lists drafts with the unwatched ingests since their last review, in the older wording"
+        },
+        {
+          "file": "tests/wiki-review.test.ts",
+          "name": "lists disputed pages, but not current, superseded or archived ones, nor archived drafts"
+        }
+      ],
+      "deletion": "`wiki review` stops listing drafts or disputed pages",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The operator settling drafts and disputes one by one in review",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-lint.test.ts",
+          "name": "a wiki whose pages and sources all match their schemas has no findings"
+        }
+      ],
+      "deletion": "Dropping `current` from the page status enum, so a draft accepted in Obsidian's properties panel no longer validates",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the review skill's and wiki rules' steps restoring a rejected draft from the log and logging the source as skipped; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent restoring a rejected draft correctly",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-review.test.ts",
+          "name": "lists every project with its goal"
+        }
+      ],
+      "deletion": "`wiki review` stops listing each project with its goal",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The operator judging whether each goal is still live",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-review.test.ts",
+          "name": "dates each area by its last ingest or filed query, stale from 90 days"
+        },
+        {
+          "file": "tests/wiki-review.test.ts",
+          "name": "names an area with no date and no log entry as stale"
+        }
+      ],
+      "deletion": "`wiki review` stops dating areas or naming stale ones",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent proposing a stale area for the archive and leaving the call to the operator",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 44,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-move.test.ts",
+          "name": "lists every file and link that would change, and changes nothing"
+        }
+      ],
+      "deletion": "`wiki move` changing files without `--apply`, or not listing the changes",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 45,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-move.test.ts",
+          "name": "moves a page into the archive, rewriting links in place, and lint stays clean"
+        }
+      ],
+      "deletion": "`wiki move --apply` no longer rewriting links, updating the index, setting the archive date or logging",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 46,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-move.test.ts",
+          "name": "moves a page back out of the archive and clears its archive date"
+        }
+      ],
+      "deletion": "`wiki move` no longer moving a page out of the archive",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 47,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the promote skill's steps promoting a finding into a requirement or a new ADR; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 47,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent promoting a finding well",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 48,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-promote.test.ts",
+          "name": "a committed doc that links back into the wiki is reported"
+        },
+        {
+          "file": "tests/wiki-links.test.ts",
+          "name": "a committed doc that links into the wiki is reported"
+        }
+      ],
+      "deletion": "Lint stops reporting a committed doc that links into the wiki",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 48,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent restating a promoted finding with its primary source",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 49,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the promote skill's rule that a promoted ADR passes the three ADR tests and starts as proposed; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 49,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent applying the three ADR tests",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 50,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-promote.test.ts",
+          "name": "a committed doc citing the primary source, a promoted-to page and a promote entry pass"
+        },
+        {
+          "file": "tests/wiki-promote.test.ts",
+          "name": "archiving the promoted project keeps its promoted-to path and lint clean"
+        }
+      ],
+      "deletion": "Dropping `promoted-to` from the page schema",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 50,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent recording the promotion and offering to archive a finished project",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 51,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "reports sources awaiting ingest, draft and disputed counts and the last five log headings"
+        }
+      ],
+      "deletion": "The session-start summary no longer reporting the queue, counts or last five log entries",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 52,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-lint.test.ts",
+          "name": "does nothing and says so when the wiki folder is missing"
+        },
+        {
+          "file": "tests/wiki-review.test.ts",
+          "name": "does nothing and says so when there is no wiki"
+        },
+        {
+          "file": "tests/plugin.test.ts",
+          "name": "the committed wiki bundle does nothing in a hook with no wiki"
+        }
+      ],
+      "deletion": "A wiki command or hook failing, rather than doing nothing, when the wiki folder is missing",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 52,
+      "part": "b",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting each wiki skill's first step, checking the wiki folder exists and stopping when it doesn't; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 52,
+      "part": "c",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent stopping a wiki skill when the folder is missing",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 53,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says research output is a report to capture, then ingest, by the wiki's rules"
+        }
+      ],
+      "deletion": "Deleting the root AGENTS.md rule that research output is a report to capture, then ingest",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 54,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-obsidian.test.ts",
+          "name": "git tracks it, as it does the wiki's rules file, and not the wiki's contents"
+        }
+      ],
+      "deletion": "Git-ignoring the wiki's rules file; the glossary, CONTEXT.md, is read only by a parametric test the ledger can't name",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 55,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Lengthening a model-startable wiki skill's description or dropping its \"Research wiki\" opening; only a parametric test the ledger can't name reads it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 56,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Dropping `disable-model-invocation` from the review or promote skill, or the rules' line that judgement is the operator's; only a parametric test the ledger can't name reads the flag yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 56,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent leaving every judgement or approval to the operator",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 57,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-links.test.ts",
+          "name": "links that resolve to existing files pass"
+        },
+        {
+          "file": "tests/wiki-links.test.ts",
+          "name": "a link to a missing file is reported with its line, and the exit is non-zero"
+        }
+      ],
+      "deletion": "Lint stops resolving relative Markdown links",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 58,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-obsidian.test.ts",
+          "name": "it shows only the research wiki's pages"
+        },
+        {
+          "file": "tests/wiki-obsidian.test.ts",
+          "name": "a view groups the pages by PARA folder"
+        }
+      ],
+      "deletion": "Removing the dashboard's filter to wiki pages or its PARA-folder grouping; its drafts and disputed views are read only by a parametric test the ledger can't name",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 59,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-templates.test.ts",
+          "name": "a report made from the research report template is a valid source"
+        },
+        {
+          "file": "tests/wiki-templates.test.ts",
+          "name": "a page made from the wiki page template is valid once it names its source"
+        }
+      ],
+      "deletion": "Deleting or breaking the research report or wiki page template",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 60,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-obsidian.test.ts",
+          "name": "Obsidian Sync is off, so research never leaves this machine"
+        }
+      ],
+      "deletion": "Turning Obsidian Sync on in the committed core-plugins config",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 61,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "Deleting `check:generated`'s comparison of the committed schemas with a fresh build from Zod; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 62,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the package scripts running the TypeScript entry points with `node` directly; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 63,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/plugin.test.ts",
+          "name": "the committed wiki bundle runs on its own"
+        },
+        {
+          "file": "tests/plugin.test.ts",
+          "name": "the wiki bundle is the only committed bundle"
+        }
+      ],
+      "deletion": "The committed bundle needing installed dependencies, or a second bundle appearing; no top-level bin/ is checked only by a parametric test the ledger can't name",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 64,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/plugin.test.ts",
+          "name": "explains a missing node"
+        },
+        {
+          "file": "tests/plugin.test.ts",
+          "name": "explains a node older than 22.18"
+        }
+      ],
+      "deletion": "The plugin's SessionStart check no longer explaining a missing or old node",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 65,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "Deleting `check:generated`'s failure when the committed schemas or bundles differ from a fresh build; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 66,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "Deleting the `typecheck`, `lint` and `test` package scripts; no test pins it yet",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
