@@ -31,8 +31,11 @@ const page: ClippedPage = {
 };
 
 /** Clips `page` into a test wiki and lints it; returns the clip and its findings. */
-async function clipIntoWiki(clipped: ClippedPage) {
-  const made = await clip(await clipperTemplate(), clipped);
+async function clipIntoWiki(
+  clipped: ClippedPage,
+  sharedTypes: Record<string, string> = {},
+) {
+  const made = await clip(await clipperTemplate(), clipped, sharedTypes);
   // The vault is docs/, so a vault path under research/ is a wiki path.
   const wikiPath = made.path.replace(/^research\//, "");
   const cwd = await makeTestWiki({
@@ -60,7 +63,7 @@ describe("Web Clipper template", () => {
     assert.equal(path, "research/raw/2026-12-04-what-s-new-bases-1-9.md");
   });
 
-  test("a clip's front matter is valid source front matter, so lint has it awaiting capture", async () => {
+  test("with the template's own property types, a clip's front matter is valid source front matter, so lint has it awaiting capture", async () => {
     const { made, findings } = await clipIntoWiki(page);
 
     assert.deepEqual(
@@ -99,6 +102,23 @@ describe("Web Clipper template", () => {
       findings.map((finding) => [finding.rule, finding.file]),
       [
         ["front-matter", "raw/2026-12-04-what-s-new-bases-1-9.md"],
+        ["front-matter", "raw/2026-12-04-what-s-new-bases-1-9.md"],
+        ["uncaptured-source", "raw/2026-12-04-what-s-new-bases-1-9.md"],
+      ],
+    );
+  });
+
+  test("a clip whose author Web Clipper types as a list still awaits capture, which joins it", async () => {
+    // Web Clipper's own default template types `author` as multitext, and a
+    // clip of a YouTube video made in Obsidian came out that way.
+    const { made, findings } = await clipIntoWiki(page, {
+      author: "multitext",
+    });
+
+    assert.match(made.text, /\nauthor:\n {2}- "Jane Doe"\n {2}- "John Roe"\n/);
+    assert.deepEqual(
+      findings.map((finding) => [finding.rule, finding.file]),
+      [
         ["front-matter", "raw/2026-12-04-what-s-new-bases-1-9.md"],
         ["uncaptured-source", "raw/2026-12-04-what-s-new-bases-1-9.md"],
       ],

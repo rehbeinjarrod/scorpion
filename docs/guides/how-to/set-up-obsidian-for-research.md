@@ -24,7 +24,7 @@ Clips link their images remotely. To keep them, run **Download attachments for c
 
 ## Capture each clip
 
-A clip isn't in the wiki until capture registers it. `npm run wiki -- lint` reports each clip as `uncaptured-source` until then. Ask Claude to capture it, with the `wiki-capture` skill, which also removes properties Web Clipper left empty, such as `author:` when the page names no author.
+A clip isn't in the wiki until capture registers it. `npm run wiki -- lint` reports each clip as `uncaptured-source` until then. Ask Claude to capture it, with the `wiki-capture` skill, which also fits what Web Clipper's output varies on: it removes a property left empty, such as `author:` when the page names no author, and joins an `author` written as a list. Web Clipper keeps one type per property name across all its templates, so another template's type for `author` can win over this one's.
 
 ## Review from the dashboard
 

@@ -74,10 +74,15 @@ export function importProblems(template: unknown): string[] {
   return problems;
 }
 
-/** The vault path and Markdown a clip of `page` made with `template` gets. */
+/**
+ * The vault path and Markdown a clip of `page` made with `template` gets.
+ * Web Clipper keeps one type per property name, shared by every template, so
+ * a type set elsewhere can win over the template's: `sharedTypes` gives those.
+ */
 export async function clip(
   template: ClipperTemplate,
   page: ClippedPage,
+  sharedTypes: Record<string, string> = {},
 ): Promise<{ path: string; text: string }> {
   const engine = createEngine({ filters: standardFilters });
   const variables = {
@@ -94,7 +99,11 @@ export async function clip(
   const name = await render(template.noteNameFormat);
   const properties: ClipperProperty[] = [];
   for (const property of template.properties) {
-    properties.push({ ...property, value: await render(property.value) });
+    properties.push({
+      ...property,
+      type: sharedTypes[property.name] ?? property.type ?? "text",
+      value: await render(property.value),
+    });
   }
   return {
     path: `${template.path}/${name}.md`,

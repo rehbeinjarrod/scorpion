@@ -204,7 +204,7 @@ Restates a finding as a committed requirement in `docs/requirements/` or a new A
 
 The wiki is viewed in the `docs` vault ([how to set it up](../guides/how-to/set-up-obsidian-for-research.md)).
 
-- **Web Clipper**: the research clipping template saves a clip to `raw/` as `YYYY-MM-DD-kebab-title.md`, dated the day it was clipped, with clipping front matter. A clip is still uncaptured until capture registers it. Web Clipper writes a value it couldn't find as an empty property, such as `author:`, which the schema refuses, so lint reports it until capture removes it.
+- **Web Clipper**: the research clipping template saves a clip to `raw/` as `YYYY-MM-DD-kebab-title.md`, dated the day it was clipped, with clipping front matter. A clip is still uncaptured until capture registers it. Web Clipper's output varies with the page and with its own settings, so capture fits what lands, and lint reports a property the schema refuses until capture does. Two kinds seen so far: a value Web Clipper couldn't find is written empty, such as `author:`, and capture removes it; and Web Clipper keeps one type per property name across all its templates, so `author` can arrive as a list, as its own default template types it, and capture joins it into one string.
 - **Dashboard**: `dashboard.base` is a Bases view of every page (`type: wiki`), grouped by PARA folder, with a view of the draft pages and one of the disputed pages. It reads only the pages' properties and changes nothing.
 
 ## Drafts and disputes
