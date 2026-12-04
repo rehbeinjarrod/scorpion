@@ -137,14 +137,32 @@ describe("ADR front matter", () => {
   });
 
   test("accepts each lifecycle status", () => {
+    const landed = { ...validAdr, spec: "../../specs/spec-lifecycle.md" };
     for (const status of [
       "proposed",
       "accepted",
       "rejected",
       "superseded by ADR-0004",
     ]) {
-      assert.equal(adr.safeParse({ ...validAdr, status }).success, true);
+      assert.equal(adr.safeParse({ ...landed, status }).success, true, status);
     }
+  });
+
+  test("rejects an accepted or superseded ADR that still names its spec's issue", () => {
+    for (const status of ["accepted", "superseded by ADR-0004"]) {
+      const result = adr.safeParse({ ...validAdr, status });
+      assert.equal(result.success, false, status);
+      assert.deepEqual(
+        result.error?.issues.map((issue) => issue.path),
+        [["spec"]],
+        status,
+      );
+    }
+  });
+
+  test("accepts a rejected ADR that still names its spec's issue", () => {
+    const rejected = { ...validAdr, status: "rejected" };
+    assert.equal(adr.safeParse(rejected).success, true);
   });
 
   test("rejects an ADR without a spec", () => {
