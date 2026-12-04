@@ -12,6 +12,8 @@ A **researcher** is the operator or an agent acting for them. Any researcher may
 
 These steps are the **operator's** alone: watching an ingest, accepting or rejecting drafts, settling disputes, approving moves, agreeing to file an answer page, agreeing to fix a lint finding by hand, and promoting. Only the operator answers a question about one. An agent asked one, such as an orchestrator a skill's question reaches, says it isn't the operator and doesn't answer, and the step goes on as if the operator had not agreed: the item stays open and nothing more is written for it. Where a step already knows an agent directs it, as in an agent-started lint, it doesn't ask.
 
+The wiki doesn't track the build. No build step starts a wiki operation: writing, implementing, reviewing or closing a spec never captures, ingests, queries, lints, moves or promotes anything here, and never updates a page to match the build's progress. The issue tracker tracks work in flight. Archiving a project whose goal is met or dropped stays with the operator's weekly [review](#review).
+
 ## Layers
 
 | Layer | Where | Holds |
@@ -54,7 +56,7 @@ Start every page from [the wiki page template](../templates/docs/wiki-page.md). 
 | `date`, `updated` | When the page was first written and when it last changed |
 | `sources` | The primary-source URLs behind its findings |
 | `raw` | Relative paths to the sources it was compiled from, such as `../raw/2026-12-04-para.md`. At least one, unless `kind` is `answer`. |
-| `goal` | Projects only, and required there: the build goal it serves, ideally a requirement or ADR |
+| `goal` | Projects only, and required there: the build outcome it serves, as one fixed link (see "Goals" below) |
 | `promoted-to` | The committed docs its findings became |
 | `archived` | Archives only, and required there: the date it moved to the archive |
 | `tags` | Free-form tags |
@@ -71,11 +73,20 @@ Page kinds:
 
 Every finding keeps its primary-source link. Keep `raw` as plain paths, and link the same sources from the page's Sources section so they are clickable.
 
+### Goals
+
+A project's `goal` is one fixed link to the build outcome it serves, and nothing else:
+
+- a spec's GitHub issue URL, such as `https://github.com/rehbeinjarrod/scorpion/issues/1`; or
+- a relative path from the page to a requirement, an ADR or a landed spec, such as `../../requirements/capture-requirements.md`, `../../architecture/decisions/0003-zod-as-the-schema-source.md` or `../../specs/research-wiki.md`.
+
+It names the outcome and never tracks progress towards it, so it doesn't change as the build moves on. Lint reports a goal that isn't such a link, prose such as "…still to build" included.
+
 ## Filing and moves (PARA)
 
 File a new page by asking, in order ([BASB](https://fortelabs.com/blog/basboverview/)):
 
-1. **Project**: does it serve a live build goal? Then file it in `projects/` and name the goal in `goal`.
+1. **Project**: does it serve a live build goal? Then file it in `projects/` and link the goal in `goal` (see "Goals").
 2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.
 3. **Resource**: is it reference research worth keeping? Then `resources/`.
 4. Otherwise don't keep it: list the material under Skipped.
@@ -176,7 +187,7 @@ Log a query only when it files a page, or when the index and the search both cam
 
 Started by any researcher. Two passes, then a `lint` log entry listing what was fixed and what remains. An agent-started lint runs both passes, fixes only what `--fix` fixes, and lists every other finding, judgement findings included, as open:
 
-1. `npm run wiki -- lint` is the deterministic pass. It checks front matter, the relative links and anchors in pages, the index and the log (see "Links and anchors"), committed docs that link into the wiki, folder rules (a project's `goal`, an archived page's `archived`), orphans (pages nothing links to that the index doesn't list), pages missing from the index, index lines that point to missing pages, uncaptured and uningested sources, log headings, and grounding: every number, date and quotation in a page's prose must appear word for word in the prose of a source its `raw` lists, not just in its front matter or URLs. Answer pages are exempt. Code, the text of links to local files, and the date that opens a Disputed or Superseded line (see "Drafts and disputes") are skipped, curly and straight quotes count as the same, and so does any run of whitespace, but nothing else is loosened: write `2 June 2017` on the page if the source does, not `2017-06-02`. It prints JSON findings and exits non-zero when there are any.
+1. `npm run wiki -- lint` is the deterministic pass. It checks front matter, the relative links and anchors in pages, the index and the log (see "Links and anchors"), committed docs that link into the wiki, folder rules (a project's `goal`, which must be one fixed link, and an archived page's `archived`), orphans (pages nothing links to that the index doesn't list), pages missing from the index, index lines that point to missing pages, uncaptured and uningested sources, log headings, and grounding: every number, date and quotation in a page's prose must appear word for word in the prose of a source its `raw` lists, not just in its front matter or URLs. Answer pages are exempt. Code, the text of links to local files, and the date that opens a Disputed or Superseded line (see "Drafts and disputes") are skipped, curly and straight quotes count as the same, and so does any run of whitespace, but nothing else is loosened: write `2 June 2017` on the page if the source does, not `2017-06-02`. It prints JSON findings and exits non-zero when there are any.
 
    `npm run wiki -- lint --fix` first applies the safe fixes: it adds a missing page's index line under its folder's section, and repoints a broken link in a page or the index when exactly one file in the wiki has its name. It never edits the log or sources. It prints what it fixed and what remains; fix the rest by hand, as the operator agrees.
 2. Judgement checks: contradictions between pages, findings that newer sources have overtaken, claims the cited sources don't make, concepts with no page, and gaps or questions worth researching next. These change pages only as the operator agrees: an overtaken or contradicted finding gets the markers in "Drafts and disputes", an unsupported claim is reworded to what its sources say, and a missing page or a gap stays open until a source fills it.

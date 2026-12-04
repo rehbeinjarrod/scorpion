@@ -26,7 +26,7 @@ When `findings` is empty, say so and carry on.
 
 Otherwise show the operator the remaining findings, grouped by rule, and say how you would fix each one by hand (agent-started, skip to step 3 and leave them all open):
 
-- A missing `goal`: the build goal the project serves, ideally a requirement or ADR, or else the issue it serves. A missing `archived`: the date the page moved to the archive, from its `move` log entry.
+- A missing `goal`, or a `front-matter` finding on one: one fixed link to the build outcome the project serves, a spec's GitHub issue URL or a relative path to a requirement, an ADR or a landed spec (the rules' "Goals"). Replace prose with the link it names, such as the issue it mentions; never describe progress. A missing `archived`: the date the page moved to the archive, from its `move` log entry.
 - A `grounding` finding: rewrite the figure or quotation to what the cited source says, word for word, or name it in words when no cited source holds it.
 - Any finding on a file in `raw/`, `front-matter` included, and every `uncaptured-source` and `uningested-source`: a job for capture or ingest, never a fix by hand. Leave it open and offer to run that skill.
 - A `log-heading` finding on an earlier entry: leave it open, because earlier entries never change.

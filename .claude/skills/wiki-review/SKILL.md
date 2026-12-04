@@ -20,7 +20,7 @@ Run `npm run wiki -- review`. It changes nothing and leaves archived pages out, 
 
 - `drafts`: each draft page, whether its body carries a Disputed line (`disputedLine`), and `ingests`, the unwatched ingest log entries since the last review entry that lists the page. It reads an entry as unwatched from its opening line, in the current wording (`Unwatched, so its pages are drafts.`) or the older one (`Started by the model, so its pages are drafts.`). Those are the ingests a rejection undoes.
 - `disputed`: each page whose status is `disputed`.
-- `projects`: each project and its `goal`.
+- `projects`: each project and its `goal`, one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' "Goals").
 - `areas`: each area, `lastTouched`, the date of the last ingest or filed query that lists it under Pages, and `touchedBy`, that entry's heading; or, when no entry does, its `date`, with `touchedBy` null. Then `days` since, and `stale` from 90 days. An ingest a review rejected doesn't count, once that review's entry names its source as rejected under Skipped. An area with no date at all is `stale`, with `days` null.
 
 A page the operator already set to `current` or `disputed` in Obsidian's properties panel is accepted: it isn't a draft any more, so it isn't listed, and the review never questions it.
@@ -70,8 +70,9 @@ Done when every Disputed line is settled or left open.
 **Projects.** For each project, check that its goal is still live, and say what you found:
 
 - A requirement or ADR: read its `status`. Superseded, deprecated or rejected means the goal was dropped. Accepted or done, with the project's findings recorded in its `promoted-to`, means the goal is met.
+- A landed spec: its spec has closed, so the goal is met.
 - An issue: run `gh api repos/<owner>/<repo>/issues/<number> --jq '{state, state_reason}'`, with the repository the goal names, or `{owner}/{repo}` for this repo's own. Closed as `completed` means met; closed as `not_planned` means dropped.
-- No `goal`, or one you can't resolve: ask the operator whether the goal is live.
+- No `goal`, one that isn't such a link, or one you can't resolve: ask the operator whether the goal is live.
 
 Propose archiving each project whose goal is met or dropped.
 
