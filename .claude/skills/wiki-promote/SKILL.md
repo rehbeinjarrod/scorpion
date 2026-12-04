@@ -23,7 +23,7 @@ Promote only a settled finding. Stop and say what has to happen first when:
 - the page is `draft`: accept it in review first;
 - a Disputed line sits beneath the finding: settle it in review first;
 - a Superseded line sits beneath it: promote the newer finding the line restates instead;
-- the page is in `archives/`: archived pages don't change, so offer to move it back out with `npm run wiki -- move <page> <folder>`, then promote. A page moved into `projects/` needs a `goal` added by hand;
+- the page is in `archives/`: archived pages don't change, so offer to move it back out with `npm run wiki -- move <page> <folder>`, then promote. A page moved into `projects/` needs a `goal` added by hand, as one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' "Goals");
 - no primary-source URL backs the finding, only a report: it can't stand alone yet. Offer research that finds a primary source.
 
 Done when you can state the finding in one sentence and name the URL behind it.
@@ -76,7 +76,7 @@ Promoted to [Heading links work in Obsidian](../requirements/obsidian-heading-li
 
 ## 7. Offer to archive a finished project
 
-When the page is in `projects/`, read its `goal` and say whether this promote meets it. It is met when the goal names the committed doc, or when the operator says the findings it needed are all promoted now. Otherwise the project stays.
+When the page is in `projects/`, read its `goal` and say whether this promote meets it. It is met when the goal links to the committed doc, or when the operator says the findings it needed are all promoted now. Otherwise the project stays.
 
 When the goal is met, offer to archive the project:
 

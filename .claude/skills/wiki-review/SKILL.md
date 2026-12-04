@@ -83,7 +83,7 @@ Show every proposal, and the reason for it, together. For each one the operator 
 1. Run `npm run wiki -- move <page> archives` and show the dry run.
 2. When the operator agrees, run it again with `--apply`. It moves the page, rewrites its links, sets `archived`, updates the index and appends a `move` log entry.
 
-Run moves one at a time. Make only the moves the operator approved, and only with `wiki move`, never by hand. When the operator asks to move a page anywhere else, such as back out of the archive, use the same command with that folder, and add a `goal` by hand to a page moved into `projects`.
+Run moves one at a time. Make only the moves the operator approved, and only with `wiki move`, never by hand. When the operator asks to move a page anywhere else, such as back out of the archive, use the same command with that folder, and add a `goal` by hand to a page moved into `projects`, as one fixed link (the rules' "Goals").
 
 Done when every proposal is applied or declined.
 
