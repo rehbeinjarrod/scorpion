@@ -7,6 +7,11 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
+// The text under a heading, up to the next heading of level 1 to 3.
+function sectionOf(text: string, heading: string) {
+  return text.split(heading)[1]?.split(/^#{1,3} /m)[0] ?? "";
+}
+
 function git(...args: string[]) {
   return spawnSync("git", args, { cwd: repoRoot, encoding: "utf8" });
 }
@@ -64,10 +69,7 @@ describe("committed docs", () => {
   // Ingest, query, lint and review file and check goals the same way the
   // rules define them, so a page's goal never drifts back to progress prose.
   const goalDefinitions: [path: string, find: (text: string) => string][] = [
-    [
-      "docs/research/AGENTS.md",
-      (text) => text.split("### Goals")[1]?.split(/^#{1,3} /m)[0] ?? "",
-    ],
+    ["docs/research/AGENTS.md", (text) => sectionOf(text, "### Goals")],
     ...["wiki-ingest", "wiki-query", "wiki-lint", "wiki-review"].map(
       (skill): [string, (text: string) => string] => [
         `.claude/skills/${skill}/SKILL.md`,
@@ -108,5 +110,106 @@ describe("committed docs", () => {
     assert.doesNotMatch(rules, /\bthe human\b/i);
     assert.match(rules, /the operator's merge is the acceptance/i);
     assert.match(rules, /only the operator moves an ADR to `rejected`/i);
+  });
+
+  // Spec review classifies every story by one written rule, so a story's
+  // class doesn't depend on which reviewer run looked at it.
+  describe("the specs rules file's story ledger rule", () => {
+    const rules = () =>
+      readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8");
+    const section = (heading: string) => sectionOf(rules(), `### ${heading}\n`);
+    // A clause is its list item, up to the next clause.
+    const clause = (n: number) =>
+      section("Classifying a story")
+        .split(new RegExp(`^${n}\\. `, "m"))[1]
+        ?.split(/^\d\. /m)[0] ?? "";
+
+    test("the rule sits under spec review, its clauses applied in order with the first match deciding", () => {
+      const review = rules().split("## Spec review and closure\n")[1] ?? "";
+
+      assert.match(review, /^### Classifying a story$/m);
+      assert.match(
+        section("Classifying a story"),
+        /in order: the first that matches decides,/i,
+      );
+    });
+
+    const clauses: [n: number, name: string, cls: string, says: RegExp][] = [
+      [0, "One-off event", "done", /evidence/i],
+      [1, "Artifact", "test", /wording pins count/i],
+      [2, "Code behaviour", "test", /entry function/i],
+      [
+        3,
+        "Must hold every time, and code could check it",
+        "enforcer",
+        /hook, script or lint rule/i,
+      ],
+      [4, "Judgement", "eval-only", /agent/i],
+    ];
+    for (const [n, name, cls, says] of clauses) {
+      test(`clause ${n}, ${name}, classes a story \`${cls}\` with a worked example from #1 or #32`, () => {
+        const text = clause(n);
+
+        assert.ok(
+          text.startsWith(`**${name}** → \`${cls}\``),
+          `clause ${n} is missing or doesn't read "**${name}** → \`${cls}\`"`,
+        );
+        assert.match(text, says);
+        assert.match(
+          text,
+          /Example: \[#(?:1|32) story \d+[a-c]?\]\((?:research-wiki|spec-lifecycle)-[a-z0-9-]+\.md\)/,
+          `clause ${n} has no worked example linking a landed spec`,
+        );
+      });
+    }
+
+    test("a mixed story is split into parts, each classed on its own", () => {
+      assert.match(
+        section("Classifying a story"),
+        /mixed story is split into parts, each classed on its own/i,
+      );
+    });
+
+    test("the rules say where the ledger lives, that it is mutable, and that spec review writes it", () => {
+      const ledger = section("The story ledger");
+
+      assert.match(ledger, /`docs\/specs\/<spec-slug>\.ledger\.json`/);
+      assert.match(ledger, /\bthe ledger is mutable\b/i);
+      assert.match(ledger, /spec review writes it/i);
+    });
+  });
+
+  // One meaning for each term across reviews, specs and code.
+  describe("the glossary's story ledger terms", () => {
+    const building = () =>
+      sectionOf(
+        readFileSync(join(repoRoot, "CONTEXT.md"), "utf8"),
+        "### Building the product\n",
+      );
+    const definition = (term: string) =>
+      building().split(`**${term}**:\n`)[1]?.split("\n")[0] ?? "";
+
+    const terms: [term: string, says: RegExp][] = [
+      [
+        "Story ledger",
+        /record of how each of its stories is pinned, one row per story, or per part of a split story/i,
+      ],
+      [
+        "Pinned",
+        /pinned when a named deterministic test fails if what the story names is deleted/i,
+      ],
+      [
+        "Eval-only story",
+        /only an agent's judgement satisfies.*"covered by an eval", never "pinned"/i,
+      ],
+    ];
+    for (const [term, says] of terms) {
+      test(`CONTEXT.md defines ${term} under Building the product`, () => {
+        const text = definition(term);
+
+        assert.ok(text, `CONTEXT.md has no ${term} under Building the product`);
+        assert.match(text, says);
+      });
+    }
   });
 });

@@ -33,7 +33,7 @@ Open it with this front matter:
 A spec review checks the whole spec, from its issue, against the code on `main`, using its sub-issues and PRs only as pointers. The operator runs it with the [`spec-review` skill](../../.claude/skills/spec-review/SKILL.md). Two reviewers run side by side with fresh context:
 
 - **Conformance**: does the code do what each story and decision asks? It reports missing or partial behaviour, scope creep and behaviour built wrong, quoting the spec line.
-- **Coverage**: for each story, which deterministic test would fail if the behaviour were removed? A story with no such test is a finding, even when the code works. Stories only an eval could pin are listed, but are not findings until an evals framework exists.
+- **Coverage**: for each story, which deterministic test would fail if the behaviour were removed? A story with no such test is a finding, even when the code works. Stories only an eval could cover are listed, but are not findings until an evals framework exists.
 
 Each run ends in exactly one outcome, never both:
 
@@ -45,3 +45,21 @@ Each run ends in exactly one outcome, never both:
   - touches no requirement and nothing in the research wiki.
 
 The operator's merge of the closure PR is the acceptance. To reject an ADR, the operator leaves a review comment on the closure PR, and the next run redoes closure without accepting it; the operator moves that ADR to `rejected`.
+
+### The story ledger
+
+Every spec has a **story ledger** at `docs/specs/<spec-slug>.ledger.json`, where `<spec-slug>` is the landed spec's file name without `.md`, so the two sit side by side. It records how each story is pinned: one row per story, or per part of a split story, with its class, its clause, the tests that pin it and the deletion they catch.
+
+Spec review writes it: the first review writes every row, and later reviews update it. Unlike the landed spec, the ledger is mutable: later reviews and later slices keep it current after the spec lands.
+
+### Classifying a story
+
+Class each story by these clauses, applied in order: the first that matches decides, so every story lands in exactly one class.
+
+0. **One-off event** → `done`. A backfill, a first run or a local-only change. `tests` is empty, and `deletion` holds the evidence: a PR, issue or commit. Example: [#32 story 49](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.
+1. **Artifact** → `test`. The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted. Wording pins count: a test pinning exact wording is brittle, but brittleness is a cost, not a reason to call the story eval-only. Example: [#32 story 4](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.
+2. **Code behaviour** → `test`. The story names a command's output, exit code or the files it writes; the test drives the command's entry function. Example: [#1 story 5](research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.
+3. **Must hold every time, and code could check it** → `enforcer`. The rule moves into a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test. Example: [#32 story 8](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`: a check that a landed spec is unchanged since it landed, waived to a later slice until that check exists.
+4. **Judgement** → `eval-only`. What remains: what an agent chooses after reading a doc, rules file or skill. Only an eval case can cover it, and `tests` is empty. Example: [#32 story 12b](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.
+
+A mixed story is split into parts, each classed on its own and labelled `a`, `b`, …. The rules or skill text saying it is clause 1, and the agent doing it usually clause 4. For example, [#1 story 19](research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md) splits into 19a, the rules saying ingest leaves archived pages unchanged (`test`, clause 1), and 19b, a hook blocking archive edits other than a "see newer" link (`enforcer`, clause 3).
