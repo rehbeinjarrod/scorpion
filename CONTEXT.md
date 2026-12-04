@@ -4,15 +4,35 @@ A requirements management product, built by agents from researched requirements 
 
 ## Language
 
+### People
+
+**Operator**:
+The human the repo belongs to, and the one who approves. In the research wiki, only the operator watches an ingest, accepts or rejects drafts, settles disputes, approves moves, agrees to file an answer or fix a lint finding, and promotes. In the build, only the operator accepts a spec's closure, and with it the spec's ADRs. An agent asked to do any of these says it isn't the operator and leaves the item open.
+_Avoid_: the user, the human, owner
+
+### Building the product
+
+**Requirement**:
+An end state the product should reach, functional or non-functional, with its acceptance criteria. Requirements describe the future, so together they can ask for more than any agent has been given authority to build. A requirement never tracks the specs that slice it, just as research never tracks build goals.
+_Avoid_: story, ticket
+
+**Spec**:
+The handover that gives agents authority to build one slice of the requirements: its problem, solution, user stories, and implementation and testing decisions. A spec that covers less than a requirement, or words it differently, is a slice, not a miss or a duplicate. It is worked in its issue and lands in the repo once built.
+_Avoid_: PRD, plan, requirement
+
+**Spec review**:
+A check of the whole spec against the code as it stands on `main`. It asks two things: whether the code does what each story and decision asks (conformance), and whether a test pins each story so the behaviour can't just work by accident (coverage). A review ends in exactly one of two ways: findings, which become new work on the spec, or a clean result, which opens the closure.
+_Avoid_: verification, QA, code review
+
+**Closure**:
+The one change that ends a spec, opened by a clean spec review: the spec lands in the repo, its ADRs are accepted, and its issue closes. The operator's merge is the acceptance.
+_Avoid_: sign-off, done
+
 ### Research wiki
 
 The **Research wiki** is the local-only knowledge base that research feeds and the build draws on. An agent maintains it, and it is filed by actionability (PARA).
 
 #### Who works the wiki
-
-**Operator**:
-The human the wiki belongs to. Only the operator watches an ingest, accepts or rejects drafts, settles disputes, approves moves, agrees to file an answer or fix a lint finding, and promotes. An agent asked to do any of these says it isn't the operator and leaves the item open.
-_Avoid_: the user, the human, owner
 
 **Researcher**:
 Whoever directs the wiki in a session: the operator, or an agent acting for them. An agent can be a researcher, but never the operator.
@@ -55,8 +75,8 @@ Research serving one named build goal, filed while that goal is live. Means the 
 _Avoid_: using "project" for scorpion itself (say "the product" or "the repo")
 
 **Goal**:
-The build outcome a project serves, ideally a requirement or ADR.
-_Avoid_: objective, purpose
+The build outcome a project serves, named by one fixed link: a spec's issue, a requirement, an ADR or a landed spec. It names the outcome and never tracks progress towards it; the issue tracker does that.
+_Avoid_: objective, purpose, status
 
 **Area**:
 A standing domain of research with no end date.

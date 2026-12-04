@@ -14,6 +14,7 @@ How the engineering skills should consume this repo's domain documentation when 
 - **`CONTEXT.md`** at the repo root: the domain glossary.
 - **`docs/architecture/decisions/`**: read the ADRs that touch the area you're about to work in.
 - **`docs/requirements/`**: the product requirements the code traces to.
+- **`docs/specs/`**: landed specs, each the record of one built slice of the requirements. A spec still being built lives in its GitHub issue.
 
 If any of these don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
@@ -28,7 +29,9 @@ If any of these don't exist, **proceed silently**. Don't flag their absence; don
 │   │   └── decisions/
 │   │       ├── 0001-markdown-links-with-relative-paths.md
 │   │       └── 0002-local-only-research-wiki.md
-│   └── requirements/
+│   ├── requirements/
+│   └── specs/
+│       └── AGENTS.md          ← how specs land, and the review and closure loop
 └── src/
 ```
 
