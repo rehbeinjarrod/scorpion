@@ -483,8 +483,37 @@
       "part": "b",
       "class": "enforcer",
       "clause": 3,
-      "tests": [],
-      "deletion": "No hook blocks an edit to an archived page other than a \"see newer\" link; none exists yet",
+      "tests": [
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "allows an Edit that adds a See newer line beneath the title"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "denies an Edit to an archived page's findings"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "denies an Edit to an archived page's front matter"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "denies a Write that adds a See newer line and changes anything else"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "denies a See newer line anywhere but beneath the title"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "denies a line that only looks like a See newer line"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "the guard runs before Edit and Write on an archived page"
+        }
+      ],
+      "deletion": "The guard stops blocking an edit to an archived page other than a \"see newer\" link, or stops running on archived pages",
       "mutation": null,
       "evalCase": null
     },

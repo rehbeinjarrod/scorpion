@@ -196,7 +196,7 @@ Started by any researcher. Two passes, then a `lint` log entry listing what was 
 
 The repo's Claude Code settings run `node scripts/wiki.ts hook <mode>` for three conveniences. Each does nothing when there is no wiki here, and every rule they enforce is also in this file or in lint.
 
-- `guard`, before an Edit or Write: refuses to change a file in `raw/` that already exists, unless lint reports it as not yet captured, so capture can complete it. Attachments in `raw/assets/` always stay as they are. New sources can still be written.
+- `guard`, before an Edit or Write: refuses to change a file in `raw/` that already exists, unless lint reports it as not yet captured, so capture can complete it. Attachments in `raw/assets/` always stay as they are. New sources can still be written. It also refuses to change an archived page that already exists in more than its "See newer" lines; `move` rewrites an archived page's links itself.
 - `lint`, after an Edit or Write under the wiki: returns the lint findings in the page, index or log just changed. Fix them before moving on.
 - `summary`, when a session starts, resumes or compacts: sources awaiting ingest and capture, URLs waiting to be clipped, the draft and disputed page counts, and the latest five log entries. With no wiki here, it says so.
 
