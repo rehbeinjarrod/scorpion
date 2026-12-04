@@ -4,7 +4,7 @@ import { basename, dirname, join, relative, sep } from "node:path";
 import type { Finding } from "./findings.ts";
 import { readFrontMatter } from "./front-matter.ts";
 import { kindOf, Outlines, resolveLink } from "./links.ts";
-import { readOutline } from "./markdown.ts";
+import { type MarkdownOutline, readOutline } from "./markdown.ts";
 import {
   indexFile,
   indexSections,
@@ -85,7 +85,8 @@ export async function fixWiki(
         fixed.push(finding);
         continue;
       }
-      const line = await indexLine(root, finding.file);
+      const page = await readFile(join(root, finding.file), "utf8");
+      const line = indexLine(page, finding.file);
       text = insertInSection(text, indexSections[folder], line);
       fixed.push(finding);
     }
@@ -146,14 +147,13 @@ async function filesByName(root: string): Promise<Map<string, string[]>> {
 }
 
 /**
- * A page's index line: its link, the first sentence of its lead paragraph and
- * its kind, as in `- [Title](areas/x.md): What it is. (concept)`.
+ * A page's index line, from its text and its path from the wiki root: its
+ * link, the first sentence of its lead paragraph and its kind, as in
+ * `- [Title](areas/x.md): What it is. (concept)`.
  */
-async function indexLine(root: string, file: string): Promise<string> {
-  const text = await readFile(join(root, file), "utf8");
+export function indexLine(text: string, file: string): string {
   const outline = readOutline(text);
-  const title =
-    outline.headings.find((h) => h.depth === 1)?.text ?? basename(file, ".md");
+  const title = pageTitle(outline, file);
   const frontMatter = readFrontMatter(text);
   const kind =
     frontMatter.ok &&
@@ -166,17 +166,33 @@ async function indexLine(root: string, file: string): Promise<string> {
   const summary = outline.lead?.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? outline.lead;
   const url = file.split("/").map(encodeURIComponent).join("/");
   return [
-    `- [${title.replace(/[[\]\\]/g, "\\$&")}](${url})`,
+    `- [${escapeLabel(title)}](${url})`,
     summary ? `: ${summary}` : "",
     kind ? ` (${kind})` : "",
   ].join("");
+}
+
+/** A page's title: its first top-level heading, or else its file name. */
+export function pageTitle(outline: MarkdownOutline, file: string): string {
+  return (
+    outline.headings.find((h) => h.depth === 1)?.text ?? basename(file, ".md")
+  );
+}
+
+/** Escapes text for use as a Markdown link's label. */
+export function escapeLabel(text: string): string {
+  return text.replace(/[[\]\\]/g, "\\$&");
 }
 
 /**
  * Adds `line` at the end of the index section headed `section`, or in a new
  * section at the end of the index when there is none.
  */
-function insertInSection(text: string, section: string, line: string): string {
+export function insertInSection(
+  text: string,
+  section: string,
+  line: string,
+): string {
   const lines = text.split("\n");
   const outline = readOutline(text);
   const heading = outline.headings.find(

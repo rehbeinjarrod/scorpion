@@ -1,9 +1,12 @@
 import { stat } from "node:fs/promises";
-import { resolve } from "node:path";
+import { relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
+import { isoDate } from "../schemas/common.ts";
 import type { Finding } from "./findings.ts";
 import { fixWiki } from "./fix.ts";
 import { lintWiki } from "./lint.ts";
+import { applyMove, MoveError, planMove } from "./move.ts";
+import { type ParaFolder, paraFolders } from "./structure.ts";
 
 export type WikiInput = {
   /** Arguments after the command name, e.g. `["lint"]`. */
@@ -32,6 +35,13 @@ Commands:
                         missing index lines and repoints broken links that
                         have exactly one match, then prints what it fixed
                         and what remains.
+  move <page> <folder> [--wiki <dir>] [--apply] [--date <YYYY-MM-DD>]
+                        Move a page into another PARA folder (projects,
+                        areas, resources or archives). Prints, as JSON, every
+                        file and link the move changes, and changes nothing
+                        until given --apply. The page is a path from the wiki
+                        root or the working folder. --date is the archive
+                        date and log date; it defaults to today.
 `;
 
 /**
@@ -43,6 +53,8 @@ export async function runWiki(input: WikiInput): Promise<WikiOutput> {
   switch (command) {
     case "lint":
       return lint(rest, input.cwd);
+    case "move":
+      return move(rest, input.cwd);
     default:
       return { exitCode: 2, stdout: "", stderr: usage };
   }
@@ -84,6 +96,100 @@ async function lint(args: string[], cwd: string): Promise<WikiOutput> {
     stdout: `${JSON.stringify(report, null, 2)}\n`,
     stderr: "",
   };
+}
+
+async function move(args: string[], cwd: string): Promise<WikiOutput> {
+  let wiki: string;
+  let page: string;
+  let folder: ParaFolder;
+  let apply: boolean;
+  let date: string;
+  try {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        wiki: { type: "string", default: defaultWikiPath },
+        apply: { type: "boolean", default: false },
+        date: { type: "string", default: today() },
+      },
+    });
+    const [pageArg, folderArg, ...extra] = positionals;
+    if (pageArg === undefined || folderArg === undefined || extra.length > 0) {
+      throw new Error("move takes a page and a folder");
+    }
+    const para = paraFolders.find((f) => f === folderArg.replace(/\/$/, ""));
+    if (para === undefined) {
+      throw new Error(
+        `"${folderArg}" isn't a PARA folder: give projects, areas, resources or archives`,
+      );
+    }
+    if (!isoDate.safeParse(values.date).success) {
+      throw new Error(`--date must be a date written YYYY-MM-DD`);
+    }
+    wiki = resolve(cwd, values.wiki);
+    folder = para;
+    apply = values.apply;
+    date = values.date;
+    page = await pagePath(wiki, cwd, pageArg);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { exitCode: 2, stdout: "", stderr: `${reason}\n\n${usage}` };
+  }
+  if (!(await isDirectory(wiki))) {
+    return {
+      exitCode: 1,
+      stdout: "",
+      stderr: `No research wiki at ${wiki}; nothing to move.\n`,
+    };
+  }
+  try {
+    const plan = await planMove(wiki, page, folder, date);
+    if (apply) await applyMove(plan);
+    const report = {
+      applied: apply,
+      from: plan.from,
+      to: plan.to,
+      files: plan.files,
+    };
+    return {
+      exitCode: 0,
+      stdout: `${JSON.stringify(report, null, 2)}\n`,
+      stderr: "",
+    };
+  } catch (error) {
+    if (!(error instanceof MoveError)) throw error;
+    return { exitCode: 1, stdout: "", stderr: `${error.message}\n` };
+  }
+}
+
+/**
+ * The page a `move` names: a path from the wiki root, or, when nothing is
+ * there, from the working folder.
+ */
+async function pagePath(wiki: string, cwd: string, page: string) {
+  const fromWiki = resolve(wiki, page);
+  if (await isFile(fromWiki)) return fromWiki;
+  const fromCwd = resolve(cwd, page);
+  const inside = relative(wiki, fromCwd);
+  return (await isFile(fromCwd)) && !inside.startsWith(`..${sep}`)
+    ? fromCwd
+    : fromWiki;
+}
+
+/** Today's date in local time, written YYYY-MM-DD. */
+function today(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+async function isFile(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isFile();
+  } catch {
+    return false;
+  }
 }
 
 async function isDirectory(path: string): Promise<boolean> {
