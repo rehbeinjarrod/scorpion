@@ -38,7 +38,7 @@ async function review(cwd: string, ...args: string[]) {
 }
 
 describe("wiki review", () => {
-  test("lists drafts with the model-started ingests since their last review", async () => {
+  test("lists drafts with the unwatched ingests since their last review, in the older wording", async () => {
     const cwd = await makeTestWiki({
       "areas/a.md": page({ status: "draft" }),
       "areas/b.md": page(
@@ -100,6 +100,46 @@ Sorted as disputed. Started by the model, so its pages are drafts.
         ingests: [
           { line: 14, heading: "## [2026-11-20] ingest | Two" },
           { line: 32, heading: "## [2026-12-02] ingest | Four" },
+        ],
+      },
+    ]);
+  });
+
+  test("lists the ingests of an unwatched ingest's drafts in either wording, never a watched one's", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": page({ status: "draft" }),
+      "log.md": `# Research log
+
+## [2026-11-20] ingest | Unwatched
+
+Sorted as new. Unwatched, so its pages are drafts.
+
+- **Source**: [Unwatched](raw/2026-11-20-unwatched.md)
+- **Pages**: [A](areas/a.md) (new)
+
+## [2026-11-21] ingest | Watched
+
+Sorted as update. Watched by the operator.
+
+- **Source**: [Watched](raw/2026-11-21-watched.md)
+- **Pages**: [A](areas/a.md) (updated)
+
+## [2026-11-22] ingest | Older wording
+
+Sorted as update. Started by the model, so its pages are drafts.
+
+- **Source**: [Older wording](raw/2026-11-22-older.md)
+- **Pages**: [A](areas/a.md) (updated)
+`,
+    });
+    const { json } = await review(cwd);
+    assert.deepEqual(json.drafts, [
+      {
+        page: "areas/a.md",
+        disputedLine: false,
+        ingests: [
+          { line: 3, heading: "## [2026-11-20] ingest | Unwatched" },
+          { line: 17, heading: "## [2026-11-22] ingest | Older wording" },
         ],
       },
     ]);
@@ -224,7 +264,7 @@ Sorted as disputed. Started by the model, so its pages are drafts.
     ]);
   });
 
-  test("leaves out only a model-started ingest a later review rejected when dating an area", async () => {
+  test("leaves out only an unwatched ingest a later review rejected when dating an area, in the older wording", async () => {
     const cwd = await makeTestWiki({
       "areas/a.md": page(),
       "areas/b.md": page(),
@@ -293,6 +333,46 @@ Accepted 0, rejected 1, disputes settled 0 of 0, moved 0.
         stale: false,
       },
     ]);
+  });
+
+  test("leaves out a rejected unwatched ingest when dating an area, but not a watched one", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": page({ date: "2026-06-01" }),
+      "areas/b.md": page({ date: "2026-06-01" }),
+      "log.md": `# Research log
+
+## [2026-11-20] ingest | Unwatched
+
+Sorted as update. Unwatched, so its pages are drafts.
+
+- **Source**: [Unwatched](raw/2026-11-20-unwatched.md)
+- **Pages**: [A](areas/a.md) (updated)
+
+## [2026-11-21] ingest | Watched
+
+Sorted as update. Watched by the operator.
+
+- **Source**: [Watched](raw/2026-11-21-watched.md)
+- **Pages**: [B](areas/b.md) (updated)
+
+## [2026-11-27] review | Weekly review
+
+- **Skipped**:
+  - [Unwatched](raw/2026-11-20-unwatched.md), rejected in review
+  - [Watched](raw/2026-11-21-watched.md), rejected in review
+`,
+    });
+    const { json } = await review(cwd);
+    assert.deepEqual(
+      json.areas.map((a: { page: string; touchedBy: string | null }) => [
+        a.page,
+        a.touchedBy,
+      ]),
+      [
+        ["areas/a.md", null],
+        ["areas/b.md", "## [2026-11-21] ingest | Watched"],
+      ],
+    );
   });
 
   test("names an area with no date and no log entry as stale", async () => {

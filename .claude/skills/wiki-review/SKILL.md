@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Review
 
-The weekly review: settle every draft and disputed page with the human, one at a time, then check that the PARA folders still reflect what is active and make the moves the human approves. Only the human starts a review. It ends with a `review` log entry.
+The weekly review: settle every draft and disputed page with the operator, one at a time, then check that the PARA folders still reflect what is active and make the moves the operator approves. Only the operator starts a review and answers its questions. An agent that starts one, or receives one of its questions, such as an orchestrator, says it isn't the operator and stops: every draft, dispute and move stays open, and the review writes nothing, not even a log entry. A review the operator runs ends with a `review` log entry.
 
 ## 1. Find the wiki
 
@@ -18,23 +18,23 @@ Read `docs/research/AGENTS.md` in full. It is the authority for every step below
 
 Run `npm run wiki -- review`. It changes nothing and leaves archived pages out, because they are point-in-time records. It prints JSON:
 
-- `drafts`: each draft page, whether its body carries a Disputed line (`disputedLine`), and `ingests`, the ingest log entries the model started since the last review entry that lists the page. Those are the ingests a rejection undoes.
+- `drafts`: each draft page, whether its body carries a Disputed line (`disputedLine`), and `ingests`, the unwatched ingest log entries since the last review entry that lists the page. It reads an entry as unwatched from its opening line, in the current wording (`Unwatched, so its pages are drafts.`) or the older one (`Started by the model, so its pages are drafts.`). Those are the ingests a rejection undoes.
 - `disputed`: each page whose status is `disputed`.
 - `projects`: each project and its `goal`.
 - `areas`: each area, `lastTouched`, the date of the last ingest or filed query that lists it under Pages, and `touchedBy`, that entry's heading; or, when no entry does, its `date`, with `touchedBy` null. Then `days` since, and `stale` from 90 days. An ingest a review rejected doesn't count, once that review's entry names its source as rejected under Skipped. An area with no date at all is `stale`, with `days` null.
 
-A page the human already set to `current` or `disputed` in Obsidian's properties panel is accepted: it isn't a draft any more, so it isn't listed, and the review never questions it.
+A page the operator already set to `current` or `disputed` in Obsidian's properties panel is accepted: it isn't a draft any more, so it isn't listed, and the review never questions it.
 
 Run `npm run wiki -- lint` too, and note its findings, so step 7 can tell the review's own findings from those already there.
 
-Tell the human how many drafts, disputed pages, projects and stale areas there are.
+Tell the operator how many drafts, disputed pages, projects and stale areas there are.
 
 ## 3. Drafts
 
 Group the drafts by the ingest that made them, oldest first; a draft with several `ingests` goes with its oldest. Within a group, take the drafts one at a time, in the order the review listed them. For each, show the page, what each of its `ingests` changed on it (read the entry's Source and the page), and ask: accept or reject?
 
 - **Accept**: set `status` to `current`, or to `disputed` when `disputedLine` is true, and `updated` to today. Change nothing else.
-- **Reject**: rejecting a draft undoes its ingest on every page that ingest's log entry lists, not just this one. Before acting, name those other pages and say each is reverted with it, an already accepted one included. When `ingests` lists more than one entry, the earlier ones may have been accepted in Obsidian since: ask which to undo. When it lists none, nothing can be undone from the log; ask the human to accept the page or say what to take out.
+- **Reject**: rejecting a draft undoes its ingest on every page that ingest's log entry lists, not just this one. Before acting, name those other pages and say each is reverted with it, an already accepted one included. When `ingests` lists more than one entry, the earlier ones may have been accepted in Obsidian since: ask which to undo. When it lists none, nothing can be undone from the log; ask the operator to accept the page or say what to take out.
 
   Undo each chosen ingest by the rules' "Drafts and disputes", working from its log entry:
 
@@ -71,18 +71,18 @@ Done when every Disputed line is settled or left open.
 
 - A requirement or ADR: read its `status`. Superseded, deprecated or rejected means the goal was dropped. Accepted or done, with the project's findings recorded in its `promoted-to`, means the goal is met.
 - An issue: run `gh api repos/<owner>/<repo>/issues/<number> --jq '{state, state_reason}'`, with the repository the goal names, or `{owner}/{repo}` for this repo's own. Closed as `completed` means met; closed as `not_planned` means dropped.
-- No `goal`, or one you can't resolve: ask the human whether the goal is live.
+- No `goal`, or one you can't resolve: ask the operator whether the goal is live.
 
 Propose archiving each project whose goal is met or dropped.
 
-**Areas.** Propose archiving each area that `areas` marks `stale`, naming its `touchedBy` entry (or "no ingest or query since it was written") and its `days`. The human decides; an area they keep stays.
+**Areas.** Propose archiving each area that `areas` marks `stale`, naming its `touchedBy` entry (or "no ingest or query since it was written") and its `days`. The operator decides; an area they keep stays.
 
-Show every proposal, and the reason for it, together. For each one the human approves:
+Show every proposal, and the reason for it, together. For each one the operator approves:
 
 1. Run `npm run wiki -- move <page> archives` and show the dry run.
-2. When the human agrees, run it again with `--apply`. It moves the page, rewrites its links, sets `archived`, updates the index and appends a `move` log entry.
+2. When the operator agrees, run it again with `--apply`. It moves the page, rewrites its links, sets `archived`, updates the index and appends a `move` log entry.
 
-Run moves one at a time. Make only the moves the human approved, and only with `wiki move`, never by hand. When the human asks to move a page anywhere else, such as back out of the archive, use the same command with that folder, and add a `goal` by hand to a page moved into `projects`.
+Run moves one at a time. Make only the moves the operator approved, and only with `wiki move`, never by hand. When the operator asks to move a page anywhere else, such as back out of the archive, use the same command with that folder, and add a `goal` by hand to a page moved into `projects`.
 
 Done when every proposal is applied or declined.
 

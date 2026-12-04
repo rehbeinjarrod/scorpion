@@ -4,7 +4,7 @@ import { displayPath } from "./findings.ts";
 import { readFrontMatter } from "./front-matter.ts";
 import { Outlines, resolveLink } from "./links.ts";
 import { markdownFiles } from "./lint.ts";
-import { bulletLines, type LogEntry, readLog } from "./log.ts";
+import { bulletLines, type LogEntry, openingLine, readLog } from "./log.ts";
 import { logFile, type ParaFolder, paraFolders } from "./structure.ts";
 
 /** How many days without an ingest or filed query make an area stale. */
@@ -23,9 +23,9 @@ type EntryRef = { line: number; heading: string };
 export type ReviewReport = {
   date: string;
   /**
-   * Draft pages, each with the ingest entries the model started since the
-   * last review entry that lists it: the ingests a rejection undoes. An
-   * ingest the human started leaves a draft a draft, but isn't undone.
+   * Draft pages, each with the unwatched ingest entries since the last
+   * review entry that lists it: the ingests a rejection undoes. A watched
+   * ingest leaves a draft a draft, but isn't undone.
    * `disputedLine` says the body carries a Disputed line, so accepting the
    * page means `disputed`.
    */
@@ -113,12 +113,12 @@ export async function reviewWiki(
   return report;
 }
 
-/** The model-started ingests after the last review entry in `entries`. */
+/** The unwatched ingests after the last review entry in `entries`. */
 function ingestsSinceReview(entries: LogEntry[]): EntryRef[] {
   const lastReview = entries.findLastIndex((e) => e.operation === "review");
   return entries
     .slice(lastReview + 1)
-    .filter((e) => e.operation === "ingest" && startedByModel(e))
+    .filter((e) => e.operation === "ingest" && unwatched(e))
     .map((e) => ({ line: e.line, heading: e.heading }));
 }
 
@@ -147,20 +147,23 @@ function lastTouch(
   };
 }
 
-/** Whether an ingest entry's opening line says the model started it. */
-function startedByModel(entry: LogEntry): boolean {
-  const opening = entry.body.find((l) => l.text.trim() !== "")?.text ?? "";
-  return /started by the model/i.test(opening);
+/**
+ * Whether an ingest entry's opening line says it was unwatched: "Unwatched,
+ * so its pages are drafts.", or the older "Started by the model, so its
+ * pages are drafts." that earlier entries keep.
+ */
+function unwatched(entry: LogEntry): boolean {
+  return /\bunwatched\b|started by the model/i.test(openingLine(entry));
 }
 
 /**
- * The model-started ingest entries a later review rejected: a `review`
+ * The unwatched ingest entries a later review rejected: a `review`
  * entry after them names their source as rejected under Skipped.
  */
 function rejectedIngests(log: LoggedEntry[]): Set<LogEntry> {
   const rejected = new Set<LogEntry>();
   log.forEach(({ entry, sources }, i) => {
-    if (entry.operation !== "ingest" || !startedByModel(entry)) return;
+    if (entry.operation !== "ingest" || !unwatched(entry)) return;
     const undone = log
       .slice(i + 1)
       .some(

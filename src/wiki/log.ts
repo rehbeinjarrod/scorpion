@@ -23,6 +23,8 @@ export type LogEntry = {
   operation: LogOperation | undefined;
   /** The heading's date, when the heading is in the agreed form. */
   date: string | undefined;
+  /** The heading's title, after the `|`, when the heading is in the agreed form. */
+  title: string | undefined;
   /** The lines after the heading, up to the next entry. */
   body: { line: number; text: string }[];
 };
@@ -59,6 +61,7 @@ export function readLog(text: string): LogEntry[] {
         heading,
         operation: match?.operation,
         date: match?.date,
+        title: match?.title,
         body: [],
       });
       return;
@@ -69,16 +72,38 @@ export function readLog(text: string): LogEntry[] {
 }
 
 /**
- * The heading's date and operation, or `undefined` when it isn't in the
- * agreed form.
+ * The heading's date, operation and title, or `undefined` when it isn't in
+ * the agreed form.
  */
 function parseHeading(
   heading: string,
-): { date: string; operation: LogOperation } | undefined {
+): { date: string; operation: LogOperation; title: string } | undefined {
   const match = headingForm.exec(heading);
   if (!match?.[1] || !isoDate.safeParse(match[1]).success) return undefined;
   const operation = logOperations.find((op) => op === match[2]);
-  return operation === undefined ? undefined : { date: match[1], operation };
+  return operation === undefined
+    ? undefined
+    : { date: match[1], operation, title: match[3] ?? "" };
+}
+
+/**
+ * The URL a `source` entry names as waiting to be clipped: its title, when
+ * its body opens with a line starting "Not captured:". Capture writes one
+ * when it couldn't get a page's full text, titled after the page's URL, and
+ * puts nothing in `raw/`.
+ */
+export function waitingToBeClipped(entry: LogEntry): string | undefined {
+  if (entry.operation !== "source" || entry.title === undefined) {
+    return undefined;
+  }
+  return /^\s*not captured:/i.test(openingLine(entry))
+    ? entry.title
+    : undefined;
+}
+
+/** The first non-blank line of an entry's body, or "" when it has none. */
+export function openingLine(entry: LogEntry): string {
+  return entry.body.find((l) => l.text.trim() !== "")?.text ?? "";
 }
 
 /**

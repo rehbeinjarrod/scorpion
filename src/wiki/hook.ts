@@ -8,7 +8,7 @@ import {
   markdownFiles,
   sourcesFolder,
 } from "./lint.ts";
-import { readLog } from "./log.ts";
+import { readLog, waitingToBeClipped } from "./log.ts";
 import { hasWiki, noWikiHookOutput } from "./presence.ts";
 import { indexFile, logFile, paraFolders } from "./structure.ts";
 
@@ -155,8 +155,9 @@ function describe(finding: Finding): string {
 }
 
 /**
- * SessionStart: the sources awaiting ingest (and capture), the draft and
- * disputed page counts, and the last log headings.
+ * SessionStart: the sources awaiting ingest (and capture), the URLs waiting
+ * to be clipped, the draft and disputed page counts, and the last log
+ * headings.
  */
 async function summary(wiki: string, repo: string): Promise<HookOutput> {
   const findings = await lintWiki(wiki, repo);
@@ -168,16 +169,22 @@ async function summary(wiki: string, repo: string): Promise<HookOutput> {
   const statuses = await pageStatuses(wiki);
   const count = (status: string) => statuses.filter((s) => s === status).length;
 
-  const logText = await readIfFile(join(wiki, logFile));
-  const headings = readLog(logText ?? "")
-    .map((entry) => entry.heading)
-    .slice(-logHeadingCount);
+  const log = readLog((await readIfFile(join(wiki, logFile))) ?? "");
+  const headings = log.map((entry) => entry.heading).slice(-logHeadingCount);
+
+  const clipped = await capturedClippingUrls(wiki, new Set(awaitingCapture));
+  const awaitingClip = [
+    ...new Set(log.map(waitingToBeClipped).filter((url) => url !== undefined)),
+  ].filter((url) => !clipped.has(url));
 
   const lines = [
     `Research wiki at ${displayPath(repo, wiki)}:`,
     ...listing("Sources awaiting ingest", awaitingIngest),
     ...(awaitingCapture.length > 0
       ? listing("Sources awaiting capture", awaitingCapture)
+      : []),
+    ...(awaitingClip.length > 0
+      ? listing("URLs waiting to be clipped", awaitingClip)
       : []),
     `Drafts: ${count("draft")}`,
     `Disputed: ${count("disputed")}`,
@@ -195,6 +202,27 @@ function listing(title: string, items: string[]): string[] {
   return items.length === 0
     ? [`${title}: none`]
     : [`${title}: ${items.length}`, ...items.map((item) => `- ${item}`)];
+}
+
+/**
+ * The `url` of every clipping in the sources folder that counts as captured,
+ * which is any not in `uncaptured`, given as lint displays it.
+ */
+async function capturedClippingUrls(
+  wiki: string,
+  uncaptured: Set<string>,
+): Promise<Set<string>> {
+  const urls = new Set<string>();
+  for (const path of await markdownFiles(join(wiki, sourcesFolder))) {
+    if (uncaptured.has(displayPath(wiki, path))) continue;
+    const frontMatter = readFrontMatter(await readFile(path, "utf8"));
+    if (!frontMatter.ok) continue;
+    const data = frontMatter.data as { type?: unknown; url?: unknown } | null;
+    if (data?.type === "clipping" && typeof data.url === "string") {
+      urls.add(data.url);
+    }
+  }
+  return urls;
 }
 
 /** The `status` of every page whose front matter has one. */

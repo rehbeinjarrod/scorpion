@@ -288,6 +288,59 @@ describe("wiki hook summary", () => {
     }
   });
 
+  test("lists a URL whose page waits to be clipped, until a clipping of it is captured", async () => {
+    const waiting = (title: string) =>
+      [
+        `## [${date}] source | ${title}`,
+        "",
+        "Not captured: waiting for the operator to clip it with Web Clipper.",
+        "",
+      ].join("\n");
+    const clipping = (url: string) =>
+      markdown(`type: clipping\ncaptured: ${date}\nurl: ${url}\ntags: []`);
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-clipped.md": clipping("https://example.com/clipped"),
+      "raw/2026-12-04-uncaptured.md": clipping("https://example.com/waiting"),
+      "index.md": [
+        "# Index",
+        "",
+        "## Sources awaiting ingest",
+        "",
+        "- [Clipped](raw/2026-12-04-clipped.md)",
+        "",
+      ].join("\n"),
+      "log.md": [
+        "# Log",
+        "",
+        waiting("https://example.com/waiting"),
+        waiting("https://example.com/clipped"),
+        `## [${date}] source | Clipped`,
+        "",
+        "- **Source**: [Clipped](raw/2026-12-04-clipped.md)",
+        "",
+      ].join("\n"),
+    });
+    const result = await hook(cwd, "summary", {
+      hook_event_name: "SessionStart",
+      source: "startup",
+    });
+    const text: string = result.json.hookSpecificOutput.additionalContext;
+    assert.match(
+      text,
+      /URLs waiting to be clipped: 1\n- https:\/\/example\.com\/waiting\n/,
+    );
+    assert.doesNotMatch(text, /- https:\/\/example\.com\/clipped/);
+
+    const lint = await runWiki({ args: ["lint"], cwd });
+    assert.deepEqual(
+      JSON.parse(lint.stdout).findings.filter(
+        (f: { file: string }) => f.file === "log.md",
+      ),
+      [],
+      "a waiting URL's source entry is a valid log entry",
+    );
+  });
+
   test("says so when nothing awaits ingest and the log is empty", async () => {
     const cwd = await makeTestWiki({ "areas/a.md": page() });
     const result = await hook(cwd, "summary", {

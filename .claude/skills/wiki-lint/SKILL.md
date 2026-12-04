@@ -6,7 +6,9 @@ disable-model-invocation: true
 
 # Lint
 
-Health-check the whole wiki in two passes: the script, whose findings are the source of truth for everything mechanical, then judgement checks that no script can make. Only the human starts a lint. It ends with a `lint` log entry listing everything still open.
+Health-check the whole wiki in two passes: the script, whose findings are the source of truth for everything mechanical, then judgement checks that no script can make. Any researcher, the operator or an agent, may start a lint. It ends with a `lint` log entry listing everything still open.
+
+Only the operator agrees to a fix by hand. When an agent started this lint, or asks for it on someone's behalf, it is **agent-started**: run both passes, let `--fix` make its safe fixes, ask nothing, change nothing else, and log every other finding, judgement findings included, under Open. An agent that receives one of this skill's questions says it isn't the operator and doesn't answer; treat that finding as not agreed and leave it open.
 
 ## 1. Find the wiki
 
@@ -22,16 +24,16 @@ The script decides every mechanical finding: front matter, links and anchors, fo
 
 When `findings` is empty, say so and carry on.
 
-Otherwise show the human the remaining findings, grouped by rule, and say how you would fix each one by hand:
+Otherwise show the operator the remaining findings, grouped by rule, and say how you would fix each one by hand (agent-started, skip to step 3 and leave them all open):
 
 - A missing `goal`: the build goal the project serves, ideally a requirement or ADR, or else the issue it serves. A missing `archived`: the date the page moved to the archive, from its `move` log entry.
 - A `grounding` finding: rewrite the figure or quotation to what the cited source says, word for word, or name it in words when no cited source holds it.
 - Any finding on a file in `raw/`, `front-matter` included, and every `uncaptured-source` and `uningested-source`: a job for capture or ingest, never a fix by hand. Leave it open and offer to run that skill.
 - A `log-heading` finding on an earlier entry: leave it open, because earlier entries never change.
 
-Fix only what the human agrees to, with the Edit and Write tools so the repo's lint hook checks each change, then run `npm run wiki -- lint` again. Its `findings` are now what remains. Never edit a source or an earlier log entry.
+Fix only what the operator agrees to, with the Edit and Write tools so the repo's lint hook checks each change, then run `npm run wiki -- lint` again. Its `findings` are now what remains. Never edit a source or an earlier log entry.
 
-Done when the human has settled every finding and the last run's `findings` are the open list.
+Done when the operator has settled every finding, or, agent-started, `--fix` has run, and the last run's `findings` are the open list.
 
 ## 3. Judgement pass
 
@@ -47,15 +49,17 @@ Pages that are `draft` count like any other; say a finding involves a draft. Arc
 
 Done when every page has been read and every judgement finding names the pages it rests on.
 
-## 4. Settle with the human
+## 4. Settle with the operator
 
-Show the judgement findings, one group at a time. For each, say what you would do:
+Agent-started, skip this step: every judgement finding stays open for step 5.
+
+Show the judgement findings to the operator, one group at a time. For each, say what you would do:
 
 - **Contradiction or superseded claim, both sides backed by sources**: mark the older finding by the rules' "Drafts and disputes", with the Superseded or Disputed line dated today (and a `disputed` status where neither plainly wins), adding the newer source to the page's `raw` and `sources` so lint can check the line, and setting `updated` to today.
 - **Unsupported claim, or a contradiction where one side has no source behind it**: reword the finding to what its sources say, or take it out.
 - **Missing page or gap**: leave it open for a future research and ingest.
 
-Act only on what the human agrees to, by the rules, and run `npm run wiki -- lint` again when you changed anything.
+Act only on what the operator agrees to, by the rules, and run `npm run wiki -- lint` again when you changed anything.
 
 A lint never writes a new page from memory. Every new finding comes in through a source, so a missing page or a gap stays open until research fills it; offer to start that research.
 
