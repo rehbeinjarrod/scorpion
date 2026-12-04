@@ -27,9 +27,13 @@ Commands:
                         specs folder: it matches the ledger schema, and each
                         test it names is in a file that exists, as the
                         string literal title of a test( or it( call. A
-                        static read; nothing is run. Prints JSON findings
-                        and exits 1 when there are any. --specs defaults to
-                        ${defaultSpecsPath}.
+                        ledger whose issue a landed spec in the folder
+                        carries must also be named after that spec, and
+                        have a row for each of its stories, none for a
+                        story it lacks, and distinct part labels on every
+                        row of a split story. A static read; nothing is
+                        run. Prints JSON findings and exits 1 when there
+                        are any. --specs defaults to ${defaultSpecsPath}.
 `;
 
 /**

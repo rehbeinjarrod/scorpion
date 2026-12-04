@@ -194,6 +194,188 @@ describe("specs check: every ledger", () => {
   });
 });
 
+/** A landed spec for `issue`, with stories numbered 1 to `stories`. */
+function landedSpec(stories: number): string {
+  const items = Array.from(
+    { length: stories },
+    (_, i) => `${i + 1}. As the operator, I want story ${i + 1}.`,
+  );
+  return [
+    "---",
+    "type: spec",
+    "status: built",
+    "date: 2026-12-05",
+    `issue: "${issue}"`,
+    "tags: [spec]",
+    "---",
+    "",
+    "# A landed spec",
+    "",
+    "## Problem Statement",
+    "",
+    "1. A numbered list outside the stories.",
+    "2. Its items are not stories.",
+    "3. Nor is this one.",
+    "4. Or this.",
+    "5. Or this.",
+    "",
+    "## User Stories",
+    "",
+    "### First group",
+    "",
+    ...items.slice(0, 2),
+    "",
+    "### Second group",
+    "",
+    ...items.slice(2),
+    "",
+    "## Implementation Decisions",
+    "",
+    "9. A numbered list after the stories.",
+    "",
+  ].join("\n");
+}
+
+const specPath = "docs/specs/a-landed-spec.md";
+const landedLedgerPath = "docs/specs/a-landed-spec.ledger.json";
+
+describe("specs check: a landed spec's ledger", () => {
+  test("a ledger named after its landed spec, with a row for every story, has no findings", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [specPath]: landedSpec(3),
+      [landedLedgerPath]: ledger([
+        row(),
+        row({ story: 2, part: "a", clause: 1 }),
+        row({ story: 2, part: "b", class: "eval-only", clause: 4, tests: [] }),
+        row({ story: 3, tests: [] }),
+      ]),
+    });
+    const result = await check(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("a ledger not named after the landed spec carrying its issue is a finding", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [specPath]: landedSpec(1),
+      "docs/specs/another-name.ledger.json": ledger([row()]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file]),
+      [["ledger-name", "docs/specs/another-name.ledger.json"]],
+    );
+    assert.match(
+      result.findings[0]?.message ?? "",
+      /a-landed-spec\.ledger\.json/,
+    );
+  });
+
+  test("a landed spec story with no row is a finding", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [specPath]: landedSpec(4),
+      [landedLedgerPath]: ledger([row(), row({ story: 3 })]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file]),
+      [
+        ["story-missing", landedLedgerPath],
+        ["story-missing", landedLedgerPath],
+      ],
+    );
+    assert.match(result.findings[0]?.message ?? "", /Story 2\b/);
+    assert.match(result.findings[1]?.message ?? "", /Story 4\b/);
+  });
+
+  test("a row naming a story number the landed spec doesn't have is a finding", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [specPath]: landedSpec(2),
+      [landedLedgerPath]: ledger([row(), row({ story: 2 }), row({ story: 7 })]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file, f.property]),
+      [["story-unknown", landedLedgerPath, "rows.2.story"]],
+    );
+    assert.match(result.findings[0]?.message ?? "", /\b7\b/);
+  });
+
+  test("a split story mixing labelled and unlabelled rows is a finding", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [specPath]: landedSpec(2),
+      [landedLedgerPath]: ledger([
+        row({ part: "a" }),
+        row(),
+        row({ story: 2 }),
+      ]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file, f.property]),
+      [["story-part", landedLedgerPath, "rows.1.part"]],
+    );
+  });
+
+  test("a split story repeating a part label is a finding", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [specPath]: landedSpec(2),
+      [landedLedgerPath]: ledger([
+        row(),
+        row({ story: 2, part: "a" }),
+        row({ story: 2, part: "a" }),
+      ]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file, f.property]),
+      [["story-part", landedLedgerPath, "rows.2.part"]],
+    );
+  });
+
+  test("stories are numbered as written, not by their place in the list", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [specPath]: landedSpec(3).replace(
+        "3. As the operator",
+        "5. As the operator",
+      ),
+      [landedLedgerPath]: ledger([row(), row({ story: 2 }), row({ story: 5 })]),
+    });
+    const result = await check(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("an in-flight ledger, whose issue no landed spec carries, passes with rows no spec can verify", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [specPath]: landedSpec(2).replace("/issues/99", "/issues/98"),
+      "docs/specs/any-name.ledger.json": ledger([
+        row({ story: 40 }),
+        row({ story: 41, part: "a" }),
+        row({ story: 41 }),
+        row({ story: 42, part: "b" }),
+        row({ story: 42, part: "b" }),
+      ]),
+    });
+    const result = await check(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+});
+
 describe("specs check: the command", () => {
   test("an unknown command prints usage and exits 2", async () => {
     const result = await runSpecs({ args: ["nope"], cwd: repoRoot });
