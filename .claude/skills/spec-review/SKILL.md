@@ -1,6 +1,6 @@
 ---
 name: spec-review
-description: Spec review, checking a whole spec issue against the code on main with a conformance and a coverage reviewer, then opening each new finding as a sub-issue.
+description: Spec review, checking a whole spec issue against the code on main with a conformance and a coverage reviewer, then either opening each new finding as a sub-issue or, when clean, opening the closure PR.
 disable-model-invocation: true
 argument-hint: <spec issue number>
 ---
@@ -81,7 +81,7 @@ End with a one-line summary: the new findings per axis, how many step 4 skipped,
 
 ## 6. Outcome
 
-Take exactly one.
+Take exactly one. In the commands below, `N` is the spec issue's number, `<url>` its URL from step 2, and `close-spec-N` the closure branch, one per spec.
 
 ### Findings
 
@@ -117,8 +117,106 @@ Found by spec review (<conformance | coverage>) at <commit>.
 None (can start immediately)
 ```
 
-List the issues you opened, each with its number and title, and stop. The operator runs the review again once they are fixed or waived.
+A closure PR from an earlier clean run is now stale: the spec isn't clean at this commit, so merging it would close the spec early. When `gh pr list --head close-spec-N --state open --json number --jq '.[].number'` prints a PR, close it with a comment that names the issues you opened: `gh pr close <P> --comment "<comment>"`. Its review comments stay on it, and the next clean run reads them.
+
+List the issues you opened, each with its number and title, and any closure PR you closed, and stop. The operator runs the review again once they are fixed or waived.
 
 ### Clean
 
-When step 4 left no new finding, the rules call for the closure PR. This skill doesn't open it yet ([#37](https://github.com/rehbeinjarrod/scorpion/issues/37) adds it), so say the spec is clean at the commit, list anything step 4 skipped, and stop, leaving the tracker and the repo as they were.
+When step 4 left no new finding, open the closure PR: the single change that ends the spec. It lands the spec, accepts its ADRs and closes the issue, and touches nothing else. Never merge it and never turn on auto-merge: the operator's merge is the acceptance.
+
+#### Find earlier closure runs
+
+Run `git fetch origin`, then `gh pr list --head close-spec-N --state all --json number,state,url`. Note the open closure PR, if any: this run updates it rather than opening a second. When a listed PR is merged, stop and tell the operator: a merged closure PR closes the spec, so the open issue needs their look.
+
+Done when you know whether an open closure PR exists.
+
+#### Read rejections
+
+An ADR is rejected when either:
+
+- its `status` on `main` is already `rejected`; or
+- the operator rejected it in a comment on any closure PR from the list: a PR comment, a review, or an inline review comment. Read all three: `gh pr view <P> --json comments,reviews` and `gh api --paginate repos/{owner}/{repo}/pulls/<P>/comments`. The operator is the account the skill runs as, from `gh api user --jq .login`. A comment rejects an ADR when it says not to accept it.
+
+When a comment's intent is unclear, such as a question or a requested change to an ADR, ask the operator what they decided before going on. Never edit a rejected ADR: the operator moves it to `rejected` themselves, so leave it exactly as it is on `main`.
+
+Done when you have the rejected ADRs, each with the comment or status that rejects it.
+
+#### Pick the ADRs
+
+List the ADRs in `docs/architecture/decisions/` whose front-matter `spec` is exactly `<url>`, quoted or not: `grep -lxF -e 'spec: <url>' -e 'spec: "<url>"' docs/architecture/decisions/*.md`. Of those:
+
+- **Accept** each one at `status: proposed` that isn't rejected.
+- **Leave out** every other one, each with its reason: rejected, with the comment, or another status, such as one already accepted.
+
+Done when every ADR naming the spec is accepted or left out.
+
+#### Land the spec
+
+The file name is the spec's title in kebab-case: lowercase it, turn each run of characters other than `a`–`z` and `0`–`9` into one hyphen, and trim hyphens from both ends. When `docs/specs/<name>.md` already exists, stop and tell the operator: a landed spec never changes, so two specs can't share a title.
+
+Start the closure branch from the pinned commit, replacing any local one: `git switch -C close-spec-N`.
+
+Write the front matter and title, in the shape of [the spec template](../../../docs/templates/docs/spec.md):
+
+```markdown
+---
+type: spec
+status: built
+date: <today, from `date +%F`>
+issue: "<url>"
+tags: [spec, <one to three lowercase kebab-case tags naming the spec's subject>]
+---
+
+# <the issue's title>
+
+```
+
+Then append the issue's body exactly as it stands, with Windows line endings made plain: `gh issue view N --json body --jq .body | tr -d '\r' >> docs/specs/<name>.md`. Never retype, reword or trim it: the landed spec is the issue's final text.
+
+Done when the spec file holds the front matter, the title and the body.
+
+#### Accept the ADRs
+
+In each ADR to accept, change exactly two front-matter lines, in the same edit:
+
+- `status: proposed` becomes `status: accepted`;
+- the `spec` line, quoted or not, becomes `spec: ../../specs/<name>.md`.
+
+Change nothing else in the file.
+
+Done when every ADR to accept reads `accepted` and points at the landed spec.
+
+#### Check
+
+Run `node --test tests/doc-front-matter.test.ts`; it must pass. Then `git status --porcelain` must list only the new spec file and the accepted ADRs: closure touches no requirement, nothing in the research wiki and no other file. When either check fails, fix the closure's own edits. Never change another file to make a check pass. When you can't fix them, discard the closure with `git switch --discard-changes main`, `rm -f docs/specs/<name>.md` and `git branch -D close-spec-N`, so `main` is left clean, tell the operator what failed, and stop.
+
+Done when the test passes and only the closure's files changed.
+
+#### Push
+
+Commit the spec file and the accepted ADRs as `Close spec #N: <title>`.
+
+When an earlier run's branch is on `origin`, check `git log --oneline origin/main..origin/close-spec-N` shows only a `Close spec #N` commit. When it shows anything else, someone else pushed to it: stop, tell the operator, and leave the branch as it is. Otherwise replace it: `git push --force-with-lease -u origin close-spec-N`.
+
+Done when `origin/close-spec-N` holds the one closure commit.
+
+#### Open the PR
+
+Write the PR body in this shape:
+
+```markdown
+Closes #N
+
+Closure of spec #N, <title>. Spec review was clean at <commit>.
+
+- **Lands the spec** as `docs/specs/<name>.md`.
+- **Accepts** <each ADR as a link to its file, or "no ADRs">.
+- **Leaves out** <each ADR left out, with its reason and a link to the rejecting comment, or "nothing">.
+
+Merging this PR accepts the spec and the ADRs above. To reject an ADR, leave a review comment saying so, then run spec review again.
+```
+
+With no open closure PR, open one: `gh pr create --base main --head close-spec-N --title "Close spec #N: <title>" --body "<body>"`. With one open, update it in place: `gh pr edit <P> --title "Close spec #N: <title>" --body "<body>"`.
+
+Switch back with `git switch main`, give the operator the PR's URL with the ADRs accepted and left out, and stop.
