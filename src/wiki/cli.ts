@@ -61,7 +61,7 @@ async function lint(args: string[], cwd: string): Promise<WikiOutput> {
       stderr: `No research wiki at ${wiki}; nothing to lint.\n`,
     };
   }
-  const findings = await lintWiki(wiki);
+  const findings = await lintWiki(wiki, cwd);
   return {
     exitCode: findings.length > 0 ? 1 : 0,
     stdout: `${JSON.stringify({ findings }, null, 2)}\n`,

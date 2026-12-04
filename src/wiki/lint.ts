@@ -1,19 +1,16 @@
+import { execFile } from "node:child_process";
 import type { Dirent } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { readdir, readFile, stat } from "node:fs/promises";
+import { isAbsolute, join, relative } from "node:path";
+import { promisify } from "node:util";
 import type * as z from "zod";
 import { wikiPage } from "../schemas/wiki-page.ts";
 import { wikiSource } from "../schemas/wiki-source.ts";
+import { displayPath, type Finding } from "./findings.ts";
 import { readFrontMatter } from "./front-matter.ts";
+import { checkCommittedLinks, checkLinks, Outlines } from "./links.ts";
 
-export type Finding = {
-  rule: "front-matter";
-  /** Path from the wiki root, with forward slashes. */
-  file: string;
-  /** Dotted path to the property at fault, when there is one. */
-  property?: string;
-  message: string;
-};
+export type { Finding };
 
 /** The PARA folders that hold pages. */
 export const paraFolders = [
@@ -26,11 +23,23 @@ export const paraFolders = [
 const sourcesFolder = "raw";
 const attachmentsFolder = "assets";
 
-/** Checks every page's and source's front matter in the wiki at `root`. */
-export async function lintWiki(root: string): Promise<Finding[]> {
+/** Wiki files outside the PARA folders whose links are checked. */
+const linkedFiles = ["index.md", "log.md"];
+
+/** Folders never searched for committed docs outside a git repo. */
+const uncommittedFolders = [".git", "node_modules"];
+
+/**
+ * Checks the wiki at `root`: every page's and source's front matter, the
+ * links and anchors in its pages, index and log, and the committed docs under
+ * `repo` that link into it.
+ */
+export async function lintWiki(root: string, repo: string): Promise<Finding[]> {
   const findings: Finding[] = [];
+  const pages: string[] = [];
   for (const folder of paraFolders) {
     for (const file of await markdownFiles(join(root, folder))) {
+      pages.push(file);
       findings.push(...(await checkFrontMatter(root, file, wikiPage)));
     }
   }
@@ -40,7 +49,61 @@ export async function lintWiki(root: string): Promise<Finding[]> {
   for (const file of sources) {
     findings.push(...(await checkFrontMatter(root, file, wikiSource)));
   }
+
+  const outlines = new Outlines();
+  const indexAndLog = await filesOnly(linkedFiles.map((n) => join(root, n)));
+  for (const file of [...pages, ...indexAndLog]) {
+    findings.push(...(await checkLinks(root, file, outlines)));
+  }
+  for (const file of await committedDocs(repo, root)) {
+    findings.push(...(await checkCommittedLinks(root, file, outlines)));
+  }
   return findings;
+}
+
+/**
+ * The Markdown files under `repo`, outside the wiki at `root`, that git tracks
+ * or would track. Outside a git repo, every Markdown file under `repo` apart
+ * from those in `.git` and `node_modules`.
+ */
+async function committedDocs(repo: string, root: string): Promise<string[]> {
+  let files: string[];
+  try {
+    const { stdout } = await promisify(execFile)(
+      "git",
+      [
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "--",
+        "*.md",
+      ],
+      { cwd: repo, maxBuffer: 64 * 1024 * 1024 },
+    );
+    const listed = stdout.split("\0").filter(Boolean).sort();
+    files = await filesOnly([...new Set(listed)].map((f) => join(repo, f)));
+  } catch {
+    files = await markdownFiles(repo, uncommittedFolders);
+  }
+  return files.filter((file) => {
+    const inside = relative(root, file);
+    return inside.startsWith("..") || isAbsolute(inside);
+  });
+}
+
+/** The given paths that are files. */
+async function filesOnly(paths: string[]): Promise<string[]> {
+  const found: string[] = [];
+  for (const path of paths) {
+    try {
+      if ((await stat(path)).isFile()) found.push(path);
+    } catch {
+      // Not there: nothing to check.
+    }
+  }
+  return found;
 }
 
 async function checkFrontMatter(
@@ -48,7 +111,7 @@ async function checkFrontMatter(
   path: string,
   schema: z.ZodType,
 ): Promise<Finding[]> {
-  const file = relative(root, path).split(sep).join("/");
+  const file = displayPath(root, path);
   const frontMatter = readFrontMatter(await readFile(path, "utf8"));
   if (!frontMatter.ok) {
     return [frontMatterFinding(file, frontMatter.message)];
@@ -97,7 +160,7 @@ async function markdownFiles(
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
       if (!skip.includes(entry.name))
-        files.push(...(await markdownFiles(path)));
+        files.push(...(await markdownFiles(path, skip)));
     } else if (entry.isFile() && entry.name.endsWith(".md")) {
       files.push(path);
     }
