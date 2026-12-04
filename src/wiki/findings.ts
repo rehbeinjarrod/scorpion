@@ -6,7 +6,14 @@ export type Finding = {
     | "relative-link"
     | "anchor"
     | "obsidian-anchor"
-    | "committed-link";
+    | "committed-link"
+    | "folder-rule"
+    | "orphan"
+    | "index-missing"
+    | "index-line"
+    | "uncaptured-source"
+    | "uningested-source"
+    | "log-heading";
   /**
    * Path from the wiki root, with forward slashes. A committed doc outside the
    * wiki starts with `../`.

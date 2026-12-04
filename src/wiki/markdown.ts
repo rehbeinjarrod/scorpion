@@ -1,5 +1,5 @@
 import GithubSlugger from "github-slugger";
-import type { Nodes } from "mdast";
+import type { Definition, Image, Link, Nodes } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { frontmatterFromMarkdown } from "mdast-util-frontmatter";
 import { gfmFromMarkdown } from "mdast-util-gfm";
@@ -8,17 +8,33 @@ import { frontmatter } from "micromark-extension-frontmatter";
 import { gfm } from "micromark-extension-gfm";
 
 /** A link, image or link reference definition, with the URL as written. */
-export type MarkdownLink = { url: string; line: number };
+export type MarkdownLink = {
+  url: string;
+  line: number;
+  /**
+   * Where the URL sits in the file's text, as offsets, so it can be
+   * rewritten in place. Missing when it can't be found, for instance when the
+   * URL was written with escapes.
+   */
+  destination?: { start: number; end: number };
+};
 
 export type Heading = {
   /** The heading's plain text, without Markdown syntax. */
   text: string;
   /** The anchor GitHub gives the heading, de-duplicated within the file. */
   slug: string;
+  /** 1 for `#`, up to 6 for `######`. */
+  depth: number;
   line: number;
 };
 
-export type MarkdownOutline = { links: MarkdownLink[]; headings: Heading[] };
+export type MarkdownOutline = {
+  links: MarkdownLink[];
+  headings: Heading[];
+  /** The plain text of the file's first top-level paragraph. */
+  lead?: string;
+};
 
 /**
  * Parses a Markdown file, with YAML front matter and GitHub Flavored
@@ -38,15 +54,49 @@ export function readOutline(text: string): MarkdownOutline {
       node.type === "image" ||
       node.type === "definition"
     ) {
-      outline.links.push({ url: node.url, line });
+      const link: MarkdownLink = { url: node.url, line };
+      const at = destination(text, node);
+      if (at) link.destination = at;
+      outline.links.push(link);
     } else if (node.type === "heading") {
-      const text = textOf(node);
-      outline.headings.push({ text, slug: slugger.slug(text), line });
+      const heading = textOf(node);
+      outline.headings.push({
+        text: heading,
+        slug: slugger.slug(heading),
+        depth: node.depth,
+        line,
+      });
     }
     if ("children" in node) for (const child of node.children) visit(child);
   };
   visit(tree);
+  const lead = tree.children.find((node) => node.type === "paragraph");
+  if (lead) outline.lead = textOf(lead).replace(/\s+/g, " ").trim();
   return outline;
+}
+
+/**
+ * The offsets of a link's URL in `text`: the first place the URL appears
+ * after the `](` or `]:` that ends its label.
+ */
+function destination(
+  text: string,
+  node: Link | Image | Definition,
+): { start: number; end: number } | undefined {
+  const start = node.position?.start.offset;
+  const end = node.position?.end.offset;
+  if (start === undefined || end === undefined || node.url === "") return;
+  let from: number;
+  if (node.type === "definition") {
+    from = text.indexOf("]:", start);
+  } else {
+    const last = node.type === "link" ? node.children.at(-1) : undefined;
+    from = text.indexOf("](", last?.position?.end.offset ?? start);
+  }
+  if (from === -1) return;
+  const at = text.indexOf(node.url, from + 2);
+  if (at === -1 || at + node.url.length > end) return;
+  return { start: at, end: at + node.url.length };
 }
 
 /**

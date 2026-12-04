@@ -1,0 +1,478 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { describe, test } from "node:test";
+import { runWiki } from "../src/wiki/cli.ts";
+import type { Finding } from "../src/wiki/findings.ts";
+import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
+
+type PageOptions = {
+  kind?: string;
+  raw?: string[];
+  goal?: string;
+  archived?: string;
+  body?: string;
+};
+
+/** A page with valid front matter, compiled from the given sources. */
+function page({
+  kind = "concept",
+  raw = ["../raw/2026-12-04-llm-wiki.md"],
+  goal,
+  archived,
+  body = "# A page\n\nWhat the page says. More detail.\n",
+}: PageOptions = {}): string {
+  const extra = [
+    goal === undefined ? "" : `goal: ${goal}`,
+    archived === undefined ? "" : `archived: ${archived}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return markdown(
+    `
+type: wiki
+kind: ${kind}
+status: current
+date: 2026-12-04
+updated: 2026-12-04
+sources:
+  - https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f
+raw: [${raw.join(", ")}]
+${extra}
+tags: []
+`,
+    body,
+  );
+}
+
+const source = markdown(`
+type: report
+captured: 2026-12-04
+agent: research
+tags: []
+`);
+
+/** A log entry recording the capture of the named source. */
+function captureEntry(name: string, title = "A source"): string {
+  return `## [2026-12-04] source | ${title}\n\n- **Source**: [${title}](raw/${name})\n`;
+}
+
+const sourceName = "2026-12-04-llm-wiki.md";
+
+/**
+ * A wiki where every rule passes: one area page compiled from one captured
+ * source, listed in the index, with the source's capture in the log.
+ */
+function consistentWiki() {
+  return {
+    [`raw/${sourceName}`]: source,
+    "areas/llm-wiki.md": page({ body: "# LLM wiki\n\nWhat it is.\n" }),
+    "index.md": [
+      "# Research index",
+      "",
+      "## Projects",
+      "",
+      "## Areas",
+      "",
+      "- [LLM wiki](areas/llm-wiki.md): What it is. (concept)",
+      "",
+      "## Resources",
+      "",
+      "## Archives",
+      "",
+      "## Sources awaiting ingest",
+      "",
+    ].join("\n"),
+    "log.md": `# Research log\n\n${captureEntry(sourceName)}`,
+  };
+}
+
+async function lint(cwd: string, ...args: string[]) {
+  const result = await runWiki({ args: ["lint", ...args], cwd });
+  const json = JSON.parse(result.stdout) as {
+    findings: Finding[];
+    fixed?: { rule: string; file: string; line?: number; message: string }[];
+  };
+  return { ...result, json };
+}
+
+/** The findings of the named rule, as `[file, message]` pairs. */
+async function found(cwd: string, rule: string) {
+  const { json } = await lint(cwd);
+  return json.findings.filter((f) => f.rule === rule);
+}
+
+function wiki(cwd: string, path: string): Promise<string> {
+  return readFile(join(cwd, "docs", "research", path), "utf8");
+}
+
+describe("wiki lint: a consistent wiki", () => {
+  test("passes every structure rule", async () => {
+    const cwd = await makeTestWiki(consistentWiki());
+
+    const { exitCode, json } = await lint(cwd);
+
+    assert.deepEqual(json, { findings: [] });
+    assert.equal(exitCode, 0);
+  });
+});
+
+describe("wiki lint: folder rules", () => {
+  test("a project with a goal and an archived page with an archive date pass", async () => {
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "projects/p.md": page({ goal: "Requirement 0001" }),
+      "archives/a.md": page({ archived: "2026-12-04" }),
+    });
+
+    assert.deepEqual(await found(cwd, "folder-rule"), []);
+  });
+
+  test("a project with no goal and an archived page with no archive date are reported", async () => {
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "projects/p.md": page(),
+      "archives/a.md": page(),
+    });
+
+    const findings = await found(cwd, "folder-rule");
+
+    assert.deepEqual(
+      findings.map((f) => [f.file, f.property]),
+      [
+        ["projects/p.md", "goal"],
+        ["archives/a.md", "archived"],
+      ],
+    );
+  });
+});
+
+describe("wiki lint: orphans and index coverage", () => {
+  test("a page linked only from another page is not an orphan, but is missing from the index", async () => {
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "areas/llm-wiki.md": page({
+        body: "# LLM wiki\n\nWhat it is. See [PARA](../resources/para.md).\n",
+      }),
+      "resources/para.md": page({ body: "# PARA\n\nFiling.\n" }),
+    });
+
+    assert.deepEqual(await found(cwd, "orphan"), []);
+    assert.deepEqual(
+      (await found(cwd, "index-missing")).map((f) => f.file),
+      ["resources/para.md"],
+    );
+  });
+
+  test("a page with no inbound links that is missing from the index is reported as an orphan", async () => {
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "resources/para.md": page({
+        body: "# PARA\n\nIt links [itself](para.md) only.\n",
+      }),
+    });
+
+    assert.deepEqual(
+      (await found(cwd, "orphan")).map((f) => f.file),
+      ["resources/para.md"],
+    );
+    assert.deepEqual(await found(cwd, "index-missing"), []);
+  });
+});
+
+describe("wiki lint: index lines", () => {
+  test("index lines that point to existing pages pass", async () => {
+    const cwd = await makeTestWiki(consistentWiki());
+
+    assert.deepEqual(await found(cwd, "index-line"), []);
+  });
+
+  test("an index line that points to a missing page is reported once, with its line", async () => {
+    const files = consistentWiki();
+    const cwd = await makeTestWiki({
+      ...files,
+      "index.md": files["index.md"].replace(
+        "## Resources\n",
+        "## Resources\n\n- [Gone](resources/gone.md): Not here. (concept)\n",
+      ),
+    });
+
+    const { json } = await lint(cwd);
+
+    assert.deepEqual(
+      json.findings.map((f) => [f.rule, f.file, f.line, f.link]),
+      [["index-line", "index.md", 11, "resources/gone.md"]],
+    );
+  });
+});
+
+describe("wiki lint: uncaptured sources", () => {
+  test("a source with front matter, a queue line and a source log entry is captured", async () => {
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "raw/2026-12-04-queued.md": source,
+      "index.md": consistentWiki()["index.md"].replace(
+        "## Sources awaiting ingest\n",
+        "## Sources awaiting ingest\n\n- [Queued](raw/2026-12-04-queued.md)\n",
+      ),
+      "log.md": [
+        "# Research log",
+        "",
+        captureEntry(sourceName),
+        "## [2026-12-04] source | Queued",
+        "",
+        "Research agent report saved to `raw/2026-12-04-queued.md`.",
+        "",
+      ].join("\n"),
+    });
+
+    assert.deepEqual(await found(cwd, "uncaptured-source"), []);
+  });
+
+  test("a source missing front matter, its queue line or its log entry is a job for capture", async () => {
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "raw/2026-12-04-bare.md": "# Pasted, never captured\n",
+      "raw/2026-12-04-unqueued.md": source,
+      "raw/assets/figure.md": "Attachments are not sources.\n",
+    });
+
+    const findings = await found(cwd, "uncaptured-source");
+
+    assert.deepEqual(
+      findings.map((f) => f.file),
+      ["raw/2026-12-04-bare.md", "raw/2026-12-04-unqueued.md"],
+    );
+    assert.match(findings[0]?.message ?? "", /front matter/);
+    assert.match(findings[1]?.message ?? "", /Sources awaiting ingest/);
+    assert.match(findings[1]?.message ?? "", /source log entry/);
+  });
+});
+
+describe("wiki lint: uningested sources", () => {
+  test("a source cited by a page or skipped whole by a log entry is ingested", async () => {
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "raw/2026-12-04-skipped.md": source,
+      "log.md": [
+        "# Research log",
+        "",
+        captureEntry(sourceName),
+        captureEntry("2026-12-04-skipped.md", "Skipped"),
+        "## [2026-12-04] ingest | Skipped",
+        "",
+        "- **Source**: [Skipped](raw/2026-12-04-skipped.md)",
+        "- **Skipped**: [the whole source](raw/2026-12-04-skipped.md), no new material",
+        "",
+      ].join("\n"),
+    });
+
+    assert.deepEqual(await found(cwd, "uningested-source"), []);
+  });
+
+  test("a captured source that no page cites and no log entry skips is reported", async () => {
+    const files = consistentWiki();
+    const cwd = await makeTestWiki({
+      ...files,
+      "raw/2026-12-04-queued.md": source,
+      "index.md": files["index.md"].replace(
+        "## Sources awaiting ingest\n",
+        "## Sources awaiting ingest\n\n- [Queued](raw/2026-12-04-queued.md)\n",
+      ),
+      "log.md": [
+        "# Research log",
+        "",
+        captureEntry(sourceName),
+        captureEntry("2026-12-04-queued.md", "Queued"),
+        "## [2026-12-04] ingest | Something else",
+        "",
+        "- **Source**: [Queued](raw/2026-12-04-queued.md)",
+        "- **Pages**: [LLM wiki](areas/llm-wiki.md) (updated)",
+        "",
+      ].join("\n"),
+    });
+
+    assert.deepEqual(
+      (await found(cwd, "uningested-source")).map((f) => f.file),
+      ["raw/2026-12-04-queued.md"],
+    );
+  });
+});
+
+describe("wiki lint: log headings", () => {
+  test("headings in the agreed format, with a known operation, pass", async () => {
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "log.md": [
+        "# Research log",
+        "",
+        captureEntry(sourceName),
+        "## [2026-12-05] lint | Weekly lint",
+        "",
+        "```markdown",
+        "## not a heading, inside a code block",
+        "```",
+        "",
+      ].join("\n"),
+    });
+
+    assert.deepEqual(await found(cwd, "log-heading"), []);
+  });
+
+  test("headings in another format or with an unknown operation are reported", async () => {
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "log.md": [
+        "# Research log",
+        "",
+        captureEntry(sourceName),
+        "## 2026-12-05 lint | No brackets",
+        "",
+        "## [2026-12-05] tidy | Unknown operation",
+        "",
+        "## [2026-13-40] query | Impossible date",
+        "",
+        "## [2026-12-05] query |",
+        "",
+        "### [2026-12-05] lint | Wrong level",
+        "",
+        "# [2026-12-05] lint | Too high",
+        "",
+        "### Notes, not an entry",
+        "",
+      ].join("\n"),
+    });
+
+    assert.deepEqual(
+      (await found(cwd, "log-heading")).map((f) => f.line),
+      [7, 9, 11, 13, 15, 17],
+    );
+  });
+});
+
+describe("wiki lint --fix", () => {
+  test("adds missing index lines under the page's folder and repairs links with exactly one match", async () => {
+    const files = consistentWiki();
+    const cwd = await makeTestWiki({
+      ...files,
+      "areas/llm-wiki.md": page({
+        body: [
+          "# LLM wiki",
+          "",
+          "What it is. See [PARA](para.md#para), [ambiguous](dup.md),",
+          "[missing](nowhere.md) and ![a figure](figure.png).",
+          "",
+        ].join("\n"),
+      }),
+      "resources/para.md": page({
+        body: "# PARA\n\nFiling by actionability. Projects first.\n",
+      }),
+      "resources/dup.md": page({ body: "# Dup\n\nOne.\n" }),
+      "archives/dup.md": page({
+        archived: "2026-12-04",
+        body: "# Dup\n\nTwo.\n",
+      }),
+      "raw/assets/figure.png": "png",
+      "index.md": files["index.md"].replace(
+        "- [LLM wiki](areas/llm-wiki.md)",
+        "- [LLM wiki](llm-wiki.md)",
+      ),
+    });
+
+    const { exitCode, json } = await lint(cwd, "--fix");
+
+    // `fixed` lists the findings the fixes resolved, as lint found them first.
+    assert.deepEqual(
+      json.fixed?.map((f) => [f.rule, f.file, f.line]),
+      [
+        ["relative-link", "areas/llm-wiki.md", 16],
+        ["relative-link", "areas/llm-wiki.md", 17],
+        ["index-line", "index.md", 7],
+        // Resolved by repairing its index line, so no second line is added.
+        ["orphan", "areas/llm-wiki.md", undefined],
+        ["orphan", "resources/dup.md", undefined],
+        ["orphan", "resources/para.md", undefined],
+        ["orphan", "archives/dup.md", undefined],
+      ],
+    );
+    assert.deepEqual(
+      json.findings.map((f) => [f.rule, f.file, f.link]),
+      [
+        ["relative-link", "areas/llm-wiki.md", "dup.md"],
+        ["relative-link", "areas/llm-wiki.md", "nowhere.md"],
+      ],
+    );
+    assert.equal(exitCode, 1);
+
+    const pageText = await wiki(cwd, "areas/llm-wiki.md");
+    assert.match(pageText, /\[PARA\]\(\.\.\/resources\/para\.md#para\)/);
+    assert.match(pageText, /\[ambiguous\]\(dup\.md\)/);
+    assert.match(pageText, /!\[a figure\]\(\.\.\/raw\/assets\/figure\.png\)/);
+
+    assert.equal(
+      await wiki(cwd, "index.md"),
+      [
+        "# Research index",
+        "",
+        "## Projects",
+        "",
+        "## Areas",
+        "",
+        "- [LLM wiki](areas/llm-wiki.md): What it is. (concept)",
+        "",
+        "## Resources",
+        "",
+        "- [Dup](resources/dup.md): One. (concept)",
+        "- [PARA](resources/para.md): Filing by actionability. (concept)",
+        "",
+        "## Archives",
+        "",
+        "- [Dup](archives/dup.md): Two. (concept)",
+        "",
+        "## Sources awaiting ingest",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("leaves the log and archived pages alone and reports what it can't fix", async () => {
+    const files = consistentWiki();
+    const log = `${files["log.md"]}\n## [2026-12-05] lint | Broken\n\n- **Pages**: [LLM wiki](llm-wiki.md) (updated)\n`;
+    const archived = page({
+      archived: "2026-12-04",
+      body: "# Old\n\nOnce. See [LLM wiki](llm-wiki.md).\n",
+    });
+    const cwd = await makeTestWiki({
+      ...files,
+      "log.md": log,
+      "archives/old.md": archived,
+      "index.md": files["index.md"].replace(
+        "## Archives\n",
+        "## Archives\n\n- [Old](archives/old.md): Once. (concept)\n",
+      ),
+    });
+
+    const { exitCode, json } = await lint(cwd, "--fix");
+
+    assert.deepEqual(json.fixed, []);
+    assert.deepEqual(
+      json.findings.map((f) => [f.rule, f.file]),
+      [
+        ["relative-link", "archives/old.md"],
+        ["relative-link", "log.md"],
+      ],
+    );
+    assert.equal(exitCode, 1);
+    assert.equal(await wiki(cwd, "log.md"), log);
+    assert.equal(await wiki(cwd, "archives/old.md"), archived);
+  });
+
+  test("a clean wiki needs no fixes and exits zero", async () => {
+    const cwd = await makeTestWiki(consistentWiki());
+
+    const { exitCode, json } = await lint(cwd, "--fix");
+
+    assert.deepEqual(json, { fixed: [], findings: [] });
+    assert.equal(exitCode, 0);
+  });
+});

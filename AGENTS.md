@@ -32,7 +32,7 @@ TypeScript, run directly by Node (>=22.18) with type stripping, so write erasabl
 | `npm test` | `node:test` over `tests/**/*.test.ts` |
 | `npm run build` | Regenerates `schemas/*.json` and bundles `dist/wiki.mjs` with esbuild |
 | `npm run check:generated` | Fails when the committed `schemas/*.json` differ from a fresh build |
-| `npm run wiki -- lint` | Checks the research wiki; JSON findings, exit 1 when there are any |
+| `npm run wiki -- lint` | Checks the research wiki; JSON findings, exit 1 when there are any. `--fix` applies the safe fixes first |
 
 Tests drive a command's entry function (e.g. `runWiki` in `src/wiki/cli.ts`) against a temporary folder, and assert only on its output, exit code and the resulting files.
 

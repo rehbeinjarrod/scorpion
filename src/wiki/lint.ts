@@ -9,56 +9,84 @@ import { wikiSource } from "../schemas/wiki-source.ts";
 import { displayPath, type Finding } from "./findings.ts";
 import { readFrontMatter } from "./front-matter.ts";
 import { checkCommittedLinks, checkLinks, Outlines } from "./links.ts";
+import {
+  checkStructure,
+  indexFile,
+  logFile,
+  type Page,
+  paraFolders,
+  type Source,
+} from "./structure.ts";
 
 export type { Finding };
 
-/** The PARA folders that hold pages. */
-export const paraFolders = [
-  "projects",
-  "areas",
-  "resources",
-  "archives",
-] as const;
-
 const sourcesFolder = "raw";
 const attachmentsFolder = "assets";
-
-/** Wiki files outside the PARA folders whose links are checked. */
-const linkedFiles = ["index.md", "log.md"];
 
 /** Folders never searched for committed docs outside a git repo. */
 const uncommittedFolders = [".git", "node_modules"];
 
 /**
  * Checks the wiki at `root`: every page's and source's front matter, the
- * links and anchors in its pages, index and log, and the committed docs under
- * `repo` that link into it.
+ * links and anchors in its pages, index and log, the committed docs under
+ * `repo` that link into it, and the wiki's structure (see `checkStructure`).
  */
 export async function lintWiki(root: string, repo: string): Promise<Finding[]> {
   const findings: Finding[] = [];
-  const pages: string[] = [];
+  const pages: Page[] = [];
   for (const folder of paraFolders) {
-    for (const file of await markdownFiles(join(root, folder))) {
-      pages.push(file);
-      findings.push(...(await checkFrontMatter(root, file, wikiPage)));
+    for (const path of await markdownFiles(join(root, folder))) {
+      const checked = await checkFrontMatter(root, path, wikiPage);
+      pages.push({ path, folder, frontMatter: checked.mapping });
+      findings.push(...checked.findings);
     }
   }
-  const sources = await markdownFiles(join(root, sourcesFolder), [
+  const sources: Source[] = [];
+  for (const path of await markdownFiles(join(root, sourcesFolder), [
     attachmentsFolder,
-  ]);
-  for (const file of sources) {
-    findings.push(...(await checkFrontMatter(root, file, wikiSource)));
+  ])) {
+    const checked = await checkFrontMatter(root, path, wikiSource);
+    sources.push({ path, validFrontMatter: checked.findings.length === 0 });
+    findings.push(...checked.findings);
   }
 
   const outlines = new Outlines();
-  const indexAndLog = await filesOnly(linkedFiles.map((n) => join(root, n)));
-  for (const file of [...pages, ...indexAndLog]) {
-    findings.push(...(await checkLinks(root, file, outlines)));
+  const index = join(root, indexFile);
+  const log = join(root, logFile);
+  const [indexText, logText] = await Promise.all([
+    readIfFile(index),
+    readIfFile(log),
+  ]);
+  for (const page of pages) {
+    findings.push(...(await checkLinks(root, page.path, outlines)));
+  }
+  if (indexText !== undefined) {
+    findings.push(...(await checkLinks(root, index, outlines, "index-line")));
+  }
+  if (logText !== undefined) {
+    findings.push(...(await checkLinks(root, log, outlines)));
   }
   for (const file of await committedDocs(repo, root)) {
     findings.push(...(await checkCommittedLinks(root, file, outlines)));
   }
+  findings.push(
+    ...(await checkStructure({
+      root,
+      pages,
+      sources,
+      index: { path: index, text: indexText },
+      log: { path: log, text: logText },
+      outlines,
+    })),
+  );
   return findings;
+}
+
+/** A file's text, or `undefined` when there is no file at `path`. */
+async function readIfFile(path: string): Promise<string | undefined> {
+  return (await filesOnly([path])).length > 0
+    ? readFile(path, "utf8")
+    : undefined;
 }
 
 /**
@@ -106,19 +134,34 @@ async function filesOnly(paths: string[]): Promise<string[]> {
   return found;
 }
 
+/**
+ * Checks a file's front matter against `schema`. Also returns the front
+ * matter when it parses to a mapping, valid or not, for the structure rules.
+ */
 async function checkFrontMatter(
   root: string,
   path: string,
   schema: z.ZodType,
-): Promise<Finding[]> {
+): Promise<{
+  findings: Finding[];
+  mapping: Record<string, unknown> | undefined;
+}> {
   const file = displayPath(root, path);
   const frontMatter = readFrontMatter(await readFile(path, "utf8"));
   if (!frontMatter.ok) {
-    return [frontMatterFinding(file, frontMatter.message)];
+    return {
+      findings: [frontMatterFinding(file, frontMatter.message)],
+      mapping: undefined,
+    };
   }
-  const result = schema.safeParse(frontMatter.data);
-  if (result.success) return [];
-  return result.error.issues.flatMap((issue): Finding[] => {
+  const { data } = frontMatter;
+  const mapping =
+    typeof data === "object" && data !== null && !Array.isArray(data)
+      ? (data as Record<string, unknown>)
+      : undefined;
+  const result = schema.safeParse(data);
+  if (result.success) return { findings: [], mapping };
+  const findings = result.error.issues.flatMap((issue): Finding[] => {
     if (issue.code === "unrecognized_keys") {
       return issue.keys.map((key) =>
         frontMatterFinding(
@@ -130,6 +173,7 @@ async function checkFrontMatter(
     }
     return [frontMatterFinding(file, issue.message, issue.path.join("."))];
   });
+  return { findings, mapping };
 }
 
 /** A front matter finding; `property` is left out when it is empty. */
