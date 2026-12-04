@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
@@ -301,6 +301,23 @@ describe("wiki lint: a single file", () => {
 
     assert.equal(exitCode, 1);
     assert.equal(all[0].file, "areas/bare.md");
+  });
+
+  test("takes a committed doc outside the wiki, from the working folder", async () => {
+    const cwd = await wikiWithOneBrokenPage();
+    await mkdir(join(cwd, "docs", "specs"), { recursive: true });
+    await writeFile(
+      join(cwd, "docs", "specs", "s.md"),
+      "# Spec\n\nSee [LLM wiki](../research/areas/llm-wiki.md).\n",
+    );
+
+    const { exitCode, all } = await lint(cwd, "docs/specs/s.md");
+
+    assert.equal(exitCode, 1);
+    assert.deepEqual(
+      all.map((f: { rule: string; file: string }) => [f.rule, f.file]),
+      [["committed-link", "../specs/s.md"]],
+    );
   });
 
   test("a file that doesn't exist is a usage error", async () => {

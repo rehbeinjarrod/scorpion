@@ -32,8 +32,9 @@ Commands:
   lint [<file>] [--wiki <dir>] [--fix]
                         Check the research wiki. Prints JSON findings and
                         exits 1 when there are any. Given a file, a path
-                        from the wiki root or the working folder, reports
-                        only that file's findings. With --fix, first adds
+                        from the wiki root or the working folder, such as a
+                        page or a committed doc, reports only that file's
+                        findings. With --fix, first adds
                         missing index lines and repoints broken links that
                         have exactly one match, then prints what it fixed
                         and what remains.
@@ -111,9 +112,11 @@ async function lint(args: string[], cwd: string): Promise<WikiOutput> {
       stderr: `No research wiki at ${wiki}; nothing to lint.\n`,
     };
   }
-  let only: string | undefined;
+  /** The file whose findings to report, from the wiki root; all when unset. */
+  let onlyFile: string | undefined;
   if (fileArg !== undefined) {
-    const file = await pagePath(wiki, cwd, fileArg);
+    const fromWiki = resolve(wiki, fileArg);
+    const file = (await isFile(fromWiki)) ? fromWiki : resolve(cwd, fileArg);
     if (!(await isFile(file))) {
       return {
         exitCode: 2,
@@ -121,17 +124,19 @@ async function lint(args: string[], cwd: string): Promise<WikiOutput> {
         stderr: `No file at ${fileArg}\n\n${usage}`,
       };
     }
-    only = displayPath(wiki, file);
+    onlyFile = displayPath(wiki, file);
   }
-  const lintOnly = async () => {
+  const lintFindings = async () => {
     const all = await lintWiki(wiki, cwd);
-    return only === undefined ? all : all.filter((f) => f.file === only);
+    return onlyFile === undefined
+      ? all
+      : all.filter((f) => f.file === onlyFile);
   };
-  let findings = await lintOnly();
+  let findings = await lintFindings();
   let report: { fixed?: Finding[]; findings: Finding[] } = { findings };
   if (fix) {
     const fixed = await fixWiki(wiki, findings);
-    if (fixed.length > 0) findings = await lintOnly();
+    if (fixed.length > 0) findings = await lintFindings();
     report = { fixed, findings };
   }
   return {
