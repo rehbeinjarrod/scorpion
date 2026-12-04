@@ -8,6 +8,16 @@ A requirements management product, built by agents from researched requirements 
 
 The **Research wiki** is the local-only knowledge base that research feeds and the build draws on. An agent maintains it, and it is filed by actionability (PARA).
 
+#### Who works the wiki
+
+**Operator**:
+The human the wiki belongs to. Only the operator accepts or rejects drafts, settles disputes, approves moves and promotes.
+_Avoid_: the user, the human, owner
+
+**Researcher**:
+Whoever directs the wiki in a session: the operator, or an agent acting for them. An agent can be a researcher, but never the operator.
+_Avoid_: using "researcher" to mean only the human
+
 #### What the wiki holds
 
 **Source**:
@@ -31,7 +41,7 @@ A single claim on a page, backed by its primary source.
 _Avoid_: fact, insight
 
 **Draft**:
-A page written or changed by an ingest nobody watched, not yet accepted by the human.
+A page written or changed by an ingest the operator didn't watch, not yet accepted by the operator. An ingest an agent started is unwatched, however it was started.
 _Avoid_: unreviewed, pending
 
 #### Filing (PARA)
