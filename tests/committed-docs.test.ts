@@ -365,7 +365,7 @@ describe("committed docs", () => {
   });
 
   // One meaning for each term across reviews, specs and code.
-  describe("the glossary's story ledger terms", () => {
+  describe("the glossary's terms for building the product", () => {
     const building = () =>
       sectionOf(
         readFileSync(join(repoRoot, "CONTEXT.md"), "utf8"),
@@ -406,6 +406,17 @@ describe("committed docs", () => {
       assertDefines(
         "Eval-only story",
         /A story with an eval case is "covered by an eval", never "pinned"\./,
+      );
+    });
+
+    test("CONTEXT.md defines Binding check under Building the product", () => {
+      assertDefines(
+        "Binding check",
+        /^A check whose failure stops work from moving on: an agent's turn ending, a push, or a merge\. A check that only reports is advisory, not binding\.$/,
+      );
+      assert.match(
+        building().split("**Binding check**:\n")[1]?.split("\n")[1] ?? "",
+        /^_Avoid_: gate, guard, required check \(a required check is one way to bind, at merge\)$/,
       );
     });
   });
