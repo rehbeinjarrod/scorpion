@@ -81,8 +81,8 @@ describe("committed docs", () => {
       ],
     ),
   ];
-  for (const [path, find] of goalDefinitions) {
-    test(`${path} defines a project's goal as one fixed link to a spec issue, requirement, ADR or landed spec`, () => {
+  test("the wiki rules and the ingest, query, lint and review skills all define goal as one fixed link", () => {
+    for (const [path, find] of goalDefinitions) {
       const definition = find(readFileSync(join(repoRoot, path), "utf8"));
 
       assert.match(
@@ -96,10 +96,22 @@ describe("committed docs", () => {
         /ADR/,
         /landed spec/,
       ]) {
-        assert.match(definition, target);
+        assert.match(definition, target, path);
       }
-    });
-  }
+    }
+  });
+
+  test("the wiki's rules leave archiving a project whose goal is met or dropped to the operator's weekly review", () => {
+    const rules = readFileSync(
+      join(repoRoot, "docs/research/AGENTS.md"),
+      "utf8",
+    );
+
+    assert.match(
+      rules,
+      /Archiving a project whose goal is met or dropped stays with the operator's weekly \[review\]\(#review\)\./,
+    );
+  });
 
   // A proposed ADR may change while its spec is built, and an ADR that arose
   // outside spec work still belongs to a spec.

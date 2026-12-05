@@ -160,41 +160,32 @@ describe("wiki lint: a project's goal is one fixed link", () => {
     );
   }
 
-  for (const [name, goal] of [
-    [
-      "a spec's issue URL",
+  test("a goal that links to a spec's issue URL, a requirement, an ADR or a landed spec passes", async () => {
+    for (const goal of [
       "https://github.com/rehbeinjarrod/scorpion/issues/1",
-    ],
-    ["a requirement", "../../requirements/capture-requirements.md"],
-    ["an ADR", "../../architecture/decisions/0003-zod-as-the-schema-source.md"],
-    ["a landed spec", "../../specs/research-wiki.md"],
-  ] as const) {
-    test(`a goal that links to ${name} passes`, async () => {
-      assert.deepEqual(await goalFindings(goal), []);
-    });
-  }
+      "../../requirements/capture-requirements.md",
+      "../../architecture/decisions/0003-zod-as-the-schema-source.md",
+      "../../specs/research-wiki.md",
+    ]) {
+      assert.deepEqual(await goalFindings(goal), [], goal);
+    }
+  });
 
-  for (const [name, goal] of [
-    [
-      "progress prose",
+  test("a goal that is progress prose or another non-link is reported", async () => {
+    for (const goal of [
       '"Research wiki (GitHub issue #1), whose promote skill (#13) is still to build"',
-    ],
-    ["an issue's short reference", '"#1"'],
-    ["a pull request URL", "https://github.com/rehbeinjarrod/scorpion/pull/31"],
-    ["a path to another doc", "../../guides/how-to/capture.md"],
-    [
-      "a link with prose after it",
+      '"#1"',
+      "https://github.com/rehbeinjarrod/scorpion/pull/31",
+      "../../guides/how-to/capture.md",
       '"../../specs/research-wiki.md, nearly done"',
-    ],
-  ] as const) {
-    test(`a goal that is ${name} is reported`, async () => {
-      const findings = await goalFindings(goal);
+    ]) {
       assert.deepEqual(
-        findings.map((f) => [f.file, f.property]),
+        (await goalFindings(goal)).map((f) => [f.file, f.property]),
         [["projects/p.md", "goal"]],
+        goal,
       );
-    });
-  }
+    }
+  });
 });
 
 describe("wiki lint: orphans and index coverage", () => {
