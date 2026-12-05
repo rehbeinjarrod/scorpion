@@ -4,9 +4,10 @@ docs/research/*
 !docs/research/AGENTS.md
 !docs/research/dashboard.base
 
-# Obsidian per-session UI state
+# Obsidian per-session UI state, and each user's own theme and look
 docs/.obsidian/workspace.json
 docs/.obsidian/workspaces.json
+docs/.obsidian/appearance.json
 
 # Plugin eval run output
 plugin/evals/results/
