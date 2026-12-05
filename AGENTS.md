@@ -21,6 +21,7 @@ A requirements management product, built by agents from the docs in this repo.
 | `evals/` | output | Scored evals of the product's LLM behaviour |
 | `plugin/` | output | Shipped Agent Skills in `skills/<name>/SKILL.md`, with their `claude plugin eval` cases in `evals/`; hooks in `hooks/`; generated bundles in `dist/` |
 | `.claude/skills/` | tooling | Skills for building and maintaining this repo |
+| `.githooks/` | tooling | Git hooks for this repo: `pre-push` runs `npm run check`. `npm install` installs them through `prepare` |
 
 ## Code
 
