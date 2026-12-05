@@ -1121,8 +1121,25 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the promote skill's steps promoting a finding into a requirement or a new ADR; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "choosing where a finding goes comes before drafting the committed doc"
+        },
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "the operator chooses between a requirement and a new ADR"
+        },
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "a promote drafts a new requirement, an existing requirement or a new ADR in its committed place"
+        },
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "the wiki rules say a promote restates a finding as a requirement or a new ADR"
+        }
+      ],
+      "deletion": "Deleting the promote skill's or the wiki rules' steps promoting a finding into a requirement or a new ADR",
       "mutation": null,
       "evalCase": null
     },
@@ -1170,8 +1187,25 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the promote skill's rule that a promoted ADR passes the three ADR tests and starts as proposed; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "a promoted ADR must pass the three ADR tests, and any fail means no ADR"
+        },
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "a promote never edits an existing ADR, and leaves superseding one to the operator"
+        },
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "a promoted ADR starts as proposed"
+        },
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "the wiki rules say a promoted ADR passes the three ADR tests and starts as proposed"
+        }
+      ],
+      "deletion": "Deleting the promote skill's or the wiki rules' rule that a promoted ADR passes the three ADR tests and starts as proposed",
       "mutation": null,
       "evalCase": null
     },
