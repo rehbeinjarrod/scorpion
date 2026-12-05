@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { bullet, section } from "./helpers/markdown.ts";
+
+const repoRoot = fileURLToPath(new URL("../", import.meta.url));
+const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
+
+// Spec #1, story 41a: what the review skill and the wiki rules say about
+// rejecting a draft, pinned in place. An agent following them (41b) needs an
+// eval.
+describe("the wiki-review skill's rejection and the rules' Drafts and disputes", () => {
+  const skill = () => read(".claude/skills/wiki-review/SKILL.md");
+  const rules = () => read("docs/research/AGENTS.md");
+  const reject = () => bullet(skill(), "## 3. Drafts", "Reject");
+
+  // Story 41a: the restore works from the ingest's log entry, across every
+  // page that entry lists.
+  test("rejecting a draft undoes its ingest from the log entry, on every page the entry lists", () => {
+    const text = reject();
+
+    assert.match(
+      text,
+      /rejecting a draft undoes its ingest on every page that ingest's log entry lists, not just this one\./,
+    );
+    assert.match(
+      text,
+      /Undo each chosen ingest by the rules' "Drafts and disputes", working from its log entry:/,
+    );
+    assert.match(
+      text,
+      /Read the source the entry names, and every page it lists\./,
+    );
+    assert.match(
+      text,
+      /When it lists none, nothing can be undone from the log; ask the operator to accept the page or say what to take out\./,
+    );
+  });
+
+  // Story 41a: rejected work leaves no trace in the pages.
+  test("a rejection removes the pages the ingest created and takes out what it added to the rest", () => {
+    const text = reject();
+
+    assert.match(
+      text,
+      /A page listed `\(new\)`: first take its index line and every link to it out of other pages/,
+    );
+    assert.match(
+      text,
+      /Then delete the page, last, so no edit along the way leaves a broken link\./,
+    );
+    assert.match(
+      text,
+      /A page listed `\(updated\)`: take out everything the ingest added and nothing else\./,
+    );
+    assert.match(
+      text,
+      /the findings that came from this source, the Disputed and Superseded lines it added, the Related links it added, the source in `raw`/,
+    );
+    assert.match(
+      text,
+      /When the page was a draft before this ingest, from an ingest that still stands, it stays a draft; otherwise set it to `current`, or to `disputed` when a Disputed line remains\./,
+    );
+  });
+
+  // Story 41a: the rejected source is logged as skipped, so it neither
+  // returns to the queue nor counts as touching an area.
+  test("the review's log entry names a rejected source under Skipped", () => {
+    const log = section(skill(), "## 6. Log");
+
+    assert.match(
+      reject(),
+      /The source stays out of "Sources awaiting ingest": step 6 names it under Skipped\./,
+    );
+    assert.match(
+      log,
+      /\*\*Skipped\*\* names, with a link, each source whose ingest a rejection undid, with the reason `rejected in review`/,
+    );
+    assert.match(
+      log,
+      /A source named here counts as ingested, so it never returns to the queue/,
+    );
+    assert.match(
+      log,
+      /List each page a rejection removed in code, not as a link, because lint checks the log's links, followed by `\(removed\)`\./,
+    );
+  });
+
+  // Story 41a: the rules are the authority the skill defers to.
+  test("the wiki rules say rejecting a draft restores its pages from the log and logs the source as skipped", () => {
+    assert.match(
+      bullet(rules(), "## Drafts and disputes", "Draft"),
+      /Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped: a page the ingest created is removed, with its index line and the links to it, and a page it changed loses what it added \(its findings, Disputed and Superseded lines, links, and the source in `raw`\) and gets back its earlier status\./,
+    );
+  });
+});
