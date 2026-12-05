@@ -374,27 +374,39 @@ describe("committed docs", () => {
     const definition = (term: string) =>
       building().split(`**${term}**:\n`)[1]?.split("\n")[0] ?? "";
 
-    const terms: [term: string, says: RegExp][] = [
-      [
+    // One statically titled test per term, so a ledger row can name it.
+    const assertDefines = (term: string, says: RegExp) => {
+      const text = definition(term);
+
+      assert.ok(text, `CONTEXT.md has no ${term} under Building the product`);
+      assert.match(text, says);
+    };
+
+    test("CONTEXT.md defines Story ledger under Building the product", () =>
+      assertDefines(
         "Story ledger",
         /record of how each of its stories is pinned, one row per story, or per part of a split story/i,
-      ],
-      [
+      ));
+
+    test("CONTEXT.md defines Pinned under Building the product", () =>
+      assertDefines(
         "Pinned",
         /pinned when a named deterministic test fails if what the story names is deleted/i,
-      ],
-      [
-        "Eval-only story",
-        /only an agent's judgement satisfies.*"covered by an eval", never "pinned"/i,
-      ],
-    ];
-    for (const [term, says] of terms) {
-      test(`CONTEXT.md defines ${term} under Building the product`, () => {
-        const text = definition(term);
+      ));
 
-        assert.ok(text, `CONTEXT.md has no ${term} under Building the product`);
-        assert.match(text, says);
-      });
-    }
+    test("CONTEXT.md defines Eval-only story under Building the product", () =>
+      assertDefines(
+        "Eval-only story",
+        /only an agent's judgement satisfies, so only an eval case can pin it/i,
+      ));
+
+    // Re-checks Pinned so story 53 stays pinned on its own, apart from story 52's tests.
+    test('CONTEXT.md reserves "pinned" for a deterministic test and "covered by an eval" for an eval case', () => {
+      assertDefines("Pinned", /\bpinned when a named deterministic test\b/i);
+      assertDefines(
+        "Eval-only story",
+        /A story with an eval case is "covered by an eval", never "pinned"\./,
+      );
+    });
   });
 });
