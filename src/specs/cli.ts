@@ -31,7 +31,8 @@ Commands:
                         carries must also be named after that spec, and
                         have a row for each of its stories, none for a
                         story it lacks, and distinct part labels on every
-                        row of a split story. A static read; nothing is
+                        row of a split story. Every landed spec must have
+                        a ledger beside it. A static read; nothing is
                         run. Prints JSON findings and exits 1 when there
                         are any. --specs defaults to ${defaultSpecsPath}.
 `;
