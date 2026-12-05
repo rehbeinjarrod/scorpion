@@ -13,7 +13,8 @@
     "build": "node scripts/build.ts",
     "check:generated": "node scripts/check-generated.ts",
     "wiki": "node scripts/wiki.ts",
-    "specs": "node scripts/specs.ts"
+    "specs": "node scripts/specs.ts",
+    "check": "node scripts/check.ts"
   },
   "dependencies": {
     "github-slugger": "2.0.0",
