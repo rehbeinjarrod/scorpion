@@ -204,7 +204,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say a spec is a slice of the requirements, so covering less or wording it differently is not a miss"
+        }
+      ],
       "deletion": "The specs rules file no longer saying a spec is a slice of the requirements, so covering less or wording it differently is not a miss",
       "mutation": null,
       "evalCase": null
@@ -224,7 +229,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say requirements never track the specs that slice them"
+        }
+      ],
       "deletion": "The specs rules file no longer saying requirements never track the specs that slice them",
       "mutation": null,
       "evalCase": null
@@ -234,7 +244,12 @@
       "part": "b",
       "class": "enforcer",
       "clause": 3,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "neither the requirement template nor any requirement names its specs"
+        }
+      ],
       "deletion": "A requirement gaining a field naming the specs that slice it",
       "mutation": null,
       "evalCase": null
@@ -268,7 +283,12 @@
       "story": 15,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say a spec may name no requirements"
+        }
+      ],
       "deletion": "The specs rules file no longer saying a spec may name no requirements",
       "mutation": null,
       "evalCase": null

@@ -274,6 +274,40 @@ describe("committed docs", () => {
     });
   });
 
+  // A spec slices the requirements; the requirements never point back.
+  describe("the specs rules file's specs and requirements rules", () => {
+    const specsAndRequirements = () =>
+      markdownSection(
+        readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8"),
+        "## Specs and requirements",
+      );
+
+    test("the specs rules say a spec is a slice of the requirements, so covering less or wording it differently is not a miss", () => {
+      assert.match(
+        specsAndRequirements(),
+        /^- A spec is a slice of the requirements in \[`docs\/requirements\/`\]\(\.\.\/requirements\/\)\./m,
+      );
+      assert.match(
+        specsAndRequirements(),
+        /A spec that covers less than a requirement, or words it differently, is a slice, not a miss or a duplicate\./,
+      );
+    });
+
+    test("the specs rules say requirements never track the specs that slice them", () => {
+      assert.match(
+        specsAndRequirements(),
+        /^- Requirements never track the specs that slice them\b/m,
+      );
+    });
+
+    test("the specs rules say a spec may name no requirements", () => {
+      assert.match(
+        specsAndRequirements(),
+        /^- A spec may name no requirements\.$/m,
+      );
+    });
+  });
+
   // One meaning for each term across reviews, specs and code.
   describe("the glossary's story ledger terms", () => {
     const building = () =>
