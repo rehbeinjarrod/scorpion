@@ -101,6 +101,30 @@ describe("committed docs", () => {
     });
   }
 
+  // A proposed ADR may change while its spec is built, and an ADR that arose
+  // outside spec work still belongs to a spec.
+  describe("the ADR rules file's ADRs and specs rules", () => {
+    const adrsAndSpecs = () =>
+      markdownSection(
+        readFileSync(join(repoRoot, "docs/architecture/AGENTS.md"), "utf8"),
+        "### ADRs and specs",
+      );
+
+    test("the ADR rules let an agent building the spec amend a proposed ADR", () => {
+      assert.match(
+        adrsAndSpecs(),
+        /^- A new ADR starts as `status: proposed`.* While it is proposed, any agent building the spec may amend it to record what the build sharpens\./m,
+      );
+    });
+
+    test("the ADR rules say an ADR arising outside spec work names the spec that session produces", () => {
+      assert.match(
+        adrsAndSpecs(),
+        /^- An ADR that arises outside spec work, such as from a grilling or an architecture review, names the spec that session produces\.$/m,
+      );
+    });
+  });
+
   // One glossary term names who approves everywhere.
   test("the ADR rules name the operator, not the human, as who accepts and rejects", () => {
     const rules = readFileSync(

@@ -388,7 +388,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the ADR rules let an agent building the spec amend a proposed ADR"
+        }
+      ],
       "deletion": "The ADR rules no longer allowing an agent building the spec to amend a proposed ADR",
       "mutation": null,
       "evalCase": null
@@ -408,7 +413,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the ADR rules say an ADR arising outside spec work names the spec that session produces"
+        }
+      ],
       "deletion": "The ADR rules no longer saying an ADR arising outside spec work names the spec that session produces",
       "mutation": null,
       "evalCase": null
