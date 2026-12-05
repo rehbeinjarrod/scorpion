@@ -1469,8 +1469,21 @@
       "story": 61,
       "class": "test",
       "clause": 2,
-      "tests": [],
-      "deletion": "Deleting `check:generated`'s comparison of the committed schemas with a fresh build from Zod; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when a committed schema differs from the one generated from Zod"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when a schema generated from Zod is not committed"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when a committed schema has no Zod source"
+        }
+      ],
+      "deletion": "Deleting `check:generated`'s comparison of the committed schemas with a fresh build from Zod",
       "mutation": null,
       "evalCase": null
     },
@@ -1478,8 +1491,13 @@
       "story": 62,
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the package scripts running the TypeScript entry points with `node` directly; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "run the TypeScript entry points with node directly"
+        }
+      ],
+      "deletion": "Deleting the package scripts running the TypeScript entry points with `node` directly",
       "mutation": null,
       "evalCase": null
     },
@@ -1523,8 +1541,29 @@
       "story": 65,
       "class": "test",
       "clause": 2,
-      "tests": [],
-      "deletion": "Deleting `check:generated`'s failure when the committed schemas or bundles differ from a fresh build; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "passes when the committed schemas and bundles match a fresh build"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when a committed schema differs from the one generated from Zod"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when a committed bundle differs from a fresh build"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when a bundle is not committed"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when a committed bundle has no entry point"
+        }
+      ],
+      "deletion": "Deleting `check:generated`'s failure when the committed schemas or bundles differ from a fresh build",
       "mutation": null,
       "evalCase": null
     },
@@ -1532,8 +1571,13 @@
       "story": 66,
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the `typecheck`, `lint` and `test` package scripts; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "typecheck, lint and test are single commands"
+        }
+      ],
+      "deletion": "Deleting the `typecheck`, `lint` and `test` package scripts",
       "mutation": null,
       "evalCase": null
     }
