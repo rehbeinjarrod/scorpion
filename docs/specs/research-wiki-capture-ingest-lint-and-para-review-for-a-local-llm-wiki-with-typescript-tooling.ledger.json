@@ -1290,8 +1290,13 @@
       "part": "b",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting each wiki skill's first step, checking the wiki folder exists and stopping when it doesn't; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "every wiki skill's first step stops when the research wiki folder is missing"
+        }
+      ],
+      "deletion": "Deleting each wiki skill's first step, checking the wiki folder exists and stopping when it doesn't",
       "mutation": null,
       "evalCase": null
     },
@@ -1337,8 +1342,25 @@
       "story": 55,
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Lengthening a model-startable wiki skill's description or dropping its \"Research wiki\" opening; only a parametric test the ledger can't name reads it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "wiki-capture has a one-sentence description starting \"Research wiki\""
+        },
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "wiki-ingest has a one-sentence description starting \"Research wiki\""
+        },
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "wiki-lint has a one-sentence description starting \"Research wiki\""
+        },
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "wiki-query has a one-sentence description starting \"Research wiki\""
+        }
+      ],
+      "deletion": "Lengthening a model-startable wiki skill's description or dropping its \"Research wiki\" opening",
       "mutation": null,
       "evalCase": null
     },
@@ -1347,8 +1369,21 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Dropping `disable-model-invocation` from the review or promote skill, or the rules' line that judgement is the operator's; only a parametric test the ledger can't name reads the flag yet",
+      "tests": [
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "wiki-review sets disable-model-invocation: true"
+        },
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "wiki-promote sets disable-model-invocation: true"
+        },
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "the wiki rules say only the operator starts review and promote and settles every judgement"
+        }
+      ],
+      "deletion": "Dropping `disable-model-invocation` from the review or promote skill, or the rules' lines that only the operator starts them and settles every judgement",
       "mutation": null,
       "evalCase": null
     },
