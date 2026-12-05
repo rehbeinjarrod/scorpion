@@ -21,6 +21,7 @@ A requirements management product, built by agents from the docs in this repo.
 | `evals/` | output | Scored evals of the product's LLM behaviour |
 | `plugin/` | output | Shipped Agent Skills in `skills/<name>/SKILL.md`, with their `claude plugin eval` cases in `evals/`; hooks in `hooks/`; generated bundles in `dist/` |
 | `.claude/skills/` | tooling | Skills for building and maintaining this repo |
+| `.githooks/` | tooling | Git hooks for this repo: `pre-push` runs `npm run check`. `npm install` installs them through `prepare` |
 
 ## Code
 
@@ -28,7 +29,7 @@ TypeScript, run directly by Node (>=22.18) with type stripping, so write erasabl
 
 | Command | Does |
 |---|---|
-| `npm run check` | Runs typecheck, lint, test, `check:generated` and `specs check`, every step even after a failure, then a pass/FAIL summary line per step; exit 1 when any failed. Leaves out wiki lint and build, so it changes no file. CI runs it, and so does the repo's `Stop` hook (`node scripts/check.ts hook stop`), which blocks an agent ending its turn red while the tree is dirty or unpushed |
+| `npm run check` | Runs typecheck, lint, test, `check:generated` and `specs check`, every step even after a failure, then a pass/FAIL summary line per step; exit 1 when any failed. Leaves out wiki lint and build, so it changes no file. CI runs it, and so does the repo's `Stop` hook (`node scripts/check.ts hook stop`), which blocks an agent ending its turn red while the tree is dirty or unpushed, and `.githooks/pre-push`, which aborts a red push; `npm install` and `npm ci` install it through `prepare`, which points `core.hooksPath` at `.githooks` |
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm run lint` / `npm run format` | Biome check / Biome fix and format |
 | `npm test` | `node:test` over `tests/**/*.test.ts` |

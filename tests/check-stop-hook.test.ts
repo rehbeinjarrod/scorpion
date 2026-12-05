@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runCheck, type Step } from "../src/check/cli.ts";
+import { git } from "./helpers/git.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
@@ -30,22 +31,6 @@ function step(
 
 const red = [step("lint", 1), step("test", 0)];
 const green = [step("lint", 0), step("test", 0)];
-
-/**
- * Runs git in `cwd`, ignoring any `GIT_*` variable a calling git hook
- * exported, so the command reaches the temporary repo.
- */
-function git(cwd: string, ...args: string[]): string {
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
-  );
-  return execFileSync("git", args, {
-    cwd,
-    env,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
-  });
-}
 
 /**
  * A clone of a temporary bare `origin`, on `main`, pushed and clean, with
