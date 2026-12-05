@@ -610,8 +610,17 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the query skill's order: index first, then search naming the folder, then pages; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-query-skill.test.ts",
+          "name": "a query reads the index, then searches with the folder named, then reads pages"
+        },
+        {
+          "file": "tests/wiki-query-skill.test.ts",
+          "name": "the wiki rules say a query reads the index, searches the named folder, then reads pages"
+        }
+      ],
+      "deletion": "Deleting the query skill's or the wiki rules' order: index first, then search naming the folder, then pages",
       "mutation": null,
       "evalCase": null
     },
@@ -630,8 +639,13 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the query skill's rule that every answer links the pages it used; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-query-skill.test.ts",
+          "name": "every answer links the pages it used"
+        }
+      ],
+      "deletion": "Deleting the query skill's or the wiki rules' rule that every answer links the pages it used",
       "mutation": null,
       "evalCase": null
     },
@@ -650,8 +664,17 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the query skill's rule filing a combining answer as an `answer` page only with the operator's agreement; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-query-skill.test.ts",
+          "name": "a combining answer is filed as an answer page only with the operator's agreement"
+        },
+        {
+          "file": "tests/wiki-query-skill.test.ts",
+          "name": "the wiki rules say a combining answer is filed only if the operator agrees"
+        }
+      ],
+      "deletion": "Deleting the query skill's or the wiki rules' rule filing a combining answer as an `answer` page only with the operator's agreement",
       "mutation": null,
       "evalCase": null
     },
@@ -670,8 +693,17 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the wiki rules' and query skill's rule logging a query only when it files a page or finds nothing; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-query-skill.test.ts",
+          "name": "a query logs only when it files a page or finds nothing"
+        },
+        {
+          "file": "tests/wiki-query-skill.test.ts",
+          "name": "the wiki rules say a query is logged only when it files a page or both lookups came up empty"
+        }
+      ],
+      "deletion": "Deleting the query skill's or the wiki rules' rule logging a query only when it files a page or finds nothing",
       "mutation": null,
       "evalCase": null
     },
