@@ -171,34 +171,54 @@ describe("committed docs", () => {
       );
     });
 
-    const clauses: [n: number, name: string, cls: string, says: RegExp][] = [
-      [0, "One-off event", "done", /evidence/i],
-      [1, "Artifact", "test", /wording pins count/i],
-      [2, "Code behaviour", "test", /entry function/i],
-      [
+    // Each clause opens with its name and class, says what decides it, and
+    // carries a worked example linking a landed spec. One test per clause, so
+    // a ledger row can name it.
+    const assertClause = (
+      n: number,
+      name: string,
+      cls: string,
+      says: RegExp[],
+    ) => {
+      const text = clause(n);
+
+      assert.ok(
+        text.startsWith(`**${name}** → \`${cls}\``),
+        `clause ${n} is missing or doesn't read "**${name}** → \`${cls}\`"`,
+      );
+      for (const pattern of says) assert.match(text, pattern);
+      assert.match(
+        text,
+        /Example: \[#(?:1|32) story \d+[a-c]?\]\((?:research-wiki|spec-lifecycle)-[a-z0-9-]+\.md\)/,
+        `clause ${n} has no worked example linking a landed spec`,
+      );
+    };
+
+    test("clause 0, One-off event, classes a story `done` with its evidence and a worked example from a landed spec", () =>
+      assertClause(0, "One-off event", "done", [
+        /`deletion` holds the evidence/,
+      ]));
+    test("clause 1, Artifact, classes a story `test`, says wording pins count, and has a worked example from a landed spec", () =>
+      assertClause(1, "Artifact", "test", [
+        /names a file, front-matter field, table row, sentence or template, and what it must contain/,
+        /wording pins count/i,
+      ]));
+    test("clause 2, Code behaviour, classes a story `test` driven through its entry function, with a worked example from a landed spec", () =>
+      assertClause(2, "Code behaviour", "test", [
+        /names a command's output, exit code or the files it writes/,
+        /drives the command's entry function/,
+      ]));
+    test("clause 3, Must hold every time and code could check it, classes a story `enforcer` with a worked example from a landed spec", () =>
+      assertClause(
         3,
         "Must hold every time, and code could check it",
         "enforcer",
-        /hook, script or lint rule/i,
-      ],
-      [4, "Judgement", "eval-only", /agent/i],
-    ];
-    for (const [n, name, cls, says] of clauses) {
-      test(`clause ${n}, ${name}, classes a story \`${cls}\` with a worked example from #1 or #32`, () => {
-        const text = clause(n);
-
-        assert.ok(
-          text.startsWith(`**${name}** → \`${cls}\``),
-          `clause ${n} is missing or doesn't read "**${name}** → \`${cls}\`"`,
-        );
-        assert.match(text, says);
-        assert.match(
-          text,
-          /Example: \[#(?:1|32) story \d+[a-c]?\]\((?:research-wiki|spec-lifecycle)-[a-z0-9-]+\.md\)/,
-          `clause ${n} has no worked example linking a landed spec`,
-        );
-      });
-    }
+        [/hook, script or lint rule/i],
+      ));
+    test("clause 4, Judgement, classes a story `eval-only` with a worked example from a landed spec", () =>
+      assertClause(4, "Judgement", "eval-only", [
+        /What remains: what an agent chooses/,
+      ]));
 
     test("a mixed story is split into parts, each classed on its own", () => {
       assert.match(
