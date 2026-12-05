@@ -1,0 +1,956 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/82",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the rule sits under spec review, its clauses applied in order with the first match deciding"
+        }
+      ],
+      "deletion": "The specs rules file losing its Classifying a story rule under spec review",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the rule sits under spec review, its clauses applied in order with the first match deciding"
+        }
+      ],
+      "deletion": "The rule no longer saying its clauses apply in order, the first match deciding",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 0, One-off event, classes a story `done` with its evidence and a worked example from a landed spec"
+        }
+      ],
+      "deletion": "Clause 0 no longer classing a one-off event as done with its evidence",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 1, Artifact, classes a story `test`, says wording pins count, and has a worked example from a landed spec"
+        }
+      ],
+      "deletion": "Clause 1 no longer classing a named artifact and its content as test",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 1, Artifact, classes a story `test`, says wording pins count, and has a worked example from a landed spec"
+        }
+      ],
+      "deletion": "Clause 1 no longer saying wording pins count",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 2, Code behaviour, classes a story `test` driven through its entry function, with a worked example from a landed spec"
+        }
+      ],
+      "deletion": "Clause 2 no longer classing a command's output, exit code or files as test, driven through its entry function",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 3, Must hold every time and code could check it, classes a story `enforcer` with a worked example from a landed spec"
+        }
+      ],
+      "deletion": "Clause 3 no longer classing a must-hold-every-time, code-checkable rule as enforcer",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 4, Judgement, classes a story `eval-only` with a worked example from a landed spec"
+        }
+      ],
+      "deletion": "Clause 4 no longer classing what remains, an agent's judgement, as eval-only",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "a mixed story is split into parts, each classed on its own"
+        }
+      ],
+      "deletion": "The rule no longer saying a mixed story is split into parts, each classed on its own",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the rule sits under spec review, its clauses applied in order with the first match deciding"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 0, One-off event, classes a story `done` with its evidence and a worked example from a landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 1, Artifact, classes a story `test`, says wording pins count, and has a worked example from a landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 2, Code behaviour, classes a story `test` driven through its entry function, with a worked example from a landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 3, Must hold every time and code could check it, classes a story `enforcer` with a worked example from a landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 4, Judgement, classes a story `eval-only` with a worked example from a landed spec"
+        }
+      ],
+      "deletion": "The specs rules file no longer holding the rule, or a clause losing its worked example",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the rules say where the ledger lives, that it is mutable, and that spec review writes it"
+        }
+      ],
+      "deletion": "The specs rules no longer saying where the ledger lives and who writes it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger not named after the landed spec carrying its issue is a finding"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the rules say where the ledger lives, that it is mutable, and that spec review writes it"
+        }
+      ],
+      "deletion": "The check no longer reporting a ledger not named <spec-slug>.ledger.json beside its landed spec",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger matching the schema, naming tests that exist, has no findings and exits 0"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger not named after the landed spec carrying its issue is a finding"
+        }
+      ],
+      "deletion": "The ledger schema dropping its issue field, so ledgers no longer match their spec",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger matching the schema, naming tests that exist, has no findings and exits 0"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger that breaks the schema is a finding and exits 1"
+        }
+      ],
+      "deletion": "The ledger schema losing a row column or its class-clause pairing",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger matching the schema, naming tests that exist, has no findings and exits 0"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger that breaks the schema is a finding and exits 1"
+        }
+      ],
+      "deletion": "A row no longer holding several tests, each by repo-relative file and title",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger that breaks the schema is a finding and exits 1"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger matching the schema, naming tests that exist, has no findings and exits 0"
+        }
+      ],
+      "deletion": "The schema no longer requiring mutation and evalCase to be null",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief reports a test or enforcer row with no tests as a finding, even when the code works"
+        }
+      ],
+      "deletion": "The coverage brief no longer reporting a test or enforcer row with no tests as a finding",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A reviewer raising each test or enforcer row with no tests as a finding",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "eval-only rows are listed in the coverage report, not raised as findings"
+        }
+      ],
+      "deletion": "The coverage brief raising eval-only rows as findings",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A reviewer not raising eval-only or done rows as findings",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the rules say where the ledger lives, that it is mutable, and that spec review writes it"
+        }
+      ],
+      "deletion": "The specs rules no longer saying the ledger is mutable",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "passes when the committed schemas and bundles match a fresh build"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger that breaks the schema is a finding and exits 1"
+        }
+      ],
+      "deletion": "The ledger's Zod source or its generated schemas/ledger.schema.json going missing or stale",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger matching the schema, naming tests that exist, has no findings and exits 0"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger that breaks the schema is a finding and exits 1"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "an unknown command prints usage and exits 2"
+        }
+      ],
+      "deletion": "specs check no longer printing JSON findings, or exiting 0 with findings",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger that breaks the schema is a finding and exits 1"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger that isn't JSON is a schema finding"
+        }
+      ],
+      "deletion": "The check no longer reporting a ledger that breaks its schema",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a named test whose file is missing is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a named test whose title isn't a test( or it( title in its file is a finding"
+        }
+      ],
+      "deletion": "The check no longer reporting a named test whose file or title is missing",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a landed spec story with no row is a finding"
+        }
+      ],
+      "deletion": "The check no longer reporting a landed spec story with no row",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a row naming a story number the landed spec doesn't have is a finding"
+        }
+      ],
+      "deletion": "The check no longer reporting a row for a story the landed spec lacks",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a split story repeating a part label is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a split story mixing labelled and unlabelled rows is a finding"
+        }
+      ],
+      "deletion": "The check no longer reporting repeated or mixed part labels",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a landed spec with no ledger beside it is a finding"
+        }
+      ],
+      "deletion": "The check no longer reporting a landed spec with no ledger",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger not named after the landed spec carrying its issue is a finding"
+        }
+      ],
+      "deletion": "The check no longer reporting a ledger misnamed for its landed spec",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "an in-flight ledger, whose issue no landed spec carries, passes with rows no spec can verify"
+        }
+      ],
+      "deletion": "The check applying landed-spec rules to an in-flight ledger",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a test or enforcer row with no tests is not a finding"
+        }
+      ],
+      "deletion": "The check failing a test or enforcer row with no tests",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "the repo's own specs folder has no findings"
+        }
+      ],
+      "deletion": "npm test no longer running the check over the repo's own specs folder",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief classifies by the rule in the specs rules file, without restating it"
+        }
+      ],
+      "deletion": "The coverage brief no longer pointing at the specs rules file's rule, or restating it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A coverage reviewer classifying by the rule in the specs rules file",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief returns every row on a first run, and only the changed rows, each with its reason, against a ledger on main"
+        }
+      ],
+      "deletion": "The coverage brief no longer returning every row on a first run",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A first review returning the full ledger",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief returns every row on a first run, and only the changed rows, each with its reason, against a ledger on main"
+        }
+      ],
+      "deletion": "The coverage brief no longer returning only changed rows, each with its reason",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A later review diffing against the ledger on main and giving each flip's reason",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief returns every row on a first run, and only the changed rows, each with its reason, against a ledger on main"
+        }
+      ],
+      "deletion": "The coverage brief no longer carrying each changed row's reason in its report",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A review keeping flip reasons in its report and PR rather than the ledger",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "a findings run puts the full ledger in the first sub-issue's body, as a fenced JSON block, with a criterion to commit it"
+        }
+      ],
+      "deletion": "The skill no longer putting the ledger in the first findings sub-issue",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A findings run putting the ledger in its first sub-issue",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "a clean run commits the ledger in the closure PR"
+        }
+      ],
+      "deletion": "The skill no longer committing the ledger in the closure PR",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A clean run committing the ledger in its closure PR",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "closure's file check allows the spec's ledger"
+        }
+      ],
+      "deletion": "Closure's file check no longer allowing the spec's ledger",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent running closure's file check accepting the ledger",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill runs the specs check on the ledger before handing it on"
+        }
+      ],
+      "deletion": "The skill no longer running npm run specs -- check before handing on a ledger",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A review running the specs check before handing on its ledger",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "eval-only rows are listed in the coverage report, not raised as findings"
+        }
+      ],
+      "deletion": "The skill no longer listing eval-only rows apart from findings",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A review listing eval-only rows without raising them",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "findings are grouped one sub-issue per spec subsection and axis, split when too big for one agent session"
+        }
+      ],
+      "deletion": "The skill no longer grouping findings one sub-issue per spec subsection",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A review opening one sub-issue per subsection",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "findings are grouped one sub-issue per spec subsection and axis, split when too big for one agent session"
+        }
+      ],
+      "deletion": "The skill no longer grouping by axis as well as subsection",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A review keeping conformance and coverage in separate sub-issues",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "findings are grouped one sub-issue per spec subsection and axis, split when too big for one agent session"
+        }
+      ],
+      "deletion": "The skill no longer splitting a group too big for one agent session",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A review splitting an oversized group",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 44,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "findings are grouped one sub-issue per spec subsection and axis, split when too big for one agent session"
+        }
+      ],
+      "deletion": "The skill no longer listing each finding with its axis and spec line",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 44,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A review listing each grouped finding with its axis and spec line",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 45,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the sift still matches waived and open sub-issues finding by finding"
+        }
+      ],
+      "deletion": "The sift no longer matching finding by finding",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 45,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A review skipping already-decided findings inside grouped sub-issues",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 46,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#87, PR #103: docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.ledger.json",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 47,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#88, PR #122: docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.ledger.json",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 48,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #103 and #122: backfilled rows classed from this spec's table, tests and deletions from the code",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 49,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Grouped gap sub-issues of #82: #94-#102 and #113-#118, fixed in PRs #104-#112 and #123-#128",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 50,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#119, #120 and #121, closed not planned with pointers to the later slices",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 51,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #103 and #122, with the gap fixes in PRs #104-#112 and #123-#128",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 52,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "CONTEXT.md losing Story ledger, Pinned or Eval-only story under Building the product (pinned only by a test whose title interpolates ${term})",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 53,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "CONTEXT.md no longer reserving pinned for a deterministic test and covered by an eval for an eval case (pinned only by an interpolated test title)",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 54,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Spec review of #82 at 2b2cc7b; this ledger lands with its first findings sub-issue's PR or its closure PR",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
