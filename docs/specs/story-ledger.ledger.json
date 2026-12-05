@@ -622,6 +622,21 @@
       "evalCase": null
     },
     {
+      "story": 35,
+      "part": "c",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the review report, the first findings sub-issue and the closure PR keep each changed row's reason"
+        }
+      ],
+      "deletion": "The spec-review skill's aggregate report, first-sub-issue `## Story ledger` section and closure PR body no longer carrying each changed row's reason",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
       "story": 36,
       "part": "a",
       "class": "test",
@@ -966,7 +981,7 @@
       "class": "done",
       "clause": 0,
       "tests": [],
-      "deletion": "Spec review of #82 at 2b2cc7b; this ledger lands with its first findings sub-issue's PR or its closure PR",
+      "deletion": "Spec review of #82 at 2b2cc7b; its ledger landed on main in PR #132 (492b8ec)",
       "mutation": null,
       "evalCase": null
     }

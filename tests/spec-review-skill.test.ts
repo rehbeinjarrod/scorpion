@@ -41,6 +41,21 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     );
   });
 
+  test("the review report, the first findings sub-issue and the closure PR keep each changed row's reason", () => {
+    assert.match(
+      section("## 6. Aggregate"),
+      /which rows changed, each with its reason/,
+    );
+    assert.match(
+      section("### Findings"),
+      /## Story ledger\n\n<"First version of the ledger\." or each changed row, with its reason>/,
+    );
+    assert.match(
+      section("#### Open the PR"),
+      /- \*\*Commits the ledger\*\* as `docs\/specs\/<slug>\.ledger\.json`: <"its first version", each changed row with its reason, or "unchanged">/,
+    );
+  });
+
   test("eval-only rows are listed in the coverage report, not raised as findings", () => {
     assert.match(
       coverageBrief(),
