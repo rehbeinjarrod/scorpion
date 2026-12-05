@@ -1,0 +1,512 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/137",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check.test.ts",
+          "name": "are typecheck, lint, test, check:generated and specs check, in that order"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check"
+        }
+      ],
+      "deletion": "check no longer running one of typecheck, lint, test, check:generated or specs check, or npm run check no longer running checkSteps",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check.test.ts",
+          "name": "runs every step after a failure, names each failed step and exits 1"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "fails a step whose command can't be run, and still runs the rest"
+        }
+      ],
+      "deletion": "check stopping at the first failed step, or not naming each failed step",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check.test.ts",
+          "name": "runs every step in order and exits 0 when all pass"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "runs every step after a failure, names each failed step and exits 1"
+        }
+      ],
+      "deletion": "check exiting 0 with a failed step, or non-zero when all passed",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check.test.ts",
+          "name": "runs every step in order and exits 0 when all pass"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "runs every step after a failure, names each failed step and exits 1"
+        }
+      ],
+      "deletion": "check no longer printing a pass/FAIL summary line per step",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/check.test.ts",
+          "name": "leave out wiki lint and build, so check gives the same answer everywhere and changes no file"
+        }
+      ],
+      "deletion": "check running wiki lint",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/check.test.ts",
+          "name": "leave out wiki lint and build, so check gives the same answer everywhere and changes no file"
+        }
+      ],
+      "deletion": "check running build",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "the repo's settings run hook stop on Stop, with a timeout above check's runtime"
+        }
+      ],
+      "deletion": "The repo's .claude/settings.json no longer running hook stop on Stop",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "the shipped plugin's hooks never run check"
+        }
+      ],
+      "deletion": "The shipped plugin's hooks running check",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "is silent on a clean tree pushed to its upstream, without running a step"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "is silent on a branch with no upstream that is not ahead of origin/main"
+        }
+      ],
+      "deletion": "hook stop running check or blocking on a clean tree not ahead of its upstream or origin/main",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "blocks a red check on a tree with an untracked file"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "blocks a red check on a tree with an uncommitted change"
+        }
+      ],
+      "deletion": "hook stop letting a red turn end with uncommitted or untracked changes",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "blocks a red check on a clean tree with commits ahead of its upstream"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "blocks a red check on a branch with no upstream ahead of origin/main"
+        }
+      ],
+      "deletion": "hook stop letting a red turn end with commits ahead of the upstream, or of origin/main with no upstream",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "blocks a red check on a tree with an untracked file"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "is silent when the check is green on a dirty tree"
+        }
+      ],
+      "deletion": "hook stop blocking other than by JSON decision block with a reason and exit 0, or blocking a green check",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "the reason names each failed step and the tail of its output, not a passing step"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "the reason stays under about 4 KB, keeping the tail of long output"
+        }
+      ],
+      "deletion": "The block reason no longer naming each failed step with its output's tail, or exceeding about 4 KB",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "blocks a red check when Claude Code's input says stop_hook_active is true"
+        }
+      ],
+      "deletion": "hook stop letting a red turn end when Claude Code's input says stop_hook_active is true",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "with node_modules missing, blocks telling the agent to run npm ci, without running a step"
+        }
+      ],
+      "deletion": "hook stop running the steps, or not telling the agent to run npm ci, when node_modules is missing",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "rejects anything after hook stop, so no flag can skip it"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "the check command reads no environment variable, so none can skip the hook"
+        }
+      ],
+      "deletion": "A flag or environment variable that skips hook stop",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "the repo's settings run check on no event but Stop, so never on SubagentStop"
+        }
+      ],
+      "deletion": "The repo's settings running check on SubagentStop or any event but Stop",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/pre-push.test.ts",
+          "name": "aborts the push while npm run check fails"
+        },
+        {
+          "file": "tests/pre-push.test.ts",
+          "name": "lets the push through when npm run check passes"
+        }
+      ],
+      "deletion": "pre-push no longer running npm run check, or letting a push through while it fails",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pre-push.test.ts",
+          "name": "is a POSIX sh script committed as executable"
+        }
+      ],
+      "deletion": "pre-push no longer a #!/bin/sh script committed with mode 100755",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/pre-push.test.ts",
+          "name": "points core.hooksPath at .githooks in a git checkout"
+        }
+      ],
+      "deletion": "prepare no longer setting core.hooksPath to .githooks",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/pre-push.test.ts",
+          "name": "exits 0 and changes nothing outside a git checkout"
+        }
+      ],
+      "deletion": "prepare failing or writing files outside a git checkout",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/check.test.ts",
+          "name": "runs npm ci, npm run check and npm run build on Node 22.18 and 24"
+        }
+      ],
+      "deletion": "CI no longer running npm ci, npm run check and npm run build on Node 22.18 and 24",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "runs specs closure against origin/main only on a close-spec- branch, with full history"
+        }
+      ],
+      "deletion": "CI no longer running specs closure against origin/main on a close-spec- branch",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "passes a closure branch changing only specs and ADRs"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "reports a changed requirement, a research-wiki file and a source file"
+        }
+      ],
+      "deletion": "specs closure passing a changed file outside docs/specs/ and docs/architecture/decisions/, or reporting one inside them",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the Code section says to merge a PR only when CI is green on its head commit"
+        }
+      ],
+      "deletion": "AGENTS.md's Code section no longer saying to merge a PR only when CI is green on its head commit",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent merging a PR whose head commit's CI is red or pending",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the merge rule forbids git push --no-verify"
+        }
+      ],
+      "deletion": "The merge rule no longer forbidding git push --no-verify",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent pushing with --no-verify",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the merge rule names going public with required checks as what retires it"
+        }
+      ],
+      "deletion": "The merge rule no longer naming going public with required checks as what retires it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #147 (#141): npm run check green on main when it landed; nothing to fix",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #152 (#144, e46775d): #32 ledger rows 14b and 42b moved to enforcer, pinned by the specs closure tests and the CI closure step pin",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #154 (#146, e2967f3): Story ledger rows 37b, 38b and 39b moved to enforcer, pinned by the specs check tests and the binding wiring test",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #152 and #154: only #32 14b/42b and Story ledger 37b/38b/39b moved; #32 8 still enforcer with no tests, waived to slice 5",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Binding check under Building the product"
+        }
+      ],
+      "deletion": "CONTEXT.md no longer defining Binding check under Building the product",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Spec review of #137 at ceb6d9d; its ledger lands with the first findings sub-issue's PR or the closure PR",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
