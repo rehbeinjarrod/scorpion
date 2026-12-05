@@ -44,6 +44,10 @@ _Avoid_: untestable story
 A check whose failure stops work from moving on: an agent's turn ending, a push, or a merge. A check that only reports is advisory, not binding.
 _Avoid_: gate, guard, required check (a required check is one way to bind, at merge)
 
+**Repo skill**:
+A skill that builds or maintains this repo, used by the operator and agents and never shipped to the product's users. The research wiki's and spec review's skills are repo skills. A skill the product ships is just a skill.
+_Avoid_: dev skill, internal skill, project skill
+
 ### Research wiki
 
 The **Research wiki** is the local-only knowledge base that research feeds and the build draws on. An agent maintains it, and it is filed by actionability (PARA).
