@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
+import { checkSteps, runCheck, type Step } from "../src/check/cli.ts";
+
+const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+
+/** A fake step: node prints a line, and appends its name to `log` in `cwd`. */
+function step(name: string, exitCode: number): Step {
+  return {
+    name,
+    command: process.execPath,
+    args: [
+      "-e",
+      `require("node:fs").appendFileSync("log", ${JSON.stringify(`${name}\n`)});` +
+        `console.log(${JSON.stringify(`${name} output`)});` +
+        `console.error(${JSON.stringify(`${name} errors`)});` +
+        `process.exit(${exitCode});`,
+    ],
+  };
+}
+
+async function workingFolder(): Promise<string> {
+  return mkdtemp(join(tmpdir(), "scorpion-check-"));
+}
+
+/** The summary lines `check` prints after the steps' output. */
+function summary(stdout: string): string[] {
+  const [, tail] = stdout.split(/^Summary\n/m);
+  assert.ok(tail !== undefined, `no summary in:\n${stdout}`);
+  return tail.trimEnd().split("\n");
+}
+
+describe("check", () => {
+  test("runs every step in order and exits 0 when all pass", async () => {
+    const cwd = await workingFolder();
+    const steps = [step("first", 0), step("second", 0), step("third", 0)];
+    const result = await runCheck({ args: [], cwd, steps });
+    assert.equal(result.exitCode, 0);
+    assert.equal(
+      await readFile(join(cwd, "log"), "utf8"),
+      "first\nsecond\nthird\n",
+    );
+    assert.deepEqual(summary(result.stdout), [
+      "pass  first",
+      "pass  second",
+      "pass  third",
+    ]);
+  });
+
+  test("runs every step after a failure, names each failed step and exits 1", async () => {
+    const cwd = await workingFolder();
+    const steps = [step("first", 1), step("second", 0), step("third", 2)];
+    const result = await runCheck({ args: [], cwd, steps });
+    assert.equal(result.exitCode, 1);
+    assert.equal(
+      await readFile(join(cwd, "log"), "utf8"),
+      "first\nsecond\nthird\n",
+    );
+    assert.deepEqual(summary(result.stdout), [
+      "FAIL  first",
+      "pass  second",
+      "FAIL  third",
+    ]);
+  });
+
+  test("prints each step's output and errors before the summary", async () => {
+    const cwd = await workingFolder();
+    const result = await runCheck({
+      args: [],
+      cwd,
+      steps: [step("first", 1), step("second", 0)],
+    });
+    const [body] = result.stdout.split(/^Summary\n/m);
+    for (const text of [
+      "first output",
+      "first errors",
+      "second output",
+      "second errors",
+    ])
+      assert.match(body ?? "", new RegExp(text));
+    assert.ok(
+      (body ?? "").indexOf("first output") <
+        (body ?? "").indexOf("second output"),
+    );
+  });
+
+  test("fails a step whose command can't be run, and still runs the rest", async () => {
+    const cwd = await workingFolder();
+    const missing: Step = {
+      name: "missing",
+      command: join(cwd, "no-such-command"),
+      args: [],
+    };
+    const result = await runCheck({
+      args: [],
+      cwd,
+      steps: [missing, step("after", 0)],
+    });
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(summary(result.stdout), ["FAIL  missing", "pass  after"]);
+  });
+
+  test("rejects an unknown command with usage and exit 2", async () => {
+    const result = await runCheck({
+      args: ["nonsense"],
+      cwd: await workingFolder(),
+      steps: [],
+    });
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /Usage: check/);
+  });
+});
+
+describe("check's steps", () => {
+  test("are typecheck, lint, test, check:generated and specs check, in that order", () => {
+    assert.deepEqual(
+      checkSteps.map((s) => [s.name, s.command, ...s.args].join(" ")),
+      [
+        "typecheck npm run typecheck",
+        "lint npm run lint",
+        "test npm test",
+        "check:generated npm run check:generated",
+        "specs check npm run specs -- check",
+      ],
+    );
+  });
+
+  test("leave out wiki lint and build, so check gives the same answer everywhere and changes no file", () => {
+    for (const s of checkSteps) {
+      const line = [s.command, ...s.args].join(" ");
+      assert.doesNotMatch(line, /\bwiki\b/, `${s.name} runs the wiki`);
+      assert.doesNotMatch(line, /\bbuild\b/, `${s.name} runs the build`);
+    }
+  });
+
+  test("npm run check runs the check script with node", async () => {
+    const pkg = JSON.parse(
+      await readFile(join(repoRoot, "package.json"), "utf8"),
+    );
+    assert.equal(pkg.scripts.check, "node scripts/check.ts");
+  });
+});
+
+describe("CI", () => {
+  test("runs npm ci, npm run check and npm run build on Node 22.18 and 24", async () => {
+    const workflow = parse(
+      await readFile(join(repoRoot, ".github", "workflows", "ci.yml"), "utf8"),
+    );
+    const job = workflow.jobs.check;
+    assert.deepEqual(job.strategy.matrix.node, ["22.18", "24"]);
+    const runs = (job.steps as { run?: string }[])
+      .map((s) => s.run)
+      .filter((run) => run !== undefined);
+    assert.deepEqual(runs, ["npm ci", "npm run check", "npm run build"]);
+  });
+});

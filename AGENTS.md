@@ -28,6 +28,7 @@ TypeScript, run directly by Node (>=22.18) with type stripping, so write erasabl
 
 | Command | Does |
 |---|---|
+| `npm run check` | Runs typecheck, lint, test, `check:generated` and `specs check`, every step even after a failure, then a pass/FAIL summary line per step; exit 1 when any failed. Leaves out wiki lint and build, so it changes no file. CI runs it |
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm run lint` / `npm run format` | Biome check / Biome fix and format |
 | `npm test` | `node:test` over `tests/**/*.test.ts` |
