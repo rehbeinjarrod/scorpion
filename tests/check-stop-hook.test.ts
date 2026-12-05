@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runCheck, type Step } from "../src/check/cli.ts";
-import { git } from "./helpers/git.ts";
+import { cleanEnv, git } from "./helpers/git.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
@@ -178,6 +185,36 @@ describe("check hook stop", () => {
     const reason = block(await stop(cwd, [touch]));
     assert.match(reason, /npm ci/);
     await assert.rejects(readFile(marker), "a step ran");
+  });
+
+  test("blocks a red check when Claude Code's input says stop_hook_active is true", async () => {
+    // Drives the real CLI, as Claude Code runs it, with the Stop input on
+    // stdin. The repo's two check files are copied into a checkout with no
+    // package.json, so every npm step fails and the check is red.
+    const cwd = await pushedCheckout();
+    for (const path of ["scripts/check.ts", "src/check/cli.ts"]) {
+      await mkdir(join(cwd, path, ".."), { recursive: true });
+      await copyFile(join(repoRoot, path), join(cwd, path));
+    }
+    const result = spawnSync(
+      process.execPath,
+      ["scripts/check.ts", "hook", "stop"],
+      {
+        cwd,
+        env: cleanEnv(),
+        encoding: "utf8",
+        input: `${JSON.stringify({
+          session_id: "test",
+          hook_event_name: "Stop",
+          stop_hook_active: true,
+        })}\n`,
+      },
+    );
+    const reason = block({
+      exitCode: result.status ?? -1,
+      stdout: result.stdout,
+    });
+    assert.match(reason, /npm run check failed/);
   });
 
   test("rejects anything after hook stop, so no flag can skip it", async () => {
