@@ -358,10 +358,45 @@ describe("specs check: a landed spec's ledger", () => {
     assert.equal(result.exitCode, 0);
   });
 
+  test("a landed spec with no ledger beside it is a finding", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [specPath]: landedSpec(1),
+      "docs/specs/other-spec.md": landedSpec(1).replace(
+        "/issues/99",
+        "/issues/98",
+      ),
+      [landedLedgerPath]: ledger([row()]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file]),
+      [["ledger-missing", "docs/specs/other-spec.md"]],
+    );
+    assert.match(result.findings[0]?.message ?? "", /other-spec\.ledger\.json/);
+  });
+
+  test("a landed spec whose ledger breaks the schema is not also missing its ledger", async () => {
+    const cwd = await makeRepo({
+      [specPath]: landedSpec(1),
+      [landedLedgerPath]: "{ not json",
+    });
+    const result = await check(cwd);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file]),
+      [["ledger-schema", landedLedgerPath]],
+    );
+  });
+
   test("an in-flight ledger, whose issue no landed spec carries, passes with rows no spec can verify", async () => {
     const cwd = await makeRepo({
       "tests/thing.test.ts": testFile,
       [specPath]: landedSpec(2).replace("/issues/99", "/issues/98"),
+      [landedLedgerPath]: ledger([row(), row({ story: 2 })]).replace(
+        "/issues/99",
+        "/issues/98",
+      ),
       "docs/specs/any-name.ledger.json": ledger([
         row({ story: 40 }),
         row({ story: 41, part: "a" }),

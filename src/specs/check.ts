@@ -10,10 +10,14 @@ export type Finding = {
     | "test-file"
     | "test-title"
     | "ledger-name"
+    | "ledger-missing"
     | "story-missing"
     | "story-unknown"
     | "story-part";
-  /** The ledger at fault, from the working folder, with forward slashes. */
+  /**
+   * The ledger at fault, or for `ledger-missing` the landed spec, from the
+   * working folder, with forward slashes.
+   */
   file: string;
   /** Dotted path to the property at fault, when there is one. */
   property?: string;
@@ -30,7 +34,8 @@ const specSuffix = ".md";
  * Checks every story ledger in `specsDir`. Named test files are read from
  * `cwd`, the repo root their paths start from; nothing is run. A ledger whose
  * `issue` a landed spec in `specsDir` carries is also checked against that
- * spec; any other is in flight, and meets only the every-ledger rules.
+ * spec; any other is in flight, and meets only the every-ledger rules. A
+ * landed spec with no ledger beside it is a finding too.
  */
 export async function checkSpecs(
   specsDir: string,
@@ -39,13 +44,30 @@ export async function checkSpecs(
   const findings: Finding[] = [];
   const names = (await readdir(specsDir)).sort();
   const landed = await readLandedSpecs(specsDir, names);
+  /** Issues some well-formed ledger carries. */
+  const ledgered = new Set<string>();
+  /** Ledgers that break the schema, so carry no issue we can read. */
+  const malformed = new Set<string>();
   for (const name of names.filter((n) => n.endsWith(ledgerSuffix))) {
     const path = join(specsDir, name);
     const file = displayPath(cwd, path);
     const { findings: found, ledger } = await checkLedger(path, file, cwd);
     findings.push(...found);
+    if (ledger) ledgered.add(ledger.issue);
+    else malformed.add(name);
     const spec = ledger && landed.get(ledger.issue);
     if (spec) findings.push(...checkLanded(name, file, ledger, spec));
+  }
+  for (const spec of landed.values()) {
+    const expected = ledgerName(spec);
+    // A ledger under the expected name that breaks the schema is already a
+    // finding; don't also call it missing.
+    if (ledgered.has(spec.issue) || malformed.has(expected)) continue;
+    findings.push({
+      rule: "ledger-missing",
+      file: displayPath(cwd, join(specsDir, spec.name)),
+      message: `The landed spec ${spec.name} has no ledger; add ${expected} beside it`,
+    });
   }
   return findings;
 }
@@ -72,7 +94,7 @@ function checkLanded(
   spec: LandedSpec,
 ): Finding[] {
   const findings: Finding[] = [];
-  const expected = `${spec.name.slice(0, -specSuffix.length)}${ledgerSuffix}`;
+  const expected = ledgerName(spec);
   if (name !== expected) {
     findings.push({
       rule: "ledger-name",
@@ -193,6 +215,11 @@ async function checkLedger(
     }
   }
   return { findings, ledger: parsed.data };
+}
+
+/** The file name a landed spec's ledger must have. */
+function ledgerName(spec: LandedSpec): string {
+  return `${spec.name.slice(0, -specSuffix.length)}${ledgerSuffix}`;
 }
 
 async function readTitles(path: string): Promise<Set<string> | null> {
