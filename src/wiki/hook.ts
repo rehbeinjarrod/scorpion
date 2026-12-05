@@ -20,8 +20,20 @@ export type HookMode = (typeof hookModes)[number];
 /** The fields of a hook's stdin JSON that the modes read. */
 type HookInput = {
   cwd?: unknown;
-  tool_input?: { file_path?: unknown };
+  tool_input?: {
+    file_path?: unknown;
+    content?: unknown;
+    old_string?: unknown;
+    new_string?: unknown;
+    replace_all?: unknown;
+  };
 };
+
+/** The folder of archived pages, which change only by a "See newer" line. */
+const archivesFolder = "archives";
+
+/** The one line ingest may give an archived page, linking its successor. */
+const seeNewerLine = /^See newer: \[[^\]]+\]\([^)\s]+\)$/;
 
 /** What a hook prints: an empty object changes nothing. */
 type HookOutput = Record<string, unknown>;
@@ -91,7 +103,8 @@ function inside(dir: string, file: string): string | undefined {
  * PreToolUse: denies an Edit or Write to a file in the sources folder that
  * already exists, unless lint reports it as an uncaptured source, so capture
  * can complete it. A source is locked once it counts as captured, and
- * attachments always are.
+ * attachments always are. Also denies one to an archived page that changes
+ * more than its "See newer" lines (see `archiveGuard`).
  */
 async function guard(
   input: HookInput,
@@ -99,6 +112,9 @@ async function guard(
   repo: string,
 ): Promise<HookOutput> {
   const file = toolFile(input, repo);
+  if (file !== undefined && inside(join(wiki, archivesFolder), file)) {
+    return archiveGuard(input, wiki, file);
+  }
   const sources = join(wiki, sourcesFolder);
   const path = file === undefined ? undefined : inside(sources, file);
   if (file === undefined || path === undefined) return {};
@@ -110,11 +126,90 @@ async function guard(
     );
     if (uncaptured) return {};
   }
+  return deny(
+    `${displayPath(wiki, file)} is a captured source or attachment, and those never change. Capture a new source instead (see docs/research/AGENTS.md).`,
+  );
+}
+
+/**
+ * Denies an Edit or Write to an archived page that exists, unless all it
+ * changes is the "See newer" lines beneath the page's title and the blank
+ * lines around them: ingest adds one, and rejecting that ingest takes it
+ * out. A move rewrites an archived page's links itself, through the move
+ * command, which runs wherever this hook can. An edit whose result can't be
+ * worked out is denied.
+ */
+async function archiveGuard(
+  input: HookInput,
+  wiki: string,
+  file: string,
+): Promise<HookOutput> {
+  const before = await readIfFile(file);
+  if (before === undefined) return {};
+  const after = afterTool(input.tool_input, before);
+  if (
+    after !== undefined &&
+    withoutSeeNewer(after) === withoutSeeNewer(before)
+  ) {
+    return {};
+  }
+  return deny(
+    `${displayPath(wiki, file)} is an archived page, a point-in-time record: nothing changes it except a "See newer: [Title](path.md)" line beneath its title. Move it out of the archive with \`npm run wiki -- move\` to change it (see docs/research/AGENTS.md).`,
+  );
+}
+
+/**
+ * The file's text once an Edit or Write has run, or `undefined` when the
+ * tool input is neither, or is an Edit whose text isn't in the file. Like
+ * the Edit tool, it replaces the first match unless `replace_all` is set;
+ * the tool itself refuses an Edit whose text matches more than once.
+ */
+function afterTool(
+  tool: HookInput["tool_input"],
+  before: string,
+): string | undefined {
+  if (typeof tool?.content === "string") return tool.content;
+  const from = tool?.old_string;
+  const to = tool?.new_string;
+  if (typeof from !== "string" || typeof to !== "string" || from === "") {
+    return undefined;
+  }
+  if (!before.includes(from)) return undefined;
+  return tool?.replace_all === true
+    ? before.split(from).join(to)
+    : before.replace(from, () => to);
+}
+
+/**
+ * `text` with the run of blank and "See newer" lines straight after its
+ * title, the first `# ` heading below the front matter, made one blank line.
+ */
+function withoutSeeNewer(text: string): string {
+  const lines = text.split("\n");
+  // The front matter's closing line, or -1 when there is no front matter.
+  const close = lines[0] === "---" ? lines.indexOf("---", 1) : -1;
+  if (lines[0] === "---" && close === -1) return text;
+  const title = lines.findIndex(
+    (line, i) => i > close && line.startsWith("# "),
+  );
+  if (title === -1) return text;
+  let end = title + 1;
+  while (
+    end < lines.length &&
+    (lines[end] === "" || seeNewerLine.test(lines[end] ?? ""))
+  ) {
+    end++;
+  }
+  if (end === title + 1) return text;
+  return [...lines.slice(0, title + 1), "", ...lines.slice(end)].join("\n");
+}
+
+function deny(reason: string): HookOutput {
   return {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
-      permissionDecisionReason: `${displayPath(wiki, file)} is a captured source or attachment, and those never change. Capture a new source instead (see docs/research/AGENTS.md).`,
+      permissionDecisionReason: reason,
     },
   };
 }

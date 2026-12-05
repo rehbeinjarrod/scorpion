@@ -174,6 +174,169 @@ describe("wiki hook guard", () => {
   });
 });
 
+/** An archived page, with `extra` lines beneath its title. */
+function archived(extra = "") {
+  return markdown(
+    `
+type: wiki
+kind: concept
+status: current
+date: ${date}
+updated: ${date}
+archived: ${date}
+sources: []
+raw: [../raw/2026-12-04-one.md]
+tags: []
+`,
+    `# Old\n${extra}\nA finding from then.\n`,
+  );
+}
+
+const seeNewer = "\nSee newer: [New](../areas/new.md)\n";
+
+/** An Edit's tool input, replacing `from` with `to` in `path`. */
+function editInput(cwd: string, path: string, from: string, to: string) {
+  const input = toolInput(cwd, "Edit", path);
+  return {
+    ...input,
+    tool_input: { ...input.tool_input, old_string: from, new_string: to },
+  };
+}
+
+/** A Write's tool input, writing `content` to `path`. */
+function writeInput(cwd: string, path: string, content: string) {
+  const input = toolInput(cwd, "Write", path);
+  return { ...input, tool_input: { ...input.tool_input, content } };
+}
+
+describe("wiki hook guard on archived pages", () => {
+  const path = "docs/research/archives/old.md";
+
+  test("allows an Edit that adds a See newer line beneath the title", async () => {
+    const cwd = await makeTestWiki({ "archives/old.md": archived() });
+    const result = await hook(
+      cwd,
+      "guard",
+      editInput(cwd, path, "# Old\n", `# Old\n${seeNewer}`),
+    );
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(result.json, {});
+  });
+
+  test("allows a Write that only adds a See newer line", async () => {
+    const cwd = await makeTestWiki({ "archives/old.md": archived() });
+    const result = await hook(
+      cwd,
+      "guard",
+      writeInput(cwd, path, archived(seeNewer)),
+    );
+    assert.deepEqual(result.json, {});
+  });
+
+  test("allows taking a See newer line back out, as rejecting an ingest does", async () => {
+    const cwd = await makeTestWiki({ "archives/old.md": archived(seeNewer) });
+    const result = await hook(cwd, "guard", editInput(cwd, path, seeNewer, ""));
+    assert.deepEqual(result.json, {});
+  });
+
+  test("denies an Edit to an archived page's findings", async () => {
+    const cwd = await makeTestWiki({ "archives/old.md": archived() });
+    const result = await hook(
+      cwd,
+      "guard",
+      editInput(cwd, path, "A finding from then.", "A finding from now."),
+    );
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.json.hookSpecificOutput.hookEventName, "PreToolUse");
+    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+    assert.match(
+      result.json.hookSpecificOutput.permissionDecisionReason,
+      /archives\/old\.md/,
+    );
+  });
+
+  test("denies an Edit to an archived page's front matter", async () => {
+    const cwd = await makeTestWiki({ "archives/old.md": archived() });
+    const result = await hook(
+      cwd,
+      "guard",
+      editInput(cwd, path, "status: current", "status: superseded"),
+    );
+    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+  });
+
+  test("denies a Write that adds a See newer line and changes anything else", async () => {
+    const cwd = await makeTestWiki({ "archives/old.md": archived() });
+    const result = await hook(
+      cwd,
+      "guard",
+      writeInput(
+        cwd,
+        path,
+        archived(seeNewer).replace("from then", "from now"),
+      ),
+    );
+    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+  });
+
+  test("denies a See newer line anywhere but beneath the title", async () => {
+    const cwd = await makeTestWiki({ "archives/old.md": archived() });
+    const result = await hook(
+      cwd,
+      "guard",
+      editInput(
+        cwd,
+        path,
+        "A finding from then.\n",
+        `A finding from then.\n${seeNewer}`,
+      ),
+    );
+    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+  });
+
+  test("denies blank lines or line endings changed outside the See newer line", async () => {
+    const cwd = await makeTestWiki({ "archives/old.md": archived() });
+    for (const content of [
+      archived().replace("from then", "from\n\nthen"),
+      archived().replaceAll("\n", "\r\n"),
+    ]) {
+      const result = await hook(cwd, "guard", writeInput(cwd, path, content));
+      assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+    }
+  });
+
+  test("denies an Edit whose result it can't work out", async () => {
+    const cwd = await makeTestWiki({ "archives/old.md": archived() });
+    for (const input of [
+      editInput(cwd, path, "Not in the page.", "Anything."),
+      toolInput(cwd, "Edit", path),
+    ]) {
+      const result = await hook(cwd, "guard", input);
+      assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+    }
+  });
+
+  test("denies a line that only looks like a See newer line", async () => {
+    const cwd = await makeTestWiki({ "archives/old.md": archived() });
+    const result = await hook(
+      cwd,
+      "guard",
+      editInput(cwd, path, "# Old\n", "# Old\n\nSee newer: it was wrong.\n"),
+    );
+    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+  });
+
+  test("allows writing a new page into the archive", async () => {
+    const cwd = await makeTestWiki({ "archives/old.md": archived() });
+    const result = await hook(
+      cwd,
+      "guard",
+      writeInput(cwd, "docs/research/archives/new.md", archived()),
+    );
+    assert.deepEqual(result.json, {});
+  });
+});
+
 describe("wiki hook lint", () => {
   function postToolUse(cwd: string, path: string) {
     return {
@@ -515,6 +678,16 @@ describe("wiki hook registration in .claude/settings.json", () => {
       assert.ok(ifs.includes(`${tool}(docs/research/**)`), String(ifs));
     });
   }
+
+  test("the guard runs before Edit and Write on an archived page", async () => {
+    for (const tool of ["Edit", "Write"]) {
+      const ifs = await conditionsRunning("PreToolUse", tool, "guard");
+      assert.ok(
+        ifs.includes(`${tool}(docs/research/archives/**)`),
+        String(ifs),
+      );
+    }
+  });
 
   for (const source of ["startup", "resume", "compact"]) {
     test(`the summary runs at session start on ${source}`, async () => {
