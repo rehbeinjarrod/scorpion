@@ -22,7 +22,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      # The same check the hooks run. Before the build, which would overwrite
-      # the committed generated files that check:generated compares.
+      # Before the build, which would overwrite the committed generated files
+      # that check's check:generated step compares.
       - run: npm run check
       - run: npm run build
