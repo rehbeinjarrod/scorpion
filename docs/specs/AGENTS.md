@@ -42,7 +42,7 @@ Each run ends in exactly one outcome, never both:
   - lands the spec here from the issue's final text, with the front matter above, and commits its ledger beside it;
   - moves each ADR whose `spec` names the issue to `accepted`, and in the same edit sets its `spec` to the landed spec's path (see [the ADR rules](../architecture/AGENTS.md));
   - carries `Closes #N` for the spec issue;
-  - touches no requirement and nothing in the research wiki.
+  - touches no requirement and nothing in the research wiki. CI enforces it on a `close-spec-` branch with `npm run specs -- closure --base origin/main`, which fails on any changed file outside `docs/specs/` and `docs/architecture/decisions/`.
 
 The operator's merge of the closure PR is the acceptance. To reject an ADR, the operator leaves a review comment on the closure PR, and the next run redoes closure without accepting it; the operator moves that ADR to `rejected`.
 

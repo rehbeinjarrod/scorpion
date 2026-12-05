@@ -13,10 +13,12 @@ export type Finding = {
     | "ledger-missing"
     | "story-missing"
     | "story-unknown"
-    | "story-part";
+    | "story-part"
+    | "closure-path";
   /**
-   * The ledger at fault, or for `ledger-missing` the landed spec, from the
-   * working folder, with forward slashes.
+   * The ledger at fault, for `ledger-missing` the landed spec, or for
+   * `closure-path` the changed file, from the working folder, with forward
+   * slashes.
    */
   file: string;
   /** Dotted path to the property at fault, when there is one. */

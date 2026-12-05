@@ -274,7 +274,16 @@
       "part": "b",
       "class": "enforcer",
       "clause": 3,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "reports a changed requirement, a research-wiki file and a source file"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "runs specs closure against origin/main only on a close-spec- branch, with full history"
+        }
+      ],
       "deletion": "A closure PR touching a requirement, or any file outside docs/specs/ and the ADRs",
       "mutation": null,
       "evalCase": null
@@ -913,7 +922,16 @@
       "part": "b",
       "class": "enforcer",
       "clause": 3,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "reports a changed requirement, a research-wiki file and a source file"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "runs specs closure against origin/main only on a close-spec- branch, with full history"
+        }
+      ],
       "deletion": "A closure PR touching the research wiki",
       "mutation": null,
       "evalCase": null

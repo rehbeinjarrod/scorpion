@@ -2,12 +2,15 @@ import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { checkSpecs } from "./check.ts";
+import { checkClosure, closureFolders, GitError } from "./closure.ts";
 
 export type SpecsInput = {
   /** Arguments after the command name, e.g. `["check"]`. */
   args: readonly string[];
   /** The repo root: relative paths, and test files ledgers name, resolve against it. */
   cwd: string;
+  /** The environment git runs in; defaults to `process.env`. */
+  env?: NodeJS.ProcessEnv;
 };
 
 export type SpecsOutput = {
@@ -35,6 +38,12 @@ Commands:
                         a ledger beside it. A static read; nothing is
                         run. Prints JSON findings and exits 1 when there
                         are any. --specs defaults to ${defaultSpecsPath}.
+  closure --base <ref>  Check a closure branch: diff HEAD against its merge
+                        base with <ref> and report each changed path
+                        outside ${closureFolders.join(" and ")}. A file
+                        moved in from outside is reported by its old path. Prints
+                        JSON findings and exits 1 when there are any; exits
+                        2 when git fails, e.g. on an unknown ref.
 `;
 
 /**
@@ -46,6 +55,8 @@ export async function runSpecs(input: SpecsInput): Promise<SpecsOutput> {
   switch (command) {
     case "check":
       return check(rest, input.cwd);
+    case "closure":
+      return closure(rest, input.cwd, input.env ?? process.env);
     default:
       return { exitCode: 2, stdout: "", stderr: usage };
   }
@@ -76,6 +87,42 @@ async function check(args: string[], cwd: string): Promise<SpecsOutput> {
     stdout: `${JSON.stringify({ findings }, null, 2)}\n`,
     stderr: "",
   };
+}
+
+async function closure(
+  args: string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+): Promise<SpecsOutput> {
+  let base: string | undefined;
+  try {
+    const { values } = parseArgs({
+      args,
+      options: { base: { type: "string" } },
+    });
+    base = values.base;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { exitCode: 2, stdout: "", stderr: `${reason}\n\n${usage}` };
+  }
+  if (base === undefined) {
+    return {
+      exitCode: 2,
+      stdout: "",
+      stderr: `closure needs --base <ref>\n\n${usage}`,
+    };
+  }
+  try {
+    const findings = await checkClosure(cwd, base, env);
+    return {
+      exitCode: findings.length > 0 ? 1 : 0,
+      stdout: `${JSON.stringify({ findings }, null, 2)}\n`,
+      stderr: "",
+    };
+  } catch (error) {
+    if (!(error instanceof GitError)) throw error;
+    return { exitCode: 2, stdout: "", stderr: `${error.message}\n` };
+  }
 }
 
 async function isDirectory(path: string): Promise<boolean> {
