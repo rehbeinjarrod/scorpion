@@ -886,8 +886,29 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the lint skill's judgement pass and its rule changing pages only as the operator agrees, logging the rest as open; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-lint-skill.test.ts",
+          "name": "the judgement pass follows the script pass and comes before settling and the log"
+        },
+        {
+          "file": "tests/wiki-lint-skill.test.ts",
+          "name": "the judgement pass looks for contradictions, unsupported and superseded claims, missing pages and gaps"
+        },
+        {
+          "file": "tests/wiki-lint-skill.test.ts",
+          "name": "judgement findings change pages only as the operator agrees"
+        },
+        {
+          "file": "tests/wiki-lint-skill.test.ts",
+          "name": "judgement findings left unsettled are logged as open"
+        },
+        {
+          "file": "tests/wiki-lint-skill.test.ts",
+          "name": "the wiki rules call for judgement checks that change pages only as the operator agrees"
+        }
+      ],
+      "deletion": "Deleting the lint skill's or the wiki rules' judgement pass, or their rule changing pages only as the operator agrees and logging the rest as open",
       "mutation": null,
       "evalCase": null
     },
