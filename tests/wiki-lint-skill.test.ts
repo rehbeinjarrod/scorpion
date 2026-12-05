@@ -46,7 +46,7 @@ describe("the wiki-lint skill's judgement pass and the rules' Lint section", () 
 
   // Story 37a: the four kinds of judgement finding the spec names, plus
   // unsupported claims, which the rules also call for.
-  test("the judgement pass looks for contradictions, stale claims, missing pages and gaps", () => {
+  test("the judgement pass looks for contradictions, unsupported and superseded claims, missing pages and gaps", () => {
     for (const [label, pattern] of [
       ["Contradictions", /two pages state findings that can't both be true/],
       ["Unsupported claims", /a finding the sources its page lists don't say/],
@@ -93,7 +93,7 @@ describe("the wiki-lint skill's judgement pass and the rules' Lint section", () 
       /leave it open for a future research and ingest\./,
     );
     assert.match(
-      skill(),
+      skill().split(/^## 1\. /m)[0] ?? "",
       /Only the operator agrees to a fix by hand\. When an agent started this lint, or asks for it on someone's behalf, it is \*\*agent-started\*\*: run both passes, let `--fix` make its safe fixes, ask nothing, change nothing else, and log every other finding, judgement findings included, under Open\./,
     );
   });
@@ -106,7 +106,10 @@ describe("the wiki-lint skill's judgement pass and the rules' Lint section", () 
       text,
       /\*\*Open\*\* lists every finding still open, one sub-bullet each: the script's by rule and file, then the judgement findings\./,
     );
-    assert.match(text, /judgement findings settled included/);
+    assert.match(
+      text,
+      /The opening line counts findings: those fixed, by the script or by hand, judgement findings settled included, and those still open\./,
+    );
     assert.match(
       section(skill(), "## 6. Check"),
       /Report what was fixed, what is open, and the research the gaps suggest\./,

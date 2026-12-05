@@ -893,7 +893,7 @@
         },
         {
           "file": "tests/wiki-lint-skill.test.ts",
-          "name": "the judgement pass looks for contradictions, stale claims, missing pages and gaps"
+          "name": "the judgement pass looks for contradictions, unsupported and superseded claims, missing pages and gaps"
         },
         {
           "file": "tests/wiki-lint-skill.test.ts",
