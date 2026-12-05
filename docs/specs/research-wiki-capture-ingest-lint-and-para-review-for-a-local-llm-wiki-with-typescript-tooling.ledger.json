@@ -988,8 +988,25 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "Deleting the review skill's and wiki rules' steps restoring a rejected draft from the log and logging the source as skipped; no test pins it yet",
+      "tests": [
+        {
+          "file": "tests/wiki-review-skill.test.ts",
+          "name": "rejecting a draft undoes its ingest from the log entry, on every page the entry lists"
+        },
+        {
+          "file": "tests/wiki-review-skill.test.ts",
+          "name": "a rejection removes the pages the ingest created and takes out what it added to the rest"
+        },
+        {
+          "file": "tests/wiki-review-skill.test.ts",
+          "name": "the review's log entry names a rejected source under Skipped"
+        },
+        {
+          "file": "tests/wiki-review-skill.test.ts",
+          "name": "the wiki rules say rejecting a draft restores its pages from the log and logs the source as skipped"
+        }
+      ],
+      "deletion": "Deleting the review skill's or the wiki rules' steps restoring a rejected draft from the log and logging the source as skipped",
       "mutation": null,
       "evalCase": null
     },
