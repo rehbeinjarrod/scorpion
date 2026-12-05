@@ -679,10 +679,23 @@
     {
       "story": 37,
       "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "A clean run committing the ledger in its closure PR",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a landed spec with no ledger beside it is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "the repo's own specs folder has no findings"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check"
+        }
+      ],
+      "deletion": "specs check no longer reporting a landed spec with no ledger, or the Stop hook, pre-push or CI no longer running it through check",
       "mutation": null,
       "evalCase": null
     },
@@ -704,10 +717,27 @@
     {
       "story": 38,
       "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent running closure's file check accepting the ledger",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger not named after the landed spec carrying its issue is a finding"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "passes a closure branch changing only specs and ADRs"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "runs specs closure against origin/main only on a close-spec- branch, with full history"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check"
+        }
+      ],
+      "deletion": "specs check no longer reporting a ledger misnamed for its landed spec, specs closure rejecting the ledger beside it or CI no longer running it on a close-spec- branch, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -729,10 +759,27 @@
     {
       "story": 39,
       "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "A review running the specs check before handing on its ledger",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger that breaks the schema is a finding and exits 1"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a named test whose file is missing is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "the repo's own specs folder has no findings"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check"
+        }
+      ],
+      "deletion": "specs check no longer rejecting a ledger that breaks its schema or names a missing test, or the Stop hook, pre-push or CI no longer running it through check",
       "mutation": null,
       "evalCase": null
     },

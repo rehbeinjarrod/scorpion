@@ -159,3 +159,69 @@ describe("CI", () => {
     assert.deepEqual(runs, ["npm ci", "npm run check", "npm run build"]);
   });
 });
+
+describe("check's binding places", () => {
+  /** A file's lines, trimmed, without blanks or `#` comments. */
+  async function commandLines(path: string): Promise<string[]> {
+    return (await readFile(join(repoRoot, path), "utf8"))
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== "" && !line.startsWith("#"));
+  }
+
+  test("the Stop hook, pre-push and CI each run check, and check runs specs check", async () => {
+    // check itself: the npm script runs the entry point, which runs checkSteps,
+    // and those include specs check.
+    const pkg = JSON.parse(
+      await readFile(join(repoRoot, "package.json"), "utf8"),
+    );
+    assert.equal(pkg.scripts.check, "node scripts/check.ts");
+    assert.match(
+      await readFile(join(repoRoot, "scripts", "check.ts"), "utf8"),
+      /\bsteps: checkSteps\b/,
+      "scripts/check.ts doesn't run checkSteps",
+    );
+    assert.ok(
+      checkSteps.some(
+        (s) => [s.command, ...s.args].join(" ") === "npm run specs -- check",
+      ),
+      "check doesn't run specs check",
+    );
+
+    // The Stop hook: an agent's turn ending.
+    const settings = JSON.parse(
+      await readFile(join(repoRoot, ".claude", "settings.json"), "utf8"),
+    ) as { hooks: Record<string, { hooks: { command: string }[] }[]> };
+    const stopCommands = (settings.hooks.Stop ?? []).flatMap((group) =>
+      group.hooks.map((hook) => hook.command),
+    );
+    assert.ok(
+      stopCommands.some((command) =>
+        /(^|&& )node scripts\/check\.ts hook stop$/.test(command),
+      ),
+      `no Stop hook runs check: ${JSON.stringify(stopCommands)}`,
+    );
+
+    // pre-push: a push. Its only command, so nothing exits before it.
+    assert.deepEqual(
+      await commandLines(".githooks/pre-push"),
+      ["exec npm run check"],
+      "pre-push doesn't run npm run check",
+    );
+
+    // CI: a merge. Unconditional, so it runs on every push and PR.
+    const workflow = parse(
+      await readFile(join(repoRoot, ".github", "workflows", "ci.yml"), "utf8"),
+    );
+    assert.deepEqual(workflow.on, {
+      push: { branches: ["main"] },
+      pull_request: null,
+    });
+    assert.equal(workflow.jobs.check.if, undefined);
+    const steps = workflow.jobs.check.steps as { run?: string; if?: string }[];
+    assert.ok(
+      steps.some((s) => s.if === undefined && s.run === "npm run check"),
+      "CI doesn't run npm run check on every run",
+    );
+  });
+});
