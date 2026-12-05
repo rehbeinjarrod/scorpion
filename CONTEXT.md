@@ -40,6 +40,10 @@ _Avoid_: tested, covered (an eval case covers; only a test pins)
 A story, or part of one, that only an agent's judgement satisfies, so only an eval case can pin it. A story with an eval case is "covered by an eval", never "pinned".
 _Avoid_: untestable story
 
+**Binding check**:
+A check whose failure stops work from moving on: an agent's turn ending, a push, or a merge. A check that only reports is advisory, not binding.
+_Avoid_: gate, guard, required check (a required check is one way to bind, at merge)
+
 ### Research wiki
 
 The **Research wiki** is the local-only knowledge base that research feeds and the build draws on. An agent maintains it, and it is filed by actionability (PARA).
