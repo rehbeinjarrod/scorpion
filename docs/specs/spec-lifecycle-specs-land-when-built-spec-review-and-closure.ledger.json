@@ -922,7 +922,12 @@
       "story": 43,
       "class": "test",
       "clause": 2,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a goal that is progress prose or another non-link is reported"
+        }
+      ],
       "deletion": "The wiki page schema accepting a project `goal` that isn't one fixed link",
       "mutation": null,
       "evalCase": null
@@ -931,7 +936,12 @@
       "story": 44,
       "class": "test",
       "clause": 2,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a goal that is progress prose or another non-link is reported"
+        }
+      ],
       "deletion": "Wiki lint no longer reporting a project whose `goal` is progress prose or another non-link",
       "mutation": null,
       "evalCase": null
@@ -965,7 +975,12 @@
       "story": 46,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the wiki rules and the ingest, query, lint and review skills all define goal as one fixed link"
+        }
+      ],
       "deletion": "The wiki rules or the ingest, query, lint or review skill describing `goal` other than as one fixed link",
       "mutation": null,
       "evalCase": null
@@ -984,7 +999,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the wiki's rules leave archiving a project whose goal is met or dropped to the operator's weekly review"
+        }
+      ],
       "deletion": "The wiki rules no longer saying archiving a project whose goal is met or dropped stays with the operator's weekly review",
       "mutation": null,
       "evalCase": null
