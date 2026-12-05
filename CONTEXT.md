@@ -44,6 +44,10 @@ _Avoid_: untestable story
 A check whose failure stops work from moving on: an agent's turn ending, a push, or a merge. A check that only reports is advisory, not binding.
 _Avoid_: gate, guard, required check (a required check is one way to bind, at merge)
 
+**Committed doc**:
+A Markdown file git tracks, outside the local-only research wiki. Every clone has the same committed docs, so they may link only to each other and to external URLs.
+_Avoid_: repo doc, tracked doc
+
 ### Research wiki
 
 The **Research wiki** is the local-only knowledge base that research feeds and the build draws on. An agent maintains it, and it is filed by actionability (PARA).
