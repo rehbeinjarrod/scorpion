@@ -1,0 +1,911 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/32",
+  "rows": [
+    {
+      "story": 1,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The specs rules file no longer saying every built spec lands under docs/specs/",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 1,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent landing a built spec under docs/specs/ at its closure",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The specs rules file no longer saying a spec is written and refined in its issue until it is built",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent writing and refining a spec in its issue rather than in the repo",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The specs rules file or the spec-review skill no longer saying a landed spec is the issue's final text, appended verbatim",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent landing the issue's body unchanged rather than retyping or rewording it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "rejects a landed spec without its issue"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "rejects an issue that is not a GitHub issue URL"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "every landed spec validates"
+        }
+      ],
+      "deletion": "Dropping `issue` from the landed-spec schema, or a landed spec losing its issue URL",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "accepts a landed spec"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "rejects a spec that is not built"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "every landed spec validates"
+        }
+      ],
+      "deletion": "Dropping `type: spec`, `status: built`, `date` or `tags` from the landed-spec schema, or a landed spec losing one",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "every landed spec is named in kebab-case after its title"
+        }
+      ],
+      "deletion": "A landed spec named other than its title's kebab-case slug, such as with its issue number",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "a spec made from the spec template validates"
+        }
+      ],
+      "deletion": "Deleting the spec template, or its front matter no longer validating as a landed spec",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [],
+      "deletion": "A landed spec changing after its closure",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The specs rules file no longer saying how specs land, their front matter, or the review and closure loop",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md layout table lists docs/specs/ and points at its rules file"
+        }
+      ],
+      "deletion": "Deleting the docs/specs/ row from the root layout table, or its link to the rules file",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "every ADR that names a landed spec points at a file that exists"
+        }
+      ],
+      "deletion": "Moving landed specs out of docs/specs/, so the accepted ADRs' spec paths break",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The specs rules file no longer saying a spec is a slice of the requirements, so covering less or wording it differently is not a miss",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A reviewer treating a spec that covers less than a requirement as a slice rather than a miss",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The specs rules file no longer saying requirements never track the specs that slice them",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [],
+      "deletion": "A requirement gaining a field naming the specs that slice it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "closure's file check allows the spec's ledger"
+        }
+      ],
+      "deletion": "The closure check no longer limiting the closure's files to the spec, its ledger and the accepted ADRs, so a requirement could change",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [],
+      "deletion": "A closure PR touching a requirement, or any file outside docs/specs/ and the ADRs",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The specs rules file no longer saying a spec may name no requirements",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "rejects an ADR without a spec"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "every ADR in the decisions folder validates"
+        }
+      ],
+      "deletion": "Making `spec` optional in the ADR schema, or an ADR losing its spec",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "accepts a spec issue URL"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "rejects a spec that is neither an issue URL nor a spec path"
+        }
+      ],
+      "deletion": "The ADR schema no longer accepting a spec issue URL, or accepting other values",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "rejects an accepted or superseded ADR that still names its spec's issue"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "accepts a relative path to a landed spec"
+        }
+      ],
+      "deletion": "Letting an accepted ADR keep its spec's issue URL, or no longer accepting the landed spec's path",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The closure agent switching each accepted ADR's spec to the landed spec's path in the same edit",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "rejects an accepted or superseded ADR that still names its spec's issue"
+        }
+      ],
+      "deletion": "Letting an ADR be accepted while its spec is still in its issue",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent leaving an ADR proposed until its spec's closure",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The ADR rules no longer allowing an agent building the spec to amend a proposed ADR",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent amending a proposed ADR to record what the build sharpens",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The ADR rules no longer saying an ADR arising outside spec work names the spec that session produces",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent naming the spec a grilling or architecture review produces in a new ADR",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "every ADR in the decisions folder validates"
+        }
+      ],
+      "deletion": "ADRs 0001–0003 losing their spec",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the ADR rules name the operator, not the human, as who accepts and rejects"
+        }
+      ],
+      "deletion": "The ADR rules saying \"the human\" again, or no longer naming the operator as who accepts and rejects",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "an ADR made from the ADR template validates"
+        }
+      ],
+      "deletion": "Dropping the `spec` field from the ADR template",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The spec-review skill no longer taking a spec issue number as its argument",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The operator's spec review running on the spec issue it is given",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The spec-review skill no longer pinning a clean `main`, or no longer passing sub-issues and PRs to the reviewers as pointers",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The reviewers judging the whole tree on main rather than a diff",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The conformance brief no longer asking for missing or partial behaviour, scope creep and behaviour built wrong, each quoting the spec line",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The conformance reviewer finding stories no ticket carried, or that are built wrong",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief classifies by the rule in the specs rules file, without restating it"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief returns every row on a first run, and only the changed rows, each with its reason, against a ledger on main"
+        }
+      ],
+      "deletion": "Deleting the coverage brief, or its asking for a ledger row per story naming the tests that pin it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The coverage reviewer naming the right deterministic test for each story",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The coverage brief no longer reporting a test or enforcer row with no tests as a finding even when the code works",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The coverage reviewer reporting an untested story although its code works",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "eval-only rows are listed in the coverage report, not raised as findings"
+        }
+      ],
+      "deletion": "The coverage brief raising eval-only rows as findings",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The coverage reviewer leaving eval-only stories out of its findings",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The skill no longer spawning both reviewers in one message with fresh context, or no longer presenting their reports side by side without merging or reranking",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The operator's run keeping the two axes apart",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The findings outcome no longer opening findings as sub-issues of the spec labelled `ready-for-agent`, then stopping",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent opening the findings as sub-issues and stopping",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The skill no longer skipping findings whose sub-issue was closed as \"not planned\"",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent matching a new finding to a waived one",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The skill no longer taking exactly one outcome, findings or a closure PR",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent ending a run in exactly one outcome",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The skill and rules no longer saying the review runs again once its findings are fixed or waived",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The operator re-running the review until it is clean",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "a clean run commits the ledger in the closure PR"
+        }
+      ],
+      "deletion": "The clean outcome no longer landing the spec and committing its ledger in the closure",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent opening one closure PR, or updating the open one, on a clean run",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "a clean run commits the ledger in the closure PR"
+        }
+      ],
+      "deletion": "The closure no longer landing and committing the spec file",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent writing the landed spec's front matter and title correctly",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The closure no longer moving each ADR naming the spec to `accepted` and pointing its `spec` at the landed spec",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent picking the right ADRs and changing only their two front-matter lines",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The closure PR body no longer carrying `Closes #N`",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent putting `Closes #N` in the closure PR",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the ADR rules name the operator, not the human, as who accepts and rejects"
+        }
+      ],
+      "deletion": "The ADR rules no longer saying the operator's merge is the acceptance",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The rules or skill no longer saying an ADR rejected in a closure PR review comment is left out of the next closure run",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent reading the operator's rejection comments and leaving those ADRs out",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "closure's file check allows the spec's ledger"
+        }
+      ],
+      "deletion": "The closure check no longer limiting the closure's files to the spec, its ledger and the accepted ADRs, so the research wiki could change",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [],
+      "deletion": "A closure PR touching the research wiki",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The wiki page schema accepting a project `goal` that isn't one fixed link",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 44,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "Wiki lint no longer reporting a project whose `goal` is progress prose or another non-link",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 45,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the wiki's rules say no build step starts a wiki operation"
+        }
+      ],
+      "deletion": "The wiki rules no longer saying no build step starts a wiki operation",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 45,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent not updating the wiki around build steps",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 46,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The wiki rules or the ingest, query, lint or review skill describing `goal` other than as one fixed link",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 47,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#35: the two local project pages' goals set to #1's issue URL in the checkout, alongside PR #41; local-only, so not committed",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 48,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The wiki rules no longer saying archiving a project whose goal is met or dropped stays with the operator's weekly review",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 48,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent leaving project archiving to the operator's weekly review",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 49,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #60, the closure of #1 from its first spec review, replacing PR #31",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 50,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #71, the closure of #32 through its own spec review",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
