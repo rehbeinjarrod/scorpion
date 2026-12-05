@@ -929,8 +929,21 @@
       "story": 52,
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "CONTEXT.md losing Story ledger, Pinned or Eval-only story under Building the product (pinned only by a test whose title interpolates ${term})",
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Story ledger under Building the product"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Pinned under Building the product"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Eval-only story under Building the product"
+        }
+      ],
+      "deletion": "CONTEXT.md losing Story ledger, Pinned or Eval-only story under Building the product",
       "mutation": null,
       "evalCase": null
     },
@@ -938,8 +951,13 @@
       "story": 53,
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "CONTEXT.md no longer reserving pinned for a deterministic test and covered by an eval for an eval case (pinned only by an interpolated test title)",
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md reserves \"pinned\" for a deterministic test and \"covered by an eval\" for an eval case"
+        }
+      ],
+      "deletion": "CONTEXT.md no longer reserving pinned for a deterministic test and covered by an eval for an eval case",
       "mutation": null,
       "evalCase": null
     },
