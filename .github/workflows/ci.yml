@@ -17,6 +17,10 @@ jobs:
         node: ["22.18", "24"]
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history, so the closure step below finds the merge base
+          # with origin/main.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
@@ -26,3 +30,6 @@ jobs:
       # that check's check:generated step compares.
       - run: npm run check
       - run: npm run build
+      # A closure PR may change only the landed spec, its ledger and ADRs.
+      - if: startsWith(github.head_ref, 'close-spec-')
+        run: npm run specs -- closure --base origin/main

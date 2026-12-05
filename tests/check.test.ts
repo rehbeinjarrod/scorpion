@@ -151,7 +151,9 @@ describe("CI", () => {
     );
     const job = workflow.jobs.check;
     assert.deepEqual(job.strategy.matrix.node, ["22.18", "24"]);
-    const runs = (job.steps as { run?: string }[])
+    // Conditional steps, such as the closure check, are pinned where they live.
+    const runs = (job.steps as { run?: string; if?: string }[])
+      .filter((s) => s.if === undefined)
       .map((s) => s.run)
       .filter((run) => run !== undefined);
     assert.deepEqual(runs, ["npm ci", "npm run check", "npm run build"]);
