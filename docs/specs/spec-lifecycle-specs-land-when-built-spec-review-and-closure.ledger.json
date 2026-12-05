@@ -6,7 +6,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say every built spec lands under docs/specs/"
+        }
+      ],
       "deletion": "The specs rules file no longer saying every built spec lands under docs/specs/",
       "mutation": null,
       "evalCase": null
@@ -26,7 +31,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say a spec is written and refined in its issue until it is built"
+        }
+      ],
       "deletion": "The specs rules file no longer saying a spec is written and refined in its issue until it is built",
       "mutation": null,
       "evalCase": null
@@ -46,7 +56,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules and the spec-review skill say a landed spec is the issue's final text, appended verbatim"
+        }
+      ],
       "deletion": "The specs rules file or the spec-review skill no longer saying a landed spec is the issue's final text, appended verbatim",
       "mutation": null,
       "evalCase": null
@@ -146,7 +161,12 @@
       "story": 9,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say how specs land, their front matter, and the review and closure loop"
+        }
+      ],
       "deletion": "The specs rules file no longer saying how specs land, their front matter, or the review and closure loop",
       "mutation": null,
       "evalCase": null

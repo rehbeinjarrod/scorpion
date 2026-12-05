@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { bullet, section as markdownSection } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
@@ -176,6 +177,100 @@ describe("committed docs", () => {
       assert.match(ledger, /`docs\/specs\/<spec-slug>\.ledger\.json`/);
       assert.match(ledger, /\bthe ledger is mutable\b/i);
       assert.match(ledger, /spec review writes it/i);
+    });
+  });
+
+  // Specs are worked in their issue and land in the repo at closure, as the
+  // issue's final text, so the rules file must keep saying so.
+  describe("the specs rules file's landing rules", () => {
+    const rules = () =>
+      readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8");
+    // Headings here are passed whole, hashes included.
+    const where = () => markdownSection(rules(), "## Where a spec lives");
+    const closureBullet = (label: string) =>
+      bullet(rules(), "## Spec review and closure", label);
+
+    test("the specs rules say every built spec lands under docs/specs/", () => {
+      assert.match(
+        rules(),
+        /^This folder holds \*\*landed specs\*\*: the fixed record of each spec once it is built\./m,
+      );
+      assert.match(where(), /^- At closure the spec lands here\b/m);
+    });
+
+    test("the specs rules say a spec is written and refined in its issue until it is built", () => {
+      assert.match(
+        where(),
+        /^- A spec is written and refined in its GitHub issue\b.*\. It stays there until its closure\./m,
+      );
+    });
+
+    test("the specs rules and the spec-review skill say a landed spec is the issue's final text, appended verbatim", () => {
+      assert.match(
+        where(),
+        /lands here as the issue's final text: the record of what agents were authorised to build\./,
+      );
+      assert.match(
+        closureBullet("Clean."),
+        /lands the spec here from the issue's final text/,
+      );
+
+      const land = markdownSection(
+        readFileSync(
+          join(repoRoot, ".claude/skills/spec-review/SKILL.md"),
+          "utf8",
+        ),
+        "#### Land the spec",
+      );
+      assert.match(land, /append the issue's body exactly as it stands/);
+      assert.match(
+        land,
+        /Never retype, reword or trim it: the landed spec is the issue's final text\./,
+      );
+    });
+
+    test("the specs rules say how specs land, their front matter, and the review and closure loop", () => {
+      assert.ok(where(), "the rules have no Where a spec lives section");
+
+      const landed = markdownSection(rules(), "## A landed spec");
+      assert.match(
+        landed,
+        /Name the file after the spec's title in kebab-case/,
+      );
+      for (const [field, holds] of [
+        ["type", "`spec`"],
+        ["status", "`built`"],
+        ["date", "The closure date"],
+        ["issue", "The spec issue's URL"],
+        ["tags", "`[spec, …]`"],
+      ]) {
+        assert.ok(
+          landed.includes(`| \`${field}\` | ${holds}`),
+          `the front-matter table has no ${field} row holding ${holds}`,
+        );
+      }
+
+      const loop = markdownSection(rules(), "## Spec review and closure");
+      for (const reviewer of ["Conformance", "Coverage"]) {
+        assert.ok(
+          closureBullet(reviewer),
+          `the loop has no ${reviewer} reviewer`,
+        );
+      }
+      assert.match(loop, /Each run ends in exactly one outcome, never both/);
+      const findings = closureBullet("Findings.");
+      assert.match(
+        findings,
+        /as sub-issues of the spec, labelled `ready-for-agent`/,
+      );
+      assert.match(findings, /the review runs again once they are fixed/);
+      const clean = closureBullet("Clean.");
+      assert.match(clean, /Open one closure PR/);
+      assert.match(clean, /carries `Closes #N` for the spec issue/);
+      assert.match(
+        loop,
+        /The operator's merge of the closure PR is the acceptance\./,
+      );
     });
   });
 
