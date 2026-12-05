@@ -225,3 +225,83 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
     );
   });
 });
+
+// Closure's ADR handling and its PR: the clean outcome accepts the spec's
+// proposed ADRs, closes the spec issue, and leaves out an ADR the operator
+// rejected on a closure PR. The skill, the specs rules and the ADR rules all
+// say it, so these tests pin each, read in place.
+describe("the spec-review skill's closure ADRs, issue closing and rejection", () => {
+  const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
+  const cleanRule = () =>
+    bullet(
+      read("docs/specs/AGENTS.md"),
+      "## Spec review and closure",
+      "Clean.",
+    );
+
+  test("the closure accepts each proposed ADR naming the spec and points its spec at the landed spec", () => {
+    const pick = section("#### Pick the ADRs");
+    assert.match(
+      pick,
+      /List the ADRs in `docs\/architecture\/decisions\/` whose front-matter `spec` is exactly `<url>`, quoted or not/,
+    );
+    assert.match(
+      pick,
+      /- \*\*Accept\*\* each one at `status: proposed` that isn't rejected\./,
+    );
+
+    const accept = section("#### Accept the ADRs");
+    assert.match(
+      accept,
+      /In each ADR to accept, change exactly two front-matter lines, in the same edit:/,
+    );
+    assert.match(accept, /^- `status: proposed` becomes `status: accepted`;$/m);
+    assert.match(
+      accept,
+      /^- the `spec` line, quoted or not, becomes `spec: \.\.\/\.\.\/specs\/<slug>\.md`\.$/m,
+    );
+
+    assert.match(
+      cleanRule(),
+      /moves each ADR whose `spec` names the issue to `accepted`, and in the same edit sets its `spec` to the landed spec's path/,
+    );
+  });
+
+  test("the closure PR body carries Closes #N for the spec issue", () => {
+    const openPr = section("#### Open the PR");
+    assert.match(openPr, /^```markdown\nCloses #N\n/m);
+    assert.match(openPr, /gh pr create [^\n]*--body "<body>"/);
+
+    assert.match(cleanRule(), /carries `Closes #N` for the spec issue/);
+  });
+
+  test("the skill and the rules leave an ADR rejected in a closure PR review comment out of the next closure run", () => {
+    assert.match(
+      section("#### Read rejections"),
+      /the operator rejected it in a comment on any closure PR from the list: a PR comment, a review, or an inline review comment\./,
+    );
+    assert.match(
+      section("#### Pick the ADRs"),
+      /- \*\*Leave out\*\* every other one, each with its reason: rejected, with the comment/,
+    );
+    assert.match(
+      section("#### Open the PR"),
+      /To reject an ADR, leave a review comment saying so, then run spec review again\./,
+    );
+
+    assert.match(
+      markdownSection(
+        read("docs/specs/AGENTS.md"),
+        "## Spec review and closure",
+      ),
+      /To reject an ADR, the operator leaves a review comment on the closure PR, and the next run redoes closure without accepting it/,
+    );
+    assert.match(
+      markdownSection(
+        read("docs/architecture/AGENTS.md"),
+        "### ADRs and specs",
+      ),
+      /an ADR rejected in review of the closure PR is left out of the next closure run\./,
+    );
+  });
+});

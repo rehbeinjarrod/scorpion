@@ -809,7 +809,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the closure accepts each proposed ADR naming the spec and points its spec at the landed spec"
+        }
+      ],
       "deletion": "The closure no longer moving each ADR naming the spec to `accepted` and pointing its `spec` at the landed spec",
       "mutation": null,
       "evalCase": null
@@ -829,7 +834,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the closure PR body carries Closes #N for the spec issue"
+        }
+      ],
       "deletion": "The closure PR body no longer carrying `Closes #N`",
       "mutation": null,
       "evalCase": null
@@ -863,7 +873,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill and the rules leave an ADR rejected in a closure PR review comment out of the next closure run"
+        }
+      ],
       "deletion": "The rules or skill no longer saying an ADR rejected in a closure PR review comment is left out of the next closure run",
       "mutation": null,
       "evalCase": null
