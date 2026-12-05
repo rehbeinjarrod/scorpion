@@ -14,7 +14,8 @@
     "check:generated": "node scripts/check-generated.ts",
     "wiki": "node scripts/wiki.ts",
     "specs": "node scripts/specs.ts",
-    "check": "node scripts/check.ts"
+    "check": "node scripts/check.ts",
+    "prepare": "if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks; fi"
   },
   "dependencies": {
     "github-slugger": "2.0.0",

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Aborts the push while `npm run check` is red, so red commits don't leave
+# the machine. `npm install` and `npm ci` install it: package.json's
+# `prepare` script points `core.hooksPath` at this folder.
+exec npm run check
