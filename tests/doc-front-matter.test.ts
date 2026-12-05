@@ -116,6 +116,38 @@ describe("committed specs", () => {
   });
 });
 
+// Requirements describe the future end state, so they never track the specs
+// that slice them. Requirements have no schema yet, so this only checks the
+// fields naming specs are absent.
+describe("requirements", () => {
+  const requirements = new URL("requirements/", docs);
+
+  /** The spec-naming fields a requirement's front matter carries. */
+  function specFields(data: unknown): string[] {
+    assert.ok(
+      data !== null && typeof data === "object",
+      "front matter is not a map",
+    );
+    return ["spec", "specs"].filter((field) => field in data);
+  }
+
+  // Checks only the template until the first requirement lands.
+  test("neither the requirement template nor any requirement names its specs", async () => {
+    assert.deepEqual(
+      specFields(await filledFrontMatter("requirement.md")),
+      [],
+      "requirement.md",
+    );
+    const names = (await readdir(requirements, { recursive: true })).filter(
+      (name) => name.endsWith(".md") && !name.endsWith("AGENTS.md"),
+    );
+    for (const name of names) {
+      const text = await readFile(new URL(name, requirements), "utf8");
+      assert.deepEqual(specFields(frontMatterOf(text)), [], name);
+    }
+  });
+});
+
 describe("doc templates", () => {
   test("an ADR made from the ADR template validates", async () => {
     assertValid(adr, await filledFrontMatter("adr.md"), "adr.md");
