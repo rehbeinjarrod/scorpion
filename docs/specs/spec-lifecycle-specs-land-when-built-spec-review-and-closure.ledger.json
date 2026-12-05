@@ -480,7 +480,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill takes a spec issue number as its argument"
+        }
+      ],
       "deletion": "The spec-review skill no longer taking a spec issue number as its argument",
       "mutation": null,
       "evalCase": null
@@ -500,7 +505,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill pins a clean main and passes the done sub-issues and their PRs to the reviewers as pointers"
+        }
+      ],
       "deletion": "The spec-review skill no longer pinning a clean `main`, or no longer passing sub-issues and PRs to the reviewers as pointers",
       "mutation": null,
       "evalCase": null
@@ -520,7 +530,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the conformance brief asks for missing or partial behaviour, scope creep and behaviour built wrong, each quoting the spec line"
+        }
+      ],
       "deletion": "The conformance brief no longer asking for missing or partial behaviour, scope creep and behaviour built wrong, each quoting the spec line",
       "mutation": null,
       "evalCase": null
@@ -569,7 +584,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief reports a test or enforcer row with no tests as a finding, even when the code works"
+        }
+      ],
       "deletion": "The coverage brief no longer reporting a test or enforcer row with no tests as a finding even when the code works",
       "mutation": null,
       "evalCase": null
@@ -614,7 +634,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill spawns both reviewers in one message with fresh context, and presents their reports side by side without merging or reranking"
+        }
+      ],
       "deletion": "The skill no longer spawning both reviewers in one message with fresh context, or no longer presenting their reports side by side without merging or reranking",
       "mutation": null,
       "evalCase": null
@@ -634,7 +659,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the findings outcome opens each sub-issue labelled ready-for-agent under the spec, then stops"
+        }
+      ],
       "deletion": "The findings outcome no longer opening findings as sub-issues of the spec labelled `ready-for-agent`, then stopping",
       "mutation": null,
       "evalCase": null
@@ -654,7 +684,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill skips findings whose sub-issue was closed as not planned"
+        }
+      ],
       "deletion": "The skill no longer skipping findings whose sub-issue was closed as \"not planned\"",
       "mutation": null,
       "evalCase": null
@@ -674,7 +709,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill and the specs rules end each run in exactly one outcome, findings or a closure PR"
+        }
+      ],
       "deletion": "The skill no longer taking exactly one outcome, findings or a closure PR",
       "mutation": null,
       "evalCase": null
@@ -694,7 +734,12 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill and the specs rules say the review runs again once its findings are fixed or waived"
+        }
+      ],
       "deletion": "The skill and rules no longer saying the review runs again once its findings are fixed or waived",
       "mutation": null,
       "evalCase": null
