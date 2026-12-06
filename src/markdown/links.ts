@@ -1,5 +1,5 @@
 import { readFile, stat } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 import {
   type Heading,
   type MarkdownOutline,
@@ -112,5 +112,45 @@ export async function kindOf(
     return (await stat(path)).isFile() ? "file" : "folder";
   } catch {
     return undefined;
+  }
+}
+
+/** A path from `root`, with forward slashes. */
+export function displayPath(root: string, path: string): string {
+  return relative(root, path).split(sep).join("/");
+}
+
+/** The rule a link problem breaks, and what to tell the reader. */
+export type LinkFinding = {
+  rule: "relative-link" | "anchor" | "obsidian-anchor";
+  message: string;
+};
+
+/** Words a link problem as a finding, naming paths from `root`. */
+export function describeLinkProblem(
+  root: string,
+  problem: LinkProblem,
+): LinkFinding {
+  switch (problem.kind) {
+    case "malformed":
+      return {
+        rule: "relative-link",
+        message: "The link is not valid percent-encoding",
+      };
+    case "missing":
+      return {
+        rule: "relative-link",
+        message: `No file at ${displayPath(root, problem.target)}`,
+      };
+    case "anchor":
+      return {
+        rule: "anchor",
+        message: `No heading in ${displayPath(root, problem.target)} has the GitHub anchor "#${problem.anchor}"`,
+      };
+    case "obsidian-anchor":
+      return {
+        rule: "obsidian-anchor",
+        message: `Obsidian doesn't resolve "#${problem.anchor}" to the heading "${problem.heading.text}" on line ${problem.heading.line}; link a heading whose GitHub and Obsidian anchors are the same, such as a single word`,
+      };
   }
 }
