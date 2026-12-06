@@ -128,3 +128,20 @@ describe("package scripts", () => {
     assert.equal(scripts.test, 'node --test "tests/**/*.test.ts"');
   });
 });
+
+describe("biome.json", () => {
+  test("covers every JSON file but Obsidian's settings and generated files", async () => {
+    const config = JSON.parse(
+      await readFile(join(repoRoot, "biome.json"), "utf8"),
+    );
+    assert.deepEqual(config.files.includes, [
+      "src/**",
+      "scripts/**",
+      "tests/**",
+      "**/*.json",
+      "!docs/.obsidian",
+      "!schemas",
+      "!plugin/dist",
+    ]);
+  });
+});

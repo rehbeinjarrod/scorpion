@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["src/**", "scripts/**", "tests/**", "*.json"]
+    "includes": [
+      "src/**",
+      "scripts/**",
+      "tests/**",
+      "**/*.json",
+      "!docs/.obsidian",
+      "!schemas",
+      "!plugin/dist"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
