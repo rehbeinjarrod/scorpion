@@ -17,11 +17,11 @@ import {
   parseDocument,
   type Scalar,
 } from "yaml";
+import { resolveLink } from "../markdown/links.ts";
+import { type MarkdownOutline, readOutline } from "../markdown/parse.ts";
 import { displayPath } from "./findings.ts";
 import { escapeLabel, indexLine, insertInSection, pageTitle } from "./fix.ts";
-import { resolveLink } from "./links.ts";
 import { markdownFiles } from "./lint.ts";
-import { type MarkdownOutline, readOutline } from "./markdown.ts";
 import {
   indexFile,
   indexSections,

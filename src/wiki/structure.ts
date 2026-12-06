@@ -1,8 +1,8 @@
 import { dirname, resolve } from "node:path";
+import { type Outlines, resolveLink } from "../markdown/links.ts";
+import type { MarkdownOutline } from "../markdown/parse.ts";
 import { displayPath, type Finding } from "./findings.ts";
-import { type Outlines, resolveLink } from "./links.ts";
 import { bulletLines, type LogEntry, logOperations, readLog } from "./log.ts";
-import type { MarkdownOutline } from "./markdown.ts";
 
 /** The PARA folders that hold pages, in filing order. */
 export const paraFolders = [

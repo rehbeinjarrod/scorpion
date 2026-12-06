@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { describe, test } from "node:test";
-import { readFrontMatter } from "../src/wiki/front-matter.ts";
+import { readFrontMatter } from "../src/markdown/front-matter.ts";
 import { section } from "./helpers/markdown.ts";
 
 const skills = new URL("../.claude/skills/", import.meta.url);

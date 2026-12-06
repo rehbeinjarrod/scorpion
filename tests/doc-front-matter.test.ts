@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { access, readdir, readFile } from "node:fs/promises";
 import { describe, test } from "node:test";
 import type * as z from "zod";
+import { readFrontMatter } from "../src/markdown/front-matter.ts";
 import { adr } from "../src/schemas/adr.ts";
 import { landedSpec } from "../src/schemas/spec.ts";
-import { readFrontMatter } from "../src/wiki/front-matter.ts";
 import { fillTemplate } from "./helpers/templates.ts";
 
 const docs = new URL("../docs/", import.meta.url);
