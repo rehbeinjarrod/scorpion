@@ -1,7 +1,7 @@
 import type { RootContent } from "mdast";
 import { toString as textOf } from "mdast-util-to-string";
-import { readFrontMatter } from "../wiki/front-matter.ts";
-import { parseMarkdown } from "../wiki/markdown.ts";
+import { readFrontMatter } from "../markdown/front-matter.ts";
+import { parseMarkdown } from "../markdown/parse.ts";
 
 /** A spec that has landed in the specs folder, as the check needs it. */
 export type LandedSpec = {

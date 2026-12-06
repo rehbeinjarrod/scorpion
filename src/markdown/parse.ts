@@ -119,3 +119,12 @@ export function obsidianKey(text: string): string {
     .trim()
     .toLowerCase();
 }
+
+/** The heading Obsidian lands on for a one-segment heading anchor. */
+export function obsidianHeading(
+  headings: readonly Heading[],
+  anchor: string,
+): Heading | undefined {
+  const key = obsidianKey(anchor);
+  return headings.find((h) => obsidianKey(h.text) === key);
+}

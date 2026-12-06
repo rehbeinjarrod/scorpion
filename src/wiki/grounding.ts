@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type { Nodes } from "mdast";
+import { parseMarkdown } from "../markdown/parse.ts";
 import { displayPath, type Finding } from "./findings.ts";
-import { parseMarkdown } from "./markdown.ts";
 import type { Page } from "./structure.ts";
 
 /** A claim on a page that must appear word for word in a cited source. */

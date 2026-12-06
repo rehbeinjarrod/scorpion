@@ -4,12 +4,13 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
 import { promisify } from "node:util";
 import type * as z from "zod";
+import { readFrontMatter } from "../markdown/front-matter.ts";
+import { Outlines } from "../markdown/links.ts";
 import { wikiPage } from "../schemas/wiki-page.ts";
 import { wikiSource } from "../schemas/wiki-source.ts";
 import { displayPath, type Finding } from "./findings.ts";
-import { readFrontMatter } from "./front-matter.ts";
 import { checkGrounding } from "./grounding.ts";
-import { checkCommittedLinks, checkLinks, Outlines } from "./links.ts";
+import { checkCommittedLinks, checkLinks } from "./links.ts";
 import {
   checkStructure,
   indexFile,

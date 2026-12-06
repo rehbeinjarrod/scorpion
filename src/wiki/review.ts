@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { readFrontMatter } from "../markdown/front-matter.ts";
+import { Outlines, resolveLink } from "../markdown/links.ts";
 import { displayPath } from "./findings.ts";
-import { readFrontMatter } from "./front-matter.ts";
-import { Outlines, resolveLink } from "./links.ts";
 import { markdownFiles } from "./lint.ts";
 import { bulletLines, type LogEntry, openingLine, readLog } from "./log.ts";
 import { logFile, type ParaFolder, paraFolders } from "./structure.ts";

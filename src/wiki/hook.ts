@@ -1,7 +1,7 @@
 import { lstat, readFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { readFrontMatter } from "../markdown/front-matter.ts";
 import { displayPath, type Finding } from "./findings.ts";
-import { readFrontMatter } from "./front-matter.ts";
 import {
   attachmentsFolder,
   lintWiki,

@@ -1,10 +1,10 @@
 import type { Dirent } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, sep } from "node:path";
+import { readFrontMatter } from "../markdown/front-matter.ts";
+import { kindOf, Outlines, resolveLink } from "../markdown/links.ts";
+import { type MarkdownOutline, readOutline } from "../markdown/parse.ts";
 import type { Finding } from "./findings.ts";
-import { readFrontMatter } from "./front-matter.ts";
-import { kindOf, Outlines, resolveLink } from "./links.ts";
-import { type MarkdownOutline, readOutline } from "./markdown.ts";
 import {
   indexFile,
   indexSections,
