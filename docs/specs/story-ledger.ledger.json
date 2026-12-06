@@ -692,7 +692,7 @@
         },
         {
           "file": "tests/check.test.ts",
-          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check"
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
       "deletion": "specs check no longer reporting a landed spec with no ledger, or the Stop hook, pre-push or CI no longer running it through check",
@@ -734,7 +734,7 @@
         },
         {
           "file": "tests/check.test.ts",
-          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check"
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
       "deletion": "specs check no longer reporting a ledger misnamed for its landed spec, specs closure rejecting the ledger beside it or CI no longer running it on a close-spec- branch, or the Stop hook, pre-push or CI no longer running check",
@@ -776,7 +776,7 @@
         },
         {
           "file": "tests/check.test.ts",
-          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check"
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
       "deletion": "specs check no longer rejecting a ledger that breaks its schema or names a missing test, or the Stop hook, pre-push or CI no longer running it through check",

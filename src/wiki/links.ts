@@ -1,5 +1,10 @@
 import { isAbsolute, relative } from "node:path";
-import { checkLink, type Outlines, resolveLink } from "../markdown/links.ts";
+import {
+  checkLink,
+  describeLinkProblem,
+  type Outlines,
+  resolveLink,
+} from "../markdown/links.ts";
 import { displayPath, type Finding } from "./findings.ts";
 
 /** The wiki file a committed doc may link to: its rules, which git tracks. */
@@ -22,38 +27,14 @@ export async function checkLinks(
     const problem = await checkLink(file, url, outlines);
     if (problem === undefined) continue;
     const at = { file: from, line, link: url };
-    switch (problem.kind) {
-      case "malformed":
-        findings.push({
-          rule: "relative-link",
-          ...at,
-          message: "The link is not valid percent-encoding",
-        });
-        break;
-      case "missing":
-        findings.push({
-          rule: missingRule,
-          ...at,
-          message:
-            missingRule === "index-line"
-              ? `The index lists ${displayPath(root, problem.target)}, which doesn't exist`
-              : `No file at ${displayPath(root, problem.target)}`,
-        });
-        break;
-      case "anchor":
-        findings.push({
-          rule: "anchor",
-          ...at,
-          message: `No heading in ${displayPath(root, problem.target)} has the GitHub anchor "#${problem.anchor}"`,
-        });
-        break;
-      case "obsidian-anchor":
-        findings.push({
-          rule: "obsidian-anchor",
-          ...at,
-          message: `Obsidian doesn't resolve "#${problem.anchor}" to the heading "${problem.heading.text}" on line ${problem.heading.line}; link a heading whose GitHub and Obsidian anchors are the same, such as a single word`,
-        });
-        break;
+    if (problem.kind === "missing" && missingRule === "index-line") {
+      findings.push({
+        rule: "index-line",
+        ...at,
+        message: `The index lists ${displayPath(root, problem.target)}, which doesn't exist`,
+      });
+    } else {
+      findings.push({ ...at, ...describeLinkProblem(root, problem) });
     }
   }
   return findings;

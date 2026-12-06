@@ -122,7 +122,7 @@ describe("check", () => {
 });
 
 describe("check's steps", () => {
-  test("are typecheck, lint, test, check:generated and specs check, in that order", () => {
+  test("are typecheck, lint, test, check:generated, specs check and docs check, in that order", () => {
     assert.deepEqual(
       checkSteps.map((s) => [s.name, s.command, ...s.args].join(" ")),
       [
@@ -131,6 +131,7 @@ describe("check's steps", () => {
         "test npm test",
         "check:generated npm run check:generated",
         "specs check npm run specs -- check",
+        "docs check npm run docs -- check",
       ],
     );
   });
@@ -169,9 +170,9 @@ describe("check's binding places", () => {
       .filter((line) => line !== "" && !line.startsWith("#"));
   }
 
-  test("the Stop hook, pre-push and CI each run check, and check runs specs check", async () => {
+  test("the Stop hook, pre-push and CI each run check, and check runs specs check and docs check", async () => {
     // check itself: the npm script runs the entry point, which runs checkSteps,
-    // and those include specs check.
+    // and those include specs check and docs check.
     const pkg = JSON.parse(
       await readFile(join(repoRoot, "package.json"), "utf8"),
     );
@@ -186,6 +187,13 @@ describe("check's binding places", () => {
         (s) => [s.command, ...s.args].join(" ") === "npm run specs -- check",
       ),
       "check doesn't run specs check",
+    );
+    assert.equal(pkg.scripts.docs, "node scripts/docs.ts");
+    assert.ok(
+      checkSteps.some(
+        (s) => [s.command, ...s.args].join(" ") === "npm run docs -- check",
+      ),
+      "check doesn't run docs check",
     );
 
     // The Stop hook: an agent's turn ending.

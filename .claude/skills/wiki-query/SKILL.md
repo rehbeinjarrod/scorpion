@@ -27,7 +27,7 @@ Search the wiki with its path named explicitly, as the rules' Query section show
 
 ## 4. Read and answer
 
-Read every page from steps 2 and 3, and follow their links to related pages that bear on the question. Answer from those pages, linking every page used by its path from the repo root, such as [LLM wiki](docs/research/areas/llm-wiki.md). Say where a page is a draft, disputed or superseded, and where the pages leave the question open. Where only a source holds what the question needs, name the source and say it is waiting for ingest. Done when every claim in the answer traces to a linked page.
+Read every page from steps 2 and 3, and follow their links to related pages that bear on the question. Answer from those pages, linking every page used by its path from the repo root, such as `[LLM wiki](docs/research/areas/llm-wiki.md)`. Say where a page is a draft, disputed or superseded, and where the pages leave the question open. Where only a source holds what the question needs, name the source and say it is waiting for ingest. Done when every claim in the answer traces to a linked page.
 
 ## 5. Offer to file it
 

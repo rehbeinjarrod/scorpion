@@ -1,4 +1,4 @@
-import { relative, sep } from "node:path";
+export { displayPath } from "../markdown/links.ts";
 
 export type Finding = {
   rule:
@@ -32,8 +32,3 @@ export type Finding = {
   sources?: string[];
   message: string;
 };
-
-/** A path from the wiki root, with forward slashes. */
-export function displayPath(root: string, path: string): string {
-  return relative(root, path).split(sep).join("/");
-}
