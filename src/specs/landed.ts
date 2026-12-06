@@ -9,6 +9,10 @@ export type LandedSpec = {
   name: string;
   /** Its front matter's `issue`: the spec issue's URL. */
   issue: string;
+  /**
+   * The file name its title gives it, or `undefined` when it has no `#` title.
+   */
+  titleName: string | undefined;
   /** The numbers of the stories under its User Stories heading. */
   stories: Set<number>;
 };
@@ -32,7 +36,32 @@ export function readLandedSpec(name: string, text: string): LandedSpec | null {
   }
   const { issue } = data;
   if (typeof issue !== "string") return null;
-  return { name, issue, stories: storyNumbers(text) };
+  return {
+    name,
+    issue,
+    titleName: titleName(text),
+    stories: storyNumbers(text),
+  };
+}
+
+/**
+ * Names a spec after its first `#` heading, by the closure rule: lowercase,
+ * every run of characters other than a–z and 0–9 becomes one hyphen, and
+ * hyphens are trimmed from both ends. Works on the heading as written, which
+ * is the issue's title.
+ */
+function titleName(text: string): string | undefined {
+  const title = parseMarkdown(text).children.find(
+    (node) => node.type === "heading" && node.depth === 1,
+  );
+  if (!title?.position) return;
+  const { start, end } = title.position;
+  const slug = text
+    .slice(start.offset, end.offset)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `${slug}.md`;
 }
 
 /**

@@ -274,6 +274,45 @@ describe("specs check: a landed spec's ledger", () => {
     );
   });
 
+  test("a landed spec not named in kebab-case after its title is a finding", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      "docs/specs/99-a-landed-spec.md": landedSpec(1),
+      "docs/specs/99-a-landed-spec.ledger.json": ledger([row()]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file]),
+      [["spec-name", "docs/specs/99-a-landed-spec.md"]],
+    );
+    assert.match(result.findings[0]?.message ?? "", / a-landed-spec\.md/);
+  });
+
+  test("a landed spec's title makes its name with each run of other characters as one hyphen", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      "docs/specs/docs-check-links-anchors-2.md": landedSpec(1).replace(
+        "# A landed spec",
+        "# `docs check`: links & anchors (2)",
+      ),
+      "docs/specs/docs-check-links-anchors-2.ledger.json": ledger([row()]),
+    });
+    assert.deepEqual((await check(cwd)).findings, []);
+  });
+
+  test("a landed spec with no title is a finding", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [specPath]: landedSpec(1).replace("# A landed spec\n", ""),
+      [landedLedgerPath]: ledger([row()]),
+    });
+    assert.deepEqual(
+      (await check(cwd)).findings.map((f) => [f.rule, f.file]),
+      [["spec-name", specPath]],
+    );
+  });
+
   test("a landed spec story with no row is a finding", async () => {
     const cwd = await makeRepo({
       "tests/thing.test.ts": testFile,
@@ -362,10 +401,9 @@ describe("specs check: a landed spec's ledger", () => {
     const cwd = await makeRepo({
       "tests/thing.test.ts": testFile,
       [specPath]: landedSpec(1),
-      "docs/specs/other-spec.md": landedSpec(1).replace(
-        "/issues/99",
-        "/issues/98",
-      ),
+      "docs/specs/other-spec.md": landedSpec(1)
+        .replace("/issues/99", "/issues/98")
+        .replace("# A landed spec", "# Other spec"),
       [landedLedgerPath]: ledger([row()]),
     });
     const result = await check(cwd);
