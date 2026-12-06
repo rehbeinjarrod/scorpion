@@ -12,7 +12,7 @@ export type LandedSpec = {
   /**
    * The file name its title gives it, or `undefined` when it has no `#` title.
    */
-  titleName: string | undefined;
+  expectedName: string | undefined;
   /** The numbers of the stories under its User Stories heading. */
   stories: Set<number>;
 };
@@ -39,7 +39,7 @@ export function readLandedSpec(name: string, text: string): LandedSpec | null {
   return {
     name,
     issue,
-    titleName: titleName(text),
+    expectedName: expectedName(text),
     stories: storyNumbers(text),
   };
 }
@@ -50,7 +50,7 @@ export function readLandedSpec(name: string, text: string): LandedSpec | null {
  * hyphens are trimmed from both ends. Works on the heading as written, which
  * is the issue's title.
  */
-function titleName(text: string): string | undefined {
+function expectedName(text: string): string | undefined {
   const title = parseMarkdown(text).children.find(
     (node) => node.type === "heading" && node.depth === 1,
   );

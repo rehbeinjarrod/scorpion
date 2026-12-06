@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import { basename, posix, resolve } from "node:path";
 import type * as z from "zod";
 import { readFrontMatter } from "../markdown/front-matter.ts";
-import { kindOf } from "../markdown/links.ts";
 import { adr } from "../schemas/adr.ts";
 import { doc } from "../schemas/doc.ts";
 import { landedSpec } from "../schemas/spec.ts";
@@ -63,7 +62,7 @@ async function problemWith(
   if (file.startsWith(decisionsFolder)) {
     const result = adr.safeParse(data);
     if (!result.success) return describeIssues(result.error);
-    return missingSpec(root, file, result.data.spec, files);
+    return missingSpec(file, result.data.spec, files);
   }
   const schema = file.startsWith(specsFolder) ? landedSpec : doc;
   const result = schema.safeParse(data);
@@ -74,16 +73,14 @@ async function problemWith(
  * Says so when an ADR's `spec` is a path that reaches no file, or only one git
  * ignores, which clones don't have. An issue URL isn't fetched.
  */
-async function missingSpec(
-  root: string,
+function missingSpec(
   file: string,
   spec: string,
   { present }: RepoFiles,
-): Promise<string | undefined> {
+): string | undefined {
   if (!spec.endsWith(".md")) return;
   const target = posix.join(posix.dirname(file), spec);
-  if (present.has(target) && (await kindOf(resolve(root, target))) === "file")
-    return;
+  if (present.has(target)) return;
   return `spec: No landed spec at ${target}`;
 }
 

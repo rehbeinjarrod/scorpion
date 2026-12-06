@@ -52,14 +52,14 @@ export async function checkSpecs(
   const landed = new Map<string, LandedSpec>();
   for (const spec of specs) {
     if (!landed.has(spec.issue)) landed.set(spec.issue, spec);
-    if (spec.name === spec.titleName) continue;
+    if (spec.name === spec.expectedName) continue;
     findings.push({
       rule: "spec-name",
       file: displayPath(cwd, join(specsDir, spec.name)),
       message:
-        spec.titleName === undefined
+        spec.expectedName === undefined
           ? `The landed spec ${spec.name} has no # title to be named after`
-          : `A landed spec is named in kebab-case after its title, so ${spec.name} must be named ${spec.titleName}`,
+          : `A landed spec is named in kebab-case after its title, so ${spec.name} must be named ${spec.expectedName}`,
     });
   }
   /** Issues some well-formed ledger carries. */

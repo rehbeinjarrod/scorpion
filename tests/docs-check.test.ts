@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
@@ -157,6 +157,23 @@ describe("docs check: links", () => {
     assert.deepEqual(brief((await check(cwd)).findings), [
       "relative-link docs/research/AGENTS.md:3 gone.md",
     ]);
+  });
+
+  test("takes a tracked file deleted but not staged as gone, reporting what still names it", async () => {
+    const cwd = await docsRepo({
+      "AGENTS.md": "# Rules\n\n[Guide](docs/guide.md)\n",
+      "docs/guide.md": guide,
+      [adrPath]: adr("../../specs/a-thing.md"),
+      [specPath]: landedSpec,
+    });
+    await rm(join(cwd, "docs/guide.md"));
+    await rm(join(cwd, specPath));
+    const result = await check(cwd);
+    assert.deepEqual(brief(result.findings), [
+      "relative-link AGENTS.md:3 docs/guide.md",
+      `front-matter ${adrPath}`,
+    ]);
+    assert.equal(result.exitCode, 1);
   });
 
   test("reports a link to a git-ignored file, which clones don't have", async () => {

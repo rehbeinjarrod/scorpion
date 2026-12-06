@@ -98,7 +98,7 @@
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "Dropping `issue` from the landed-spec schema, or a landed spec losing its issue URL",
+      "deletion": "Dropping `issue` from the landed-spec schema, docs check no longer holding landed specs to that schema, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -124,7 +124,7 @@
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "Dropping `type: spec`, `status: built`, `date` or `tags` from the landed-spec schema, or a landed spec losing one",
+      "deletion": "Loosening `type: spec` or `status: built` in the landed-spec schema, docs check no longer holding landed specs to that schema, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -142,7 +142,7 @@
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "A landed spec named other than its title's kebab-case slug, such as with its issue number",
+      "deletion": "specs check no longer reporting a landed spec named other than its title's kebab-case slug, such as with its issue number, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -211,7 +211,7 @@
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "Moving landed specs out of docs/specs/, so the accepted ADRs' spec paths break",
+      "deletion": "docs check no longer reporting an ADR whose landed-spec path under docs/specs/ doesn't exist, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -336,7 +336,7 @@
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "Making `spec` optional in the ADR schema, or an ADR losing its spec",
+      "deletion": "Making `spec` optional in the ADR schema, docs check no longer holding ADRs to that schema, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -476,7 +476,7 @@
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "ADRs 0001–0003 losing their spec",
+      "deletion": "docs check no longer reporting an ADR without its spec, as ADRs 0001–0003 were, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },

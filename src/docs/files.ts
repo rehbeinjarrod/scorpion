@@ -11,10 +11,10 @@ export const researchFolder = "docs/research/";
 
 /** A repo's files as git sees them, as paths from the root. */
 export type RepoFiles = {
-  /** The files git tracks, sorted. */
+  /** The files git tracks, sorted, less any deleted but not yet staged. */
   tracked: string[];
   /**
-   * Every file git tracks or would track, and every folder holding one, the
+   * Those, every file git would track, and every folder holding one, the
    * root (`""`) among them: what a doc may point at.
    */
   present: ReadonlySet<string>;
@@ -28,7 +28,10 @@ export async function listFiles(
   root: string,
   env: NodeJS.ProcessEnv,
 ): Promise<RepoFiles> {
-  const tracked = (await gitFiles(root, env, "--cached")).sort();
+  const deleted = new Set(await gitFiles(root, env, "--deleted"));
+  const tracked = (await gitFiles(root, env, "--cached"))
+    .filter((path) => !deleted.has(path))
+    .sort();
   const present = new Set([
     ...tracked,
     ...(await gitFiles(root, env, "--others", "--exclude-standard")),
