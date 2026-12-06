@@ -90,11 +90,15 @@
           "name": "rejects an issue that is not a GitHub issue URL"
         },
         {
-          "file": "tests/doc-front-matter.test.ts",
-          "name": "every landed spec validates"
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a landed spec that breaks the spec schema"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "Dropping `issue` from the landed-spec schema, or a landed spec losing its issue URL",
+      "deletion": "Dropping `issue` from the landed-spec schema, docs check no longer holding landed specs to that schema, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -112,11 +116,15 @@
           "name": "rejects a spec that is not built"
         },
         {
-          "file": "tests/doc-front-matter.test.ts",
-          "name": "every landed spec validates"
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a landed spec that breaks the spec schema"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "Dropping `type: spec`, `status: built`, `date` or `tags` from the landed-spec schema, or a landed spec losing one",
+      "deletion": "Loosening `type: spec` or `status: built` in the landed-spec schema, docs check no longer holding landed specs to that schema, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -126,11 +134,15 @@
       "clause": 3,
       "tests": [
         {
-          "file": "tests/doc-front-matter.test.ts",
-          "name": "every landed spec is named in kebab-case after its title"
+          "file": "tests/specs-check.test.ts",
+          "name": "a landed spec not named in kebab-case after its title is a finding"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "A landed spec named other than its title's kebab-case slug, such as with its issue number",
+      "deletion": "specs check no longer reporting a landed spec named other than its title's kebab-case slug, such as with its issue number, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -191,11 +203,15 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/doc-front-matter.test.ts",
-          "name": "every ADR that names a landed spec points at a file that exists"
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an ADR naming a landed spec that doesn't exist"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "Moving landed specs out of docs/specs/, so the accepted ADRs' spec paths break",
+      "deletion": "docs check no longer reporting an ADR whose landed-spec path under docs/specs/ doesn't exist, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -312,11 +328,15 @@
           "name": "rejects an ADR without a spec"
         },
         {
-          "file": "tests/doc-front-matter.test.ts",
-          "name": "every ADR in the decisions folder validates"
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an ADR that breaks the ADR schema"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "Making `spec` optional in the ADR schema, or an ADR losing its spec",
+      "deletion": "Making `spec` optional in the ADR schema, docs check no longer holding ADRs to that schema, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -448,11 +468,15 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/doc-front-matter.test.ts",
-          "name": "every ADR in the decisions folder validates"
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an ADR that breaks the ADR schema"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "ADRs 0001–0003 losing their spec",
+      "deletion": "docs check no longer reporting an ADR without its spec, as ADRs 0001–0003 were, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -806,10 +830,23 @@
     {
       "story": 37,
       "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "The agent writing the landed spec's front matter and title correctly",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a landed spec that breaks the spec schema"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a landed spec not named in kebab-case after its title is a finding"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
+        }
+      ],
+      "deletion": "docs check no longer reporting a landed spec whose front matter breaks the spec schema, specs check no longer reporting one not named after its title, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },

@@ -35,9 +35,10 @@ Commands:
                         have a row for each of its stories, none for a
                         story it lacks, and distinct part labels on every
                         row of a split story. Every landed spec must have
-                        a ledger beside it. A static read; nothing is
-                        run. Prints JSON findings and exits 1 when there
-                        are any. --specs defaults to ${defaultSpecsPath}.
+                        a ledger beside it, and be named in kebab-case
+                        after its title. A static read; nothing is run.
+                        Prints JSON findings and exits 1 when there are
+                        any. --specs defaults to ${defaultSpecsPath}.
   closure --base <ref>  Check a closure branch: diff HEAD against its merge
                         base with <ref> and report each changed path
                         outside ${closureFolders.join(" and ")}. A file

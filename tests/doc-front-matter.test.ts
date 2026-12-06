@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, readdir, readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { describe, test } from "node:test";
 import type * as z from "zod";
 import { readFrontMatter } from "../src/markdown/front-matter.ts";
@@ -8,8 +8,6 @@ import { landedSpec } from "../src/schemas/spec.ts";
 import { fillTemplate } from "./helpers/templates.ts";
 
 const docs = new URL("../docs/", import.meta.url);
-const decisions = new URL("architecture/decisions/", docs);
-const specs = new URL("specs/", docs);
 
 const issueUrl = "https://github.com/rehbeinjarrod/scorpion/issues/1";
 
@@ -29,25 +27,6 @@ function assertValid(schema: z.ZodType, data: unknown, label: string) {
       .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
       .join("; ")}`,
   );
-}
-
-/** Lists the Markdown files in a folder, leaving out its AGENTS.md. */
-async function markdownIn(folder: URL): Promise<string[]> {
-  return (await readdir(folder)).filter(
-    (name) => name.endsWith(".md") && name !== "AGENTS.md",
-  );
-}
-
-/**
- * Names a spec after its title, by the closure rule: lowercase, every run of
- * characters other than a–z and 0–9 becomes one hyphen, and hyphens are
- * trimmed from both ends.
- */
-function kebabCase(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
 }
 
 /** Fills a doc template's placeholders and reads its front matter. */
@@ -73,48 +52,6 @@ const validSpec = {
   issue: issueUrl,
   tags: ["spec"],
 };
-
-describe("committed ADRs", () => {
-  test("every ADR in the decisions folder validates", async () => {
-    const names = await markdownIn(decisions);
-    assert.ok(names.length > 0, "no ADRs found");
-    for (const name of names) {
-      const text = await readFile(new URL(name, decisions), "utf8");
-      assertValid(adr, frontMatterOf(text), name);
-    }
-  });
-
-  test("every ADR that names a landed spec points at a file that exists", async () => {
-    for (const name of await markdownIn(decisions)) {
-      const text = await readFile(new URL(name, decisions), "utf8");
-      const { spec } = adr.parse(frontMatterOf(text));
-      if (!spec.endsWith(".md")) continue;
-      await access(new URL(spec, new URL(name, decisions)));
-    }
-  });
-});
-
-describe("committed specs", () => {
-  // Passes with nothing to check until the first spec lands.
-  test("every landed spec validates", async () => {
-    for (const name of await markdownIn(specs)) {
-      const text = await readFile(new URL(name, specs), "utf8");
-      assertValid(landedSpec, frontMatterOf(text), name);
-    }
-  });
-
-  // A landed spec is named after its title, in kebab-case, with no number:
-  // the issue URL in its front matter is the stable identifier.
-  test("every landed spec is named in kebab-case after its title", async () => {
-    for (const name of await markdownIn(specs)) {
-      const text = await readFile(new URL(name, specs), "utf8");
-      const body = text.replace(/^---\n[\s\S]*?\n---\n/, "");
-      const title = body.match(/^# (.+)$/m)?.[1];
-      assert.ok(title, `${name} has no # title`);
-      assert.equal(name, `${kebabCase(title)}.md`);
-    }
-  });
-});
 
 // Requirements describe the future end state, so they never track the specs
 // that slice them. Requirements have no schema yet, so this only checks the
