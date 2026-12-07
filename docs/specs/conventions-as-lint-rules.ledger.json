@@ -613,7 +613,7 @@
       "class": "done",
       "clause": 0,
       "tests": [],
-      "deletion": "Spec review of #192 at 281a746; its ledger lands with the first findings sub-issue's PR",
+      "deletion": "Spec review of #192 at 281a746 opened #207; its ledger landed in PR #208 (f73dda7)",
       "mutation": null,
       "evalCase": null
     }
