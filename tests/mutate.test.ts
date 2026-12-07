@@ -93,7 +93,8 @@ describe("mutate on a branch", () => {
   test("mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was", async () => {
     const cwd = await makeRepo();
     await writeFiles(cwd, {
-      "src/thing.ts": `${thing}
+      // A hunk of more than 9 lines.
+      "src/thing.ts": `${thing}${"\n".repeat(9)}
 export function isTall(height: number): boolean {
   return height > 180;
 }
@@ -121,8 +122,8 @@ test("knows the old", () => assert.equal(isOld(90), true));
     // Line 2 has a survivor too, but the branch didn't change it.
     assert.deepEqual(result.places, [
       "src/new.ts:1 survived",
-      "src/thing.ts:5 no-coverage",
-      "src/thing.ts:6 no-coverage",
+      "src/thing.ts:14 no-coverage",
+      "src/thing.ts:15 no-coverage",
     ]);
     const replacing = (original: string, replacement: string) =>
       result.survivors.filter(
@@ -142,7 +143,7 @@ test("knows the old", () => assert.equal(isOld(90), true));
     assert.deepEqual(replacing(body, "{}"), [
       {
         file: "src/thing.ts",
-        line: 5,
+        line: 14,
         status: "no-coverage",
         original: body,
         replacement: "{}",
@@ -164,9 +165,8 @@ test("knows the old", () => assert.equal(isOld(90), true));
 export const sorted = (names: string[]) => {
   return names
     .concat("x")
-    ${sort};
+    ${sort}
 };
-// A later hunk, past line 9: @@ -1 +9 @@
 export const total = (numbers: number[]) =>
   numbers.filter((n) => {
     ${inner}
@@ -174,7 +174,7 @@ export const total = (numbers: number[]) =>
   });
 `;
     await writeFiles(cwd, {
-      "src/lines.ts": source("a &&", ".reverse()", "n += 1;"),
+      "src/lines.ts": source("a &&", ".reverse();", "n += 1;"),
       "tests/lines.test.ts": `import { test } from "node:test";
 import { either, sorted, total } from "../src/lines.ts";
 
@@ -189,16 +189,26 @@ test("asserts nothing", () => {
     git(cwd, "commit", "--quiet", "-m", "lines");
     git(cwd, "branch", "--force", "main");
     await writeFiles(cwd, {
-      "src/lines.ts": source("a ||", ".sort()", "n += 2;"),
+      "src/lines.ts": source(
+        "a ||",
+        // Shown in the diff, and no header of it.
+        ".sort(); // diff --git a/x b/x @@ -1 +9 @@",
+        "n += 2;",
+      ),
     });
 
     const result = await mutate(cwd, "--base", "main");
 
     assert.equal(result.exitCode, 0, result.stderr);
+    // By line, though StrykerJS finishes them in any order.
+    assert.deepEqual(
+      result.survivors.map((s) => s.line),
+      [3, 3, 3, 8, 14],
+    );
     assert.deepEqual(
       result.survivors.map((s) => [s.line, s.original, s.replacement]).sort(),
       [
-        [15, "n += 2", "n -= 2"],
+        [14, "n += 2", "n -= 2"],
         [3, "a ||\n    b", "a && b"],
         [3, "a ||\n    b", "false"],
         [3, "a ||\n    b", "true"],
@@ -271,10 +281,10 @@ test("asserts nothing", () => {
 
 describe("mutate with no base", () => {
   /**
-   * A repo with 11 mutants. The tests kill all but two: one survives, and
+   * A repo with 12 mutants. The tests kill all but three: two survive, and
    * counting down instead of up never ends, which counts as detected.
    */
-  const score = (100 * 10) / 11;
+  const score = (100 * 10) / 12;
   const scoredRepo = async (floor: number) => {
     const cwd = await makeRepo({ floor });
     await writeFiles(cwd, {
@@ -283,6 +293,7 @@ describe("mutate with no base", () => {
   for (let i = 1; i <= count; i++) total += i;
   return total;
 }
+export const label = "sum";
 `,
       "tests/sum.test.ts": `import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -298,7 +309,10 @@ test("adds up", () => assert.equal(sum(3), 6));
     const result = await mutate(await scoredRepo(100));
 
     assert.equal(result.exitCode, 1, result.stderr);
-    assert.deepEqual(result.places, ["src/thing.ts:2 survived"]);
+    assert.deepEqual(result.places, [
+      "src/sum.ts:6 survived",
+      "src/thing.ts:2 survived",
+    ]);
     assert.deepEqual([result.report.score, result.report.floor], [score, 100]);
     assert.deepEqual(result.left, []);
   });
@@ -307,7 +321,10 @@ test("adds up", () => assert.equal(sum(3), 6));
     const result = await mutate(await scoredRepo(score));
 
     assert.equal(result.exitCode, 0, result.stderr);
-    assert.deepEqual(result.places, ["src/thing.ts:2 survived"]);
+    assert.deepEqual(result.places, [
+      "src/sum.ts:6 survived",
+      "src/thing.ts:2 survived",
+    ]);
   });
 });
 
