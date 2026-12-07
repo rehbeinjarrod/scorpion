@@ -380,10 +380,27 @@
     {
       "story": 18,
       "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "The closure agent switching each accepted ADR's spec to the landed spec's path in the same edit",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "rejects an accepted or superseded ADR that still names its spec's issue"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an ADR that breaks the ADR schema"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an ADR naming a landed spec that doesn't exist"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
+        }
+      ],
+      "deletion": "The ADR schema letting an accepted ADR keep its spec's issue URL, docs check no longer holding ADRs to that schema or no longer reporting an ADR naming a landed spec that doesn't exist, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
@@ -405,10 +422,27 @@
     {
       "story": 19,
       "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent leaving an ADR proposed until its spec's closure",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "rejects an accepted or superseded ADR that still names its spec's issue"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an ADR that breaks the ADR schema"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an ADR naming a landed spec that doesn't exist"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
+        }
+      ],
+      "deletion": "The ADR schema letting an ADR be accepted while its spec is still in its issue, docs check no longer holding ADRs to that schema or no longer reporting an ADR naming a landed spec that doesn't exist, or the Stop hook, pre-push or CI no longer running check",
       "mutation": null,
       "evalCase": null
     },
