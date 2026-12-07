@@ -1,0 +1,120 @@
+---
+name: pr
+description: Raise a ticket's PR after an implement, getting the work onto a ticket branch, pushing it, opening the PR that closes the ticket and turning Auto-fix on.
+disable-model-invocation: true
+argument-hint: "[ticket number]"
+---
+
+# PR
+
+Take one ticket's finished work from this checkout to an open PR that closes the ticket, with Auto-fix on. The implement and its code review came first, and the `pre-push` hook runs `npm run check`, so this skill does neither.
+
+Starting this skill is the operator's approval to commit, push, open the PR and turn Auto-fix on, for this ticket: do each without asking again.
+
+Steps 1 and 2 only check: a stop in either leaves every file, commit and branch as it was. To **stop** is to tell the operator why and end there.
+
+## 1. Find the ticket
+
+The ticket is the issue this thread built, normally the number the implement was started with. A number passed to this skill names the ticket outright. Issues the thread only mentions, such as the parent spec or a blocker, don't count.
+
+- **No ticket**: the thread names none, so stop.
+- **Several that could fit**: stop and ask the operator which one.
+
+With the ticket as `N`, read it with `gh issue view N --json title,body,comments`, and its state with:
+
+```bash
+gh api repos/{owner}/{repo}/issues/N --jq '{state, blocked_by: .issue_dependencies_summary.blocked_by, is_pr: (.pull_request != null), sub_issues: .sub_issues_summary.total}'
+```
+
+- **Not a ticket**: `is_pr` is true, or the issue is a spec, with user stories or sub-issues of its own, which only a closure closes, so stop.
+- **Closed**: `state` is `closed`, so stop.
+- **Blocked**: `blocked_by` is above 0, which counts open blockers only, so stop and name them, from `gh api repos/{owner}/{repo}/issues/N/dependencies/blocked_by --jq '.[] | select(.state == "open") | {number, title}'`.
+
+Done when `N` is one open, unblocked ticket.
+
+## 2. Check the work
+
+Run `git fetch origin`, then read all of the work:
+
+- the current branch: `git branch --show-current`;
+- uncommitted edits: `git status --porcelain --untracked-files=all`, `git diff HEAD`, and the content of each untracked file;
+- commits ahead of `origin/main`: `git log origin/main..HEAD`, and their changes, `git diff origin/main...HEAD`;
+- on a branch other than `main`, its open PR: `gh pr list --head <branch> --state open --json number,url,body`.
+
+Then set it against the ticket:
+
+- **No work**: there are no uncommitted edits and no commits ahead of `origin/main`, so stop.
+- **Unrelated edits**: some edits, uncommitted or in those commits, clearly don't belong to the ticket, so stop and list them by path or commit. An edit that plausibly serves the ticket, such as a doc or test beside its code, belongs.
+- **Another ticket's PR**: the branch's open PR closes a different issue, so stop and name both.
+
+Done when every changed file and commit is accounted for as the ticket's.
+
+## 3. Get onto the ticket branch
+
+On `main`, or on no branch, create the ticket branch where you stand with `git switch -c <branch>`, which carries both the unpushed commits and the uncommitted edits. Give it a short, descriptive kebab-case name with no ticket number, such as `temp-folder-clean-up`, that no local or remote branch has. On any other branch, that branch is the ticket branch: stay on it.
+
+Commit every uncommitted edit, untracked files included, on the ticket branch, with a message that says what the change does, in the style of `git log`.
+
+Whichever branch the work started on, put local `main` back to `origin/main`, now that the ticket branch holds its commits:
+
+```bash
+git merge-base --is-ancestor main HEAD && git branch -f main origin/main
+```
+
+When the first command fails, `main` holds commits the ticket branch doesn't; when the second does, another worktree has `main` checked out. Either way leave `main` as it is, and say so in the report.
+
+Done when `git status --porcelain` prints nothing on the ticket branch, and `git rev-parse main origin/main` prints one commit twice or you know why `main` was left.
+
+## 4. Push
+
+Run `git push -u origin HEAD`, with time for the `pre-push` hook to run the whole check. Always push through the hook, never with `--no-verify`, and never force.
+
+When the hook aborts the push, fix what the ticket's work broke, commit the fix on the ticket branch and push again. When the failure isn't the ticket's, or the remote rejects the push, stop and report the output.
+
+Done when `git rev-parse HEAD @{u}` prints one commit twice.
+
+## 5. Open the PR
+
+When step 2 found an open PR for the branch, reuse it: when its body lacks `Closes #N`, add that line with `gh pr edit` and keep the rest of the body.
+
+Otherwise open one, titled with what the change does:
+
+```bash
+gh pr create --base main --title "<title>" --body-file - <<'EOF'
+<body>
+EOF
+```
+
+Write the body in this shape:
+
+```markdown
+Closes #N. Part of #<parent spec> (<the stories it covers>).
+
+<What is different once this merges, then a bullet per part of the change.>
+
+## Testing
+
+<What was run, and what it showed.>
+```
+
+Leave out the "Part of" sentence when the ticket has no parent spec. `Closes` names the ticket alone, never the parent spec.
+
+Done when the branch has exactly one open PR and its body carries `Closes #N`.
+
+## 6. Turn Auto-fix on
+
+Auto-fix is a switch in the Claude desktop app, not a GitHub setting. Reach it through the app's PR tools, loading them with ToolSearch when they are deferred:
+
+1. `mcp__ccd_pr__get_status` says whether this session is bound to the PR.
+2. When it isn't, bind it: `mcp__ccd_pr__bind_pr` with the PR's URL.
+3. Turn Auto-fix on: `mcp__ccd_pr__set_monitor` with the PR's URL and `auto_fix: true`.
+
+When Auto-fix isn't available, because the session has no such tools, as in a plain terminal, or because a call is refused, leave the PR open and say plainly that Auto-fix is off and nothing is watching the PR.
+
+Done when `get_status` shows `auto_fix` on, or you know why it's off.
+
+## 7. Report
+
+Tell the operator the PR's URL and whether it's new or reused, the ticket it closes, the branch, whether local `main` was put back, any fix made because the hook aborted the push, and whether Auto-fix is on or off, with the reason when it's off.
+
+Then end the turn. Never poll CI, merge the PR or turn on auto-merge: Auto-fix is the only thing watching, and the merge is the operator's.
