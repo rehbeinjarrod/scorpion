@@ -14,6 +14,12 @@ export const paraFolders = [
 
 export type ParaFolder = (typeof paraFolders)[number];
 
+/** The PARA folder that holds `file`, a path from the wiki root, if one does. */
+export function paraFolderOf(file: string): ParaFolder | undefined {
+  const [top] = file.split("/");
+  return paraFolders.find((folder) => folder === top);
+}
+
 /** The index section that lists each folder's pages. */
 export const indexSections: Record<ParaFolder, string> = {
   projects: "Projects",

@@ -600,6 +600,39 @@ describe("wiki hook input", () => {
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr, /JSON/);
   });
+
+  test("rejects JSON that isn't a hook's input, and names the field", async () => {
+    const cwd = await makeTestWiki({ "index.md": "# Index\n" });
+    for (const [input, named] of [
+      [[], /object/],
+      [null, /object/],
+      [{ tool_input: "areas/a.md" }, /tool_input/],
+      [{ tool_input: { file_path: 1 } }, /tool_input\.file_path/],
+    ] as const) {
+      const result = await runWiki({
+        args: ["hook", "guard"],
+        cwd,
+        stdin: JSON.stringify(input),
+      });
+      assert.equal(result.exitCode, 1, JSON.stringify(input));
+      assert.match(result.stderr, named);
+    }
+  });
+
+  // Rejecting the input would let the edit through: only a denial stops it.
+  test("still denies an archived page's edit when its other fields are malformed", async () => {
+    const cwd = await makeTestWiki({ "archives/old.md": archived() });
+    const file_path = join(cwd, "docs/research/archives/old.md");
+    for (const input of [
+      { tool_input: { file_path, content: 1 } },
+      { tool_input: { file_path, old_string: 1, new_string: null } },
+      { cwd: 1, tool_input: { file_path, content: "New." } },
+    ]) {
+      const result = await hook(cwd, "guard", input);
+      assert.equal(result.exitCode, 0);
+      assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+    }
+  });
 });
 
 /** One hook as `.claude/settings.json` registers it, flattened. */

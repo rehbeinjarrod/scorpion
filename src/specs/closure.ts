@@ -33,9 +33,7 @@ export async function checkClosure(
       });
       return stdout;
     } catch (error) {
-      const stderr =
-        (error as { stderr?: string }).stderr?.trim() || String(error);
-      throw new GitError(`git ${args.join(" ")} failed: ${stderr}`);
+      throw new GitError(`git ${args.join(" ")} failed: ${reason(error)}`);
     }
   };
   const mergeBase = (await run("merge-base", base, "HEAD")).trim();
@@ -52,4 +50,11 @@ export async function checkClosure(
       file,
       message: `A closure may change only ${closureFolders.join(" and ")}; this branch changes ${file} since its merge base with ${base}.`,
     }));
+}
+
+/** Why git failed: what it wrote to stderr, or the error when that's empty. */
+function reason(error: unknown): string {
+  const stderr =
+    error instanceof Error && "stderr" in error ? error.stderr : undefined;
+  return (typeof stderr === "string" && stderr.trim()) || String(error);
 }

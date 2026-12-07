@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { readFrontMatter } from "../markdown/front-matter.ts";
+import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { Outlines, resolveLink } from "../markdown/links.ts";
 import { displayPath } from "./findings.ts";
 import { markdownFiles } from "./lint.ts";
@@ -184,13 +184,11 @@ async function readPages(root: string): Promise<ReviewPage[]> {
       const frontMatter = readFrontMatter(await readFile(path, "utf8"));
       if (!frontMatter.ok) continue;
       const { data, body } = frontMatter;
-      if (typeof data !== "object" || data === null || Array.isArray(data)) {
-        continue;
-      }
+      if (!isMapping(data)) continue;
       pages.push({
         path,
         folder,
-        frontMatter: data as Record<string, unknown>,
+        frontMatter: data,
         body,
       });
     }

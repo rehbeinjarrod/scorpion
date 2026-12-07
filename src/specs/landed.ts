@@ -1,4 +1,3 @@
-import type { RootContent } from "mdast";
 import { toString as textOf } from "mdast-util-to-string";
 import { readFrontMatter } from "../markdown/front-matter.ts";
 import { parseMarkdown } from "../markdown/parse.ts";
@@ -72,7 +71,7 @@ function expectedName(text: string): string | undefined {
 function storyNumbers(text: string): Set<number> {
   const stories = new Set<number>();
   let depth: number | null = null;
-  for (const node of parseMarkdown(text).children as RootContent[]) {
+  for (const node of parseMarkdown(text).children) {
     if (node.type === "heading") {
       if (depth !== null && node.depth <= depth) break;
       if (depth === null && textOf(node).trim() === storiesHeading) {

@@ -80,5 +80,5 @@ export async function runCheckGenerated(
 }
 
 function isMissing(error: unknown): boolean {
-  return (error as NodeJS.ErrnoException).code === "ENOENT";
+  return error instanceof Error && "code" in error && error.code === "ENOENT";
 }
