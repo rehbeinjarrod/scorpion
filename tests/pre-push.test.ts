@@ -1,19 +1,18 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import {
   chmod,
   copyFile,
   mkdir,
-  mkdtemp,
   readdir,
   readFile,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { cleanEnv, git } from "./helpers/git.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const hook = join(repoRoot, ".githooks", "pre-push");
@@ -43,7 +42,7 @@ async function runPrepare(cwd: string) {
  * and recording its arguments in `npm-args`.
  */
 async function checkoutWithHook(npmExit: number) {
-  const root = await mkdtemp(join(tmpdir(), "scorpion-pre-push-"));
+  const root = await makeTempFolder("pre-push");
   const origin = join(root, "origin.git");
   const cwd = join(root, "work");
   const bin = join(root, "bin");
@@ -116,7 +115,7 @@ describe("pre-push", () => {
 
 describe("prepare", () => {
   test("points core.hooksPath at .githooks in a git checkout", async () => {
-    const cwd = await mkdtemp(join(tmpdir(), "scorpion-prepare-"));
+    const cwd = await makeTempFolder("prepare");
     git(cwd, "init", "--quiet");
     const result = await runPrepare(cwd);
     assert.equal(result.status, 0, result.stderr);
@@ -124,7 +123,7 @@ describe("prepare", () => {
   });
 
   test("exits 0 and changes nothing outside a git checkout", async () => {
-    const cwd = await mkdtemp(join(tmpdir(), "scorpion-prepare-"));
+    const cwd = await makeTempFolder("prepare");
     const result = await runPrepare(cwd);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout, "");

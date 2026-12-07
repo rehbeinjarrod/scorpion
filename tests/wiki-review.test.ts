@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { describe, test } from "node:test";
 import { runWiki } from "../src/wiki/cli.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
 import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
 
 const today = "2026-12-04";
@@ -404,7 +402,7 @@ Sorted as update. Watched by the operator.
   });
 
   test("does nothing and says so when there is no wiki", async () => {
-    const cwd = await mkdtemp(join(tmpdir(), "scorpion-no-wiki-"));
+    const cwd = await makeTempFolder("no-wiki");
     const result = await runWiki({ args: ["review"], cwd });
     assert.equal(result.exitCode, 0);
     assert.equal(result.stdout, "");

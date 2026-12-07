@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runWiki } from "../src/wiki/cli.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
 import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
 
 const date = "2026-12-04";
@@ -546,7 +546,7 @@ const modeInputs = [
 describe("wiki hook without a research wiki", () => {
   for (const [mode, input] of modeInputs) {
     test(`${mode} does nothing${mode === "summary" ? " and says so" : ""}`, async () => {
-      const cwd = await mkdtemp(join(tmpdir(), "scorpion-no-wiki-"));
+      const cwd = await makeTempFolder("no-wiki");
       assertNoWiki(mode, await hook(cwd, mode, input));
     });
   }

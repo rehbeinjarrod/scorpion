@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -8,6 +7,7 @@ import { parse } from "yaml";
 import type { Finding } from "../src/specs/check.ts";
 import { runSpecs } from "../src/specs/cli.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
@@ -28,7 +28,7 @@ async function closureRepo(
   changes: Record<string, string>,
   mainLater: Record<string, string> = { "src/later.ts": "later\n" },
 ): Promise<string> {
-  const cwd = await mkdtemp(join(tmpdir(), "scorpion-closure-"));
+  const cwd = await makeTempFolder("closure");
   git(cwd, "init", "--quiet", "--initial-branch=main");
   git(cwd, "config", "user.name", "Test");
   git(cwd, "config", "user.email", "test@example.com");

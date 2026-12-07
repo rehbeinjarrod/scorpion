@@ -1,6 +1,6 @@
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { makeTempFolder } from "./temp-folder.ts";
 
 /**
  * Builds a throwaway working folder holding a research wiki at
@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 export async function makeTestWiki(
   files: Record<string, string>,
 ): Promise<string> {
-  const cwd = await mkdtemp(join(tmpdir(), "scorpion-wiki-"));
+  const cwd = await makeTempFolder("wiki");
   const wiki = join(cwd, "docs", "research");
   await mkdir(wiki, { recursive: true });
   for (const [path, content] of Object.entries(files)) {

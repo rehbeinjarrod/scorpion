@@ -1,19 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-  copyFile,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runCheck, type Step } from "../src/check/cli.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
@@ -44,7 +37,7 @@ const green = [step("lint", 0), step("test", 0)];
  * `node_modules` present and ignored, as a working checkout has it.
  */
 async function pushedCheckout(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "scorpion-stop-"));
+  const root = await makeTempFolder("stop");
   const origin = join(root, "origin.git");
   const cwd = join(root, "work");
   git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin);

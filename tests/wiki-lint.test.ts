@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { runWiki } from "../src/wiki/cli.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
 import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
 
 const validPage = markdown(`
@@ -230,7 +230,7 @@ tags: []
   });
 
   test("does nothing and says so when the wiki folder is missing", async () => {
-    const cwd = await mkdtemp(join(tmpdir(), "scorpion-no-wiki-"));
+    const cwd = await makeTempFolder("no-wiki");
 
     const result = await runWiki({ args: ["lint"], cwd });
 

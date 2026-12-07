@@ -38,11 +38,14 @@ TypeScript, run directly by Node (>=22.18) with type stripping, so write erasabl
 | `npm run specs -- check` | Checks every story ledger in `docs/specs/`: its schema, and that each test it names exists; once its spec has landed, also its file name and a row for each of the spec's stories, and that every landed spec has one and is named in kebab-case after its title; JSON findings, exit 1 when there are any |
 | `npm run specs -- closure --base <ref>` | Diffs `HEAD` against its merge base with `<ref>` and reports each changed path outside `docs/specs/` and `docs/architecture/decisions/`; JSON findings, exit 1 when there are any. CI runs it with `--base origin/main` on a PR from a `close-spec-` branch |
 | `npm run docs -- check` | Checks every relative link in every Markdown file git tracks, leaving out research-wiki content but keeping its rules file: each must reach a file git doesn't ignore, and each heading anchor a heading in it, matched as wiki lint matches them. External URLs aren't fetched. Also checks front matter on every Markdown file git tracks under `docs/`, leaving out `AGENTS.md` files, `docs/templates/` and `docs/research/`: ADRs against the ADR schema, with a `spec` path that must exist, landed specs against the spec schema, and the rest against the common `doc` schema; JSON findings, exit 1 when there are any |
+| `npm run temp -- sweep` | Removes the `scorpion-*` folders a killed test run left in the system temp folder: only folders directly in it, owned by the current user and at least an hour old. JSON lists of what it removed and what it couldn't, exit 1 when it couldn't remove one |
 | `npm run wiki -- lint [<file>]` | Checks the research wiki, or only one file's findings; JSON findings, exit 1 when there are any. `--fix` applies the safe fixes first |
 
 The plugin's code ships as single-file esbuild bundles in `plugin/dist/`, committed, so the plugin installs with no install step; its hooks and skills call them through `${CLAUDE_PLUGIN_ROOT}`. Don't add a top-level `bin/`: claude.ai and Cowork refuse plugins that have one.
 
 Tests drive a command's entry function (e.g. `runWiki` in `src/wiki/cli.ts`) against a temporary folder, and assert only on its output, exit code and the resulting files.
+
+A test makes a temporary folder only with `makeTempFolder` in `tests/helpers/temp-folder.ts`, which removes it when the test ends; a test enforces this.
 
 Merge a PR only when CI is green on its head commit, and never push with `--no-verify`. This private repo can't have required status checks, so this rule is what makes CI bind at merge. Going public with required checks retires this rule.
 

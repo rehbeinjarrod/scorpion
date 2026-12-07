@@ -4,16 +4,15 @@ import { existsSync } from "node:fs";
 import {
   chmod,
   copyFile,
-  mkdtemp,
   readdir,
   readFile,
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
 import { makeTestWiki } from "./helpers/test-wiki.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -47,7 +46,7 @@ async function runSessionStart(bin: string) {
 
 /** A folder for `PATH` holding `sh`, and nothing else. */
 async function binWithoutNode(): Promise<string> {
-  const bin = await mkdtemp(join(tmpdir(), "scorpion-bin-"));
+  const bin = await makeTempFolder("bin");
   await symlink("/bin/sh", join(bin, "sh"));
   return bin;
 }
@@ -103,7 +102,7 @@ describe("plugin SessionStart node check", () => {
  * runtime dependency would go unnoticed.
  */
 async function isolatedBundle(name: string): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "scorpion-bundle-"));
+  const dir = await makeTempFolder("bundle");
   const bundle = join(dir, name);
   await copyFile(join(pluginRoot, "dist", name), bundle);
   return bundle;
@@ -131,7 +130,7 @@ describe("plugin bundle", () => {
   });
 
   test("the committed wiki bundle does nothing in a hook with no wiki", async () => {
-    const cwd = await mkdtemp(join(tmpdir(), "scorpion-no-wiki-"));
+    const cwd = await makeTempFolder("no-wiki");
     const child = spawnSync(
       process.execPath,
       [await isolatedBundle("wiki.mjs"), "hook", "guard"],

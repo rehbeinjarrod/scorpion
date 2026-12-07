@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { Finding } from "../src/specs/check.ts";
 import { runSpecs } from "../src/specs/cli.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
 /** Builds a throwaway working folder with the given files, from its root. */
 async function makeRepo(files: Record<string, string>): Promise<string> {
-  const cwd = await mkdtemp(join(tmpdir(), "scorpion-specs-"));
+  const cwd = await makeTempFolder("specs");
   await mkdir(join(cwd, "docs", "specs"), { recursive: true });
   for (const [path, content] of Object.entries(files)) {
     const target = join(cwd, path);
