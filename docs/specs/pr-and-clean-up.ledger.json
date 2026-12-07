@@ -500,10 +500,35 @@
     {
       "story": 23,
       "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "The agent pushing normally, never with --no-verify",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "refuses a push with --no-verify in any position"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "refuses the abbreviations git accepts, --no-verif and --no-veri"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "refuses git -c core.hooksPath=… push, whatever the case of the setting's name"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "sees a push behind git's global options, a wrapper or an absolute path"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "sees a push inside a compound command"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "the repo's settings run hook push before every Bash command, with no if and no onFailure"
+        }
+      ],
+      "deletion": "The push guard no longer refusing an agent's push that skips pre-push, or the repo's settings no longer running it on every Bash command",
       "mutation": null,
       "evalCase": null
     },
