@@ -99,6 +99,40 @@ describe("committed docs", () => {
     assert.match(row, /CI runs it with `--base origin\/main` on every PR/);
   });
 
+  test("the root AGENTS.md commands table lists mutate, with and without a base", () => {
+    const row = commandRow("npm run mutate [-- --base <ref>]");
+    assert.match(row, /`src\/` outside `src\/schemas\/`/);
+    assert.match(row, /file, line, original and replacement/);
+    assert.match(row, /With a base, .* exits 0 whatever it finds/);
+    assert.match(row, /Without one, .* exits 1 when the score is below/);
+    assert.match(row, /Not a step of `npm run check`/);
+  });
+
+  describe("the root AGENTS.md's mutate rule", () => {
+    const rule = () => {
+      const found = codeSection()
+        .split("\n\n")
+        .find((p) => p.includes("run `npm run mutate -- --base origin/main`"));
+      assert.ok(found, "AGENTS.md's Code section has no mutate rule paragraph");
+      return found;
+    };
+
+    test("the root AGENTS.md tells an agent whose ticket changed code in scope to run mutate after acting on the code review", () => {
+      assert.match(
+        rule(),
+        /^When your ticket changed `src\/` outside `src\/schemas\/`, run `npm run mutate -- --base origin\/main` after acting on the code review, before finishing\./,
+      );
+    });
+
+    test("the root AGENTS.md says to kill, simplify or give a reason for each survivor, with no suppression comments", () => {
+      assert.match(
+        rule(),
+        /For each survivor, kill it with a test, simplify the code, or give the reason it stays in your final message\./,
+      );
+      assert.match(rule(), /Never add a comment that suppresses one\./);
+    });
+  });
+
   test("the root AGENTS.md says a lifecycle gets a transition table only when all three conditions hold", () => {
     const rule = markdownSection(
       readFileSync(join(repoRoot, "AGENTS.md"), "utf8"),
@@ -371,6 +405,13 @@ describe("committed docs", () => {
     const where = () => markdownSection(rules(), "## Where a spec lives");
     const closureBullet = (label: string) =>
       bullet(rules(), "## Spec review and closure", label);
+
+    test("the specs rules say a survivor is never a spec-review finding", () => {
+      assert.match(
+        markdownSection(rules(), "## Spec review and closure"),
+        /^A survivor that `npm run mutate` lists is never a finding, on either axis\b/m,
+      );
+    });
 
     test("the specs rules say every built spec lands under docs/specs/", () => {
       assert.match(

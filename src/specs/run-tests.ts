@@ -49,7 +49,7 @@ export async function runTests(
     ],
     {
       cwd: clone.root,
-      env: testEnv(clone.env),
+      env: clone.env,
       stdio: "ignore",
       timeout: options.timeout,
       killSignal: "SIGKILL",
@@ -70,18 +70,6 @@ export async function runTests(
     outcomes.set(name, failed.has(name) ? "failed" : "passed");
   }
   return outcomes;
-}
-
-/**
- * The environment without what Node sets inside a test run: with it, a test
- * process would report to that run instead of to our reporter.
- */
-function testEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  const kept = Object.entries(env).filter(
-    ([key]) => !key.startsWith("NODE_TEST_"),
-  );
-  // Left out rather than unset, Node would copy its own value to the child.
-  return { ...Object.fromEntries(kept), NODE_V8_COVERAGE: undefined };
 }
 
 function escapeRegExp(text: string): string {

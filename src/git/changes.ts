@@ -11,6 +11,15 @@ export type BranchChanges = {
   paths: string[];
 };
 
+/** The commit where `cwd`'s `HEAD` left `base`. */
+export async function mergeBaseOf(
+  cwd: string,
+  base: string,
+  env: NodeJS.ProcessEnv,
+): Promise<string> {
+  return (await runGit(cwd, env, "merge-base", base, "HEAD")).trim();
+}
+
 /**
  * What `cwd`'s `HEAD` changed since its merge base with `base`. `env` is the
  * environment git runs in.
@@ -20,7 +29,7 @@ export async function branchChanges(
   base: string,
   env: NodeJS.ProcessEnv,
 ): Promise<BranchChanges> {
-  const mergeBase = (await runGit(cwd, env, "merge-base", base, "HEAD")).trim();
+  const mergeBase = await mergeBaseOf(cwd, base, env);
   const paths = await listGitPaths(
     cwd,
     env,
@@ -54,4 +63,67 @@ export async function fileAt(
   );
   if (listed.length === 0) return undefined;
   return runGit(cwd, env, "cat-file", "blob", `${commit}:${path}`);
+}
+
+/** Lines of a file, counted from 1, both ends included. */
+export type LineRange = { start: number; end: number };
+
+/**
+ * The lines that `root`'s files, as they stand, add or change since `commit`,
+ * by path from the repo root. An untracked file is all added, unless it is
+ * ignored; a tracked file moved without a change has no lines. `env` is the
+ * environment git runs in.
+ */
+export async function changedLines(
+  root: string,
+  commit: string,
+  env: NodeJS.ProcessEnv,
+): Promise<Map<string, LineRange[]>> {
+  // Every option a user's configuration could change is set here.
+  const diff = await runGit(
+    root,
+    env,
+    "-c",
+    "core.quotePath=false",
+    "diff",
+    "--unified=0",
+    "--inter-hunk-context=0",
+    "--find-renames",
+    "--no-color",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+    commit,
+  );
+  const changed = readDiff(diff);
+  const untracked = await listGitPaths(
+    root,
+    env,
+    "ls-files",
+    "-z",
+    "--others",
+    "--exclude-standard",
+  );
+  for (const path of untracked)
+    changed.set(path, [{ start: 1, end: Number.MAX_SAFE_INTEGER }]);
+  return changed;
+}
+
+/** Reads the lines each file gains from a diff with no context lines. */
+function readDiff(diff: string): Map<string, LineRange[]> {
+  const changed = new Map<string, LineRange[]>();
+  // A line of a file's content starts with `+`, `-` or `\`, never these.
+  for (const file of diff.split(/^diff --git /m).slice(1)) {
+    const [header = "", ...hunks] = file.split(/^@@ /m);
+    const path = /^\+\+\+ b\/(.*?)\t?$/m.exec(header)?.[1];
+    if (path === undefined) continue;
+    const ranges = hunks.flatMap((hunk) => {
+      const [, start, count = "1"] = /\+(\d+)(?:,(\d+))?/.exec(hunk) ?? [];
+      if (start === undefined || count === "0") return [];
+      return [{ start: Number(start), end: Number(start) + Number(count) - 1 }];
+    });
+    if (ranges.length > 0) changed.set(path, ranges);
+  }
+  return changed;
 }

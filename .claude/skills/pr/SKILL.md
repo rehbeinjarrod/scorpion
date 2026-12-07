@@ -7,7 +7,7 @@ argument-hint: "[ticket number]"
 
 # PR
 
-Take one ticket's finished work from this checkout to an open PR that closes the ticket, with Auto-fix on. The implement and its code review came first, and the `pre-push` hook runs `npm run check`, so this skill does neither.
+Take one ticket's finished work from this checkout to an open PR that closes the ticket, with Auto-fix on. The implement and its code review came first, and the `pre-push` hook runs `npm run check`, so this skill does neither. Never run `mutate` here either: the implement did, or the PR says it didn't.
 
 Starting this skill is the operator's approval to commit, push, open the PR and turn Auto-fix on, for this ticket: do each without asking again.
 
@@ -75,7 +75,7 @@ Done when `git rev-parse HEAD @{u}` prints one commit twice.
 
 ## 5. Open the PR
 
-When step 2 found an open PR for the branch, reuse it: when its body lacks `Closes #N`, add that line with `gh pr edit` and keep the rest of the body.
+When step 2 found an open PR for the branch, reuse it: when its body lacks `Closes #N`, add that line with `gh pr edit` and keep the rest of the body. When it needs a `## Survivors` section, as below, add or update that too.
 
 Otherwise open one, titled with what the change does:
 
@@ -95,9 +95,18 @@ Closes #N. Part of #<parent spec> (<the stories it covers>).
 ## Testing
 
 <What was run, and what it showed.>
+
+## Survivors
+
+<The survivors that remain, each with its reason.>
 ```
 
 Leave out the "Part of" sentence when the ticket has no parent spec. `Closes` names the ticket alone, never the parent spec.
+
+`## Survivors` is for work that changed `src/` outside `src/schemas/`; leave it out otherwise. Fill it from what the thread says about its last `mutate` run:
+
+- **It ran**: list each survivor that remains, with its file, line, original and replacement, and the reason the thread gives for it, or say that none remain. Say so when a survivor has no reason; don't make one up.
+- **It didn't run**, or the code in scope changed after it did: say that `mutate` was needed but not run on the final code.
 
 Done when the branch has exactly one open PR and its body carries `Closes #N`.
 
