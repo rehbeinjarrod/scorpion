@@ -1,9 +1,8 @@
-import { execFile } from "node:child_process";
 import type { Dirent } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
-import { promisify } from "node:util";
 import type * as z from "zod";
+import { listGitPaths } from "../git/run.ts";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { Outlines } from "../markdown/links.ts";
 import { wikiPage } from "../schemas/wiki-page.ts";
@@ -102,20 +101,18 @@ async function readIfFile(path: string): Promise<string | undefined> {
 async function committedDocs(repo: string, root: string): Promise<string[]> {
   let files: string[];
   try {
-    const { stdout } = await promisify(execFile)(
-      "git",
-      [
-        "ls-files",
-        "-z",
-        "--cached",
-        "--others",
-        "--exclude-standard",
-        "--",
-        "*.md",
-      ],
-      { cwd: repo, maxBuffer: 64 * 1024 * 1024 },
+    const listed = await listGitPaths(
+      repo,
+      process.env,
+      "ls-files",
+      "-z",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+      "--",
+      "*.md",
     );
-    const listed = stdout.split("\0").filter(Boolean).sort();
+    listed.sort();
     files = await filesOnly([...new Set(listed)].map((f) => join(repo, f)));
   } catch {
     files = await markdownFiles(repo, uncommittedFolders);

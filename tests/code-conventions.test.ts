@@ -104,7 +104,7 @@ describe("lint", () => {
     });
     assert.match(
       output,
-      /Move shared code into src\/markdown\/ or src\/schemas\//,
+      /Move shared code into src\/git\/, src\/markdown\/ or src\/schemas\//,
     );
   }
 
@@ -118,6 +118,7 @@ describe("lint", () => {
   });
 
   test("fails on a shared folder importing a command folder", async () => {
+    await assertImportRefused("src/git/a.ts", "../wiki/b.ts");
     await assertImportRefused("src/markdown/a.ts", "../wiki/b.ts");
     await assertImportRefused("src/schemas/a.ts", "../wiki/b.ts");
   });
@@ -187,10 +188,11 @@ describe("lint", () => {
     const b = "export const b = 1;\n";
     await assertLintPasses({
       "src/schemas/b.ts": b,
+      "src/git/b.ts": b,
       "src/markdown/b.ts": 'export { b } from "../schemas/b.ts";\n',
       "src/brand-new/b.ts": b,
       "src/brand-new/wiki-page.ts":
-        'export { z } from "zod";\nexport { b as markdown } from "../markdown/b.ts";\nexport { b as schema } from "../schemas/b.ts";\nexport { b } from "./b.ts";\n',
+        'export { z } from "zod";\nexport { b as git } from "../git/b.ts";\nexport { b as markdown } from "../markdown/b.ts";\nexport { b as schema } from "../schemas/b.ts";\nexport { b } from "./b.ts";\n',
       "scripts/wiki.ts":
         'import { b } from "../src/brand-new/b.ts";\n\nconsole.log(b);\n',
       "tests/wiki-page.test.ts":
