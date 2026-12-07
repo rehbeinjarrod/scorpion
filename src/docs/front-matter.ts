@@ -76,11 +76,11 @@ async function problemWith(
 function missingSpec(
   file: string,
   spec: string,
-  { present }: RepoFiles,
+  { targets }: RepoFiles,
 ): string | undefined {
   if (!spec.endsWith(".md")) return;
   const target = posix.join(posix.dirname(file), spec);
-  if (present.has(target)) return;
+  if (targets.has(target)) return;
   return `spec: No landed spec at ${target} that git tracks`;
 }
 

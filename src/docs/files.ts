@@ -17,7 +17,7 @@ export type RepoFiles = {
    * Those, and every folder holding one, the root (`""`) among them: what a
    * doc may point at.
    */
-  present: ReadonlySet<string>;
+  targets: ReadonlySet<string>;
 };
 
 /** Git failed, e.g. the folder isn't in a git repo. */
@@ -32,7 +32,7 @@ export async function listFiles(
   const tracked = (await gitFiles(root, env, "--cached"))
     .filter((path) => !deleted.has(path))
     .sort();
-  const present = new Set(tracked);
+  const targets = new Set(tracked);
   // Every folder holding such a file, the repo root ("") among them.
   for (const path of tracked) {
     for (
@@ -40,11 +40,11 @@ export async function listFiles(
       at !== -1;
       at = path.lastIndexOf("/", at - 1)
     ) {
-      present.add(path.slice(0, at));
+      targets.add(path.slice(0, at));
     }
   }
-  present.add("");
-  return { tracked, present };
+  targets.add("");
+  return { tracked, targets };
 }
 
 /** The paths `git ls-files` lists with `options`, from `root`. */

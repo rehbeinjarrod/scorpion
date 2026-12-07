@@ -31,7 +31,7 @@ export type DocLinkFinding = LinkFinding & {
  */
 export async function checkDocLinks(
   root: string,
-  { tracked, present }: RepoFiles,
+  { tracked, targets }: RepoFiles,
 ): Promise<DocLinkFinding[]> {
   const docs = tracked
     .filter((path) => path.endsWith(".md"))
@@ -48,7 +48,7 @@ export async function checkDocLinks(
       if (link === undefined) continue;
       if (link !== "malformed") {
         const target = displayPath(root, link.target);
-        if (!present.has(target)) {
+        if (!targets.has(target)) {
           findings.push({
             rule: "relative-link",
             ...at,
