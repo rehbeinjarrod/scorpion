@@ -1,5 +1,5 @@
 import { branchChanges, fileAt } from "../git/changes.ts";
-import { problemWithMove } from "./lifecycle.ts";
+import { problemWithMove } from "./judge-move.ts";
 import { adrLifecycle, landedSpecLifecycle } from "./lifecycles.ts";
 import {
   isShipped,

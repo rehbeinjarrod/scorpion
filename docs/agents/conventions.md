@@ -81,7 +81,7 @@ From [docs/architecture/AGENTS.md](../architecture/AGENTS.md).
 |---|---|---|
 | A decision earns an ADR only when it is hard to reverse, surprising and a real trade-off | judgement | |
 | Record a decision that fails a test as one line in the nearest `AGENTS.md`, or leave it to the config that shows it | judgement | |
-| Validate ADRs with a verdict and a one-line reason on every test, and a proposed home for each fail; the operator decides on removal | judgement | |
+| Validate ADRs with a verdict and a one-line reason on every test, and a proposed home for each fail; the operator decides on deleting, rejecting or superseding it | judgement | |
 | Keep only the ADR sections with something non-obvious to say | judgement | |
 | List a rejected option only with its reason for rejection | judgement | |
 | Name an ADR `decisions/NNNN-kebab-title.md`, with the next unused number | judgement | |

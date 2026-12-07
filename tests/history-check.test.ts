@@ -123,6 +123,19 @@ describe("history check: ADRs", () => {
 
   const proposed = adrText("proposed", { spec: issueUrl });
 
+  test("a proposed ADR may be edited, as it stays proposed or is rejected", async () => {
+    for (const status of ["proposed", "rejected"]) {
+      assert.deepEqual(
+        await findingsFor(
+          { [adrPath]: proposed },
+          { [adrPath]: adrText(status, { text: "# Thing\n\nReworked.\n" }) },
+        ),
+        [],
+        status,
+      );
+    }
+  });
+
   test("accepting an ADR may change its status and spec lines", async () => {
     assert.deepEqual(
       await findingsFor(

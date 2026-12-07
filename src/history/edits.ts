@@ -1,26 +1,27 @@
 import { readOutline } from "../markdown/parse.ts";
 import type { MayChange } from "./moves.ts";
 
-/** Whether `before` and `after` differ only in what a move may change. */
+/** A limit on what a move may change. */
+type Limit = Exclude<MayChange, "anything">;
+
+/** Whether `before` and `after` differ only in what `limit` allows. */
 export function changesOnly(
-  mayChange: MayChange,
+  limit: Limit,
   before: string,
   after: string,
 ): boolean {
-  if (mayChange === "anything") return true;
   const fixed = (text: string) =>
-    mayChange === "link targets"
+    limit === "link targets"
       ? aroundLinkTargets(text)
-      : withoutValues(text, mayChange.lines);
+      : withoutValues(text, limit.lines);
   return sameItems(fixed(before), fixed(after));
 }
 
-/** Says what a move may change, to follow "may change". */
-export function describeMayChange(mayChange: MayChange): string {
-  if (mayChange === "anything") return "anything";
-  if (mayChange === "link targets") return "only its links' targets";
-  const lines = mayChange.lines.map((line) => `\`${line}\``).join(" and ");
-  return `only its ${lines} front-matter ${mayChange.lines.length > 1 ? "lines" : "line"}`;
+/** Words a limit, to follow "may change". */
+export function describeLimit(limit: Limit): string {
+  if (limit === "link targets") return "only its links' targets";
+  const lines = limit.lines.map((line) => `\`${line}\``).join(" and ");
+  return `only its ${lines} front-matter ${limit.lines.length > 1 ? "lines" : "line"}`;
 }
 
 /**

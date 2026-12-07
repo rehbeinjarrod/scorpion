@@ -12,7 +12,7 @@ A decision that fails a test is recorded as one line in the `AGENTS.md` nearest 
 
 ### Validating ADRs
 
-To validate ADRs, give each one a pass or fail on every test with a one-line reason. Any fail makes the ADR a candidate for removal, and the operator decides. Validation is done when every ADR has three verdicts and every fail has a proposed home for its content.
+To validate ADRs, give each one a pass or fail on every test with a one-line reason. Any fail makes the ADR a candidate for removal, and the operator decides: a proposed ADR is deleted or rejected, and an accepted one can only be superseded. Validation is done when every ADR has three verdicts and every fail has a proposed home for its content.
 
 ### Writing ADRs
 

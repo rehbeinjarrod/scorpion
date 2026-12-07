@@ -1,4 +1,4 @@
-import { changesOnly, describeMayChange } from "./edits.ts";
+import { changesOnly, describeLimit } from "./edits.ts";
 import type { Move } from "./moves.ts";
 
 /** A kind of Markdown file whose changes are held to a table of moves. */
@@ -29,8 +29,10 @@ export function problemWithMove<State extends string>(
   }
   const move = moves.find((m) => m.from === from && m.to === to);
   if (!move) return `${noun} can't go from ${from} to ${to}`;
-  if (before === undefined || after === undefined) return;
-  if (changesOnly(move.mayChange, before, after)) return;
+  const { mayChange } = move;
+  if (before === undefined || after === undefined || mayChange === "anything")
+    return;
+  if (changesOnly(mayChange, before, after)) return;
   const going = from === to ? `that is ${from}` : `going from ${from} to ${to}`;
-  return `${noun} ${going} may change ${describeMayChange(move.mayChange)}`;
+  return `${noun} ${going} may change ${describeLimit(mayChange)}`;
 }

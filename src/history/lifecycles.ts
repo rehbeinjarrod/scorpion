@@ -1,7 +1,7 @@
 import { posix } from "node:path";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { adr } from "../schemas/adr.ts";
-import type { Lifecycle } from "./lifecycle.ts";
+import type { Lifecycle } from "./judge-move.ts";
 import {
   type AdrState,
   adrMoves,
