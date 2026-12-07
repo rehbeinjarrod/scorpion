@@ -21,7 +21,20 @@
     "indentWidth": 2
   },
   "linter": {
-    "enabled": true
+    "enabled": true,
+    "rules": {
+      "correctness": {
+        "useImportExtensions": "error"
+      },
+      "style": {
+        "useFilenamingConvention": {
+          "level": "error",
+          "options": {
+            "filenameCases": ["kebab-case"]
+          }
+        }
+      }
+    }
   },
   "assist": {
     "actions": {
@@ -29,5 +42,30 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**", "!../schemas/**", "!../markdown/**"],
+                    "message": "A file in src/ imports only from its own folder, src/schemas/, src/markdown/ and packages. Move shared code into src/markdown/ or src/schemas/."
+                  }
+                ]
+              }
+            }
+          },
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      }
+    }
+  ]
 }

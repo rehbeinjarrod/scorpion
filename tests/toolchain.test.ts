@@ -126,7 +126,7 @@ describe("package scripts", () => {
   test("typecheck, lint and test are single commands", async () => {
     const scripts = await packageScripts();
     assert.equal(scripts.typecheck, "tsc --noEmit");
-    assert.equal(scripts.lint, "biome check .");
+    assert.equal(scripts.lint, "biome check . --error-on-warnings");
     assert.match(scripts.test ?? "", /^node --test [^&|;]+$/);
   });
 });
