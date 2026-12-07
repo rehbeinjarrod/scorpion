@@ -7,6 +7,7 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runCheckGenerated } from "../scripts/generated.ts";
 import { generateJsonSchemas } from "../src/schemas/index.ts";
+import { runRepoScript } from "./helpers/repo-script.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -202,6 +203,41 @@ describe("check:plugin", () => {
       scripts["check:plugin"],
       "claude plugin validate --strict plugin",
     );
+  });
+
+  const manifest = {
+    name: "fixture",
+    version: "0.1.0",
+    description: "A plugin that breaks no rule.",
+    author: { name: "Fixture" },
+  };
+
+  /** Runs the repo's `check:plugin` script on a plugin holding `files`. */
+  const checkPlugin = (plugin: object, files: Record<string, string> = {}) =>
+    runRepoScript("check:plugin", {
+      "plugin/.claude-plugin/plugin.json": JSON.stringify(plugin),
+      ...files,
+    });
+
+  test("passes a plugin with no errors or warnings", async () => {
+    const { exitCode, output } = await checkPlugin(manifest);
+    assert.equal(exitCode, 0, output);
+  });
+
+  test("fails on a plugin with only a warning", async () => {
+    const { version, ...unversioned } = manifest;
+    const { exitCode, output } = await checkPlugin(unversioned);
+    assert.equal(exitCode, 1, output);
+    assert.match(output, /Found 1 warning:\s+❯ version:/);
+  });
+
+  // claude.ai and Cowork refuse a plugin that has one.
+  test("fails on a plugin with a top-level bin folder", async () => {
+    const { exitCode, output } = await checkPlugin(manifest, {
+      "plugin/bin/tool": "#!/bin/sh\n",
+    });
+    assert.equal(exitCode, 1, output);
+    assert.match(output, /Found 1 warning:\s+❯ bin:/);
   });
 
   test("runs a Claude Code CLI pinned to an exact version as a devDependency", async () => {

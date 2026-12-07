@@ -103,6 +103,24 @@ describe("committed docs", () => {
     );
   });
 
+  test("the root AGENTS.md links the conventions table", () => {
+    const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
+
+    assert.match(
+      markdownSection(agents, "## Conventions"),
+      /\]\(docs\/agents\/conventions\.md\)/,
+    );
+  });
+
+  test("the root AGENTS.md says a correction is fixed, added to the conventions table and given the strongest enforcer that works", () => {
+    const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
+
+    assert.match(
+      markdownSection(agents, "## Conventions"),
+      /^When the operator corrects you, fix the mistake, add the rule to the table, and give it the strongest enforcer that works\b/m,
+    );
+  });
+
   // A private repo gets no required status checks, so only this written rule
   // binds CI at merge; each clause gets its own test so a ledger row can name it.
   describe("the root AGENTS.md's merge rule", () => {
@@ -497,6 +515,17 @@ describe("committed docs", () => {
       assert.match(
         building().split("**Binding check**:\n")[1]?.split("\n")[1] ?? "",
         /^_Avoid_: gate, guard, required check \(a required check is one way to bind, at merge\)$/,
+      );
+    });
+
+    test("CONTEXT.md defines Enforcer under Building the product", () => {
+      assertDefines(
+        "Enforcer",
+        /^The one check that holds a rule, so nobody has to remember it\. A rule with no enforcer is a judgement call\.$/,
+      );
+      assert.equal(
+        building().split("**Enforcer**:\n")[1]?.split("\n")[1],
+        "_Avoid_: guard, validator",
       );
     });
   });
