@@ -1,0 +1,1056 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/176",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-folder.test.ts",
+          "name": "removes its folder after a passing test"
+        },
+        {
+          "file": "tests/temp-folder.test.ts",
+          "name": "removes a test's folder when that test ends, not when the file does"
+        },
+        {
+          "file": "tests/temp-folder.test.ts",
+          "name": "keeps a folder made outside any test until the last test that shares it"
+        },
+        {
+          "file": "tests/temp-folder.test.ts",
+          "name": "no test file but the helper makes a temporary folder directly"
+        }
+      ],
+      "deletion": "The helper no longer removing its folder when the test ends, or a test making a folder without it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-folder.test.ts",
+          "name": "removes its folder after a failing test"
+        }
+      ],
+      "deletion": "The helper leaving its folder behind when the test fails",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-folder.test.ts",
+          "name": "removes its folder after a passing test"
+        },
+        {
+          "file": "tests/temp-folder.test.ts",
+          "name": "no test file but the helper makes a temporary folder directly"
+        }
+      ],
+      "deletion": "Deleting the shared helper, or its no longer registering the folder's removal",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/temp-folder.test.ts",
+          "name": "no test file but the helper makes a temporary folder directly"
+        }
+      ],
+      "deletion": "A test file other than the helper making a temporary folder directly, or the guard's pattern no longer matching the helper's own use",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes scorpion-* folders an hour old, with what they hold, and reports them"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "npm run temp -- sweep sweeps the system temp folder as of now"
+        }
+      ],
+      "deletion": "temp sweep no longer removing old scorpion-* folders, or no longer running on the system temp folder through npm run temp",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a folder whose name doesn't start with scorpion-"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a scorpion-* folder that isn't directly in the temp folder"
+        }
+      ],
+      "deletion": "temp sweep removing a folder with another name, or one nested in another folder",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a folder another user owns"
+        }
+      ],
+      "deletion": "temp sweep removing a folder another user owns",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a folder less than an hour old"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "npm run temp -- sweep sweeps the system temp folder as of now"
+        }
+      ],
+      "deletion": "temp sweep removing a folder less than an hour old",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a file with a matching name"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a symbolic link with a matching name, and the folder it points to"
+        }
+      ],
+      "deletion": "temp sweep removing a file or a symbolic link with a matching name",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes scorpion-* folders an hour old, with what they hold, and reports them"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "reports a folder it couldn't remove, removes the rest and exits 1"
+        }
+      ],
+      "deletion": "temp sweep no longer reporting as JSON what it removed and couldn't, or exiting 0 when it couldn't remove a folder",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "only the operator can start it"
+        }
+      ],
+      "deletion": "Deleting the pr repo skill, or its disable-model-invocation: true",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "starting it approves the commit, push, PR and Auto-fix"
+        }
+      ],
+      "deletion": "The pr skill no longer saying that starting it approves the commit, push, PR and Auto-fix",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent committing, pushing, opening the PR and turning Auto-fix on without asking again",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it takes the ticket from the thread, including a number passed to it"
+        }
+      ],
+      "deletion": "The pr skill no longer taking the ticket from the thread or a number passed to it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent picking the ticket the thread built",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it stops when the thread names no ticket"
+        },
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "every check that can stop it on the ticket or the work comes before the first change"
+        }
+      ],
+      "deletion": "The pr skill no longer stopping before any change when the thread names no ticket",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent stopping, with nothing changed, when the thread names no ticket",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it stops when the ticket is closed"
+        },
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it stops when GitHub's issue dependencies report an open blocker"
+        },
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "every check that can stop it on the ticket or the work comes before the first change"
+        }
+      ],
+      "deletion": "The pr skill no longer stopping before any change on a closed or blocked ticket",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent stopping, with nothing changed, on a closed or blocked ticket",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it stops and asks which when several tickets could fit"
+        }
+      ],
+      "deletion": "The pr skill no longer stopping to ask which ticket when several could fit",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent recognising that several tickets could fit, and asking",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it stops when there are no uncommitted edits and no commits ahead of origin/main"
+        }
+      ],
+      "deletion": "The pr skill no longer stopping when there are no uncommitted edits and no commits ahead of origin/main",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent stopping when there is no work",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "work on main, both unpushed commits and uncommitted edits, moves to a new branch"
+        }
+      ],
+      "deletion": "The pr skill no longer moving work on main, commits and edits, to a new ticket branch",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent moving work on main to a ticket branch",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "local main goes back to origin/main only once its commits are on the ticket branch"
+        }
+      ],
+      "deletion": "The pr skill no longer putting local main back to origin/main, or doing so before its commits are on the ticket branch",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent putting local main back once its commits are safe",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "uncommitted edits are committed on the ticket branch"
+        }
+      ],
+      "deletion": "The pr skill no longer committing every uncommitted edit on the ticket branch",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent committing all of the ticket's edits",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it stops and lists edits that clearly don't belong to the ticket"
+        },
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "every check that can stop it on the ticket or the work comes before the first change"
+        }
+      ],
+      "deletion": "The pr skill no longer stopping to list unrelated edits before the first commit",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent judging which edits clearly don't belong to the ticket, and stopping",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "a new branch gets a short, descriptive kebab-case name with no ticket number"
+        }
+      ],
+      "deletion": "The pr skill no longer asking for a short, descriptive kebab-case branch name with no ticket number",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent choosing a short, descriptive kebab-case branch name with no ticket number",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it pushes through the pre-push hook, never with --no-verify"
+        }
+      ],
+      "deletion": "The pr skill no longer forbidding --no-verify, or pushing with it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent pushing normally, never with --no-verify",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "the PR body carries Closes #N"
+        }
+      ],
+      "deletion": "The pr skill no longer putting Closes #N in the PR body it gives",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent writing Closes #N for the ticket in the PR body",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "an open PR for the branch is reused, and carries Closes #N too"
+        }
+      ],
+      "deletion": "The pr skill no longer looking for the branch's open PR and reusing it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent reusing the open PR on a second run",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it binds the session to the PR when it isn't, then turns Auto-fix on"
+        }
+      ],
+      "deletion": "The pr skill no longer binding the session to the PR and turning Auto-fix on",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent turning Auto-fix on for the PR",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "where Auto-fix isn't available the PR stays open and the report says plainly that it's off"
+        }
+      ],
+      "deletion": "The pr skill no longer leaving the PR open and saying plainly that Auto-fix is off where it isn't available",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent opening the PR without Auto-fix and saying it's off",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it never polls CI, merges or turns on auto-merge"
+        }
+      ],
+      "deletion": "The pr skill no longer forbidding polling CI, or using a command that polls it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent ending its turn without polling CI",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it never polls CI, merges or turns on auto-merge"
+        }
+      ],
+      "deletion": "The pr skill no longer forbidding a merge or auto-merge, or using a command for either",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent leaving the merge to the operator",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "only the operator can start it"
+        }
+      ],
+      "deletion": "Deleting the clean-up repo skill, or its disable-model-invocation: true",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "starting it approves the deletions it lists and no others"
+        }
+      ],
+      "deletion": "The clean-up skill no longer saying that starting it approves the listed deletions and no others",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent making only those deletions, without asking again for each",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "it stops when the PR is open or was closed without merging"
+        },
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "every check that can stop it comes before the first change"
+        }
+      ],
+      "deletion": "The clean-up skill no longer stopping before any change on an open or unmerged PR",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent stopping, with nothing changed, on an open or unmerged PR",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "it stops when the checkout has uncommitted changes"
+        },
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "every check that can stop it comes before the first change"
+        }
+      ],
+      "deletion": "The clean-up skill no longer stopping before any change when the checkout has uncommitted changes",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent stopping, with nothing changed, on uncommitted changes",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "it stops when the local branch has commits the PR didn't merge"
+        },
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "every check that can stop it comes before the first change"
+        }
+      ],
+      "deletion": "The clean-up skill no longer stopping before any change when the local branch has commits the PR didn't merge",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent stopping, with nothing changed, on unmerged commits",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "main moves by fast-forward only"
+        }
+      ],
+      "deletion": "The clean-up skill no longer updating local main from origin/main by fast-forward only",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent updating local main by fast-forward only",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "an operator on another branch stays there"
+        },
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "main moves by fast-forward only"
+        }
+      ],
+      "deletion": "The clean-up skill no longer staying on an unmerged current branch, or no longer updating main from there with git fetch origin main:main",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent staying on the operator's branch and still updating main",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "the local branch goes once no worktree has it and step 2 showed it merged"
+        },
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "the remote branch goes only when its tip is the PR's final head commit"
+        }
+      ],
+      "deletion": "The clean-up skill no longer deleting the merged branch locally and on the remote",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent deleting the merged branch in both places",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "its worktree goes when it has no uncommitted changes, and otherwise stays and is reported"
+        },
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "research in the worktree, which git ignores, counts as uncommitted changes"
+        }
+      ],
+      "deletion": "The clean-up skill no longer removing a clean worktree of the merged branch, or leaving and reporting one with uncommitted changes",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent removing a clean worktree, and leaving and reporting any other",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "other stale branches are listed, never deleted"
+        }
+      ],
+      "deletion": "The clean-up skill no longer listing other stale branches, or forbidding their deletion",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent finding and listing other stale branches without deleting one",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "the ticket comes from the PR's Closes #N"
+        },
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "a ticket still open is closed with a link to the PR"
+        }
+      ],
+      "deletion": "The clean-up skill no longer finding the ticket from Closes #N, or closing one still open with a link to the PR",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent checking the ticket, and closing it with a link if it's open",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "the parent spec is never closed"
+        }
+      ],
+      "deletion": "The clean-up skill no longer forbidding it to close a spec",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent leaving the parent spec open",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "it sweeps the temp folder"
+        }
+      ],
+      "deletion": "The clean-up skill no longer running npm run temp -- sweep",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent running the sweep",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "it ends by reporting what it updated, deleted, closed, left and couldn't do"
+        }
+      ],
+      "deletion": "The clean-up skill no longer ending with a report of what it updated, deleted, closed, left and couldn't do",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent reporting accurately what it updated, deleted, closed, left and couldn't do",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 44,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Ticket under Building the product"
+        }
+      ],
+      "deletion": "Deleting Ticket from the glossary, or changing its definition",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 45,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md commands table lists the temp sweep"
+        }
+      ],
+      "deletion": "Deleting the temp sweep row from the root commands table",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
