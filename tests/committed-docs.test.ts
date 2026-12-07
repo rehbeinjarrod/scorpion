@@ -90,6 +90,33 @@ describe("committed docs", () => {
     assert.match(commandRow("npm run check"), /`check:plugin`/);
   });
 
+  test("the root AGENTS.md commands table lists the history check, and what it holds", () => {
+    const row = commandRow("npm run history -- check --base <ref>");
+    assert.match(row, /merge base with `<ref>`/);
+    assert.match(row, /ADR/);
+    assert.match(row, /landed spec/);
+    assert.match(row, /`version`/);
+    assert.match(row, /CI runs it with `--base origin\/main` on every PR/);
+  });
+
+  test("the root AGENTS.md says a lifecycle gets a transition table only when all three conditions hold", () => {
+    const rule = markdownSection(
+      readFileSync(join(repoRoot, "AGENTS.md"), "utf8"),
+      "## Conventions",
+    );
+    assert.match(
+      rule,
+      /^Give a lifecycle a transition table, .*, only when all three hold:$/m,
+    );
+    for (const condition of [
+      /^- Its status is recorded in a file as one of a fixed set of values\.$/m,
+      /^- Some change between two valid statuses is forbidden\.$/m,
+      /^- A check can see the status before and after, and judge the move without knowing who approved it\.$/m,
+    ]) {
+      assert.match(rule, condition);
+    }
+  });
+
   // Installed users stay on the cached copy until the version changes.
   test("the root AGENTS.md's Code section says to bump the plugin's version in any PR that changes shipped content", () => {
     const rule = codeSection()
@@ -227,6 +254,13 @@ describe("committed docs", () => {
         /^- An ADR that arises outside spec work, such as from a grilling or an architecture review, names the spec that session produces\.$/m,
       );
     });
+
+    test("the ADR rules say an ADR is rejected only while proposed, and an accepted one dropped only by superseding it", () => {
+      assert.match(
+        adrsAndSpecs(),
+        /^- An ADR can be rejected only while it is proposed, and only the operator moves it to `rejected`;.* An accepted ADR is dropped only by superseding it\.$/m,
+      );
+    });
   });
 
   // One glossary term names who approves everywhere.
@@ -238,7 +272,7 @@ describe("committed docs", () => {
 
     assert.doesNotMatch(rules, /\bthe human\b/i);
     assert.match(rules, /the operator's merge is the acceptance/i);
-    assert.match(rules, /only the operator moves an ADR to `rejected`/i);
+    assert.match(rules, /only the operator moves it to `rejected`/i);
   });
 
   // Spec review classifies every story by one written rule, so a story's

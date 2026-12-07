@@ -71,9 +71,33 @@
       "part": "b",
       "class": "enforcer",
       "clause": 3,
-      "tests": [],
-      "deletion": "A PR changing shipped content under plugin/ without changing plugin.json's version",
-      "mutation": null,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "changing, adding or deleting shipped content without raising the version is a finding"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "lowering the version, or leaving one that can't be read, is a finding"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "runs history check against origin/main on pull requests only, with full history"
+        }
+      ],
+      "deletion": "A PR changing shipped content under plugin/ without raising plugin.json's version",
+      "mutation": [
+        {
+          "file": "src/history/check.ts",
+          "text": "if (paths.some(isShipped))",
+          "replacement": "if (false)"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "run: npm run history -- check --base origin/main",
+          "replacement": "run: npm run history"
+        }
+      ],
       "evalCase": null
     },
     {

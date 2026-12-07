@@ -164,9 +164,38 @@
       "story": 8,
       "class": "enforcer",
       "clause": 3,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "editing a landed spec is a finding"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "deleting or renaming a landed spec is a finding"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "runs history check against origin/main on pull requests only, with full history"
+        }
+      ],
       "deletion": "A landed spec changing after its closure",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"landed\", to: \"landed\", mayChange: \"link targets\" }",
+          "replacement": "{ from: \"landed\", to: \"landed\", mayChange: \"anything\" }"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"new\", to: \"landed\", mayChange: \"anything\" },",
+          "replacement": "{ from: \"new\", to: \"landed\", mayChange: \"anything\" },\n  { from: \"landed\", to: \"deleted\", mayChange: \"anything\" },"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "run: npm run history -- check --base origin/main",
+          "replacement": "run: npm run history"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -902,10 +931,40 @@
     {
       "story": 38,
       "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "accepting an ADR may change nothing but its status and spec lines"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "runs history check against origin/main on pull requests only, with full history"
+        }
+      ],
+      "deletion": "Accepting an ADR changing more than its `status` and `spec` lines",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "mayChange: { lines: [\"status\", \"spec\"] }",
+          "replacement": "mayChange: \"anything\""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "run: npm run history -- check --base origin/main",
+          "replacement": "run: npm run history"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "part": "c",
       "class": "eval-only",
       "clause": 4,
       "tests": [],
-      "deletion": "The agent picking the right ADRs and changing only their two front-matter lines",
+      "deletion": "The agent picking the right ADRs to accept",
       "mutation": null,
       "evalCase": null
     },

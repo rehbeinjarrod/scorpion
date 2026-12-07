@@ -1,4 +1,4 @@
-import { listGitPaths, runGit } from "../git/run.ts";
+import { branchChanges } from "../git/changes.ts";
 import type { Finding } from "./check.ts";
 
 /** The only folders a closure may change, from the repo root. */
@@ -15,20 +15,8 @@ export async function checkClosure(
   base: string,
   env: NodeJS.ProcessEnv,
 ): Promise<Finding[]> {
-  const mergeBase = (await runGit(cwd, env, "merge-base", base, "HEAD")).trim();
-  const changed = (
-    await listGitPaths(
-      cwd,
-      env,
-      "diff",
-      "--name-only",
-      "--no-renames",
-      "-z",
-      mergeBase,
-      "HEAD",
-    )
-  ).sort();
-  return changed
+  const { paths } = await branchChanges(cwd, base, env);
+  return paths
     .filter((path) => !closureFolders.some((folder) => path.startsWith(folder)))
     .map((file) => ({
       rule: "closure-path",
