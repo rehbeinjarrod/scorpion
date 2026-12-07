@@ -194,6 +194,43 @@ describe("raising the PR with the pr skill", () => {
     assert.match(pr(), /^Closes #N/m);
   });
 
+  test("the PR body lists the remaining survivors and their reasons, or says mutate was needed but not run", () => {
+    const open = section("## 5. Open the PR");
+
+    assert.match(open, /^## Survivors$/m);
+    assert.match(
+      open,
+      /`## Survivors` is for work that changed `src\/` outside `src\/schemas\/`; leave it out otherwise\./,
+    );
+    assert.match(
+      open,
+      /list each survivor that remains, with its file, line, original and replacement, and the reason the thread gives for it/,
+    );
+    assert.match(
+      open,
+      /\*\*It never ran\*\*, or code in scope changed after it for another reason: say that `mutate` was needed but not run\./,
+    );
+  });
+
+  test("the survivors come from the implement's one mutate run, which answering them doesn't make stale", () => {
+    const open = section("## 5. Open the PR");
+
+    assert.match(
+      open,
+      /Fill it from what the thread says about the implement's one `mutate` run/,
+    );
+    assert.match(open, /say which were killed or simplified away/);
+    assert.match(
+      open,
+      /Code changed only to answer survivors doesn't make the run stale\./,
+    );
+  });
+
+  test("it never runs mutate itself", () => {
+    assert.match(skill(), /Never run `mutate` here/);
+    assert.doesNotMatch(skill(), /npm run mutate/);
+  });
+
   test("an open PR for the branch is reused, and carries Closes #N too", () => {
     assert.match(
       section("## 2. Check the work"),

@@ -35,6 +35,8 @@ A spec review checks the whole spec, from its issue, against the code on `main`,
 - **Conformance**: does the code do what each story and decision asks? It reports missing or partial behaviour, scope creep and behaviour built wrong, quoting the spec line.
 - **Coverage**: for each story, which deterministic test would fail if the behaviour were removed? A story with no such test is a finding, even when the code works. Stories only an eval could cover are listed, but are not findings until an evals framework exists.
 
+A survivor that `npm run mutate` lists is never a finding, on either axis: it is a question about the tests, answered while its ticket is built, and each review could raise new ones without end.
+
 Each run ends in exactly one outcome, never both:
 
 - **Findings.** Open the findings as sub-issues of the spec, labelled `ready-for-agent`, grouped one sub-issue per spec subsection and axis, and split when too big for one agent session; each lists its findings with their axis and spec line. The first sub-issue carries the ledger, for its PR to commit. Then stop. The findings go through the normal issue flow, and the review runs again once they are fixed. The operator waives a finding by closing its sub-issue as "not planned" with a reason, and later reviews skip it. They also skip a finding an open sub-issue already carries, matching finding by finding. A closure PR still open from an earlier clean run is closed, since the spec is no longer clean.

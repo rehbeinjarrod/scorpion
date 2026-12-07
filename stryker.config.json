@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/api/dist/schema/stryker-core.json",
+  "testRunner": "tap",
+  "coverageAnalysis": "perTest",
+  "timeoutMS": 10000,
+  "thresholds": { "break": 75 },
+  "tap": {
+    "testFiles": ["tests/**/*.test.ts"],
+    "nodeArgs": [
+      "--test-reporter=tap",
+      "--test-skip-pattern=/^the check command reads no environment variable, so none can skip the hook$/",
+      "--test-skip-pattern=/^passes when the committed schemas and bundles match a fresh build$/",
+      "--test-skip-pattern=/^the repo's own specs folder has no findings$/",
+      "-r",
+      "{{hookFile}}",
+      "{{testFile}}"
+    ]
+  }
+}

@@ -48,16 +48,24 @@ export async function withClone<T>(
     const root = join(folder, "repo");
     const temp = join(folder, "temp");
     await mkdir(temp);
-    // A calling git hook's variables would point git at the checkout.
-    const cloneEnv = Object.fromEntries(
-      Object.entries(env).filter(([key]) => !key.startsWith("GIT_")),
-    );
-    cloneEnv.TMPDIR = temp;
+    const cloneEnv = { ...withoutCaller(env), TMPDIR: temp };
     await makeClone(checkout, root, cloneEnv);
     return await use({ root, temp, env: cloneEnv });
   } finally {
     await rm(folder, { recursive: true, force: true, maxRetries: 3 });
   }
+}
+
+/**
+ * The environment without what a calling git hook or test run sets: git would
+ * reach the checkout, and a test process would report to that run.
+ */
+function withoutCaller(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const kept = Object.entries(env).filter(
+    ([key]) => !key.startsWith("GIT_") && !key.startsWith("NODE_TEST_"),
+  );
+  // Left out rather than unset, Node would copy its own value to the child.
+  return { ...Object.fromEntries(kept), NODE_V8_COVERAGE: undefined };
 }
 
 async function makeClone(

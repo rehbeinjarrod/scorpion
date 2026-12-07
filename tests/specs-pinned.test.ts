@@ -460,7 +460,10 @@ test("probe", () => {
     t.after(() => {
       if (before === undefined) delete process.env.NODE_V8_COVERAGE;
     });
-    assert.deepEqual((await pinned(cwd)).findings, []);
+    const env = cleanEnv({ NODE_TEST_CONTEXT: "child-v8" });
+    const result = await pinned(cwd, [], { env });
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0, result.stderr);
   });
 
   test("never changes the checkout, even when a git hook's variables name it", async () => {
@@ -474,8 +477,10 @@ test("probe", () => {
       git(cwd, "status", "--porcelain"),
       git(cwd, "rev-parse", "HEAD"),
       git(cwd, "for-each-ref"),
+      git(cwd, "remote"),
       await readFile(join(cwd, "flag.txt"), "utf8"),
     ];
+    git(cwd, "remote", "add", "origin", "https://example.com/thing.git");
     const before = await state();
     const result = await pinned(cwd, [], {
       env: cleanEnv({
@@ -483,7 +488,7 @@ test("probe", () => {
         GIT_INDEX_FILE: join(cwd, ".git", "index"),
       }),
     });
-    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0, result.stderr);
     assert.deepEqual(await state(), before);
   });
 

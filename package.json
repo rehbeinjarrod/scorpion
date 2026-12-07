@@ -17,6 +17,7 @@
     "specs": "node scripts/specs.ts",
     "docs": "node scripts/docs.ts",
     "history": "node scripts/history.ts",
+    "mutate": "node scripts/mutate.ts",
     "temp": "node scripts/temp.ts",
     "check": "node scripts/check.ts",
     "prepare": "if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks; fi"
@@ -35,6 +36,8 @@
   "devDependencies": {
     "@anthropic-ai/claude-code": "2.1.337",
     "@biomejs/biome": "2.6.10",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/tap-runner": "10.1.1",
     "@types/mdast": "4.0.4",
     "@types/node": "24.19.4",
     "esbuild": "0.28.2",
