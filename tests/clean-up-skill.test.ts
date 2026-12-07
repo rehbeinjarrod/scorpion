@@ -39,6 +39,10 @@ describe("starting the clean-up skill", () => {
       intro(),
       /Steps 1 and 2 only check: a stop in either leaves every file, branch, worktree and issue as it was/,
     );
+    assert.match(
+      intro(),
+      /To \*\*stop\*\* is to tell the operator why and end there\./,
+    );
     for (const command of [
       /git switch/,
       /git merge --/,
@@ -51,6 +55,13 @@ describe("starting the clean-up skill", () => {
       assert.doesNotMatch(text.slice(0, firstChange), command);
     }
   });
+});
+
+test("a command that fails or refuses is left and reported, never retried with force", () => {
+  assert.match(
+    intro(),
+    /when a command fails or refuses, leave that item as it is, note the output for the report and carry on with the next item; never retry it with force\./,
+  );
 });
 
 describe("the clean-up skill's checks", () => {
@@ -70,6 +81,28 @@ describe("the clean-up skill's checks", () => {
     assert.match(
       prRule("Not merged"),
       /`state` is `OPEN`, or `CLOSED`, which means closed without merging, so stop\./,
+    );
+  });
+
+  test("it stops when the PR merged into a branch other than main", () => {
+    assert.match(
+      prRule("Not into `main`"),
+      /`baseRefName` is another branch.*, so stop\./,
+    );
+  });
+
+  test("it stops when there is no PR, and asks which when several could fit", () => {
+    assert.match(prRule("No PR"), /none of these gives one, so stop\./);
+    assert.match(
+      prRule("Several that could fit"),
+      /: stop and ask the operator which one/,
+    );
+  });
+
+  test("it stops when it can't tell whether the local branch is merged", () => {
+    assert.match(
+      workRule("Can't tell"),
+      /a fetch fails, or the command exits with anything else, so stop/,
     );
   });
 
@@ -105,6 +138,20 @@ describe("updating main with the clean-up skill", () => {
     );
   });
 
+  test("the merged branch never moves when the switch to main is refused", () => {
+    const rule = bullet(
+      skill(),
+      "## 3. Update `main`",
+      "On `<branch>`, in the main checkout",
+    );
+
+    assert.match(rule, /`git switch main && git merge --ff-only origin\/main`/);
+    assert.match(
+      rule,
+      /another worktree has `main` checked out.*`git -C <that worktree> merge --ff-only origin\/main`/,
+    );
+  });
+
   test("an operator on another branch stays there", () => {
     assert.match(
       bullet(skill(), "## 3. Update `main`", "On any other branch"),
@@ -126,6 +173,17 @@ describe("deleting the merged branch with the clean-up skill", () => {
     assert.doesNotMatch(skill(), /git worktree remove[^`\n]*(--force|-f\b)/);
   });
 
+  test("research in the worktree, which git ignores, counts as uncommitted changes", () => {
+    assert.match(
+      rule("In another worktree"),
+      /`git -C <path> status --porcelain --untracked-files=all` and `git -C <path> status --porcelain --ignored --untracked-files=all -- docs\/research`/,
+    );
+    assert.match(
+      rule("In another worktree"),
+      /When both print nothing, run `git worktree remove <path>`/,
+    );
+  });
+
   test("run inside that worktree, it leaves the worktree and its branch, and reports both", () => {
     assert.match(
       rule("In this worktree"),
@@ -133,8 +191,11 @@ describe("deleting the merged branch with the clean-up skill", () => {
     );
   });
 
-  test("the local branch goes once the check in step 2 has passed", () => {
-    assert.match(section(heading), /`git branch -D <branch>`/);
+  test("the local branch goes once no worktree has it and step 2 showed it merged", () => {
+    assert.match(
+      section(heading),
+      /When no worktree has the branch any more, delete it locally with `git branch -D <branch>`\. Step 2 showed that its commits are merged/,
+    );
   });
 
   test("the remote branch goes only when its tip is the PR's final head commit", () => {
@@ -196,15 +257,19 @@ describe("finishing the clean-up skill", () => {
   });
 
   test("it ends by reporting what it updated, deleted, closed, left and couldn't do", () => {
-    for (const label of [
-      "Updated",
-      "Deleted",
-      "Closed",
-      "Left",
-      "Couldn't do",
-    ]) {
-      assert.notEqual(bullet(skill(), "## 8. Report", label), "", label);
-    }
+    const report = (label: string) => bullet(skill(), "## 8. Report", label);
+
+    assert.match(report("Updated"), /local `main`/);
+    assert.match(
+      report("Deleted"),
+      /the local branch, the remote branch and the worktree.*temp folders/,
+    );
+    assert.match(report("Closed"), /the ticket.*or that the PR had none/);
+    assert.match(
+      report("Left"),
+      /any worktree or branch left in place, with the reason, and the other stale branches/,
+    );
+    assert.match(report("Couldn't do"), /each command that failed or refused/);
     assert.equal(
       skill()
         .match(/^## .*/gm)

@@ -11,7 +11,7 @@ Close out one ticket after the operator has merged its PR.
 
 Starting this skill is the operator's approval for these deletions and no others: the merged PR's branch, locally and on the remote, that branch's worktree, and the temp folders the sweep removes. It also approves closing the PR's ticket. Do each without asking again.
 
-Steps 1 and 2 only check: a stop in either leaves every file, branch, worktree and issue as it was. To **stop** is to tell the operator why and end there. From step 3 on, when a command fails or refuses, leave that item as it is, note the output for the report and carry on; never force it.
+Steps 1 and 2 only check: a stop in either leaves every file, branch, worktree and issue as it was. To **stop** is to tell the operator why and end there. From step 3 on, when a command fails or refuses, leave that item as it is, note the output for the report and carry on with the next item; never retry it with force.
 
 ## 1. Find the merged PR
 
@@ -23,14 +23,15 @@ A number passed to this skill names the PR outright. Otherwise it is the PR this
 With the PR as `P`, read it:
 
 ```bash
-gh pr view P --json number,title,url,state,body,headRefName,headRefOid
+gh pr view P --json number,title,url,state,body,baseRefName,headRefName,headRefOid
 ```
 
 Below, `<branch>` is its `headRefName` and `<head>` its `headRefOid`, the PR's final head commit.
 
 - **Not merged**: `state` is `OPEN`, or `CLOSED`, which means closed without merging, so stop.
+- **Not into `main`**: `baseRefName` is another branch, so the work may not be on `main` yet, so stop.
 
-Done when `P` is one PR whose `state` is `MERGED`.
+Done when `P` is one PR, merged into `main`.
 
 ## 2. Check that no work can be lost
 
@@ -53,7 +54,7 @@ Done when this checkout is clean, and the local branch is gone already or holds 
 Bring local `main` up to `origin/main`, by fast-forward only. What to run depends on the branch this checkout is on:
 
 - **On `main`**: `git merge --ff-only origin/main`.
-- **On `<branch>`, in the main checkout**, the first entry of `git worktree list`: `git switch main`, then `git merge --ff-only origin/main`.
+- **On `<branch>`, in the main checkout**, the first entry of `git worktree list`: `git switch main && git merge --ff-only origin/main`. The `&&` matters: after a refused switch, the merge would move `<branch>` instead. When git refuses the switch because another worktree has `main` checked out, update it there with `git -C <that worktree> merge --ff-only origin/main`.
 - **On any other branch**, on no branch, or on `<branch>` in a linked worktree: stay on it. Run `git fetch origin main:main`, which only fast-forwards. When another worktree has `main` checked out, git refuses that, so run `git -C <that worktree> merge --ff-only origin/main` instead.
 
 Done when `git rev-parse main origin/main` prints one commit twice, or you know why `main` was left.
@@ -80,7 +81,7 @@ Done when the worktree, the local branch and the remote branch are each gone, or
 
 ## 5. List other stale branches
 
-A stale branch is any branch but `main` and `<branch>`, local or on the remote, that has no open PR and either is merged into `origin/main` or was the head of a merged or closed PR. Find them from:
+A stale branch is any branch but `main`, `<branch>` and the one this checkout is on, local or on the remote, that has no open PR and either is merged into `origin/main` or was the head of a merged or closed PR. Find them from:
 
 - `git branch --format='%(refname:short)'` and `git ls-remote --heads origin`, for every branch;
 - `git branch --merged origin/main` and `git branch -r --merged origin/main`, for the merged ones;
