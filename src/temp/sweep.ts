@@ -8,8 +8,8 @@ export type SweepResult = {
   failed: { folder: string; reason: string }[];
 };
 
-/** What every temporary folder the tests make is named with. */
-const prefix = "scorpion-";
+/** What the name of every temporary folder the tests make starts with. */
+export const tempPrefix = "scorpion-";
 
 /** Younger folders may belong to a test run in progress. */
 const minAgeMs = 60 * 60 * 1000;
@@ -26,7 +26,7 @@ export async function sweepTemp(
 ): Promise<SweepResult> {
   const result: SweepResult = { removed: [], failed: [] };
   for (const name of (await readdir(tempFolder)).sort()) {
-    if (!name.startsWith(prefix)) continue;
+    if (!name.startsWith(tempPrefix)) continue;
     const folder = join(tempFolder, name);
     try {
       // lstat, so a symbolic link is seen as a link, not the folder it names.

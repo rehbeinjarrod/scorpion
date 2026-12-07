@@ -139,8 +139,11 @@ describe("temp sweep", () => {
 
     // The sweep goes in name order, so once the first folder is gone it has
     // listed the last and is far from reaching it.
-    const sweeping = sweep(temp);
-    while (existsSync(first)) await setImmediate();
+    let done = false;
+    const sweeping = sweep(temp).finally(() => {
+      done = true;
+    });
+    while (existsSync(first) && !done) await setImmediate();
     rmSync(last, { recursive: true });
 
     const result = await sweeping;

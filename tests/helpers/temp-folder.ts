@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after } from "node:test";
+import { tempPrefix } from "../../src/temp/sweep.ts";
 
 /**
  * Makes an empty `scorpion-<name>-*` folder in the system temp folder, and
@@ -13,7 +14,7 @@ import { after } from "node:test";
  * The only place tests may make a temporary folder; a test enforces it.
  */
 export async function makeTempFolder(name: string): Promise<string> {
-  const folder = await mkdtemp(join(tmpdir(), `scorpion-${name}-`));
+  const folder = await mkdtemp(join(tmpdir(), `${tempPrefix}${name}-`));
   after(() => rm(folder, { recursive: true, force: true, maxRetries: 3 }));
   return folder;
 }
