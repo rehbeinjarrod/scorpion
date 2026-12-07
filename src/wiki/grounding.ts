@@ -21,14 +21,17 @@ type SourceText = { plain: string; numbers: Set<string> };
 const month =
   "(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec)";
 
-/** ISO dates, slash dates and dates written out with a month name. */
+/**
+ * ISO dates, slash dates and dates written out with a month name, which any
+ * whitespace may separate, so a date can wrap onto the next line.
+ */
 const datePattern = new RegExp(
   [
     String.raw`(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)`,
     String.raw`(?<![\d/])\d{1,2}/\d{1,2}/\d{2,4}(?![\d/])`,
-    String.raw`(?<!\d)\d{1,2} ${month} \d{4}(?!\d)`,
-    String.raw`\b${month} \d{1,2}, \d{4}(?!\d)`,
-    String.raw`\b${month} \d{4}(?!\d)`,
+    String.raw`(?<!\d)\d{1,2}\s+${month}\s+\d{4}(?!\d)`,
+    String.raw`\b${month}\s+\d{1,2},\s+\d{4}(?!\d)`,
+    String.raw`\b${month}\s+\d{4}(?!\d)`,
   ].join("|"),
   "gu",
 );
@@ -49,11 +52,12 @@ const quotationPattern = /"(?!\s)[^"]+(?<!\s)"|“(?!\s)[^”]+(?<!\s)”/g;
 /**
  * The date that opens each contradiction marker line, as the wiki's rules
  * write them: `Disputed YYYY-MM-DD:` or `Superseded by [source](…) on
- * YYYY-MM-DD:`. It records when the ingest marked the finding, so no source
- * holds it.
+ * YYYY-MM-DD:`, though any whitespace may separate the words, so the opening
+ * can wrap. It records when the ingest marked the finding, so no source holds
+ * it.
  */
 const markerDatePattern =
-  /^[^\S\n]*(?:Disputed |Superseded by [^\n]*? on )(\d{4}-\d{2}-\d{2}):/dgmu;
+  /^[^\S\n]*(?:Disputed\s+|Superseded\s+by\s[\s\S]*?\son\s+)(\d{4}-\d{2}-\d{2}):/dgmu;
 
 /** A URL with a scheme, such as `https:`, rather than a local path. */
 const absoluteUrl = /^[a-z][a-z\d+.-]*:/i;
@@ -295,6 +299,8 @@ function blockClaims(runs: Run[]): Claim[] {
     blank(match.index, match.index + match[0].length);
   }
   for (const match of masked.matchAll(datePattern)) {
+    // Blanked-out text, such as code, parts a date rather than spacing it.
+    if (!text.startsWith(match[0], match.index)) continue;
     found.push({
       at: match.index,
       claim: {

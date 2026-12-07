@@ -301,8 +301,12 @@ Moved \`areas/llm-wiki.md\` to \`archives/llm-wiki.md\`.
     assert.equal(result.exitCode, 0);
     assert.equal(
       await read(cwd, "resources/llm-wiki.md"),
-      // `../resources/notes.md` still reaches the notes, so it is left alone.
-      page(llmWikiBody.replace("](other.md)", "](../areas/other.md)")),
+      // The notes are beside the page now, so the link to them is shorter.
+      page(
+        llmWikiBody
+          .replace("](other.md)", "](../areas/other.md)")
+          .replace("../resources/notes.md", "notes.md"),
+      ),
     );
     assert.equal(
       await read(cwd, "resources/notes.md"),

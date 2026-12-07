@@ -20,7 +20,7 @@ import {
 import { resolveLink } from "../markdown/links.ts";
 import { type MarkdownOutline, readOutline } from "../markdown/parse.ts";
 import { displayPath } from "./findings.ts";
-import { escapeLabel, indexLine, insertInSection, pageTitle } from "./fix.ts";
+import { escapeText, indexLine, insertInSection, pageTitle } from "./fix.ts";
 import { isMissing, markdownFiles } from "./lint.ts";
 import {
   indexFile,
@@ -211,7 +211,7 @@ export async function planMove(
       "- **Pages**:",
       ...[{ file: to, title }, ...changedPages].map(
         ({ file, title }) =>
-          `  - [${escapeLabel(title)}](${encodePath(file)}) (updated)`,
+          `  - [${escapeText(title)}](${encodePath(file)}) (updated)`,
       ),
       "",
     ].join(nl);
@@ -255,7 +255,8 @@ export async function applyMove(plan: MovePlan): Promise<void> {
 
 /**
  * The edits that keep `file`'s relative links pointing at the same files
- * once the file sits at `future` and the page at `page` sits at `moved`.
+ * once the file sits at `future` and the page at `page` sits at `moved`, with
+ * no detour through the file's own folder once it has moved there.
  * Also returns the lines whose first link pointed at the page: in the index,
  * the page's own line, rather than another line that mentions it.
  */
@@ -280,9 +281,17 @@ function linkEdits(
     if (path === "") continue;
     const target = resolved.target === page ? moved : resolved.target;
     if (resolved.target === page && first) lines.push(link.line);
-    if (resolve(dirname(future), decodeURIComponent(path)) === target) continue;
+    const shortest = relative(dirname(future), target);
+    if (resolve(dirname(future), decodeURIComponent(path)) === target) {
+      // The link still works, so leave it, unless the page has moved in
+      // beside its target: `../areas/x.md` in areas becomes `x.md`, as it was
+      // before a move out of areas made it longer.
+      const beside = shortest !== "" && !shortest.startsWith("..");
+      const shortens = file !== future && beside && path.startsWith("../");
+      if (!shortens || link.destination === undefined) continue;
+    }
     const url =
-      encodePath(relative(dirname(future), target)) +
+      encodePath(shortest) +
       (path.endsWith("/") ? "/" : "") +
       link.url.slice(path.length);
     if (link.destination === undefined) {

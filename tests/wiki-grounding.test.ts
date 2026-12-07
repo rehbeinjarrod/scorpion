@@ -263,6 +263,19 @@ describe("wiki lint: grounding", () => {
     );
   });
 
+  test("reads a date only across whitespace, not across code or a quotation", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": source('# PARA\n\n2017 and "the notes".\n'),
+      "areas/para.md": page(
+        '# PARA\n\nJune `x` 2017, June "the notes" 2017 and June\n2017.\n',
+      ),
+    });
+    assert.deepEqual(
+      (await grounding(cwd)).map((f) => f.text),
+      ["June 2017"],
+    );
+  });
+
   test("checks the text of reference links to the web, and skips local ones", async () => {
     const cwd = await makeTestWiki({
       "raw/2026-12-04-para.md": paraSource,
