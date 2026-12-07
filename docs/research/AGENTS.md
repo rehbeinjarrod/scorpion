@@ -183,6 +183,8 @@ When an answer combines or compares two or more pages, offer to file it as an `a
 
 Log a query only when it files a page, or when the index and the search both came up empty. The second kind records a gap worth researching.
 
+A question is worth researching only when reading published sources can answer it. One that takes running something to answer, such as a spike, a benchmark, a test or an eval run, is build work for the issue tracker: never list or rank it as research.
+
 ### Lint
 
 Started by any researcher. Two passes, then a `lint` log entry listing what was fixed and what remains. An agent-started lint runs both passes, fixes only what `--fix` fixes, and lists every other finding, judgement findings included, as open:
