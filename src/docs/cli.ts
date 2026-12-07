@@ -4,8 +4,14 @@ import {
   type FrontMatterFinding,
 } from "./front-matter.ts";
 import { checkDocLinks, type DocLinkFinding } from "./links.ts";
+import { checkDocNames, type DocNameFinding } from "./names.ts";
+import { checkWikilinks, type WikilinkFinding } from "./wikilinks.ts";
 
-export type Finding = DocLinkFinding | FrontMatterFinding;
+export type Finding =
+  | DocLinkFinding
+  | WikilinkFinding
+  | DocNameFinding
+  | FrontMatterFinding;
 
 export type DocsInput = {
   /** Arguments after the command name, e.g. `["check"]`. */
@@ -29,6 +35,10 @@ out research-wiki content but keeping docs/research/AGENTS.md. Each link must
 reach a file git tracks, or a folder holding one, and each heading anchor a
 heading in the file it names, by the GitHub slug, which Obsidian must resolve to
 the same heading. External URLs aren't fetched.
+In the same files, reports a wikilink or embed whose target names one of them,
+by file name or path, with or without .md, outside code spans and code blocks.
+Each file's own name, but not its folders', must be kebab-case, or AGENTS.md,
+CLAUDE.md, CONTEXT.md, README.md or SKILL.md in exactly that case.
 Also checks the front matter of every Markdown file git tracks under docs/,
 leaving out AGENTS.md files, docs/templates/ and docs/research/: an ADR against
 the ADR schema, a landed spec against the spec schema, any other doc against
@@ -49,6 +59,8 @@ export async function runDocs(input: DocsInput): Promise<DocsOutput> {
     const files = await listFiles(input.cwd, input.env ?? process.env);
     const findings: Finding[] = [
       ...(await checkDocLinks(input.cwd, files)),
+      ...(await checkWikilinks(input.cwd, files)),
+      ...checkDocNames(files),
       ...(await checkDocFrontMatter(input.cwd, files)),
     ];
     return {
