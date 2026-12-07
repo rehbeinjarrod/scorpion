@@ -1513,9 +1513,13 @@
         {
           "file": "tests/plugin.test.ts",
           "name": "the wiki bundle is the only committed bundle"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails on a plugin with a top-level bin folder"
         }
       ],
-      "deletion": "The committed bundle needing installed dependencies, or a second bundle appearing; no top-level bin/ is checked only by a parametric test the ledger can't name",
+      "deletion": "The committed bundle needing installed dependencies, a second bundle appearing, or check:plugin no longer refusing a top-level bin/ in the plugin",
       "mutation": null,
       "evalCase": null
     },

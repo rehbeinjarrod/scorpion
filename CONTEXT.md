@@ -47,6 +47,10 @@ _Avoid_: untestable story
 A check whose failure stops work from moving on: an agent's turn ending, a push, or a merge. A check that only reports is advisory, not binding.
 _Avoid_: gate, guard, required check (a required check is one way to bind, at merge)
 
+**Enforcer**:
+The one check that holds a rule, so nobody has to remember it. A rule with no enforcer is a judgement call.
+_Avoid_: guard, validator
+
 **Committed doc**:
 A Markdown file git tracks, outside the local-only research wiki. Every clone has the same committed docs, so they may link only to each other and to external URLs.
 _Avoid_: repo doc, tracked doc

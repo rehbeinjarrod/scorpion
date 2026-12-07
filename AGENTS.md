@@ -53,6 +53,12 @@ A test makes a temporary folder only with `makeTempFolder` in `tests/helpers/tem
 
 Merge a PR only when CI is green on its head commit, and never push with `--no-verify`. This private repo can't have required status checks, so this rule is what makes CI bind at merge. Going public with required checks retires this rule.
 
+## Conventions
+
+[The conventions table](docs/agents/conventions.md) lists every rule in this file and the rules files, with the enforcer that holds it or "judgement".
+
+When the operator corrects you, fix the mistake, add the rule to the table, and give it the strongest enforcer that works, with a test that proves it fails on a violation. A rule no check can hold is a judgement row.
+
 ## Docs
 
 `docs/` is the Obsidian vault, so everything docs-shaped goes under it, as plain Markdown. The vault stops at `docs/` because Obsidian loads every folder in a vault, and its "Excluded files" setting only hides them from search and the graph.
