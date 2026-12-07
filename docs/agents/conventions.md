@@ -219,6 +219,7 @@ From [docs/research/AGENTS.md](../research/AGENTS.md). `npm run wiki -- lint` is
 | Answer a query from the index, then a search, then the pages, linking every page used | judgement | |
 | Offer to file an answer that combines two or more pages, and file it only if the operator agrees | judgement | |
 | Log a query only when it files a page or finds nothing | judgement | |
+| Call a question research only when reading published sources can answer it; a spike, benchmark, test or eval run is build work | judgement | |
 | Every number, date and quotation in a page's prose appears word for word in the prose of a source its `raw` lists, except on an `answer` page | `npm run wiki -- lint` | `tests/wiki-grounding.test.ts` `reports a number that appears in none of the page's sources`<br>`tests/wiki-grounding.test.ts` `reports a date that appears in none of the page's sources`<br>`tests/wiki-grounding.test.ts` `reports a quotation that appears in none of the page's sources` |
 | A lint runs the script, then the judgement checks, and logs what was fixed and what is open | judgement | |
 | Judgement checks and fixes by hand change pages only as the operator agrees; an agent-started lint fixes only what `--fix` fixes | judgement | |
