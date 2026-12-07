@@ -369,7 +369,7 @@ describe("mutate when it can't run", () => {
 });
 
 describe("the repo's StrykerJS configuration", () => {
-  test("skips only the two tests that can't pass on mutated source, by their exact titles", () => {
+  test("skips only the tests that can't pass on mutated source, by their exact titles", () => {
     const flag = "--test-skip-pattern=";
     const nodeArgs: string[] = config.tap.nodeArgs;
     const skipped = nodeArgs
@@ -383,6 +383,11 @@ describe("the repo's StrykerJS configuration", () => {
       [
         "tests/toolchain.test.ts",
         "passes when the committed schemas and bundles match a fresh build",
+      ],
+      // The ledgers' mutations name text that StrykerJS rewrites.
+      [
+        "tests/specs-check.test.ts",
+        "the repo's own specs folder has no findings",
       ],
     ] as const;
     assert.deepEqual(
