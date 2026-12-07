@@ -8,14 +8,14 @@
       "tests": [
         {
           "file": "tests/check.test.ts",
-          "name": "are typecheck, lint, test, check:generated, specs check and docs check, in that order"
+          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check and docs check, in that order"
         },
         {
           "file": "tests/check.test.ts",
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "check no longer running one of typecheck, lint, test, check:generated, specs check or docs check, or npm run check no longer running checkSteps",
+      "deletion": "check no longer running one of typecheck, lint, test, check:generated, check:plugin, specs check or docs check, or npm run check no longer running checkSteps",
       "mutation": null,
       "evalCase": null
     },

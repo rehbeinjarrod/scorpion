@@ -1,4 +1,8 @@
 {
   "name": "scorpion",
-  "description": "Agent Skills shipped with the scorpion requirements management product."
+  "version": "0.1.0",
+  "description": "Agent Skills shipped with the scorpion requirements management product.",
+  "author": {
+    "name": "Jarrod Rehbein"
+  }
 }

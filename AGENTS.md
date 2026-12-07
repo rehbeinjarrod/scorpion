@@ -29,12 +29,13 @@ TypeScript, run directly by Node (>=22.18) with type stripping, so write erasabl
 
 | Command | Does |
 |---|---|
-| `npm run check` | Runs typecheck, lint, test, `check:generated`, `specs check` and `docs check`, every step even after a failure, then a pass/FAIL summary line per step; exit 1 when any failed. Leaves out wiki lint and build, so it changes no file. CI runs it, and so does the repo's `Stop` hook (`node scripts/check.ts hook stop`), which blocks an agent ending its turn red while the tree is dirty or unpushed, and `.githooks/pre-push`, which aborts a red push; `npm install` and `npm ci` install it through `prepare`, which points `core.hooksPath` at `.githooks` |
+| `npm run check` | Runs typecheck, lint, test, `check:generated`, `check:plugin`, `specs check` and `docs check`, every step even after a failure, then a pass/FAIL summary line per step; exit 1 when any failed. Leaves out wiki lint and build, so it changes no file. CI runs it, and so does the repo's `Stop` hook (`node scripts/check.ts hook stop`), which blocks an agent ending its turn red while the tree is dirty or unpushed, and `.githooks/pre-push`, which aborts a red push; `npm install` and `npm ci` install it through `prepare`, which points `core.hooksPath` at `.githooks` |
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm run lint` / `npm run format` | Biome check / Biome fix and format |
 | `npm test` | `node:test` over `tests/**/*.test.ts` |
 | `npm run build` | Regenerates `schemas/*.json` and the plugin's bundles in `plugin/dist/` with esbuild |
 | `npm run check:generated` | Fails when the committed `schemas/*.json` or `plugin/dist/` bundles differ from a fresh build |
+| `npm run check:plugin` | Runs `claude plugin validate --strict` on `plugin/`, so a warning fails like an error, with the Claude Code CLI pinned in `devDependencies` |
 | `npm run specs -- check` | Checks every story ledger in `docs/specs/`: its schema, and that each test it names exists; once its spec has landed, also its file name and a row for each of the spec's stories, and that every landed spec has one and is named in kebab-case after its title; JSON findings, exit 1 when there are any |
 | `npm run specs -- closure --base <ref>` | Diffs `HEAD` against its merge base with `<ref>` and reports each changed path outside `docs/specs/` and `docs/architecture/decisions/`; JSON findings, exit 1 when there are any. CI runs it with `--base origin/main` on a PR from a `close-spec-` branch |
 | `npm run docs -- check` | Checks every relative link in every Markdown file git tracks, leaving out research-wiki content but keeping its rules file: each must reach a file git doesn't ignore, and each heading anchor a heading in it, matched as wiki lint matches them. External URLs aren't fetched. Also checks front matter on every Markdown file git tracks under `docs/`, leaving out `AGENTS.md` files, `docs/templates/` and `docs/research/`: ADRs against the ADR schema, with a `spec` path that must exist, landed specs against the spec schema, and the rest against the common `doc` schema; JSON findings, exit 1 when there are any |
@@ -42,6 +43,8 @@ TypeScript, run directly by Node (>=22.18) with type stripping, so write erasabl
 | `npm run wiki -- lint [<file>]` | Checks the research wiki, or only one file's findings; JSON findings, exit 1 when there are any. `--fix` applies the safe fixes first |
 
 The plugin's code ships as single-file esbuild bundles in `plugin/dist/`, committed, so the plugin installs with no install step; its hooks and skills call them through `${CLAUDE_PLUGIN_ROOT}`. Don't add a top-level `bin/`: claude.ai and Cowork refuse plugins that have one.
+
+Bump `version` in `plugin/.claude-plugin/plugin.json` in any PR that changes shipped content under `plugin/`: patch for fixes, minor for new or changed skills. Installed users stay on the cached copy until it changes.
 
 Tests drive a command's entry function (e.g. `runWiki` in `src/wiki/cli.ts`) against a temporary folder, and assert only on its output, exit code and the resulting files.
 

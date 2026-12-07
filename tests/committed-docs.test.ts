@@ -13,6 +13,23 @@ function sectionOf(text: string, heading: string) {
   return text.split(heading)[1]?.split(/^#{1,3} /m)[0] ?? "";
 }
 
+// The root AGENTS.md's Code section.
+function codeSection() {
+  return sectionOf(
+    readFileSync(join(repoRoot, "AGENTS.md"), "utf8"),
+    "## Code\n",
+  );
+}
+
+// A command's row in the Code section's commands table.
+function commandRow(command: string) {
+  const row = codeSection()
+    .split("\n")
+    .find((line) => line.startsWith(`| \`${command}\` |`));
+  assert.ok(row, `AGENTS.md's commands table has no ${command} row`);
+  return row;
+}
+
 function git(...args: string[]) {
   return spawnSync("git", args, { cwd: repoRoot, encoding: "utf8" });
 }
@@ -59,26 +76,38 @@ describe("committed docs", () => {
   });
 
   test("the root AGENTS.md commands table lists the temp sweep", () => {
-    const code = sectionOf(
-      readFileSync(join(repoRoot, "AGENTS.md"), "utf8"),
-      "## Code\n",
+    assert.match(
+      commandRow("npm run temp -- sweep"),
+      /removes the `scorpion-\*` folders/i,
     );
-    const row = code
-      .split("\n")
-      .find((line) => line.startsWith("| `npm run temp -- sweep` |"));
+  });
 
-    assert.ok(row, "AGENTS.md's commands table has no temp sweep row");
-    assert.match(row, /removes the `scorpion-\*` folders/i);
+  test("the root AGENTS.md commands table lists check:plugin, and check's row names it as a step", () => {
+    assert.match(
+      commandRow("npm run check:plugin"),
+      /`claude plugin validate --strict`/,
+    );
+    assert.match(commandRow("npm run check"), /`check:plugin`/);
+  });
+
+  // Installed users stay on the cached copy until the version changes.
+  test("the root AGENTS.md's Code section says to bump the plugin's version in any PR that changes shipped content", () => {
+    const rule = codeSection()
+      .split("\n\n")
+      .find((p) => /^Bump `version`/.test(p));
+
+    assert.ok(rule, "AGENTS.md's Code section has no bump rule paragraph");
+    assert.match(
+      rule,
+      /^Bump `version` in `plugin\/\.claude-plugin\/plugin\.json` in any PR that changes shipped content under `plugin\/`: patch for fixes, minor for new or changed skills\./,
+    );
   });
 
   // A private repo gets no required status checks, so only this written rule
   // binds CI at merge; each clause gets its own test so a ledger row can name it.
   describe("the root AGENTS.md's merge rule", () => {
     const mergeRule = () => {
-      const code = sectionOf(
-        readFileSync(join(repoRoot, "AGENTS.md"), "utf8"),
-        "## Code\n",
-      );
+      const code = codeSection();
       const rule = code.split("\n\n").find((p) => /^Merge a PR\b/.test(p));
       assert.ok(rule, "AGENTS.md's Code section has no merge rule paragraph");
       return rule;

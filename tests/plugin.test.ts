@@ -141,6 +141,18 @@ describe("plugin bundle", () => {
   });
 });
 
+describe("plugin manifest", () => {
+  // Strict validation fails without them. The version is bumped as shipped
+  // content changes, so only its shape is pinned.
+  test("plugin.json has a semver version and an author with a name", async () => {
+    const manifest = JSON.parse(
+      await readFile(join(pluginRoot, ".claude-plugin", "plugin.json"), "utf8"),
+    );
+    assert.match(manifest.version ?? "", /^\d+\.\d+\.\d+$/);
+    assert.match(manifest.author?.name ?? "", /\S/);
+  });
+});
+
 describe("plugin layout", () => {
   // claude.ai and Cowork refuse a plugin with a top-level `bin/`.
   for (const [name, root] of [
