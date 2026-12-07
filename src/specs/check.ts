@@ -1,9 +1,9 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { displayPath } from "../markdown/links.ts";
 import type { StoryLedger } from "../schemas/ledger.ts";
 import { type LandedSpec, readLandedSpec } from "./landed.ts";
 import {
-  displayPath,
   ledgerNames,
   ledgerSuffix,
   readIfFile,

@@ -81,13 +81,13 @@ function mutationsHaveTests(row: {
   return row.mutation === null || row.tests.length > 0;
 }
 
-const mutationsNeedTests = {
+const mutationRuleError = {
   path: ["mutation"],
   message: "A row that names no tests has no mutations",
 };
 
 /** The same rule in JSON Schema, which a refinement doesn't reach. */
-const mutationsNeedTestsJson = {
+const mutationRuleJson = {
   if: { properties: { mutation: { type: "array" } } },
   // biome-ignore lint/suspicious/noThenProperty: JSON Schema's keyword
   then: { properties: { tests: { minItems: 1 } } },
@@ -113,8 +113,8 @@ const ledgerRow = z.discriminatedUnion("class", [
       tests: someTests,
       mutation: someMutations,
     })
-    .refine(mutationsHaveTests, mutationsNeedTests)
-    .meta(mutationsNeedTestsJson),
+    .refine(mutationsHaveTests, mutationRuleError)
+    .meta(mutationRuleJson),
   z
     .strictObject({
       ...rowColumns,
@@ -123,8 +123,8 @@ const ledgerRow = z.discriminatedUnion("class", [
       tests: someTests,
       mutation: someMutations,
     })
-    .refine(mutationsHaveTests, mutationsNeedTests)
-    .meta(mutationsNeedTestsJson),
+    .refine(mutationsHaveTests, mutationRuleError)
+    .meta(mutationRuleJson),
   z.strictObject({
     ...rowColumns,
     class: z.literal("eval-only"),

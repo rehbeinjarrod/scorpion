@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { GitError } from "../git/run.ts";
-import { checkSpecs } from "./check.ts";
+import { checkSpecs, type Finding } from "./check.ts";
 import { checkClosure, closureFolders } from "./closure.ts";
 import { ledgerNames } from "./ledger.ts";
 import { checkPinned } from "./pinned.ts";
@@ -96,46 +96,34 @@ async function check(args: string[], cwd: string): Promise<SpecsOutput> {
     });
     specs = resolve(cwd, values.specs);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return { exitCode: 2, stdout: "", stderr: `${reason}\n\n${usage}` };
+    return usageError(error instanceof Error ? error.message : String(error));
   }
   if (!(await isDirectory(specs))) {
-    return {
-      exitCode: 2,
-      stdout: "",
-      stderr: `No specs folder at ${specs}\n\n${usage}`,
-    };
+    return usageError(`No specs folder at ${specs}`);
   }
   const findings = await checkSpecs(specs, cwd);
-  return {
-    exitCode: findings.length > 0 ? 1 : 0,
-    stdout: `${JSON.stringify({ findings }, null, 2)}\n`,
-    stderr: "",
-  };
+  return report(findings);
 }
 
 async function pinned(args: string[], input: SpecsInput): Promise<SpecsOutput> {
   const { cwd } = input;
-  const fail = (reason: string): SpecsOutput => ({
-    exitCode: 2,
-    stdout: "",
-    stderr: `${reason}\n\n${usage}`,
-  });
   let named: string[];
   try {
     named = parseArgs({ args, allowPositionals: true }).positionals;
   } catch (error) {
-    return fail(error instanceof Error ? error.message : String(error));
+    return usageError(error instanceof Error ? error.message : String(error));
   }
-  if (named.length > 1) return fail("pinned takes one ledger, or none for all");
+  if (named.length > 1)
+    return usageError("pinned takes one ledger, or none for all");
   let paths: string[];
   if (named[0] !== undefined) {
     const path = resolve(cwd, named[0]);
-    if (!(await isFile(path))) return fail(`No ledger at ${path}`);
+    if (!(await isFile(path))) return usageError(`No ledger at ${path}`);
     paths = [path];
   } else {
     const specs = resolve(cwd, defaultSpecsPath);
-    if (!(await isDirectory(specs))) return fail(`No specs folder at ${specs}`);
+    if (!(await isDirectory(specs)))
+      return usageError(`No specs folder at ${specs}`);
     paths = (await ledgerNames(specs)).map((name) => join(specs, name));
   }
   try {
@@ -144,14 +132,9 @@ async function pinned(args: string[], input: SpecsInput): Promise<SpecsOutput> {
       tempFolder: input.tempFolder ?? tmpdir(),
       timeout: input.testTimeout ?? defaultTestTimeout,
     });
-    return {
-      exitCode: findings.length > 0 ? 1 : 0,
-      stdout: `${JSON.stringify({ findings }, null, 2)}\n`,
-      stderr: "",
-    };
+    return report(findings);
   } catch (error) {
-    if (!(error instanceof GitError)) throw error;
-    return { exitCode: 2, stdout: "", stderr: `${error.message}\n` };
+    return gitFailure(error);
   }
 }
 
@@ -168,27 +151,36 @@ async function closure(
     });
     base = values.base;
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return { exitCode: 2, stdout: "", stderr: `${reason}\n\n${usage}` };
+    return usageError(error instanceof Error ? error.message : String(error));
   }
   if (base === undefined) {
-    return {
-      exitCode: 2,
-      stdout: "",
-      stderr: `closure needs --base <ref>\n\n${usage}`,
-    };
+    return usageError("closure needs --base <ref>");
   }
   try {
     const findings = await checkClosure(cwd, base, env);
-    return {
-      exitCode: findings.length > 0 ? 1 : 0,
-      stdout: `${JSON.stringify({ findings }, null, 2)}\n`,
-      stderr: "",
-    };
+    return report(findings);
   } catch (error) {
-    if (!(error instanceof GitError)) throw error;
-    return { exitCode: 2, stdout: "", stderr: `${error.message}\n` };
+    return gitFailure(error);
   }
+}
+
+/** The findings as JSON, with exit 1 when there are any. */
+function report(findings: Finding[]): SpecsOutput {
+  return {
+    exitCode: findings.length > 0 ? 1 : 0,
+    stdout: `${JSON.stringify({ findings }, null, 2)}\n`,
+    stderr: "",
+  };
+}
+
+function usageError(reason: string): SpecsOutput {
+  return { exitCode: 2, stdout: "", stderr: `${reason}\n\n${usage}` };
+}
+
+/** Reports a failure of git's, and throws any other error on. */
+function gitFailure(error: unknown): SpecsOutput {
+  if (!(error instanceof GitError)) throw error;
+  return { exitCode: 2, stdout: "", stderr: `${error.message}\n` };
 }
 
 async function isDirectory(path: string): Promise<boolean> {

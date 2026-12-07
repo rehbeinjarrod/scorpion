@@ -1,19 +1,14 @@
 import { realpath, writeFile } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { type ThrowawayClone, withClone } from "../git/clone.ts";
+import { displayPath } from "../markdown/links.ts";
 import type {
   LedgerMutation,
   LedgerRow,
   StoryLedger,
 } from "../schemas/ledger.ts";
 import type { Finding } from "./check.ts";
-import {
-  displayPath,
-  readIfFile,
-  readLedger,
-  staleMutation,
-  storyLabel,
-} from "./ledger.ts";
+import { readIfFile, readLedger, staleMutation, storyLabel } from "./ledger.ts";
 import { type Outcome, runTests } from "./run-tests.ts";
 
 export type PinnedOptions = {
@@ -86,7 +81,7 @@ async function checkRow(
       message:
         outcome === "failed"
           ? `Story ${story} names ${named}, which fails with nothing mutated`
-          : `Story ${story} names ${named}, which doesn't run: it is missing, skipped or todo, or its file doesn't load`,
+          : `Story ${story} names ${named}, which doesn't run: it is missing, skipped or todo, a hook fails, or its file doesn't load or finish`,
     });
   }
   const targets: { path: string; source: string; mutated: string }[] = [];

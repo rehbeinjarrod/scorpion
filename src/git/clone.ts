@@ -97,6 +97,8 @@ async function makeClone(
     "--exclude-standard",
   );
   for (const path of new Set(paths)) {
+    // Listed when the checkout's is itself a link; it is linked below.
+    if (path === "node_modules") continue;
     // A tracked file deleted from the checkout is still listed.
     await ifExists(() => copyEntry(join(checkout, path), join(root, path)));
   }

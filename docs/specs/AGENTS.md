@@ -50,7 +50,7 @@ The operator's merge of the closure PR is the acceptance. To reject an ADR, the 
 
 Every spec has a **story ledger** at `docs/specs/<spec-slug>.ledger.json`, where `<spec-slug>` is the landed spec's file name without `.md`, so the two sit side by side. It records how each story is pinned: one row per story, or per part of a split story, with its class, its clause, the tests that pin it and the deletion they catch.
 
-A row that names tests can also hold **mutations**: runnable versions of its `deletion`, each with a `file`, the exact `text` to change, which appears once in that file, and its `replacement`. `npm run specs -- pinned [<ledger>]` proves the row with them: its named tests must catch every mutation between them, and each test at least one. A test catches a mutation only by running and failing, so one that stops the test file loading isn't caught. A row without mutations has `mutation` null, and is skipped.
+A row that names tests can also hold **mutations**: runnable versions of its `deletion`, each with a `file`, the exact `text` to change, which appears once in that file, and its `replacement`. `npm run specs -- pinned [<ledger>]` proves the row with them: its named tests must catch every mutation between them, and each test at least one. A test catches a mutation only by running and failing, so one that stops the test file loading, makes it hang or only fails a hook isn't caught. A row without mutations has `mutation` null, and is skipped.
 
 Spec review writes it: the first review writes every row, and later reviews update it. Unlike the landed spec, the ledger is mutable: later reviews and later slices keep it current after the spec lands.
 

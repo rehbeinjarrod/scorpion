@@ -96,7 +96,7 @@ From [docs/architecture/AGENTS.md](../architecture/AGENTS.md).
 
 ## Specs
 
-From [docs/specs/AGENTS.md](../specs/AGENTS.md).
+From [docs/specs/AGENTS.md](../specs/AGENTS.md). `npm run specs -- pinned` is not a step of `npm run check`: run it yourself.
 
 | Rule | Enforcer | Test |
 |---|---|---|

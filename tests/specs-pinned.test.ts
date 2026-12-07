@@ -105,14 +105,15 @@ async function makeRepo(
 async function pinned(
   cwd: string,
   args: string[] = [],
-  env: NodeJS.ProcessEnv = cleanEnv(),
+  options: { env?: NodeJS.ProcessEnv; testTimeout?: number } = {},
 ) {
   const tempFolder = await makeTempFolder("pinned-temp");
   const result = await runSpecs({
     args: ["pinned", ...args],
     cwd,
-    env,
+    env: cleanEnv(),
     tempFolder,
+    ...options,
   });
   const findings: Finding[] =
     result.stdout === "" ? [] : JSON.parse(result.stdout).findings;
@@ -210,21 +211,51 @@ describe("specs pinned: what it finds", () => {
     assert.match(result.findings[0]?.message ?? "", /didn't run/);
   });
 
-  test("a mutation that makes a named test hang is caught", async () => {
+  test("a mutation that makes the test file hang is not caught, and the run still ends", async () => {
     const cwd = await makeRepo([
       row(
-        ["adds"],
+        ["adds", "greets by name"],
         [{ ...breakAdd, text: "return a + b", replacement: "for (;;);" }],
       ),
     ]);
-    const result = await runSpecs({
-      args: ["pinned"],
-      cwd,
-      env: cleanEnv(),
-      tempFolder: await makeTempFolder("pinned-temp"),
-      testTimeout: 3000,
+    const result = await pinned(cwd, [], { testTimeout: 2000 });
+    assert.ok(
+      result.brief.some(([rule]) => rule === "mutation-uncaught"),
+      result.stdout,
+    );
+  });
+
+  test("a test whose hook fails before it runs catches nothing", async () => {
+    const hooked = (
+      hook: string,
+    ) => `import { ${hook}, describe, test } from "node:test";
+describe("suite", () => {
+  ${hook}(async () => {
+    const { add } = await import("../src/thing.js");
+    if (add(1, 2) !== 3) throw new Error("mutated");
+  });
+  test("unrelated", () => {});
+});
+`;
+    const inFile = (file: string) => ({
+      tests: [{ file, name: "unrelated" }],
     });
-    assert.deepEqual(JSON.parse(result.stdout).findings, []);
+    const cwd = await makeRepo(
+      [
+        row([], [breakAdd], inFile("tests/before.test.js")),
+        row([], [breakAdd], inFile("tests/before-each.test.js")),
+      ],
+      {
+        "tests/before.test.js": hooked("before"),
+        "tests/before-each.test.js": hooked("beforeEach"),
+      },
+    );
+    assert.deepEqual((await pinned(cwd)).brief, [
+      ["mutation-uncaught", ledgerPath, "rows.0.mutation.0"],
+      ["test-catches-nothing", ledgerPath, "rows.0.tests.0"],
+      ["mutation-uncaught", ledgerPath, "rows.1.mutation.0"],
+      ["test-catches-nothing", ledgerPath, "rows.1.tests.0"],
+    ]);
   });
 
   test("a subtest can be a named test", async () => {
@@ -396,6 +427,17 @@ test("probe", () => {
     assert.deepEqual((await pinned(cwd)).findings, []);
   });
 
+  test("links node_modules when the checkout's is itself a link", async () => {
+    const cwd = await probeRepo(
+      `assert.ok(existsSync("node_modules/dep/index.js"));`,
+    );
+    const modules = await makeTempFolder("modules");
+    await writeFiles(modules, { "dep/index.js": "" });
+    await symlink(modules, join(cwd, "node_modules"));
+    const result = await pinned(cwd);
+    assert.deepEqual(result.findings, []);
+  });
+
   test("keeps the tests' temporary files beside the clone, and leaves nothing behind", async () => {
     const cwd = await probeRepo(
       `assert.equal(dirname(process.env.TMPDIR), dirname(process.cwd()));
@@ -435,14 +477,12 @@ test("probe", () => {
       await readFile(join(cwd, "flag.txt"), "utf8"),
     ];
     const before = await state();
-    const result = await pinned(
-      cwd,
-      [],
-      cleanEnv({
+    const result = await pinned(cwd, [], {
+      env: cleanEnv({
         GIT_DIR: join(cwd, ".git"),
         GIT_INDEX_FILE: join(cwd, ".git", "index"),
       }),
-    );
+    });
     assert.deepEqual(result.findings, []);
     assert.deepEqual(await state(), before);
   });

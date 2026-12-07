@@ -1,5 +1,4 @@
 import { readdir, readFile } from "node:fs/promises";
-import { relative, sep } from "node:path";
 import {
   type LedgerMutation,
   type StoryLedger,
@@ -106,9 +105,4 @@ export function storyLabel(row: {
   part?: string | undefined;
 }): string {
   return `${row.story}${row.part ?? ""}`;
-}
-
-/** A path from the working folder, with forward slashes. */
-export function displayPath(root: string, path: string): string {
-  return relative(root, path).split(sep).join("/");
 }

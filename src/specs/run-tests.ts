@@ -9,8 +9,8 @@ import { readIfFile } from "./ledger.ts";
 import type { TestResult } from "./test-reporter.ts";
 
 /**
- * What a named test did. One whose file was still running at the timeout
- * failed, unless it had already passed.
+ * What a named test did. One with no result when its file is stopped at the
+ * timeout counts as not run: nothing says whether it had started.
  */
 export type Outcome = "passed" | "failed" | "not-run";
 
@@ -56,10 +56,9 @@ export async function runTests(
     },
   );
   await once(child, "close");
-  const timedOut = child.signalCode === "SIGKILL";
 
   const outcomes = new Map<string, Outcome>(
-    names.map((name) => [name, timedOut ? "failed" : "not-run"]),
+    names.map((name) => [name, "not-run"]),
   );
   const failed = new Set<string>();
   const lines = ((await readIfFile(results)) ?? "").split("\n");
