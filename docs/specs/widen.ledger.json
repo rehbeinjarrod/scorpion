@@ -164,11 +164,23 @@
           "name": "leaves out untracked files and research-wiki content, but checks the research rules file"
         },
         {
+          "file": "tests/docs-check.test.ts",
+          "name": "takes a tracked file deleted but not staged as gone, reporting what still names it"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a link to a git-ignored file, which clones don't have"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a link to an untracked file or a folder holding only those, until it is staged"
+        },
+        {
           "file": "tests/check.test.ts",
           "name": "are typecheck, lint, test, check:generated, check:plugin, specs check and docs check, in that order"
         }
       ],
-      "deletion": "check no longer running docs check, or docs check no longer reporting a broken relative link in a tracked Markdown file, the research rules file included",
+      "deletion": "check no longer running docs check, or docs check no longer reporting a relative link in a tracked Markdown file, the research rules file included, whose target is missing or isn't tracked by git",
       "mutation": null,
       "evalCase": null
     },
@@ -296,9 +308,13 @@
         {
           "file": "tests/docs-check.test.ts",
           "name": "reports an ADR naming a landed spec that doesn't exist"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an ADR naming an untracked landed spec, until it is staged"
         }
       ],
-      "deletion": "docs check passing an ADR whose spec names a landed-spec path that doesn't exist",
+      "deletion": "docs check passing an ADR whose spec names a landed-spec path that doesn't exist or that git doesn't track",
       "mutation": null,
       "evalCase": null
     },
@@ -413,7 +429,7 @@
       "class": "done",
       "clause": 0,
       "tests": [],
-      "deletion": "Spec review of #161 at ed0a1c6; its ledger lands with the first findings sub-issue's PR or the closure PR",
+      "deletion": "Spec review of #161 at ed0a1c6 opened #187 and #188; its ledger landed in PR #189 (d3acc2a)",
       "mutation": null,
       "evalCase": null
     }
