@@ -46,7 +46,7 @@ From the root [AGENTS.md](../../AGENTS.md).
 | Don't push with `npm run check` red | `.githooks/pre-push` | `tests/pre-push.test.ts` `aborts the push while npm run check fails` |
 | Never push with `--no-verify` or `-c core.hooksPath=…` | `check hook push`, a `PreToolUse` hook | `tests/check-push-hook.test.ts` `refuses a push with --no-verify in any position`<br>`tests/check-push-hook.test.ts` `refuses git -c core.hooksPath=… push, whatever the case of the setting's name` |
 | Merge a PR only when CI is green on its head commit | judgement | |
-| When the operator corrects you, fix the mistake, add the rule here, and give it the strongest enforcer that works | judgement | |
+| When the operator corrects you, fix the mistake, add the rule here, and give it the strongest enforcer that works, with a test that proves it fails on a violation | judgement | |
 | Keep issues in GitHub Issues, managed with `gh` | judgement | |
 | Triage with the five default labels, each named after its role | judgement | |
 | Keep one root `CONTEXT.md`, and ADRs in `docs/architecture/decisions/` | judgement | |
@@ -65,7 +65,7 @@ From the root [AGENTS.md](../../AGENTS.md).
 | Name docs in kebab-case | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a doc whose file name isn't kebab-case, and exits 1` |
 | Write `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`, `README.md` and `SKILL.md` in exactly that case | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a fixed name in any other case, naming the right one` |
 | Open every doc with front matter carrying `type`, `status`, `date` and `tags` | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a doc that breaks the common schema once, naming each property at fault, and exits 1`<br>`tests/docs-check.test.ts` `reports a doc with no front matter` |
-| Keep research out of git, apart from the wiki's rules file and dashboard | `.gitignore` | `tests/wiki-obsidian.test.ts` `git tracks it, as it does the wiki's rules file, and not the wiki's contents` |
+| Keep research out of git, apart from the wiki's rules file and dashboard: never force past `.gitignore` | judgement | |
 | Carry on from the committed docs when the research wiki is missing | judgement | |
 | Search the research wiki by naming its path | judgement | |
 | When a committed doc uses a research finding, restate it and cite its primary source | judgement | |
@@ -105,7 +105,8 @@ From [docs/specs/AGENTS.md](../specs/AGENTS.md).
 | Name a landed spec after its title in kebab-case, with no number | `npm run specs -- check` | `tests/specs-check.test.ts` `a landed spec not named in kebab-case after its title is a finding` |
 | Open a landed spec with the spec front matter | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a landed spec that breaks the spec schema` |
 | A spec that covers less than a requirement, words it differently or names none is not a miss or a duplicate | judgement | |
-| Requirements never track the specs that slice them | `npm test` | `tests/doc-front-matter.test.ts` `neither the requirement template nor any requirement names its specs` |
+| A requirement's front matter has no field naming the specs that slice it | `npm test` | `tests/doc-front-matter.test.ts` `a requirement whose front matter names its specs is caught`<br>`tests/doc-front-matter.test.ts` `neither the requirement template nor any requirement names its specs` |
+| A requirement's text never tracks the specs that slice it | judgement | |
 | The operator runs spec review, with the `spec-review` skill | judgement | |
 | Review the whole spec, from its issue, against the code on `main`, with sub-issues and PRs only as pointers | judgement | |
 | Run the conformance and coverage reviewers side by side with fresh context | judgement | |
@@ -170,7 +171,8 @@ From [docs/research/AGENTS.md](../research/AGENTS.md). `npm run wiki -- lint` is
 | Every page but an `answer` lists at least one source in `raw` | `npm run wiki -- lint` | `tests/wiki-lint.test.ts` `only an answer page may list no raw sources` |
 | Choose the page kind that fits what the page holds | judgement | |
 | Every finding keeps its primary-source link | judgement | |
-| Link the sources in `raw` from the page's Sources section too | judgement | |
+| Each path in `raw` reaches a source | `npm run wiki -- lint` | `tests/wiki-grounding.test.ts` `reports a cited source that isn't there` |
+| Keep `raw` as plain paths, and link the same sources from the page's Sources section | judgement | |
 | A project has a `goal`, and an archived page an `archived` date | `npm run wiki -- lint` | `tests/wiki-structure.test.ts` `a project with no goal and an archived page with no archive date are reported` |
 | A `goal` is one fixed link to a spec's issue, a requirement, an ADR or a landed spec | `npm run wiki -- lint` | `tests/wiki-structure.test.ts` `a goal that is progress prose or another non-link is reported` |
 | File a new page by asking in order: project, area, resource; otherwise list the material under Skipped | judgement | |
@@ -186,7 +188,8 @@ From [docs/research/AGENTS.md](../research/AGENTS.md). `npm run wiki -- lint` is
 | An anchor works on GitHub and in Obsidian | `npm run wiki -- lint` | `tests/wiki-links.test.ts` `an anchor with no matching heading is reported`<br>`tests/wiki-links.test.ts` `an anchor Obsidian can't resolve to the same heading is reported` |
 | To link a heading of several words, link its file and name the heading in words | judgement | |
 | Re-check Obsidian's `stripHeading` after it upgrades | judgement | |
-| Committed docs never link into the wiki, apart from its rules file | `npm run wiki -- lint` | `tests/wiki-links.test.ts` `a committed doc that links into the wiki is reported` |
+| Link with Markdown links and relative paths in the wiki too | judgement | |
+| Committed docs never link into the wiki, apart from its rules file | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a link to a git-ignored file, which clones don't have` |
 | Every page has an index line | `npm run wiki -- lint` | `tests/wiki-structure.test.ts` `a page linked only from another page is not an orphan, but is missing from the index`<br>`tests/wiki-structure.test.ts` `a page with no inbound links that is missing from the index is reported as an orphan` |
 | Every index line points to a page that exists | `npm run wiki -- lint` | `tests/wiki-structure.test.ts` `an index line that points to a missing page is reported once, with its line` |
 | List a page in its PARA folder's index section, with its link, a one-sentence summary and its kind | judgement | |
@@ -215,7 +218,7 @@ From [docs/research/AGENTS.md](../research/AGENTS.md). `npm run wiki -- lint` is
 | Answer a query from the index, then a search, then the pages, linking every page used | judgement | |
 | Offer to file an answer that combines two or more pages, and file it only if the operator agrees | judgement | |
 | Log a query only when it files a page or finds nothing | judgement | |
-| Every number, date and quotation on a page appears word for word in a source its `raw` lists | `npm run wiki -- lint` | `tests/wiki-grounding.test.ts` `reports a number that appears in none of the page's sources`<br>`tests/wiki-grounding.test.ts` `reports a date that appears in none of the page's sources`<br>`tests/wiki-grounding.test.ts` `reports a quotation that appears in none of the page's sources` |
+| Every number, date and quotation in a page's prose appears word for word in the prose of a source its `raw` lists, except on an `answer` page | `npm run wiki -- lint` | `tests/wiki-grounding.test.ts` `reports a number that appears in none of the page's sources`<br>`tests/wiki-grounding.test.ts` `reports a date that appears in none of the page's sources`<br>`tests/wiki-grounding.test.ts` `reports a quotation that appears in none of the page's sources` |
 | A lint runs the script, then the judgement checks, and logs what was fixed and what is open | judgement | |
 | Judgement checks and fixes by hand change pages only as the operator agrees; an agent-started lint fixes only what `--fix` fixes | judgement | |
 | Review weekly, settling each draft and each Disputed line with the operator one at a time | judgement | |

@@ -68,6 +68,15 @@ describe("requirements", () => {
     return ["spec", "specs"].filter((field) => field in data);
   }
 
+  test("a requirement whose front matter names its specs is caught", () => {
+    for (const field of ["spec", "specs"]) {
+      assert.deepEqual(
+        specFields(frontMatterOf(`---\n${field}: ${issueUrl}\n---\n`)),
+        [field],
+      );
+    }
+  });
+
   // Checks only the template until the first requirement lands.
   test("neither the requirement template nor any requirement names its specs", async () => {
     assert.deepEqual(

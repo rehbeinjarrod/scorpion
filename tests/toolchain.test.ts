@@ -135,9 +135,10 @@ describe("package scripts", () => {
 describe("test coverage", () => {
   /**
    * Runs the repo's own `test` script in a throwaway project whose one source
-   * file has two functions, with a test that calls the ones in `called`.
+   * file has two functions, one of them with two branches, with a test that
+   * makes `calls`.
    */
-  async function runTestScript(called: readonly string[]) {
+  async function runTestScript(calls: readonly string[]) {
     const root = await makeTempFolder("coverage");
     const { test: script } = await packageScripts();
     await writeFile(
@@ -149,11 +150,11 @@ describe("test coverage", () => {
     // Named like a test file, which Node 24 leaves out of coverage by default.
     await writeFile(
       join(root, "src", "test-names.ts"),
-      "export function one(): number {\n  return 1;\n}\nexport function two(): number {\n  return 2;\n}\n",
+      "export function one(flag: boolean): number {\n  return flag ? 1 : 0;\n}\nexport function two(): number {\n  return 2;\n}\n",
     );
     await writeFile(
       join(root, "tests", "names.test.ts"),
-      `import { test } from "node:test";\nimport * as names from "../src/test-names.ts";\ntest("calls", () => {\n${called.map((name) => `  names.${name}();\n`).join("")}});\n`,
+      `import { test } from "node:test";\nimport * as names from "../src/test-names.ts";\ntest("calls", () => {\n${calls.map((call) => `  names.${call};\n`).join("")}});\n`,
     );
     // Without the variables of the test run this test is itself part of.
     const { NODE_TEST_CONTEXT, NODE_V8_COVERAGE, ...env } = process.env;
@@ -181,15 +182,16 @@ describe("test coverage", () => {
   });
 
   test("below a floor makes npm test exit 1, though every test passes", async () => {
-    const result = await runTestScript(["one"]);
+    const result = await runTestScript(["one(true)"]);
     assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.match(result.stdout, /^\S+ fail 0$/m);
     assert.match(result.stdout, /line coverage does not meet threshold/);
+    assert.match(result.stdout, /branch coverage does not meet threshold/);
     assert.match(result.stdout, /function coverage does not meet threshold/);
   });
 
   test("above every floor lets npm test exit 0", async () => {
-    const result = await runTestScript(["one", "two"]);
+    const result = await runTestScript(["one(true)", "one(false)", "two()"]);
     assert.equal(result.status, 0, result.stdout + result.stderr);
   });
 });
