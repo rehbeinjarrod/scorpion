@@ -1,0 +1,421 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/161",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "runs claude plugin validate --strict on the plugin, without --profile directory"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check and docs check, in that order"
+        }
+      ],
+      "deletion": "check no longer running check:plugin, or check:plugin no longer running claude plugin validate --strict plugin",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "runs a Claude Code CLI pinned to an exact version as a devDependency"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "runs claude plugin validate --strict on the plugin, without --profile directory"
+        }
+      ],
+      "deletion": "The Claude Code CLI no longer a devDependency pinned to an exact version, or check:plugin gaining a skip path",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/plugin.test.ts",
+          "name": "plugin.json has a semver version and an author with a name"
+        }
+      ],
+      "deletion": "plugin.json losing its version or its author's name",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md's Code section says to bump the plugin's version in any PR that changes shipped content"
+        }
+      ],
+      "deletion": "AGENTS.md's Code section no longer saying to bump plugin.json's version in any PR that changes shipped content, patch for fixes and minor for new or changed skills",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [],
+      "deletion": "A PR changing shipped content under plugin/ without changing plugin.json's version",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "part": "c",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent choosing a patch bump for fixes and a minor bump for new or changed skills",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "runs claude plugin validate --strict on the plugin, without --profile directory"
+        }
+      ],
+      "deletion": "check:plugin gaining --profile directory",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "covers every JSON file but Obsidian's settings and generated files"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "typecheck, lint and test are single commands"
+        }
+      ],
+      "deletion": "biome.json no longer including **/*.json, or lint no longer running biome check on the whole repo",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "covers every JSON file but Obsidian's settings and generated files"
+        }
+      ],
+      "deletion": "biome.json no longer excluding docs/.obsidian, schemas or plugin/dist",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #175 (#168, 360afb4): docs/templates/docs/research-clipping-clipper.json reformatted to Biome's style",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "passes valid relative links and heading anchors, and exits 0"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a missing file and a missing heading anchor as JSON findings, and exits 1"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "checks links in root files and SKILL.md files"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "leaves out untracked files and research-wiki content, but checks the research rules file"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check and docs check, in that order"
+        }
+      ],
+      "deletion": "check no longer running docs check, or docs check no longer reporting a broken relative link in a tracked Markdown file, the research rules file included",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "part": "b",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "leaves out research-wiki content git tracks"
+        }
+      ],
+      "deletion": "docs check reporting a broken link in research-wiki content git tracks",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "passes valid relative links and heading anchors, and exits 0"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a missing file and a missing heading anchor as JSON findings, and exits 1"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an anchor Obsidian doesn't resolve to the same heading"
+        }
+      ],
+      "deletion": "docs check no longer reporting an anchor that matches no heading, or that Obsidian doesn't resolve to the same heading",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "passes valid relative links and heading anchors, and exits 0"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a missing file and a missing heading anchor as JSON findings, and exits 1"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a doc that breaks the common schema once, naming each property at fault, and exits 1"
+        }
+      ],
+      "deletion": "docs check no longer printing its findings as JSON, or exiting 0 when there are any",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #173 (#166, 3a536c1): the one broken link docs check found on main, in the wiki-query skill, fixed",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "passes a doc with the common front matter, other keys allowed"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a doc that breaks the common schema once, naming each property at fault, and exits 1"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a doc with no front matter"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "passes when the committed schemas and bundles match a fresh build"
+        }
+      ],
+      "deletion": "docs check passing a doc with no front matter, or with a bad or missing type, status, date or tags",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "passes a valid ADR and a valid landed spec"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an ADR that breaks the ADR schema"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a landed spec that breaks the spec schema"
+        }
+      ],
+      "deletion": "docs check holding an ADR or a landed spec only to the common schema",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an ADR naming a landed spec that doesn't exist"
+        }
+      ],
+      "deletion": "docs check passing an ADR whose spec names a landed-spec path that doesn't exist",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "leaves out AGENTS.md files, templates, research-wiki content, untracked files and docs outside docs/"
+        }
+      ],
+      "deletion": "docs check reporting front matter on an AGENTS.md file, a template or research-wiki content",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "is measured over src and scripts, with floors for lines, branches and functions"
+        }
+      ],
+      "deletion": "The test script no longer measuring coverage of src/** and scripts/** with Node's built-in coverage",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "is measured over src and scripts, with floors for lines, branches and functions"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "below a floor makes npm test exit 1, though every test passes"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "above every floor lets npm test exit 0"
+        }
+      ],
+      "deletion": "The test script losing or changing its 97% line, 89% branch or 98% function floor, or npm test passing below a floor",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "is measured over src and scripts, with floors for lines, branches and functions"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "runs npm ci, npm run check and npm run build on Node 22.18 and 24"
+        }
+      ],
+      "deletion": "CI no longer running check on both Node 22.18 and 24, or the test script's floors, or the exclude that makes both count the same files, changing",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "part": "b",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #185 (#170, 5c34b94): measured on Node 22.18.0 and 24.18.0 with the same totals, 97.82% lines, 90.21% branches and 98.93% functions, so no floor was lowered",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #173 (broken link), #175 (Web Clipper template) and #184 (plugin.json's version and author) fixed what the checks turned up; PR #186 (#171) records check green on main with nothing else to fix",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #174 (#167, 69e9739): #32 ledger row 37b moved from eval-only to enforcer",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #186 (#171, ed0a1c6): every landed ledger re-reviewed; #32 18b and 19b moved to enforcer, no other row moved",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Spec review of #161 at ed0a1c6; its ledger lands with the first findings sub-issue's PR or the closure PR",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
