@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "node --test \"tests/**/*.test.ts\"",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-include=\"scripts/**\" --test-coverage-exclude=\"tests/**\" --test-coverage-lines=97 --test-coverage-branches=89 --test-coverage-functions=98 \"tests/**/*.test.ts\"",
     "build": "node scripts/build.ts",
     "check:generated": "node scripts/check-generated.ts",
     "check:plugin": "claude plugin validate --strict plugin",
