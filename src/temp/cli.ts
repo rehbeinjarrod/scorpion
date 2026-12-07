@@ -20,8 +20,8 @@ export type TempOutput = {
 
 const usage = `Usage: temp sweep
 
-sweep: removes the scorpion-* folders a killed test run left in the system
-temp folder. Only folders directly in it, owned by the current user and last
+sweep: removes the scorpion-* folders a killed run of the tests or of
+specs pinned left in the system temp folder. Only folders directly in it, owned by the current user and last
 modified at least an hour ago go; files, symbolic links and everything else
 stay. Prints as JSON the folders removed and those it couldn't remove, each
 with the reason, and exits 1 when there are any of those; a folder already

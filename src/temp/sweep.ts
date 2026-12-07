@@ -1,5 +1,6 @@
 import { lstat, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { tempPrefix } from "../git/clone.ts";
 
 export type SweepResult = {
   /** The path of each folder removed. */
@@ -8,10 +9,7 @@ export type SweepResult = {
   failed: { folder: string; reason: string }[];
 };
 
-/** What the name of every temporary folder the tests make starts with. */
-export const tempPrefix = "scorpion-";
-
-/** Younger folders may belong to a test run in progress. */
+/** Younger folders may belong to a run in progress. */
 const minAgeMs = 60 * 60 * 1000;
 
 /**

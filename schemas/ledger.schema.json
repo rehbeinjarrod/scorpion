@@ -30,10 +30,6 @@
                 "minLength": 1,
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
               },
-              "mutation": {
-                "type": "null",
-                "description": "Filled by a later slice"
-              },
               "evalCase": {
                 "type": "null",
                 "description": "Filled by a later slice"
@@ -69,16 +65,20 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "mutation": {
+                "type": "null",
+                "description": "Null: a row that names no tests has no mutations"
               }
             },
             "required": [
               "story",
               "deletion",
-              "mutation",
               "evalCase",
               "class",
               "clause",
-              "tests"
+              "tests",
+              "mutation"
             ],
             "additionalProperties": false
           },
@@ -100,10 +100,6 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
-              },
-              "mutation": {
-                "type": "null",
-                "description": "Filled by a later slice"
               },
               "evalCase": {
                 "type": "null",
@@ -148,18 +144,69 @@
                   "additionalProperties": false
                 },
                 "description": "The tests that pin the story; empty is a coverage gap"
+              },
+              "mutation": {
+                "anyOf": [
+                  {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "file": {
+                          "type": "string",
+                          "pattern": "^(?!\\/)(?![A-Za-z]:)(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$)).+$",
+                          "description": "The path from the repo root of the file to change"
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The exact text to change, which appears exactly once in the file"
+                        },
+                        "replacement": {
+                          "type": "string",
+                          "description": "What replaces the text, and differs from it; may be empty"
+                        }
+                      },
+                      "required": [
+                        "file",
+                        "text",
+                        "replacement"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Runnable versions of the deletion, which the row's tests must catch; null until they are written, and when the row names no tests"
               }
             },
             "required": [
               "story",
               "deletion",
-              "mutation",
               "evalCase",
               "class",
               "clause",
-              "tests"
+              "tests",
+              "mutation"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "mutation": {
+                  "type": "array"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "tests": {
+                  "minItems": 1
+                }
+              }
+            }
           },
           {
             "type": "object",
@@ -179,10 +226,6 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
-              },
-              "mutation": {
-                "type": "null",
-                "description": "Filled by a later slice"
               },
               "evalCase": {
                 "type": "null",
@@ -219,18 +262,69 @@
                   "additionalProperties": false
                 },
                 "description": "The tests that pin the story; empty is a coverage gap"
+              },
+              "mutation": {
+                "anyOf": [
+                  {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "file": {
+                          "type": "string",
+                          "pattern": "^(?!\\/)(?![A-Za-z]:)(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$)).+$",
+                          "description": "The path from the repo root of the file to change"
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The exact text to change, which appears exactly once in the file"
+                        },
+                        "replacement": {
+                          "type": "string",
+                          "description": "What replaces the text, and differs from it; may be empty"
+                        }
+                      },
+                      "required": [
+                        "file",
+                        "text",
+                        "replacement"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Runnable versions of the deletion, which the row's tests must catch; null until they are written, and when the row names no tests"
               }
             },
             "required": [
               "story",
               "deletion",
-              "mutation",
               "evalCase",
               "class",
               "clause",
-              "tests"
+              "tests",
+              "mutation"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "mutation": {
+                  "type": "array"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "tests": {
+                  "minItems": 1
+                }
+              }
+            }
           },
           {
             "type": "object",
@@ -250,10 +344,6 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
-              },
-              "mutation": {
-                "type": "null",
-                "description": "Filled by a later slice"
               },
               "evalCase": {
                 "type": "null",
@@ -290,16 +380,20 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "mutation": {
+                "type": "null",
+                "description": "Null: a row that names no tests has no mutations"
               }
             },
             "required": [
               "story",
               "deletion",
-              "mutation",
               "evalCase",
               "class",
               "clause",
-              "tests"
+              "tests",
+              "mutation"
             ],
             "additionalProperties": false
           }

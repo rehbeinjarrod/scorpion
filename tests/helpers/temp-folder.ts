@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after } from "node:test";
-import { tempPrefix } from "../../src/temp/sweep.ts";
+import { tempPrefix } from "../../src/git/clone.ts";
 
 /**
  * Makes an empty `scorpion-<name>-*` folder in the system temp folder, and

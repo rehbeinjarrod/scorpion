@@ -68,7 +68,13 @@
         }
       ],
       "deletion": "Clause 1 no longer saying wording pins count",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " Wording pins count: a test pinning exact wording is brittle, but brittleness is a cost, not a reason to call the story eval-only.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -261,7 +267,7 @@
           "name": "a ledger matching the schema, naming tests that exist, has no findings and exits 0"
         }
       ],
-      "deletion": "The schema no longer requiring mutation and evalCase to be null",
+      "deletion": "The schema dropping the mutation or evalCase column, or no longer requiring a done row's mutation to be null",
       "mutation": null,
       "evalCase": null
     },
@@ -402,7 +408,18 @@
         }
       ],
       "deletion": "The check no longer reporting a named test whose file or title is missing",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (titles === null || titles === undefined) {",
+          "replacement": "if (titles === null || titles === undefined) continue;\n      if (false) {"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "} else if (!titles.has(named.name)) {",
+          "replacement": "} else if (false) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -416,7 +433,13 @@
         }
       ],
       "deletion": "The check no longer reporting a landed spec story with no row",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (!rowsByStory.has(story)) {",
+          "replacement": "if (false) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -462,7 +485,13 @@
         }
       ],
       "deletion": "The check no longer reporting a landed spec with no ledger",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (ledgered.has(spec.issue) || malformed.has(expected)) continue;",
+          "replacement": "continue;"
+        }
+      ],
       "evalCase": null
     },
     {

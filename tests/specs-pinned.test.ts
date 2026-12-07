@@ -1,0 +1,487 @@
+import assert from "node:assert/strict";
+import {
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  symlink,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { describe, test } from "node:test";
+import type { Finding } from "../src/specs/check.ts";
+import { runSpecs } from "../src/specs/cli.ts";
+import { runTemp } from "../src/temp/cli.ts";
+import { cleanEnv, git } from "./helpers/git.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
+
+async function writeFiles(cwd: string, files: Record<string, string>) {
+  for (const [path, content] of Object.entries(files)) {
+    const target = join(cwd, path);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, content);
+  }
+}
+
+const source = `export function greet(name) {
+  return "Hello, " + name;
+}
+export function add(a, b) {
+  return a + b;
+}
+`;
+
+const testFile = `import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { add, greet } from "../src/thing.js";
+
+describe("greeting", () => {
+  test("greets by name", () => assert.equal(greet("Ada"), "Hello, Ada"));
+  test("returns text", () => assert.equal(typeof greet("Ada"), "string"));
+});
+test("adds", () => assert.equal(add(1, 2), 3));
+test("outer", async (t) => {
+  await t.test("adds in a subtest", () => assert.equal(add(2, 2), 4));
+});
+test("fails anyway", () => assert.fail("on purpose"));
+test("skipped", { skip: true }, () => assert.equal(add(1, 2), 3));
+test("todo", { todo: true }, () => assert.equal(add(1, 2), 3));
+`;
+
+type Row = Record<string, unknown>;
+
+const dropGreeting = {
+  file: "src/thing.js",
+  text: '"Hello, " + name',
+  replacement: "name",
+};
+const breakAdd = { file: "src/thing.js", text: "a + b", replacement: "a - b" };
+
+function row(tests: string[], mutation: unknown, overrides: Row = {}): Row {
+  return {
+    story: 1,
+    class: "test",
+    clause: 2,
+    tests: tests.map((name) => ({ file: "tests/thing.test.js", name })),
+    deletion: "Removing the thing",
+    mutation,
+    evalCase: null,
+    ...overrides,
+  };
+}
+
+function ledger(rows: Row[]): string {
+  const issue = "https://github.com/rehbeinjarrod/scorpion/issues/99";
+  return JSON.stringify({ issue, rows });
+}
+
+const ledgerPath = "docs/specs/thing.ledger.json";
+
+/** A git repo with one commit of the source, its tests and a ledger. */
+async function makeRepo(
+  rows: Row[],
+  files: Record<string, string> = {},
+): Promise<string> {
+  const cwd = await makeTempFolder("pinned");
+  git(cwd, "init", "--quiet", "--initial-branch=main");
+  git(cwd, "config", "user.name", "Test");
+  git(cwd, "config", "user.email", "test@example.com");
+  git(cwd, "config", "commit.gpgsign", "false");
+  await writeFiles(cwd, {
+    "package.json": '{ "type": "module" }\n',
+    ".gitignore": "node_modules/\nignored.txt\n",
+    "src/thing.js": source,
+    "tests/thing.test.js": testFile,
+    [ledgerPath]: ledger(rows),
+    ...files,
+  });
+  git(cwd, "add", ".");
+  git(cwd, "commit", "--quiet", "-m", "base");
+  return cwd;
+}
+
+/** Runs `specs pinned` with an empty temp folder, and lists what it leaves. */
+async function pinned(
+  cwd: string,
+  args: string[] = [],
+  env: NodeJS.ProcessEnv = cleanEnv(),
+) {
+  const tempFolder = await makeTempFolder("pinned-temp");
+  const result = await runSpecs({
+    args: ["pinned", ...args],
+    cwd,
+    env,
+    tempFolder,
+  });
+  const findings: Finding[] =
+    result.stdout === "" ? [] : JSON.parse(result.stdout).findings;
+  return {
+    ...result,
+    findings,
+    brief: findings.map((f) => [f.rule, f.file, f.property]),
+    left: await readdir(tempFolder),
+  };
+}
+
+describe("specs pinned: what it finds", () => {
+  test("a row whose tests catch its mutations has no findings and exits 0", async () => {
+    const cwd = await makeRepo([
+      row(["greets by name"], [dropGreeting]),
+      row(["greets by name", "adds"], [dropGreeting, breakAdd], { story: 2 }),
+    ]);
+    const result = await pinned(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0, result.stderr);
+  });
+
+  test("a mutation none of the row's named tests catches is a finding", async () => {
+    const cwd = await makeRepo([
+      row(["greets by name"], [dropGreeting, breakAdd], {
+        story: 4,
+        part: "b",
+      }),
+    ]);
+    const result = await pinned(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(result.brief, [
+      ["mutation-uncaught", ledgerPath, "rows.0.mutation.1"],
+    ]);
+    assert.match(result.findings[0]?.message ?? "", /Story 4b\b/);
+  });
+
+  test("a named test that catches none of the row's mutations is a finding", async () => {
+    const cwd = await makeRepo([
+      row(["greets by name", "returns text"], [dropGreeting]),
+    ]);
+    const result = await pinned(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(result.brief, [
+      ["test-catches-nothing", ledgerPath, "rows.0.tests.1"],
+    ]);
+    assert.match(result.findings[0]?.message ?? "", /"returns text"/);
+  });
+
+  test("a named test that fails with nothing mutated is a finding, not a catch", async () => {
+    const cwd = await makeRepo([row(["fails anyway"], [breakAdd])]);
+    const result = await pinned(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(result.brief, [
+      ["test-fails", ledgerPath, "rows.0.tests.0"],
+    ]);
+  });
+
+  test("a named test that doesn't run is a finding: missing, skipped, todo, or in a file that doesn't load", async () => {
+    const cwd = await makeRepo(
+      [
+        row(["add", "skipped", "todo"], [breakAdd]),
+        row([], [breakAdd], {
+          tests: [
+            { file: "tests/broken.test.js", name: "never loads" },
+            { file: "tests/gone.test.js", name: "gone" },
+          ],
+        }),
+      ],
+      {
+        "tests/broken.test.js":
+          'import { test } from "node:test";\nimport "./nowhere.js";\ntest("never loads", () => {});\n',
+      },
+    );
+    const result = await pinned(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(result.brief, [
+      ["test-not-run", ledgerPath, "rows.0.tests.0"],
+      ["test-not-run", ledgerPath, "rows.0.tests.1"],
+      ["test-not-run", ledgerPath, "rows.0.tests.2"],
+      ["test-not-run", ledgerPath, "rows.1.tests.0"],
+      ["test-not-run", ledgerPath, "rows.1.tests.1"],
+    ]);
+  });
+
+  test("a mutation that only stops the test file loading is not caught", async () => {
+    const cwd = await makeRepo([
+      row(["adds"], [{ ...breakAdd, replacement: "a +" }]),
+    ]);
+    const result = await pinned(cwd);
+    assert.deepEqual(result.brief, [
+      ["mutation-uncaught", ledgerPath, "rows.0.mutation.0"],
+      ["test-catches-nothing", ledgerPath, "rows.0.tests.0"],
+    ]);
+    assert.match(result.findings[0]?.message ?? "", /didn't run/);
+  });
+
+  test("a mutation that makes a named test hang is caught", async () => {
+    const cwd = await makeRepo([
+      row(
+        ["adds"],
+        [{ ...breakAdd, text: "return a + b", replacement: "for (;;);" }],
+      ),
+    ]);
+    const result = await runSpecs({
+      args: ["pinned"],
+      cwd,
+      env: cleanEnv(),
+      tempFolder: await makeTempFolder("pinned-temp"),
+      testTimeout: 3000,
+    });
+    assert.deepEqual(JSON.parse(result.stdout).findings, []);
+  });
+
+  test("a subtest can be a named test", async () => {
+    const cwd = await makeRepo([row(["adds in a subtest"], [breakAdd])]);
+    const result = await pinned(cwd);
+    assert.deepEqual(result.findings, []);
+  });
+
+  test("each mutation is applied on its own, with the file put back after it", async () => {
+    const cwd = await makeRepo([
+      row(["greets by name"], [dropGreeting]),
+      // Caught only if the first row's mutation is still applied.
+      row(["greets by name"], [{ ...breakAdd }], { story: 2 }),
+    ]);
+    const result = await pinned(cwd);
+    assert.deepEqual(result.brief, [
+      ["mutation-uncaught", ledgerPath, "rows.1.mutation.0"],
+      ["test-catches-nothing", ledgerPath, "rows.1.tests.0"],
+    ]);
+  });
+
+  test("a replacement is used as written, and may be empty", async () => {
+    const cwd = await makeRepo(
+      [
+        row([], [{ file: "note.txt", text: "price", replacement: "$&" }], {
+          tests: [{ file: "tests/note.test.js", name: "isn't a dollar" }],
+        }),
+        row([], [{ file: "note.txt", text: "price", replacement: "" }], {
+          tests: [{ file: "tests/note.test.js", name: "isn't empty" }],
+        }),
+      ],
+      {
+        "note.txt": "price",
+        "tests/note.test.js": `import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+const note = readFileSync("note.txt", "utf8");
+test("isn't a dollar", () => assert.notEqual(note, "$&"));
+test("isn't empty", () => assert.notEqual(note, ""));
+`,
+      },
+    );
+    assert.deepEqual((await pinned(cwd)).findings, []);
+  });
+
+  test("a stale mutation is a finding", async () => {
+    const cwd = await makeRepo([
+      row(
+        ["adds"],
+        [
+          { ...breakAdd, text: "a * b" },
+          { ...breakAdd, file: "src/gone.js" },
+        ],
+      ),
+    ]);
+    const result = await pinned(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(result.brief, [
+      ["mutation-text", ledgerPath, "rows.0.mutation.0.text"],
+      ["mutation-file", ledgerPath, "rows.0.mutation.1.file"],
+    ]);
+  });
+
+  test("a row with null mutations is skipped", async () => {
+    const cwd = await makeRepo([row(["fails anyway"], null)]);
+    const result = await pinned(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+});
+
+describe("specs pinned: the ledgers it runs on", () => {
+  const otherPath = "docs/specs/other.ledger.json";
+  const uncaught = [row(["adds"], [breakAdd, dropGreeting])];
+
+  test("runs on every ledger, or only on the one named", async () => {
+    const cwd = await makeRepo(uncaught, { [otherPath]: ledger(uncaught) });
+    const all = await pinned(cwd);
+    assert.deepEqual(
+      all.findings.map((f) => f.file),
+      [otherPath, ledgerPath],
+    );
+    const one = await pinned(cwd, [otherPath]);
+    assert.deepEqual(
+      one.findings.map((f) => f.file),
+      [otherPath],
+    );
+  });
+
+  test("a ledger that breaks the schema is a finding", async () => {
+    const cwd = await makeRepo([], { [otherPath]: "{}" });
+    const result = await pinned(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.ok(result.findings.length > 0);
+    for (const f of result.findings)
+      assert.deepEqual([f.rule, f.file], ["ledger-schema", otherPath]);
+  });
+
+  test("exits 2 on a ledger that doesn't exist, a second ledger, no specs folder or no git repo", async () => {
+    const cwd = await makeRepo([]);
+    const gone = await pinned(cwd, ["docs/specs/gone.ledger.json"]);
+    assert.equal(gone.exitCode, 2);
+    assert.match(gone.stderr, /gone\.ledger\.json/);
+    assert.equal((await pinned(cwd, [ledgerPath, ledgerPath])).exitCode, 2);
+    await rm(join(cwd, "docs"), { recursive: true });
+    assert.equal((await pinned(cwd)).exitCode, 2);
+
+    const bare = await makeTempFolder("no-git");
+    await writeFiles(bare, { [ledgerPath]: ledger(uncaught) });
+    const result = await pinned(bare);
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /git/);
+    assert.deepEqual(result.left, []);
+  });
+});
+
+describe("specs pinned: the throwaway clone", () => {
+  /** A test file whose one test asserts `body`, with helpers in scope. */
+  const probe = (body: string) => `import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
+test("probe", () => {
+  assert.equal(readFileSync("flag.txt", "utf8"), "on");
+  ${body}
+});
+`;
+  const probeRow = row(
+    [],
+    [{ file: "flag.txt", text: "on", replacement: "off" }],
+    { tests: [{ file: "tests/probe.test.js", name: "probe" }] },
+  );
+  const probeRepo = (body: string, files: Record<string, string> = {}) =>
+    makeRepo([probeRow], {
+      "flag.txt": "on",
+      "tests/probe.test.js": probe(body),
+      ...files,
+    });
+
+  test("holds the checkout's files as they stand, but not ignored ones", async () => {
+    const cwd = await probeRepo(
+      `assert.equal(readFileSync("changed.txt", "utf8"), "uncommitted");
+  assert.ok(existsSync("untracked.txt"));
+  assert.ok(!existsSync("deleted.txt"));
+  assert.ok(!existsSync("ignored.txt"));
+  assert.equal(git("ls-files", "staged.txt", "untracked.txt"), "staged.txt\\n");
+  assert.equal(git("show", ":staged.txt"), "staged");`,
+      { "changed.txt": "committed", "deleted.txt": "" },
+    );
+    await writeFiles(cwd, {
+      "changed.txt": "uncommitted",
+      "untracked.txt": "",
+      "ignored.txt": "",
+      "staged.txt": "staged",
+    });
+    git(cwd, "add", "staged.txt");
+    await rm(join(cwd, "deleted.txt"));
+    assert.deepEqual((await pinned(cwd)).findings, []);
+  });
+
+  test("links node_modules, which git there doesn't list as untracked", async () => {
+    const cwd = await probeRepo(
+      `assert.ok(existsSync("node_modules/dep/index.js"));
+  assert.equal(git("ls-files", "--others", "--exclude-standard"), "");`,
+    );
+    await writeFiles(cwd, { "node_modules/dep/index.js": "" });
+    assert.deepEqual((await pinned(cwd)).findings, []);
+  });
+
+  test("keeps the tests' temporary files beside the clone, and leaves nothing behind", async () => {
+    const cwd = await probeRepo(
+      `assert.equal(dirname(process.env.TMPDIR), dirname(process.cwd()));
+  writeFileSync(join(process.env.TMPDIR, "left"), "");`,
+    );
+    const result = await pinned(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.deepEqual(result.left, []);
+  });
+
+  test("runs tests without the variables Node sets inside a test run", async (t) => {
+    const cwd = await probeRepo(
+      `const inherited = Object.keys(process.env).filter((key) =>
+    /^NODE_(TEST_|V8_COVERAGE)/.test(key));
+  assert.deepEqual(inherited, []);`,
+    );
+    // As npm test sets it. Node passes it on to a child by itself.
+    const before = process.env.NODE_V8_COVERAGE;
+    process.env.NODE_V8_COVERAGE ??= await makeTempFolder("coverage");
+    t.after(() => {
+      if (before === undefined) delete process.env.NODE_V8_COVERAGE;
+    });
+    assert.deepEqual((await pinned(cwd)).findings, []);
+  });
+
+  test("never changes the checkout, even when a git hook's variables name it", async () => {
+    const cwd = await probeRepo(
+      `git("add", "--all");
+  git("-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "--allow-empty", "-qm", "x");
+  assert.equal(git("remote"), "");`,
+    );
+    await writeFiles(cwd, { "untracked.txt": "", "src/thing.js": "changed" });
+    const state = async () => [
+      git(cwd, "status", "--porcelain"),
+      git(cwd, "rev-parse", "HEAD"),
+      git(cwd, "for-each-ref"),
+      await readFile(join(cwd, "flag.txt"), "utf8"),
+    ];
+    const before = await state();
+    const result = await pinned(
+      cwd,
+      [],
+      cleanEnv({
+        GIT_DIR: join(cwd, ".git"),
+        GIT_INDEX_FILE: join(cwd, ".git", "index"),
+      }),
+    );
+    assert.deepEqual(result.findings, []);
+    assert.deepEqual(await state(), before);
+  });
+
+  test("never writes through a link out of the clone", async () => {
+    const outside = await makeTempFolder("outside");
+    await writeFiles(outside, { "file.txt": "on" });
+    const cwd = await makeRepo([
+      row(
+        ["adds"],
+        [
+          { file: "link/file.txt", text: "on", replacement: "off" },
+          { file: "node_modules/dep.js", text: "on", replacement: "off" },
+        ],
+      ),
+    ]);
+    await symlink(outside, join(cwd, "link"));
+    await writeFiles(cwd, { "node_modules/dep.js": "on" });
+    assert.deepEqual((await pinned(cwd)).brief, [
+      ["mutation-file", ledgerPath, "rows.0.mutation.0.file"],
+      ["mutation-file", ledgerPath, "rows.0.mutation.1.file"],
+    ]);
+  });
+
+  test("a clone a killed run leaves is one temp sweep removes", async () => {
+    const tempFolder = await makeTempFolder("killed");
+    const seen = join(await makeTempFolder("seen"), "clone");
+    // The test records the folder the run made, named as a killed run's is.
+    const cwd = await probeRepo(
+      `writeFileSync(${JSON.stringify(seen)}, dirname(process.cwd()));`,
+    );
+    const env = cleanEnv();
+    await runSpecs({ args: ["pinned"], cwd, env, tempFolder });
+    const folder = await readFile(seen, "utf8");
+    assert.equal(dirname(folder), tempFolder);
+    await writeFiles(folder, { "repo/file": "" });
+    const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    await utimes(folder, old, old);
+    const swept = await runTemp({ args: ["sweep"], tempFolder });
+    assert.deepEqual(JSON.parse(swept.stdout).removed, [folder]);
+  });
+});
