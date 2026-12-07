@@ -60,6 +60,7 @@ From the root [AGENTS.md](../../AGENTS.md).
 | Everything docs-shaped goes under `docs/`, as plain Markdown | judgement | |
 | Start a new research report, wiki page, requirement or ADR from its template in `docs/templates/docs/` | judgement | |
 | Link with Markdown links, never wikilinks | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a wikilink to a committed doc: plain, with an alias, with a heading and as an embed` |
+| Link with paths relative to the current file | judgement | |
 | A relative link reaches a file git tracks, and its anchor a heading in it | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a missing file and a missing heading anchor as JSON findings, and exits 1`<br>`tests/docs-check.test.ts` `reports an anchor Obsidian doesn't resolve to the same heading` |
 | Committed docs link only to committed files and external URLs | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a link to a git-ignored file, which clones don't have`<br>`tests/docs-check.test.ts` `reports a link to an untracked file or a folder holding only those, until it is staged` |
 | Name docs in kebab-case | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a doc whose file name isn't kebab-case, and exits 1` |

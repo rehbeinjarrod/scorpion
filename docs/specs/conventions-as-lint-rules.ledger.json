@@ -1,0 +1,621 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/192",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a Biome warning"
+        }
+      ],
+      "deletion": "lint exiting 0 on a Biome warning",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a class used only as a type, imported without import type"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on an inline type import, without import type"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a namespace import used only for types, without import type"
+        }
+      ],
+      "deletion": "lint passing a class used only as a type, an inline type import or a type-only namespace import without import type",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a relative import with no extension"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a .js extension for a .ts file"
+        }
+      ],
+      "deletion": "lint passing a relative import with no extension, or ./x.js for x.ts",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a cast in src and in scripts"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a cast to a wider type or through unknown, not only a narrowing one"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "passes as const in src and scripts, and a cast in tests"
+        }
+      ],
+      "deletion": "lint passing an as cast in src/ or scripts/, or failing as const there",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "passes as const in src and scripts, and a cast in tests"
+        }
+      ],
+      "deletion": "lint failing a cast in tests/",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a code file not named in kebab-case"
+        }
+      ],
+      "deletion": "lint passing a code file not named in kebab-case",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on an enum, which lint leaves to it"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a runtime namespace, which lint leaves to it"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a parameter property, which lint leaves to it"
+        }
+      ],
+      "deletion": "typecheck passing an enum, a runtime namespace or a parameter property, or lint also failing one",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a command folder importing another, and says where to move shared code"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a shared folder importing a command folder"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on src importing from outside src, or through a path that leaves it"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "passes code that keeps every convention"
+        }
+      ],
+      "deletion": "lint passing an import between command folders, from a shared folder to a command folder or from src/ to scripts/ or plugin/dist/, or failing one from the file's own folder, src/schemas/, src/markdown/ or a package",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on an import across the boundary of a src folder no config lists"
+        }
+      ],
+      "deletion": "The import rule no longer holding a src/ folder that no config lists",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a command folder importing another, and says where to move shared code"
+        }
+      ],
+      "deletion": "The import rule's message no longer saying to move shared code into src/markdown/ or src/schemas/",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on console in src"
+        }
+      ],
+      "deletion": "lint passing console in src/",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a doc whose file name isn't kebab-case, and exits 1"
+        }
+      ],
+      "deletion": "docs check no longer reporting a committed doc whose file name isn't kebab-case",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "passes the fixed names in exactly their case"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a fixed name in any other case, naming the right one"
+        }
+      ],
+      "deletion": "docs check reporting one of the five fixed names in its exact case, or passing one in any other case",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a wikilink to a committed doc: plain, with an alias, with a heading and as an embed"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "matches the target by file name or path, with or without .md, in any case"
+        }
+      ],
+      "deletion": "docs check no longer reporting a wikilink whose target names a committed doc",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "passes a wikilink whose target names no doc"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "passes a wikilink in a code span or code block, but not one beside it"
+        }
+      ],
+      "deletion": "docs check reporting a wikilink whose target names no doc, or one in code",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "refuses a push with --no-verify in any position"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "the repo's settings run hook push before every Bash command, with no if and no onFailure"
+        }
+      ],
+      "deletion": "The push guard letting git push --no-verify through, or the repo's settings no longer running it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "refuses the abbreviations git accepts, --no-verif and --no-veri"
+        }
+      ],
+      "deletion": "The push guard letting --no-verif or --no-veri through",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "refuses git -c core.hooksPath=… push, whatever the case of the setting's name"
+        }
+      ],
+      "deletion": "The push guard letting git -c core.hooksPath=… push through",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "the repo's settings run hook push before every Bash command, with no if and no onFailure"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "sees a push behind git's global options, a wrapper or an absolute path"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "sees a push inside a compound command"
+        }
+      ],
+      "deletion": "The settings no longer running the guard on every Bash command, or the guard missing a push behind git's global options, a wrapper, an absolute path or in a compound command",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "allows the flag in a quoted commit message, a PR body or a heredoc body"
+        }
+      ],
+      "deletion": "The push guard refusing a commit message, PR body or heredoc that mentions the flag",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "the reason says to fix what check reports and push normally"
+        }
+      ],
+      "deletion": "The refusal no longer saying to fix what check reports and push normally",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "the settings' command lets the command through when the guard crashes or its mode is missing"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "lets the command through, silently, on input it can't read"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "the repo's settings run hook push before every Bash command, with no if and no onFailure"
+        }
+      ],
+      "deletion": "A crashed guard, or input it can't read, blocking the Bash command",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "the settings' command refuses the push in a checkout with no node_modules"
+        }
+      ],
+      "deletion": "The push guard needing node_modules",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "the shipped plugin doesn't run hook push"
+        }
+      ],
+      "deletion": "The shipped plugin's hooks running the push guard",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "every row names judgement, or an enforcer and tests that exist"
+        }
+      ],
+      "deletion": "docs/agents/conventions.md deleted, left with no rows, or holding a row with neither an enforcer nor judgement",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The table leaving out a rule in AGENTS.md or a rules file: what counts as a rule is a judgement",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "every row names judgement, or an enforcer and tests that exist"
+        }
+      ],
+      "deletion": "A row with an enforcer in the conventions table no longer naming an existing test",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent naming a test that doesn't prove its row's enforcer fails on a violation",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "a row naming neither an enforcer nor judgement fails"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "a row with an enforcer and no test fails"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "a row naming a test that doesn't exist fails"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "every row names judgement, or an enforcer and tests that exist"
+        }
+      ],
+      "deletion": "The table's test passing a row with neither an enforcer nor judgement, an enforcer row with no test, or a named test that doesn't exist",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md links the conventions table"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer linking the conventions table",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says a correction is fixed, added to the conventions table and given the strongest enforcer that works"
+        }
+      ],
+      "deletion": "AGENTS.md no longer saying a correction is fixed, added to the table and given the strongest enforcer that works",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A corrected agent fixing the mistake, adding the rule to the table and choosing the strongest enforcer that works",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Enforcer under Building the product"
+        }
+      ],
+      "deletion": "CONTEXT.md no longer defining Enforcer under Building the product",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "part": "a",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #203 (#198, b94e965): all 19 casts in src/ and scripts/ removed",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "part": "b",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "no file in src or scripts suppresses the cast rule"
+        }
+      ],
+      "deletion": "A biome-ignore for the cast rule in src/ or scripts/",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "rejects JSON that isn't a hook's input, and names the field"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "still denies an archived page's edit when its other fields are malformed"
+        }
+      ],
+      "deletion": "The wiki's hooks no longer parsing their input, so malformed input is accepted",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #203 (#198, b94e965): plugin.json's version bumped from 0.1.0 to 0.1.1 with the rebuilt plugin/dist/wiki.mjs",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #205 (#200, 2429838): Bind 26b and PR-and-clean-up 23b moved from eval-only to enforcer, pinned by the push guard's tests",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #206 (#201, 6813a3b): every landed ledger re-reviewed; no further row moved, and Bind 25b stays eval-only",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Spec review of #192 at 281a746; its ledger lands with the first findings sub-issue's PR",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
