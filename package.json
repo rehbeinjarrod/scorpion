@@ -7,7 +7,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "biome check .",
+    "lint": "biome check . --error-on-warnings",
     "format": "biome check --write .",
     "test": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-include=\"scripts/**\" --test-coverage-exclude=\"tests/**\" --test-coverage-lines=97 --test-coverage-branches=89 --test-coverage-functions=98 \"tests/**/*.test.ts\"",
     "build": "node scripts/build.ts",
