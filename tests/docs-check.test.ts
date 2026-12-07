@@ -42,14 +42,14 @@ async function check(cwd: string) {
 }
 
 /**
- * Each finding as `rule file:line link`, or `rule file` for front matter, for
- * compact assertions.
+ * Each finding as `rule file:line link`, or `rule file` for one about the
+ * whole file, for compact assertions.
  */
 function brief(findings: Finding[]): string[] {
   return findings.map((f) =>
-    f.rule === "front-matter"
-      ? `${f.rule} ${f.file}`
-      : `${f.rule} ${f.file}:${f.line} ${f.link}`,
+    "line" in f
+      ? `${f.rule} ${f.file}:${f.line} ${f.link}`
+      : `${f.rule} ${f.file}`,
   );
 }
 
@@ -358,6 +358,192 @@ describe("docs check: front matter", () => {
     await writeFiles(cwd, { "docs/research/wiki/tracked.md": "# Page\n" });
     git(cwd, "add", "--force", "docs/research/wiki/tracked.md");
     assert.deepEqual((await check(cwd)).findings, []);
+  });
+});
+
+describe("docs check: doc names", () => {
+  test("reports a doc whose file name isn't kebab-case, and exits 1", async () => {
+    const names = [
+      "Guide.md",
+      "a--b.md",
+      "camelCase.md",
+      "guide.MD",
+      "snake_case.md",
+      "two words.md",
+    ];
+    const cwd = await docsRepo(
+      Object.fromEntries(names.map((name) => [`docs/${name}`, guide])),
+    );
+    const result = await check(cwd);
+    assert.deepEqual(
+      brief(result.findings),
+      names.map((name) => `doc-name docs/${name}`),
+    );
+    assert.match(result.findings[0]?.message ?? "", /kebab-case/);
+    assert.equal(result.exitCode, 1);
+  });
+
+  test("passes kebab-case names, whatever their folders are called", async () => {
+    const cwd = await docsRepo({
+      "docs/guide.md": guide,
+      "docs/My Folder/0001-use-a-thing.md": guide,
+    });
+    const result = await check(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("passes the fixed names in exactly their case", async () => {
+    const cwd = await docsRepo({
+      "AGENTS.md": "# Rules\n",
+      "CLAUDE.md": "@AGENTS.md\n",
+      "CONTEXT.md": "# Context\n",
+      "README.md": "# Readme\n",
+      ".claude/skills/thing/SKILL.md": "# Thing\n",
+    });
+    assert.deepEqual((await check(cwd)).findings, []);
+  });
+
+  test("reports a fixed name in any other case, naming the right one", async () => {
+    const cwd = await docsRepo({
+      "a/agents.md": "# Rules\n",
+      "b/Claude.md": "# Rules\n",
+      "c/context.md": "# Context\n",
+      "d/Readme.md": "# Readme\n",
+      "e/skill.md": "# Thing\n",
+    });
+    const result = await check(cwd);
+    assert.deepEqual(brief(result.findings), [
+      "doc-name a/agents.md",
+      "doc-name b/Claude.md",
+      "doc-name c/context.md",
+      "doc-name d/Readme.md",
+      "doc-name e/skill.md",
+    ]);
+    assert.match(result.findings[0]?.message ?? "", /AGENTS\.md/);
+    assert.equal(result.exitCode, 1);
+  });
+
+  test("leaves out untracked files, research-wiki content and files that aren't docs", async () => {
+    const cwd = await docsRepo(
+      { "docs/My_Data.json": "{}\n" },
+      { "docs/My Draft.md": "# Draft\n" },
+    );
+    // Tracked by force, so leaving it out isn't down to git ignoring it.
+    await writeFiles(cwd, { "docs/research/wiki/My Page.md": "# Page\n" });
+    git(cwd, "add", "--force", "docs/research/wiki/My Page.md");
+    assert.deepEqual((await check(cwd)).findings, []);
+  });
+});
+
+describe("docs check: wikilinks", () => {
+  /** The findings on a doc whose body, from line 7, is `lines`. */
+  async function checkLines(...lines: string[]) {
+    return check(
+      await docsRepo({
+        "CONTEXT.md": "# Context\n",
+        "docs/guides/guide.md": guide,
+        "docs/index.md": `${common}${lines.join("\n")}\n`,
+      }),
+    );
+  }
+
+  test("reports a wikilink to a committed doc: plain, with an alias, with a heading and as an embed", async () => {
+    const result = await checkLines(
+      "See [[guide]].",
+      "See [[guide|the guide]].",
+      "See [[guide#Install]] and [[guide#Install|installing]].",
+      "![[guide]]",
+    );
+    assert.deepEqual(brief(result.findings), [
+      "wikilink docs/index.md:7 [[guide]]",
+      "wikilink docs/index.md:8 [[guide|the guide]]",
+      "wikilink docs/index.md:9 [[guide#Install]]",
+      "wikilink docs/index.md:9 [[guide#Install|installing]]",
+      "wikilink docs/index.md:10 ![[guide]]",
+    ]);
+    assert.match(result.findings[0]?.message ?? "", /guides\/guide\.md/);
+    assert.equal(result.exitCode, 1);
+  });
+
+  test("reports a wikilink whose alias or heading holds brackets", async () => {
+    const result = await checkLines(
+      "See [[guide|the [x] guide]] and [[guide#Install [x] now]].",
+      "Strip [[ or [[guide]].",
+    );
+    assert.deepEqual(brief(result.findings), [
+      "wikilink docs/index.md:7 [[guide|the [x] guide]]",
+      "wikilink docs/index.md:7 [[guide#Install [x] now]]",
+      "wikilink docs/index.md:8 [[guide]]",
+    ]);
+  });
+
+  test("matches the target by file name or path, with or without .md, in any case", async () => {
+    const links = [
+      "[[guide.md]]",
+      "[[Guide]]",
+      "[[guides/guide]]",
+      "[[docs/guides/guide.md]]",
+      "[[/docs/guides/guide]]",
+      "[[./guides/guide]]",
+      "[[../CONTEXT]]",
+      "[[context]]",
+    ];
+    const result = await checkLines(...links);
+    assert.deepEqual(
+      brief(result.findings),
+      links.map((link, i) => `wikilink docs/index.md:${i + 7} ${link}`),
+    );
+  });
+
+  test("reports a wikilink in a table, where its alias's bar is escaped, and in front matter", async () => {
+    const cwd = await docsRepo({
+      "docs/guide.md": guide,
+      "docs/index.md": `${common.replace("tags:", 'related: "[[guide]]"\ntags:')}| A |\n|---|\n| [[guide\\|the guide]] |\n`,
+    });
+    assert.deepEqual(brief((await check(cwd)).findings), [
+      "wikilink docs/index.md:5 [[guide]]",
+      "wikilink docs/index.md:10 [[guide\\|the guide]]",
+    ]);
+  });
+
+  test("passes a wikilink whose target names no doc", async () => {
+    const result = await checkLines(
+      "Set *Use [[Wikilinks]]* off, and strip `[[ ]]` or [[ ]].",
+      "[[uide]] [[other/guide]] [[guides]] [[#Install]] ![[guide.png]]",
+      "[[../guide]] [[./guide]] [[../other/guide.md]]",
+    );
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("passes a wikilink in a code span or code block, but not one beside it", async () => {
+    const result = await checkLines(
+      "Write `[[guide]]` or ``![[guide]]``.",
+      "",
+      "```md",
+      "[[guide]]",
+      "```",
+      "",
+      "    [[guide]]",
+      "",
+      "Not `code` [[guide]].",
+    );
+    assert.deepEqual(brief(result.findings), [
+      "wikilink docs/index.md:15 [[guide]]",
+    ]);
+  });
+
+  test("passes a wikilink to an untracked doc, until it is staged", async () => {
+    const cwd = await docsRepo(
+      { "AGENTS.md": "# Rules\n\n[[guide]]\n" },
+      { "docs/guide.md": guide },
+    );
+    assert.deepEqual((await check(cwd)).findings, []);
+    git(cwd, "add", "docs/guide.md");
+    assert.deepEqual(brief((await check(cwd)).findings), [
+      "wikilink AGENTS.md:3 [[guide]]",
+    ]);
   });
 });
 

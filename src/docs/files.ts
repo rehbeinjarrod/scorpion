@@ -7,7 +7,10 @@ const execFileAsync = promisify(execFile);
 const maxBuffer = 64 * 1024 * 1024;
 
 /** The research wiki, local only but for its rules file. */
-export const researchFolder = "docs/research/";
+const researchFolder = "docs/research/";
+
+/** The research wiki's rules file, which git tracks. */
+const researchRulesFile = "docs/research/AGENTS.md";
 
 /** A repo's files as git sees them, as paths from the root. */
 export type RepoFiles = {
@@ -18,6 +21,11 @@ export type RepoFiles = {
    * doc may point at.
    */
   targets: ReadonlySet<string>;
+  /**
+   * The committed docs: every tracked Markdown file, leaving out research-wiki
+   * content but keeping its rules file.
+   */
+  docs: string[];
 };
 
 /** Git failed, e.g. the folder isn't in a git repo. */
@@ -44,7 +52,12 @@ export async function listFiles(
     }
   }
   targets.add("");
-  return { tracked, targets };
+  const docs = tracked.filter(
+    (path) =>
+      /\.md$/i.test(path) &&
+      (!path.startsWith(researchFolder) || path === researchRulesFile),
+  );
+  return { tracked, targets, docs };
 }
 
 /** The paths `git ls-files` lists with `options`, from `root`. */

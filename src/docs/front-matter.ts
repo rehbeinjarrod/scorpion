@@ -5,7 +5,7 @@ import { readFrontMatter } from "../markdown/front-matter.ts";
 import { adr } from "../schemas/adr.ts";
 import { doc } from "../schemas/doc.ts";
 import { landedSpec } from "../schemas/spec.ts";
-import { type RepoFiles, researchFolder } from "./files.ts";
+import type { RepoFiles } from "./files.ts";
 
 export type FrontMatterFinding = {
   rule: "front-matter";
@@ -15,15 +15,15 @@ export type FrontMatterFinding = {
   message: string;
 };
 
-/** Folders whose files don't open with a doc's front matter. */
-const leftOut = ["docs/templates/", researchFolder];
+/** Templates don't open with a doc's front matter. */
+const templatesFolder = "docs/templates/";
 
 const decisionsFolder = "docs/architecture/decisions/";
 const specsFolder = "docs/specs/";
 
 /**
- * Checks the front matter of every Markdown file git tracks under `docs/`,
- * leaving out `AGENTS.md` rules files, templates and the research wiki. ADRs
+ * Checks the front matter of every committed doc under `docs/`, leaving out
+ * `AGENTS.md` rules files and templates. ADRs
  * and landed specs have schemas of their own; every other doc meets the
  * common one. An ADR's `spec`, when a path, must reach a landed spec git
  * tracks. An invalid file is one finding, however much is wrong with it.
@@ -32,12 +32,11 @@ export async function checkDocFrontMatter(
   root: string,
   files: RepoFiles,
 ): Promise<FrontMatterFinding[]> {
-  const docs = files.tracked.filter(
+  const docs = files.docs.filter(
     (path) =>
       path.startsWith("docs/") &&
-      path.endsWith(".md") &&
       basename(path) !== "AGENTS.md" &&
-      !leftOut.some((folder) => path.startsWith(folder)),
+      !path.startsWith(templatesFolder),
   );
   const findings: FrontMatterFinding[] = [];
   for (const file of docs) {

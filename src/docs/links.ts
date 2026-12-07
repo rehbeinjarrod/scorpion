@@ -7,10 +7,7 @@ import {
   Outlines,
   resolveLink,
 } from "../markdown/links.ts";
-import { type RepoFiles, researchFolder } from "./files.ts";
-
-/** The research wiki's rules file, which git tracks. */
-const researchRulesFile = "docs/research/AGENTS.md";
+import type { RepoFiles } from "./files.ts";
 
 export type DocLinkFinding = LinkFinding & {
   /** Path from the repo root, with forward slashes. */
@@ -22,8 +19,7 @@ export type DocLinkFinding = LinkFinding & {
 };
 
 /**
- * Checks every relative link in every Markdown file git tracks under `root`,
- * leaving out research-wiki content but keeping its rules file. A link must
+ * Checks every relative link in every committed doc under `root`. A link must
  * reach a file git tracks, or a folder holding one, so it resolves in every
  * clone. An anchor into a Markdown file must match a heading's GitHub slug,
  * and Obsidian must resolve it to the same heading. External URLs aren't
@@ -31,13 +27,8 @@ export type DocLinkFinding = LinkFinding & {
  */
 export async function checkDocLinks(
   root: string,
-  { tracked, targets }: RepoFiles,
+  { docs, targets }: RepoFiles,
 ): Promise<DocLinkFinding[]> {
-  const docs = tracked
-    .filter((path) => path.endsWith(".md"))
-    .filter(
-      (path) => !path.startsWith(researchFolder) || path === researchRulesFile,
-    );
   const outlines = new Outlines();
   const findings: DocLinkFinding[] = [];
   for (const doc of docs) {
