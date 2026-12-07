@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { cp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -109,13 +110,14 @@ describe("package scripts", () => {
       assert.ok(match?.[1], `${name} runs "${script}", not node on a .ts file`);
       assert.ok(existsSync(join(repoRoot, match[1])), `${match[1]} is missing`);
     }
-    // No script reaches TypeScript through a loader or a build step.
+    // No script reaches TypeScript through a loader or a build step. Node's
+    // built-in coverage is neither, though its flag is still experimental.
     for (const [name, script] of Object.entries(scripts)) {
       if (!script.includes(".ts")) continue;
       assert.match(script, /^node /, `${name} runs "${script}", not node`);
       assert.doesNotMatch(
         script,
-        /--(import|loader|require|experimental)|\b(tsx|ts-node)\b/,
+        /--(import|loader|require|experimental(?!-test-coverage))|\b(tsx|ts-node)\b/,
         `${name} runs "${script}" through a loader`,
       );
     }
@@ -125,7 +127,69 @@ describe("package scripts", () => {
     const scripts = await packageScripts();
     assert.equal(scripts.typecheck, "tsc --noEmit");
     assert.equal(scripts.lint, "biome check .");
-    assert.equal(scripts.test, 'node --test "tests/**/*.test.ts"');
+    assert.match(scripts.test ?? "", /^node --test [^&|;]+$/);
+  });
+});
+
+describe("test coverage", () => {
+  /**
+   * Runs the repo's own `test` script in a throwaway project whose one source
+   * file has two functions, with a test that calls the ones in `called`.
+   */
+  async function runTestScript(called: readonly string[]) {
+    const root = await makeTempFolder("coverage");
+    const { test: script } = await packageScripts();
+    await writeFile(
+      join(root, "package.json"),
+      JSON.stringify({ type: "module", scripts: { test: script } }),
+    );
+    await mkdir(join(root, "src"));
+    await mkdir(join(root, "tests"));
+    // Named like a test file, which Node 24 leaves out of coverage by default.
+    await writeFile(
+      join(root, "src", "test-names.ts"),
+      "export function one(): number {\n  return 1;\n}\nexport function two(): number {\n  return 2;\n}\n",
+    );
+    await writeFile(
+      join(root, "tests", "names.test.ts"),
+      `import { test } from "node:test";\nimport * as names from "../src/test-names.ts";\ntest("calls", () => {\n${called.map((name) => `  names.${name}();\n`).join("")}});\n`,
+    );
+    // Without the variables of the test run this test is itself part of.
+    const { NODE_TEST_CONTEXT, NODE_V8_COVERAGE, ...env } = process.env;
+    return spawnSync("npm", ["test"], { cwd: root, env, encoding: "utf8" });
+  }
+
+  // The whole script, so a floor, or what it's measured over, can't change
+  // unnoticed. The exclude replaces Node's default one, which differs between
+  // Node 22.18 and 24, so both count the same files.
+  test("is measured over src and scripts, with floors for lines, branches and functions", async () => {
+    const scripts = await packageScripts();
+    assert.equal(
+      scripts.test,
+      [
+        "node --test --experimental-test-coverage",
+        '--test-coverage-include="src/**"',
+        '--test-coverage-include="scripts/**"',
+        '--test-coverage-exclude="tests/**"',
+        "--test-coverage-lines=97",
+        "--test-coverage-branches=89",
+        "--test-coverage-functions=98",
+        '"tests/**/*.test.ts"',
+      ].join(" "),
+    );
+  });
+
+  test("below a floor makes npm test exit 1, though every test passes", async () => {
+    const result = await runTestScript(["one"]);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout, /^\S+ fail 0$/m);
+    assert.match(result.stdout, /line coverage does not meet threshold/);
+    assert.match(result.stdout, /function coverage does not meet threshold/);
+  });
+
+  test("above every floor lets npm test exit 0", async () => {
+    const result = await runTestScript(["one", "two"]);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
   });
 });
 

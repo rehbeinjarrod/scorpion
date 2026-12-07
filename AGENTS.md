@@ -32,7 +32,7 @@ TypeScript, run directly by Node (>=22.18) with type stripping, so write erasabl
 | `npm run check` | Runs typecheck, lint, test, `check:generated`, `check:plugin`, `specs check` and `docs check`, every step even after a failure, then a pass/FAIL summary line per step; exit 1 when any failed. Leaves out wiki lint and build, so it changes no file. CI runs it, and so does the repo's `Stop` hook (`node scripts/check.ts hook stop`), which blocks an agent ending its turn red while the tree is dirty or unpushed, and `.githooks/pre-push`, which aborts a red push; `npm install` and `npm ci` install it through `prepare`, which points `core.hooksPath` at `.githooks` |
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm run lint` / `npm run format` | Biome check / Biome fix and format |
-| `npm test` | `node:test` over `tests/**/*.test.ts` |
+| `npm test` | `node:test` over `tests/**/*.test.ts`, with Node's built-in coverage of the `src/**` and `scripts/**` files the tests load; exit 1 when a test fails, or when line, branch or function coverage is below its floor in the `test` script. Raise the floors by hand. To run one file without the floors: `node --test tests/<name>.test.ts` |
 | `npm run build` | Regenerates `schemas/*.json` and the plugin's bundles in `plugin/dist/` with esbuild |
 | `npm run check:generated` | Fails when the committed `schemas/*.json` or `plugin/dist/` bundles differ from a fresh build |
 | `npm run check:plugin` | Runs `claude plugin validate --strict` on `plugin/`, so a warning fails like an error, with the Claude Code CLI pinned in `devDependencies` |
