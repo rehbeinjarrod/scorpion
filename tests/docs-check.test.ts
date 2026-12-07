@@ -197,6 +197,32 @@ describe("docs check: links", () => {
       "relative-link AGENTS.md:3 docs/research/wiki/page.md",
     ]);
   });
+
+  test("reports a link to an untracked file or a folder holding only those, until it is staged", async () => {
+    const cwd = await docsRepo(
+      {
+        "AGENTS.md":
+          "# Rules\n\n[Guide](docs/guide.md)\n\n[Install](docs/guide.md#install)\n\n[Docs](docs/)\n",
+      },
+      { "docs/guide.md": guide },
+    );
+    const result = await check(cwd);
+    assert.deepEqual(brief(result.findings), [
+      "relative-link AGENTS.md:3 docs/guide.md",
+      "relative-link AGENTS.md:5 docs/guide.md#install",
+      "relative-link AGENTS.md:7 docs/",
+    ]);
+    assert.equal(
+      result.findings[0]?.message,
+      "No file at docs/guide.md that git tracks",
+    );
+    assert.equal(result.exitCode, 1);
+
+    git(cwd, "add", "docs/guide.md");
+    const staged = await check(cwd);
+    assert.deepEqual(staged.findings, []);
+    assert.equal(staged.exitCode, 0);
+  });
 });
 
 describe("docs check: front matter", () => {
@@ -292,6 +318,25 @@ describe("docs check: front matter", () => {
       /\bspec: .*docs\/specs\/gone\.md/,
     );
     assert.equal(result.exitCode, 1);
+  });
+
+  test("reports an ADR naming an untracked landed spec, until it is staged", async () => {
+    const cwd = await docsRepo(
+      { [adrPath]: adr("../../specs/a-thing.md") },
+      { [specPath]: landedSpec },
+    );
+    const result = await check(cwd);
+    assert.deepEqual(brief(result.findings), [`front-matter ${adrPath}`]);
+    assert.equal(
+      result.findings[0]?.message,
+      "spec: No landed spec at docs/specs/a-thing.md that git tracks",
+    );
+    assert.equal(result.exitCode, 1);
+
+    git(cwd, "add", specPath);
+    const staged = await check(cwd);
+    assert.deepEqual(staged.findings, []);
+    assert.equal(staged.exitCode, 0);
   });
 
   test("leaves out AGENTS.md files, templates, research-wiki content, untracked files and docs outside docs/", async () => {

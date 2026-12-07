@@ -24,14 +24,14 @@ export type DocLinkFinding = LinkFinding & {
 /**
  * Checks every relative link in every Markdown file git tracks under `root`,
  * leaving out research-wiki content but keeping its rules file. A link must
- * reach a file, or a folder holding one, that git doesn't ignore, so it
- * resolves in every clone. An anchor into a Markdown file must match a
- * heading's GitHub slug, and Obsidian must resolve it to the same heading.
- * External URLs aren't fetched.
+ * reach a file git tracks, or a folder holding one, so it resolves in every
+ * clone. An anchor into a Markdown file must match a heading's GitHub slug,
+ * and Obsidian must resolve it to the same heading. External URLs aren't
+ * fetched.
  */
 export async function checkDocLinks(
   root: string,
-  { tracked, present }: RepoFiles,
+  { tracked, targets }: RepoFiles,
 ): Promise<DocLinkFinding[]> {
   const docs = tracked
     .filter((path) => path.endsWith(".md"))
@@ -48,11 +48,11 @@ export async function checkDocLinks(
       if (link === undefined) continue;
       if (link !== "malformed") {
         const target = displayPath(root, link.target);
-        if (!present.has(target)) {
+        if (!targets.has(target)) {
           findings.push({
             rule: "relative-link",
             ...at,
-            message: `No file at ${target} that git tracks or would track`,
+            message: `No file at ${target} that git tracks`,
           });
           continue;
         }

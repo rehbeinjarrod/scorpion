@@ -25,8 +25,8 @@ const specsFolder = "docs/specs/";
  * Checks the front matter of every Markdown file git tracks under `docs/`,
  * leaving out `AGENTS.md` rules files, templates and the research wiki. ADRs
  * and landed specs have schemas of their own; every other doc meets the
- * common one. An ADR's `spec`, when a path, must reach a landed spec. An
- * invalid file is one finding, however much is wrong with it.
+ * common one. An ADR's `spec`, when a path, must reach a landed spec git
+ * tracks. An invalid file is one finding, however much is wrong with it.
  */
 export async function checkDocFrontMatter(
   root: string,
@@ -70,18 +70,18 @@ async function problemWith(
 }
 
 /**
- * Says so when an ADR's `spec` is a path that reaches no file, or only one git
- * ignores, which clones don't have. An issue URL isn't fetched.
+ * Says so when an ADR's `spec` is a path that reaches no file git tracks, as
+ * clones have no other. An issue URL isn't fetched.
  */
 function missingSpec(
   file: string,
   spec: string,
-  { present }: RepoFiles,
+  { targets }: RepoFiles,
 ): string | undefined {
   if (!spec.endsWith(".md")) return;
   const target = posix.join(posix.dirname(file), spec);
-  if (present.has(target)) return;
-  return `spec: No landed spec at ${target}`;
+  if (targets.has(target)) return;
+  return `spec: No landed spec at ${target} that git tracks`;
 }
 
 /** Words every issue as `property: message`, on one line. */
