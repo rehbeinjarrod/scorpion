@@ -41,12 +41,14 @@ From the root [AGENTS.md](../../AGENTS.md).
 | The plugin validates with no errors or warnings | `npm run check:plugin` | `tests/toolchain.test.ts` `fails on a plugin with only a warning` |
 | No top-level `bin/` in the plugin | `npm run check:plugin` | `tests/toolchain.test.ts` `fails on a plugin with a top-level bin folder` |
 | The plugin's hooks and skills call its bundles through `${CLAUDE_PLUGIN_ROOT}` | judgement | |
-| Bump the plugin's `version` in any PR that changes shipped content: patch for fixes, minor for new or changed skills | judgement | |
+| Bump the plugin's `version` in any PR that changes shipped content | `npm run history -- check` | `tests/history-check.test.ts` `changing, adding or deleting shipped content without raising the version is a finding`<br>`tests/history-check.test.ts` `lowering the version, or leaving one that can't be read, is a finding`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
+| Bump the plugin's `version` by a patch for fixes, and a minor for new or changed skills | judgement | |
 | Don't end a turn with `npm run check` red while the tree is dirty or unpushed | `check hook stop`, a `Stop` hook | `tests/check-stop-hook.test.ts` `blocks a red check on a tree with an uncommitted change`<br>`tests/check-stop-hook.test.ts` `blocks a red check on a clean tree with commits ahead of its upstream` |
 | Don't push with `npm run check` red | `.githooks/pre-push` | `tests/pre-push.test.ts` `aborts the push while npm run check fails` |
 | Never push with `--no-verify` or `-c core.hooksPath=…` | `check hook push`, a `PreToolUse` hook | `tests/check-push-hook.test.ts` `refuses a push with --no-verify in any position`<br>`tests/check-push-hook.test.ts` `refuses git -c core.hooksPath=… push, whatever the case of the setting's name` |
 | Merge a PR only when CI is green on its head commit | judgement | |
 | When the operator corrects you, fix the mistake, add the rule here, and give it the strongest enforcer that works, with a test that proves it fails on a violation | judgement | |
+| Give a lifecycle a transition table only when its status is one of a fixed set in a file, some move is forbidden, and a check can judge the move without knowing who approved it | judgement | |
 | Keep issues in GitHub Issues, managed with `gh` | judgement | |
 | Triage with the five default labels, each named after its role | judgement | |
 | Keep one root `CONTEXT.md`, and ADRs in `docs/architecture/decisions/` | judgement | |
@@ -83,13 +85,17 @@ From [docs/architecture/AGENTS.md](../architecture/AGENTS.md).
 | Keep only the ADR sections with something non-obvious to say | judgement | |
 | List a rejected option only with its reason for rejection | judgement | |
 | Name an ADR `decisions/NNNN-kebab-title.md`, with the next unused number | judgement | |
-| An accepted ADR keeps its number, and changes only its status, to `superseded by ADR-NNNN` | judgement | |
+| An accepted, rejected or superseded ADR is never renamed, deleted or edited, except for a link's target | `npm run history -- check` | `tests/history-check.test.ts` `only the moves in the spec's table pass, of every pair of statuses, new and deleted included`<br>`tests/history-check.test.ts` `a settled ADR can't be edited, but for a link's target`<br>`tests/history-check.test.ts` `a settled ADR can't be renamed, but a proposed one can`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
+| Superseding an ADR changes only its `status` line | `npm run history -- check` | `tests/history-check.test.ts` `superseding an ADR may change nothing but its status line`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
 | Every ADR names its spec, by issue URL or landed path | `npm run docs -- check` | `tests/doc-front-matter.test.ts` `rejects an ADR without a spec`<br>`tests/doc-front-matter.test.ts` `rejects a spec that is neither an issue URL nor a spec path`<br>`tests/docs-check.test.ts` `reports an ADR that breaks the ADR schema` |
 | An ADR's landed spec path reaches a file git tracks | `npm run docs -- check` | `tests/docs-check.test.ts` `reports an ADR naming a landed spec that doesn't exist`<br>`tests/docs-check.test.ts` `reports an ADR naming an untracked landed spec, until it is staged` |
 | An accepted or superseded ADR names its landed spec, not the issue | `npm run docs -- check` | `tests/doc-front-matter.test.ts` `rejects an accepted or superseded ADR that still names its spec's issue`<br>`tests/docs-check.test.ts` `reports an ADR that breaks the ADR schema` |
 | An ADR that arises outside spec work names the spec that session produces | judgement | |
-| A new ADR starts as `proposed` and stays so until its spec closes; an agent building the spec may amend it until then | judgement | |
+| A new ADR starts as `proposed` | `npm run history -- check` | `tests/history-check.test.ts` `only the moves in the spec's table pass, of every pair of statuses, new and deleted included`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
+| An ADR stays `proposed` until its spec closes; an agent building the spec may amend it until then | judgement | |
 | An ADR is accepted only in its spec's closure PR, by the operator's merge | judgement | |
+| Accepting an ADR changes only its `status` and `spec` lines | `npm run history -- check` | `tests/history-check.test.ts` `accepting an ADR may change nothing but its status and spec lines`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
+| An ADR is rejected only while it is proposed, and an accepted one dropped only by superseding it | `npm run history -- check` | `tests/history-check.test.ts` `only the moves in the spec's table pass, of every pair of statuses, new and deleted included`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
 | Only the operator moves an ADR to `rejected`, and the next closure run leaves it out | judgement | |
 | Use the glossary's terms, in ADRs, specs and the wiki | judgement | |
 | Draw diagrams as Mermaid code blocks in Markdown files in `diagrams/` | judgement | |
@@ -102,7 +108,8 @@ From [docs/specs/AGENTS.md](../specs/AGENTS.md). `npm run specs -- pinned` is no
 |---|---|---|
 | Write, refine and build a spec from its issue until its closure | judgement | |
 | Land a spec as the issue's final text | judgement | |
-| A landed spec never changes; a later change is a new spec with its own issue | judgement | |
+| A landed spec never changes, except for a link's target | `npm run history -- check` | `tests/history-check.test.ts` `editing a landed spec is a finding`<br>`tests/history-check.test.ts` `deleting or renaming a landed spec is a finding`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
+| A later change to a landed spec's behaviour is a new spec with its own issue | judgement | |
 | Name a landed spec after its title in kebab-case, with no number | `npm run specs -- check` | `tests/specs-check.test.ts` `a landed spec not named in kebab-case after its title is a finding` |
 | Open a landed spec with the spec front matter | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a landed spec that breaks the spec schema` |
 | A spec that covers less than a requirement, words it differently or names none is not a miss or a duplicate | judgement | |

@@ -18,8 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # Full history, so the closure step below finds the merge base
-          # with origin/main.
+          # Full history, so the history and closure steps below find the
+          # merge base with origin/main.
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
@@ -30,6 +30,9 @@ jobs:
       # that check's check:generated step compares.
       - run: npm run check
       - run: npm run build
+      # ADRs, landed specs and the plugin's version change only as allowed.
+      - if: github.event_name == 'pull_request'
+        run: npm run history -- check --base origin/main
       # A closure PR may change only the landed spec, its ledger and ADRs.
       - if: startsWith(github.head_ref, 'close-spec-')
         run: npm run specs -- closure --base origin/main
