@@ -113,16 +113,20 @@ export async function changedLines(
 /** Reads the lines each file gains from a diff with no context lines. */
 function readDiff(diff: string): Map<string, LineRange[]> {
   const changed = new Map<string, LineRange[]>();
-  // A line of a file's content starts with `+`, `-` or `\`, never these.
-  for (const file of diff.split(/^diff --git /m).slice(1)) {
-    const [header = "", ...hunks] = file.split(/^@@ /m);
-    const path = /^\+\+\+ b\/(.*?)\t?$/m.exec(header)?.[1];
+  // A line of a file's content starts with `+`, `-` or `\`, so it's none of
+  // the lines matched here, but for `+++ b/`, which first names the file.
+  for (const file of diff.split(/^diff --git /m)) {
+    const path = /^\+\+\+ b\/(.*?)\t?$/m.exec(file)?.[1];
     if (path === undefined) continue;
-    const ranges = hunks.flatMap((hunk) => {
-      const [, start, count = "1"] = /\+(\d+)(?:,(\d+))?/.exec(hunk) ?? [];
-      if (start === undefined || count === "0") return [];
-      return [{ start: Number(start), end: Number(start) + Number(count) - 1 }];
-    });
+    const ranges: LineRange[] = [];
+    for (const [, from, count = "1"] of file.matchAll(
+      /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm,
+    )) {
+      const start = Number(from);
+      const end = start + Number(count) - 1;
+      // A hunk that only removes lines adds none.
+      if (end >= start) ranges.push({ start, end });
+    }
     if (ranges.length > 0) changed.set(path, ranges);
   }
   return changed;

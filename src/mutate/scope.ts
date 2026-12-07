@@ -1,32 +1,30 @@
-import { changedLines } from "../git/changes.ts";
+import { changedLines, type LineRange } from "../git/changes.ts";
 import type { ThrowawayClone } from "../git/clone.ts";
 
+const root = "src/";
+const excluded = "src/schemas/";
+
 /** What is mutated, for messages. */
-export const scopeName = "src/ outside src/schemas/";
+export const scopeName = `${root} outside ${excluded}`;
 
 /** StrykerJS's patterns for every file in scope. */
-export const wholeScope = ["src/**/*.ts", "!src/schemas/**"];
+export const wholeScope = [`${root}**/*.ts`, `!${excluded}**`];
 
-function inScope(path: string): boolean {
-  return (
-    path.startsWith("src/") &&
-    !path.startsWith("src/schemas/") &&
-    path.endsWith(".ts")
-  );
-}
+/** Changed lines by file, as a path from the repo root. */
+export type ChangedLines = ReadonlyMap<string, readonly LineRange[]>;
 
-/**
- * StrykerJS's patterns for the lines in scope that the clone's files change
- * since `commit`.
- */
-export async function changedScope(
+/** The lines in scope that the clone's files change since `commit`. */
+export async function changedInScope(
   clone: ThrowawayClone,
   commit: string,
-): Promise<string[]> {
+): Promise<ChangedLines> {
   const changed = await changedLines(clone.root, commit, clone.env);
-  return [...changed]
-    .filter(([path]) => inScope(path))
-    .flatMap(([path, ranges]) =>
-      ranges.map(({ start, end }) => `${path}:${start}-${end}`),
-    );
+  return new Map(
+    [...changed].filter(
+      ([path]) =>
+        path.startsWith(root) &&
+        !path.startsWith(excluded) &&
+        path.endsWith(".ts"),
+    ),
+  );
 }

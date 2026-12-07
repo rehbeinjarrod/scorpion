@@ -7,54 +7,100 @@ import { fileURLToPath } from "node:url";
 import * as z from "zod";
 import type { ThrowawayClone } from "../git/clone.ts";
 
-/** StrykerJS didn't finish, e.g. because a test fails with nothing mutated. */
+/**
+ * StrykerJS didn't finish, e.g. because a test fails with nothing mutated, or
+ * its configuration has no floor.
+ */
 export class StrykerError extends Error {}
 
 /** The repo's StrykerJS configuration, from its root. */
 const configPath = "stryker.config.json";
 
 const configSchema = z.looseObject({
-  thresholds: z.looseObject({ break: z.number() }),
+  thresholds: z.object({ break: z.number() }),
+  tap: z.looseObject({}),
 });
 
+type Config = z.infer<typeof configSchema>;
+
 const position = z.object({ line: z.number(), column: z.number() });
+
+const mutantSchema = z.object({
+  status: z.enum([
+    "Killed",
+    "Survived",
+    "NoCoverage",
+    "Timeout",
+    "CompileError",
+    "RuntimeError",
+    "Ignored",
+    "Pending",
+  ]),
+  replacement: z.string(),
+  /** Lines and columns count from 1, and the end is just past the text. */
+  location: z.object({ start: position, end: position }),
+});
 
 const reportSchema = z.object({
   files: z.record(
     z.string(),
-    z.object({
-      source: z.string(),
-      mutants: z.array(
-        z.object({
-          status: z.string(),
-          replacement: z.string().optional(),
-          location: z.object({ start: position, end: position }),
-        }),
-      ),
-    }),
+    z.object({ source: z.string(), mutants: z.array(mutantSchema) }),
   ),
 });
+
+export type Mutant = z.infer<typeof mutantSchema>;
 
 /** StrykerJS's JSON report, as far as it is used. */
 export type Report = z.infer<typeof reportSchema>;
 
-export type StrykerRun = {
-  report: Report;
-  /** The lowest score a full run may have: the configuration's `break`. */
-  floor: number;
-};
-
 /**
- * Runs StrykerJS in the clone on what the `mutate` patterns name, with the
- * clone's configuration. Throws a `StrykerError` when it doesn't finish.
+ * Runs StrykerJS in the clone on what the `mutate` patterns name. Throws a
+ * `StrykerError` when it doesn't finish.
  */
 export async function runStryker(
   clone: ThrowawayClone,
   mutate: readonly string[],
-): Promise<StrykerRun> {
-  const config = configSchema.parse(
-    JSON.parse(await readFile(join(clone.root, configPath), "utf8")),
-  );
+): Promise<Report> {
+  return run(clone, mutate, await readConfig(clone));
+}
+
+/**
+ * Every mutant in `files`, each with no coverage: it runs one test file, which
+ * is empty.
+ */
+export async function listMutants(
+  clone: ThrowawayClone,
+  files: readonly string[],
+): Promise<Report> {
+  const config = await readConfig(clone);
+  const empty = join(clone.temp, "empty.test.mjs");
+  await writeFile(empty, "");
+  const tap = { ...config.tap, testFiles: [empty] };
+  return run(clone, files, { ...config, tap });
+}
+
+/** The lowest score a full run may have: the configuration's `break`. */
+export async function readFloor(clone: ThrowawayClone): Promise<number> {
+  return (await readConfig(clone)).thresholds.break;
+}
+
+async function readConfig(clone: ThrowawayClone): Promise<Config> {
+  try {
+    const source = await readFile(join(clone.root, configPath), "utf8");
+    return configSchema.parse(JSON.parse(source));
+  } catch (error) {
+    throw new StrykerError(
+      `${configPath} must be JSON with a tap section and a floor, thresholds.break: ${error}`,
+    );
+  }
+}
+
+async function run(
+  clone: ThrowawayClone,
+  mutate: readonly string[],
+  // Left out, as exit 1 would mean both a low score and a failed run.
+  { thresholds: _, ...config }: Config,
+): Promise<Report> {
   const reportPath = join(clone.temp, "report.json");
   const runConfigPath = join(clone.temp, configPath);
   await writeFile(
@@ -67,20 +113,14 @@ export async function runStryker(
       tempDirName: join(clone.temp, "stryker"),
       reporters: ["json"],
       jsonReporter: { fileName: reportPath },
-      // Exit 1 would mean both a low score and a failed run.
-      thresholds: { ...config.thresholds, break: null },
     }),
   );
   const packagePath = import.meta.resolve("@stryker-mutator/core/package.json");
-  const child = spawn(
-    process.execPath,
-    [
-      fileURLToPath(new URL("./bin/stryker.js", packagePath)),
-      "run",
-      runConfigPath,
-    ],
-    { cwd: clone.root, env: clone.env, stdio: ["ignore", "pipe", "pipe"] },
-  );
+  const stryker = fileURLToPath(new URL("./bin/stryker.js", packagePath));
+  const child = spawn(process.execPath, [stryker, "run", runConfigPath], {
+    cwd: clone.root,
+    env: clone.env,
+  });
   const [stdout, stderr, [exitCode]] = await Promise.all([
     text(child.stdout),
     text(child.stderr),
@@ -88,8 +128,5 @@ export async function runStryker(
   ]);
   if (exitCode !== 0)
     throw new StrykerError(`StrykerJS failed:\n${stdout}${stderr}`);
-  return {
-    report: reportSchema.parse(JSON.parse(await readFile(reportPath, "utf8"))),
-    floor: config.thresholds.break,
-  };
+  return reportSchema.parse(JSON.parse(await readFile(reportPath, "utf8")));
 }

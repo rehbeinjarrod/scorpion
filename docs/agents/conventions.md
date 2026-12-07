@@ -16,7 +16,7 @@ Every rule in the root [AGENTS.md](../../AGENTS.md) and in the rules files for [
 
 ## Repo and code
 
-From the root [AGENTS.md](../../AGENTS.md).
+From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `npm run check`, and holds its floor only without a base: run it yourself.
 
 | Rule | Enforcer | Test |
 |---|---|---|

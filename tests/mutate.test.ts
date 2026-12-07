@@ -12,7 +12,7 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
-/** The repo's own StrykerJS configuration, which the throwaway projects use. */
+/** The repo's own StrykerJS configuration, which the temporary repos use. */
 const config = JSON.parse(
   readFileSync(join(repoRoot, "stryker.config.json"), "utf8"),
 );
@@ -58,6 +58,8 @@ async function makeRepo({ floor = 100 } = {}): Promise<string> {
       thresholds: { break: floor },
       concurrency: 2,
     }),
+    // With one, StrykerJS's sandbox mode crashes on TypeScript 7.
+    "tsconfig.json": "{}\n",
     "src/thing.ts": thing,
     "src/schemas/thing.ts": "export const limit = 1 + 1;\n",
     "scripts/thing.ts": "export const limit = 1 + 1;\n",
@@ -150,6 +152,61 @@ test("knows the old", () => assert.equal(isOld(90), true));
     assert.deepEqual(result.left, []);
   });
 
+  test("mutates an expression of several lines when the branch changed its first or last, but not one around the change", async () => {
+    const cwd = await makeRepo();
+    const source = (first: string, sort: string, inner: string) =>
+      `export const either = (a: boolean, b: boolean) => {
+  return (
+    ${first}
+    b
+  );
+};
+export const sorted = (names: string[]) => {
+  return names
+    .concat("x")
+    ${sort};
+};
+// A later hunk, past line 9: @@ -1 +9 @@
+export const total = (numbers: number[]) =>
+  numbers.filter((n) => {
+    ${inner}
+    return n > 0;
+  });
+`;
+    await writeFiles(cwd, {
+      "src/lines.ts": source("a &&", ".reverse()", "n += 1;"),
+      "tests/lines.test.ts": `import { test } from "node:test";
+import { either, sorted, total } from "../src/lines.ts";
+
+test("asserts nothing", () => {
+  either(true, false);
+  sorted([]);
+  total([1]);
+});
+`,
+    });
+    git(cwd, "add", ".");
+    git(cwd, "commit", "--quiet", "-m", "lines");
+    git(cwd, "branch", "--force", "main");
+    await writeFiles(cwd, {
+      "src/lines.ts": source("a ||", ".sort()", "n += 2;"),
+    });
+
+    const result = await mutate(cwd, "--base", "main");
+
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(
+      result.survivors.map((s) => [s.line, s.original, s.replacement]).sort(),
+      [
+        [15, "n += 2", "n -= 2"],
+        [3, "a ||\n    b", "a && b"],
+        [3, "a ||\n    b", "false"],
+        [3, "a ||\n    b", "true"],
+        [8, 'names\n    .concat("x")\n    .sort()', 'names.concat("x")'],
+      ],
+    );
+  });
+
   test("compares with the merge base, so lines main changed since aren't mutated", async () => {
     const cwd = await makeRepo();
     git(cwd, "switch", "--quiet", "main");
@@ -165,8 +222,17 @@ test("knows the old", () => assert.equal(isOld(90), true));
 
   test("says there is nothing to mutate, and exits 0, when no line in scope changed", async () => {
     const cwd = await makeRepo();
-    // Out of scope, or moved without a change.
     await writeFiles(cwd, {
+      "src/cut.ts": "export const one = 1 + 1;\nexport const two = 2 + 2;\n",
+      "src/gone.ts": "export const limit = 1 + 1;\n",
+    });
+    git(cwd, "add", ".");
+    git(cwd, "commit", "--quiet", "-m", "more");
+    git(cwd, "branch", "--force", "main");
+    // Lines only removed, out of scope, or moved without a change.
+    git(cwd, "rm", "--quiet", "src/gone.ts");
+    await writeFiles(cwd, {
+      "src/cut.ts": "export const one = 1 + 1;\n",
       "src/schemas/thing.ts": "export const limit = 2 + 1;\n",
       "scripts/thing.ts": "export const limit = 2 + 1;\n",
       "tests/more.test.ts": "const limit = 2 + 1;\n",
@@ -177,6 +243,7 @@ test("knows the old", () => assert.equal(isOld(90), true));
     const result = await mutate(cwd, "--base", "main");
 
     assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(result.stderr, "");
     assert.deepEqual(result.report, {
       message:
         "Nothing to mutate: no line in src/ outside src/schemas/ changed since the merge base with main",
@@ -203,22 +270,41 @@ test("knows the old", () => assert.equal(isOld(90), true));
 });
 
 describe("mutate with no base", () => {
-  test("covers the whole scope, and exits 1 when the score is below the floor", async () => {
-    const cwd = await makeRepo({ floor: 100 });
+  /**
+   * A repo with 11 mutants. The tests kill all but two: one survives, and
+   * counting down instead of up never ends, which counts as detected.
+   */
+  const score = (100 * 10) / 11;
+  const scoredRepo = async (floor: number) => {
+    const cwd = await makeRepo({ floor });
+    await writeFiles(cwd, {
+      "src/sum.ts": `export function sum(count: number): number {
+  let total = 0;
+  for (let i = 1; i <= count; i++) total += i;
+  return total;
+}
+`,
+      "tests/sum.test.ts": `import assert from "node:assert/strict";
+import { test } from "node:test";
+import { sum } from "../src/sum.ts";
 
-    const result = await mutate(cwd);
+test("adds up", () => assert.equal(sum(3), 6));
+`,
+    });
+    return cwd;
+  };
+
+  test("covers the whole scope, and exits 1 when the score is below the floor", async () => {
+    const result = await mutate(await scoredRepo(100));
 
     assert.equal(result.exitCode, 1, result.stderr);
     assert.deepEqual(result.places, ["src/thing.ts:2 survived"]);
-    assert.equal(result.report.floor, 100);
-    assert.ok(result.report.score > 0 && result.report.score < 100);
+    assert.deepEqual([result.report.score, result.report.floor], [score, 100]);
     assert.deepEqual(result.left, []);
   });
 
-  test("exits 0 when the score is at the floor or above, though there are survivors", async () => {
-    const cwd = await makeRepo({ floor: 50 });
-
-    const result = await mutate(cwd);
+  test("exits 0 when the score is at the floor, though there are survivors", async () => {
+    const result = await mutate(await scoredRepo(score));
 
     assert.equal(result.exitCode, 0, result.stderr);
     assert.deepEqual(result.places, ["src/thing.ts:2 survived"]);
@@ -237,6 +323,19 @@ describe("mutate when it can't run", () => {
     assert.equal(result.exitCode, 2);
     assert.equal(result.stdout, "");
     assert.match(result.stderr, /knows a child from an adult/);
+    assert.deepEqual(result.left, []);
+  });
+
+  test("exits 2 when the configuration has no floor", async () => {
+    const cwd = await makeRepo();
+    await writeFiles(cwd, {
+      "stryker.config.json": JSON.stringify({ ...config, thresholds: {} }),
+    });
+
+    const result = await mutate(cwd);
+
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /stryker\.config\.json.*thresholds\.break/s);
     assert.deepEqual(result.left, []);
   });
 

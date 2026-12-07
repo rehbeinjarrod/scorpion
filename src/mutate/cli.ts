@@ -3,8 +3,9 @@ import { parseArgs } from "node:util";
 import { mergeBaseOf } from "../git/changes.ts";
 import { withClone } from "../git/clone.ts";
 import { GitError } from "../git/run.ts";
-import { changedScope, scopeName, wholeScope } from "./scope.ts";
-import { runStryker, StrykerError } from "./stryker.ts";
+import { mutateChanged } from "./changed.ts";
+import { changedInScope, scopeName, wholeScope } from "./scope.ts";
+import { readFloor, runStryker, StrykerError } from "./stryker.ts";
 import { listSurvivors, mutationScore } from "./survivors.ts";
 
 export type MutateInput = {
@@ -29,9 +30,9 @@ const usage = `Usage: mutate [--base <ref>]
 Runs StrykerJS on ${scopeName}, and lists each survivor, a
 change to the code that no test notices, with its file, line, original and
 replacement. Its status is no-coverage when no test reaches it.
-With --base, mutates only the lines changed since the merge base with <ref>,
-uncommitted and untracked work included, and exits 0 whatever it finds. Without
-it, mutates everything in scope, and exits 1 when the score is below the floor:
+With --base, makes only the changes that start or end on a line changed since
+the merge base with <ref>, uncommitted and untracked work included, and exits 0
+whatever it finds. Without it, mutates everything in scope, and exits 1 when the score is below the floor:
 thresholds.break in stryker.config.json.
 Works in a throwaway clone holding the checkout's files as they stand, so the
 checkout never changes. Prints JSON; exits 2 when git or StrykerJS fails, e.g.
@@ -57,18 +58,18 @@ export async function runMutate(input: MutateInput): Promise<MutateOutput> {
       base === undefined ? undefined : await mergeBaseOf(cwd, base, env);
     return await withClone(cwd, env, tempFolder, async (clone) => {
       if (mergeBase === undefined) {
-        const { report, floor } = await runStryker(clone, wholeScope);
+        const floor = await readFloor(clone);
+        const report = await runStryker(clone, wholeScope);
         const score = mutationScore(report);
         const survivors = listSurvivors(report);
-        const low = score !== null && score < floor;
-        return output({ score, floor, survivors }, low ? 1 : 0);
+        return output({ score, floor, survivors }, score < floor ? 1 : 0);
       }
-      const changed = await changedScope(clone, mergeBase);
-      if (changed.length === 0) {
+      const changed = await changedInScope(clone, mergeBase);
+      if (changed.size === 0) {
         const message = `Nothing to mutate: no line in ${scopeName} changed since the merge base with ${base}`;
         return output({ message, survivors: [] }, 0);
       }
-      const { report } = await runStryker(clone, changed);
+      const report = await mutateChanged(clone, changed);
       return output({ survivors: listSurvivors(report) }, 0);
     });
   } catch (error) {
