@@ -51,6 +51,14 @@ _Avoid_: gate, guard, required check (a required check is one way to bind, at me
 The one check that holds a rule, so nobody has to remember it. A rule with no enforcer is a judgement call.
 _Avoid_: guard, validator
 
+**Survivor**:
+A deliberate change to the code that no test notices. It may show a gap in the tests, or a change no test could or should catch, so a survivor is a question, not a defect.
+_Avoid_: surviving bug, test failure
+
+**Feature**:
+Something a user can get done, made up of one or more commands, hooks and skills. A command is a way into a feature, not a feature itself.
+_Avoid_: command, capability, story
+
 **Committed doc**:
 A Markdown file git tracks, outside the local-only research wiki. Every clone has the same committed docs, so they may link only to each other and to external URLs.
 _Avoid_: repo doc, tracked doc
