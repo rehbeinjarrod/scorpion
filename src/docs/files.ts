@@ -14,8 +14,8 @@ export type RepoFiles = {
   /** The files git tracks, sorted, less any deleted but not yet staged. */
   tracked: string[];
   /**
-   * Those, every file git would track, and every folder holding one, the
-   * root (`""`) among them: what a doc may point at.
+   * Those, and every folder holding one, the root (`""`) among them: what a
+   * doc may point at.
    */
   present: ReadonlySet<string>;
 };
@@ -32,12 +32,9 @@ export async function listFiles(
   const tracked = (await gitFiles(root, env, "--cached"))
     .filter((path) => !deleted.has(path))
     .sort();
-  const present = new Set([
-    ...tracked,
-    ...(await gitFiles(root, env, "--others", "--exclude-standard")),
-  ]);
+  const present = new Set(tracked);
   // Every folder holding such a file, the repo root ("") among them.
-  for (const path of [...present]) {
+  for (const path of tracked) {
     for (
       let at = path.lastIndexOf("/");
       at !== -1;
