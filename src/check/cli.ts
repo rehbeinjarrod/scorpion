@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { pushRefusal } from "./push-guard.ts";
 
 export type Step = {
   /** The name the summary gives the step. */
@@ -10,12 +11,14 @@ export type Step = {
 };
 
 export type CheckInput = {
-  /** Arguments after the command name; none runs the check, `hook stop` the Stop hook. */
+  /** Arguments after the command name; none runs the check, `hook stop` the Stop hook, `hook push` the push guard. */
   args: readonly string[];
   /** The working folder each step runs in. */
   cwd: string;
   /** The steps to run, in order. The repo script passes `checkSteps`. */
   steps: readonly Step[];
+  /** The hook's JSON from Claude Code. Only `hook push` reads it. */
+  stdin?: string;
 };
 
 export type CheckOutput = {
@@ -50,6 +53,7 @@ export const checkSteps: readonly Step[] = [
 
 const usage = `Usage: check
        check hook stop
+       check hook push
 
 check: runs every step in order, each with its output captured, and never
 stops at a failure: typecheck, lint, test, check:generated, check:plugin,
@@ -61,6 +65,11 @@ check hook stop: the repo's Claude Code Stop hook. Silent when the tree is
 clean and not ahead of its upstream, or of origin/main with no upstream.
 Otherwise blocks when node_modules is missing, or runs the same steps and
 blocks when any failed. Always exits 0.
+
+check hook push: the repo's Claude Code PreToolUse hook on Bash. Reads the
+hook's JSON on stdin and refuses a git push that skips the pre-push hook, with
+--no-verify or -c core.hooksPath. Otherwise silent, also on input it can't
+read. Runs no step. Always exits 0.
 `;
 
 /** About 4 KB: the most a block reason carries. */
@@ -75,6 +84,8 @@ export async function runCheck(input: CheckInput): Promise<CheckOutput> {
   if (first === undefined) return check(input);
   if (first === "hook" && second === "stop" && rest.length === 0)
     return hookStop(input);
+  if (first === "hook" && second === "push" && rest.length === 0)
+    return hookPush(input);
   return { exitCode: 2, stdout: "", stderr: usage };
 }
 
@@ -134,6 +145,23 @@ function blockWith(reason: string): CheckOutput {
     stdout: `${JSON.stringify({ decision: "block", reason })}\n`,
     stderr: "",
   };
+}
+
+/**
+ * The push guard. It denies with JSON and exit 0, and is silent otherwise, so
+ * Claude Code's own permission rules still decide every other command.
+ */
+function hookPush(input: CheckInput): CheckOutput {
+  const reason = pushRefusal(input.stdin ?? "");
+  if (reason === undefined) return { exitCode: 0, stdout: "", stderr: "" };
+  const output = {
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: reason,
+    },
+  };
+  return { exitCode: 0, stdout: `${JSON.stringify(output)}\n`, stderr: "" };
 }
 
 /**

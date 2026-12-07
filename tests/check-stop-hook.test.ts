@@ -10,6 +10,14 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
+/** Every file the check command loads. */
+const checkFiles = [
+  "scripts/check.ts",
+  "src/check/cli.ts",
+  "src/check/push-guard.ts",
+  "src/check/shell-words.ts",
+];
+
 /**
  * A fake step: node prints `output` and exits with `exitCode`. `output` is a
  * JavaScript expression, so a long output needn't fit in an argument.
@@ -182,10 +190,10 @@ describe("check hook stop", () => {
 
   test("blocks a red check when Claude Code's input says stop_hook_active is true", async () => {
     // Drives the real CLI, as Claude Code runs it, with the Stop input on
-    // stdin. The repo's two check files are copied into a checkout with no
+    // stdin. The repo's check files are copied into a checkout with no
     // package.json, so every npm step fails and the check is red.
     const cwd = await pushedCheckout();
-    for (const path of ["scripts/check.ts", "src/check/cli.ts"]) {
+    for (const path of checkFiles) {
       await mkdir(join(cwd, path, ".."), { recursive: true });
       await copyFile(join(repoRoot, path), join(cwd, path));
     }
@@ -261,9 +269,11 @@ describe("check hook stop's wiring", () => {
     assert.ok((stops[0]?.timeout ?? 0) >= 120, `timeout ${stops[0]?.timeout}`);
   });
 
-  test("the repo's settings run check on no event but Stop, so never on SubagentStop", async () => {
+  test("the repo's settings run check's steps on no event but Stop, so never on SubagentStop", async () => {
+    // `hook push` is the one mode that runs no step.
     for (const hook of await hooks(".claude/settings.json"))
-      if (runsCheck(hook.command)) assert.equal(hook.event, "Stop");
+      if (runsCheck(hook.command) && !/ hook push$/.test(hook.command))
+        assert.equal(hook.event, "Stop");
   });
 
   test("the shipped plugin's hooks never run check", async () => {
@@ -272,7 +282,7 @@ describe("check hook stop's wiring", () => {
   });
 
   test("the check command reads no environment variable, so none can skip the hook", async () => {
-    for (const path of ["src/check/cli.ts", "scripts/check.ts"])
+    for (const path of checkFiles)
       assert.doesNotMatch(
         await readFile(join(repoRoot, path), "utf8"),
         /process\.env/,
