@@ -115,6 +115,8 @@ class Reader {
         this.#at++;
       } else if (this.#take(/\$?"/y) !== undefined) {
         word += this.#readDoubleQuoted();
+      } else if (this.#sees("${")) {
+        word += this.#readParameter(false);
       } else if (!this.#readSubstitution()) {
         word += this.#readCharacter(/\\[\s\S]/y);
       }
@@ -126,9 +128,32 @@ class Reader {
   #readDoubleQuoted(): string {
     let text = "";
     while (this.#at < this.#source.length && this.#take(/"/y) === undefined)
-      if (!this.#readSubstitution())
+      if (this.#sees("${")) text += this.#readParameter(true);
+      else if (!this.#readSubstitution())
         text += this.#readCharacter(/\\[$`"\\\n]/y);
     return text;
+  }
+
+  /**
+   * Reads a `${…}`, whose quotes nest inside the double quotes around it. Only
+   * there, in a default such as `"${x:-it's}"`, is `'` an ordinary character.
+   */
+  #readParameter(inDoubleQuotes: boolean): string {
+    let text = this.#take(/\$\{[!#]?\w*(?:\[[^\]]*\])?/y) ?? "";
+    const plainQuote =
+      inDoubleQuotes &&
+      /^:?[-=?+]/.test(this.#source.slice(this.#at, this.#at + 2));
+    while (this.#at < this.#source.length && !this.#sees("}")) {
+      if (this.#take(/"/y) !== undefined) text += this.#readDoubleQuoted();
+      else if (!plainQuote && this.#take(/'/y) !== undefined) {
+        text += this.#take(/[^']*/y) ?? "";
+        this.#at++;
+      } else if (this.#sees("${")) text += this.#readParameter(inDoubleQuotes);
+      else if (!this.#readSubstitution())
+        text += this.#readCharacter(/\\[\s\S]/y);
+    }
+    this.#at++;
+    return `${text}}`;
   }
 
   /** Reads one character, or an escape, whose backslash is dropped. */

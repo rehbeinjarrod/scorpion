@@ -32,7 +32,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/check.ts hook push"
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/check.ts hook push || exit 1"
           }
         ]
       }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readdirSync } from "node:fs";
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
@@ -13,9 +14,9 @@ const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 /** Every file the check command loads. */
 const checkFiles = [
   "scripts/check.ts",
-  "src/check/cli.ts",
-  "src/check/push-guard.ts",
-  "src/check/shell-words.ts",
+  ...readdirSync(join(repoRoot, "src", "check")).map(
+    (name) => `src/check/${name}`,
+  ),
 ];
 
 /**
@@ -272,7 +273,7 @@ describe("check hook stop's wiring", () => {
   test("the repo's settings run check's steps on no event but Stop, so never on SubagentStop", async () => {
     // `hook push` is the one mode that runs no step.
     for (const hook of await hooks(".claude/settings.json"))
-      if (runsCheck(hook.command) && !/ hook push$/.test(hook.command))
+      if (runsCheck(hook.command) && !/ hook push\b/.test(hook.command))
         assert.equal(hook.event, "Stop");
   });
 

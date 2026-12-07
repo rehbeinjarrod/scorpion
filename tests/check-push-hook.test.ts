@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cp, mkdir, readFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -10,14 +10,14 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
-/** A step that would fail the test if the guard ever ran it. */
-const neverRun: Step = { name: "never", command: "no-such-command", args: [] };
+/** A failing step: the guard runs none, so it never shows in a result. */
+const red: Step = { name: "red", command: "no-such-command", args: [] };
 
 async function hookPush(stdin?: string): Promise<CheckOutput> {
   return runCheck({
     args: ["hook", "push"],
     cwd: process.cwd(),
-    steps: [neverRun],
+    steps: [red],
     ...(stdin === undefined ? {} : { stdin }),
   });
 }
@@ -152,6 +152,12 @@ describe("check hook push", () => {
       "cat <<A <<'B'\na\nA\nb\nB\ngit push --no-verify",
       "cat 3<<EOF\nisn't it\nEOF\ngit push --no-verify",
       "echo \u00a0\f\ngit push --no-verify",
+      `m="\${msg//"'"/}"; git push --no-verify`,
+      `m="\${msg//'"'/}"; git push --no-verify`,
+      `m="\${msg:-it's}"; git push --no-verify`,
+      `m=\${msg#'}'}; git push --no-verify`,
+      `m="\${a:-\${b%\\"}}"; git push --no-verify`,
+      `m="\${a:-$(git push --no-verify)}"`,
       "cat <<<word\ngit push --no-verify",
       "echo $((1<<2))\ngit push --no-verify",
       "((x = 1<<2))\ngit push --no-verify",
@@ -256,6 +262,22 @@ describe("check hook push's wiring", () => {
     );
   }
 
+  /** Runs the settings' own command in `cwd`, as Claude Code would. */
+  async function runWired(cwd: string, command: string) {
+    const [wired] = await guardHooks(".claude/settings.json");
+    assert.ok(wired, "the settings don't run hook push");
+    const child = spawnSync("/bin/sh", ["-c", wired.hook.command], {
+      env: cleanEnv({ CLAUDE_PROJECT_DIR: cwd }),
+      encoding: "utf8",
+      input: hookInput(command),
+    });
+    return {
+      exitCode: child.status,
+      stdout: child.stdout,
+      stderr: child.stderr,
+    };
+  }
+
   test("the repo's settings run hook push before every Bash command, with no if and no onFailure", async () => {
     assert.deepEqual(await guardHooks(".claude/settings.json"), [
       {
@@ -264,7 +286,7 @@ describe("check hook push's wiring", () => {
         hook: {
           type: "command",
           command:
-            'cd "$CLAUDE_PROJECT_DIR" && node scripts/check.ts hook push',
+            'cd "$CLAUDE_PROJECT_DIR" && node scripts/check.ts hook push || exit 1',
         },
       },
     ]);
@@ -284,25 +306,24 @@ describe("check hook push's wiring", () => {
     await cp(join(repoRoot, "src", "check"), join(cwd, "src", "check"), {
       recursive: true,
     });
-    const [wired] = await guardHooks(".claude/settings.json");
-    assert.ok(wired, "the settings don't run hook push");
-    const run = (input: string) => {
-      const child = spawnSync("/bin/sh", ["-c", wired.hook.command], {
-        env: { ...cleanEnv(), CLAUDE_PROJECT_DIR: cwd },
-        encoding: "utf8",
-        input,
-      });
-      return {
-        exitCode: child.status,
-        stdout: child.stdout,
-        stderr: child.stderr,
-      };
-    };
-    denial(run(hookInput("git push --no-verify")), "git push --no-verify");
-    assert.deepEqual(run(hookInput("git push")), {
+    denial(await runWired(cwd, "git push --no-verify"), "git push --no-verify");
+    assert.deepEqual(await runWired(cwd, "git push"), {
       exitCode: 0,
       stdout: "",
       stderr: "",
     });
+  });
+
+  test("the settings' command lets the command through when the guard crashes or its mode is missing", async () => {
+    // Claude Code blocks on exit 2, which `check` gives for an unknown mode, as
+    // on a branch older than the guard. Any other failure lets the command run.
+    const cwd = await makeTempFolder("push");
+    await mkdir(join(cwd, "scripts"));
+    for (const script of ["throw new Error('crash');", "process.exit(2);"]) {
+      await writeFile(join(cwd, "scripts", "check.ts"), script);
+      const result = await runWired(cwd, "ls");
+      assert.equal(result.exitCode, 1, script);
+      assert.equal(result.stdout, "", script);
+    }
   });
 });
