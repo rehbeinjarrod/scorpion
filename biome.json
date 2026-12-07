@@ -64,8 +64,13 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["../**", "!../schemas/**", "!../markdown/**"],
-                    "message": "A file in src/ imports only from its own folder, src/schemas/, src/markdown/ and packages. Move shared code into src/markdown/ or src/schemas/."
+                    "group": [
+                      "../**",
+                      "!../schemas/**",
+                      "!../markdown/**",
+                      "!../git/**"
+                    ],
+                    "message": "A file in src/ imports only from its own folder, src/schemas/, src/markdown/, src/git/ and packages. Move shared code into src/git/, src/markdown/ or src/schemas/."
                   }
                 ]
               }

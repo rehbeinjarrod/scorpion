@@ -1,4 +1,5 @@
-import { GitError, listFiles } from "./files.ts";
+import { GitError } from "../git/run.ts";
+import { listFiles } from "./files.ts";
 import {
   checkDocFrontMatter,
   type FrontMatterFinding,

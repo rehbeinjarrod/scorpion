@@ -1,8 +1,9 @@
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { GitError } from "../git/run.ts";
 import { checkSpecs } from "./check.ts";
-import { checkClosure, closureFolders, GitError } from "./closure.ts";
+import { checkClosure, closureFolders } from "./closure.ts";
 
 export type SpecsInput = {
   /** Arguments after the command name, e.g. `["check"]`. */
