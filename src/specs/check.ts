@@ -244,7 +244,8 @@ async function readTitles(path: string): Promise<Set<string> | null> {
   try {
     return testTitles(await readFile(path, "utf8"));
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
+    const code =
+      error instanceof Error && "code" in error ? error.code : undefined;
     if (code === "ENOENT" || code === "EISDIR") return null;
     throw error;
   }

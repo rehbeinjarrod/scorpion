@@ -18,7 +18,7 @@ export function testTitles(source: string): Set<string> {
   };
   let i = 0;
   while (i < source.length) {
-    const char = source[i] as string;
+    const char = source.charAt(i);
     const next = source[i + 1];
     if (/\s/.test(char)) {
       i++;
@@ -36,8 +36,7 @@ export function testTitles(source: string): Set<string> {
       advance("/");
     } else if (isIdentifierChar(char)) {
       let end = i;
-      while (end < source.length && isIdentifierChar(source[end] as string))
-        end++;
+      while (end < source.length && isIdentifierChar(source.charAt(end))) end++;
       const word = source.slice(i, end);
       const isCall =
         (word === "it" && previous !== ".") ||
@@ -80,7 +79,7 @@ function calledWithString(source: string, start: number): string | undefined {
   const match = /^\s*\(\s*/.exec(source.slice(start));
   if (match === null) return undefined;
   const quote = start + match[0].length;
-  if (!['"', "'", "`"].includes(source[quote] as string)) return undefined;
+  if (!['"', "'", "`"].includes(source.charAt(quote))) return undefined;
   return readString(source, quote).value;
 }
 
@@ -97,7 +96,7 @@ function readString(
   let isStatic = true;
   let i = start + 1;
   while (i < source.length) {
-    const char = source[i] as string;
+    const char = source.charAt(i);
     if (char === quote)
       return { end: i + 1, value: isStatic ? value : undefined };
     if (char === "\\") {

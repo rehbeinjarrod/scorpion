@@ -62,8 +62,13 @@ async function gitFiles(
     });
     return stdout.split("\0").filter(Boolean);
   } catch (error) {
-    const stderr =
-      (error as { stderr?: string }).stderr?.trim() || String(error);
-    throw new GitError(`git ${args.join(" ")} failed: ${stderr}`);
+    throw new GitError(`git ${args.join(" ")} failed: ${reason(error)}`);
   }
+}
+
+/** Why git failed: what it wrote to stderr, or the error when that's empty. */
+function reason(error: unknown): string {
+  const stderr =
+    error instanceof Error && "stderr" in error ? error.stderr : undefined;
+  return (typeof stderr === "string" && stderr.trim()) || String(error);
 }

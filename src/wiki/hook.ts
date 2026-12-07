@@ -1,6 +1,7 @@
 import { lstat, readFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { readFrontMatter } from "../markdown/front-matter.ts";
+import * as z from "zod";
+import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { displayPath, type Finding } from "./findings.ts";
 import {
   attachmentsFolder,
@@ -17,17 +18,26 @@ export const hookModes = ["guard", "lint", "summary"] as const;
 
 export type HookMode = (typeof hookModes)[number];
 
-/** The fields of a hook's stdin JSON that the modes read. */
-type HookInput = {
-  cwd?: unknown;
-  tool_input?: {
-    file_path?: unknown;
-    content?: unknown;
-    old_string?: unknown;
-    new_string?: unknown;
-    replace_all?: unknown;
-  };
-};
+/**
+ * The fields of a hook's stdin JSON that the modes read. A malformed
+ * `tool_input` or `file_path` is an error, since no mode can tell which file
+ * it's about. Any other malformed field counts as missing: an error would let
+ * the edit through, where the guard denies one it can't work out.
+ */
+const hookInput = z.object({
+  cwd: z.string().optional().catch(undefined),
+  tool_input: z
+    .object({
+      file_path: z.string().optional(),
+      content: z.string().optional().catch(undefined),
+      old_string: z.string().optional().catch(undefined),
+      new_string: z.string().optional().catch(undefined),
+      replace_all: z.boolean().optional().catch(undefined),
+    })
+    .optional(),
+});
+
+type HookInput = z.infer<typeof hookInput>;
 
 /** The folder of archived pages, which change only by a "See newer" line. */
 const archivesFolder = "archives";
@@ -76,18 +86,20 @@ function parseInput(stdin: string): HookInput {
   } catch {
     throw new HookInputError("The hook's stdin isn't JSON");
   }
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    throw new HookInputError("The hook's stdin isn't a JSON object");
+  const result = hookInput.safeParse(input);
+  if (!result.success) {
+    throw new HookInputError(
+      `The hook's stdin isn't a hook's input:\n${z.prettifyError(result.error)}`,
+    );
   }
-  return input as HookInput;
+  return result.data;
 }
 
 /** The absolute path of the file an Edit or Write names, if it names one. */
 function toolFile(input: HookInput, repo: string): string | undefined {
   const path = input.tool_input?.file_path;
-  if (typeof path !== "string" || path === "") return undefined;
-  const base = typeof input.cwd === "string" ? input.cwd : repo;
-  return resolve(base, path);
+  if (path === undefined || path === "") return undefined;
+  return resolve(input.cwd ?? repo, path);
 }
 
 /** The path of `file` from `dir`, or `undefined` when it's outside `dir`. */
@@ -168,10 +180,10 @@ function afterTool(
   tool: HookInput["tool_input"],
   before: string,
 ): string | undefined {
-  if (typeof tool?.content === "string") return tool.content;
+  if (tool?.content !== undefined) return tool.content;
   const from = tool?.old_string;
   const to = tool?.new_string;
-  if (typeof from !== "string" || typeof to !== "string" || from === "") {
+  if (from === undefined || to === undefined || from === "") {
     return undefined;
   }
   if (!before.includes(from)) return undefined;
@@ -312,8 +324,9 @@ async function capturedClippingUrls(
     if (uncaptured.has(displayPath(wiki, path))) continue;
     const frontMatter = readFrontMatter(await readFile(path, "utf8"));
     if (!frontMatter.ok) continue;
-    const data = frontMatter.data as { type?: unknown; url?: unknown } | null;
-    if (data?.type === "clipping" && typeof data.url === "string") {
+    const { data } = frontMatter;
+    if (!isMapping(data)) continue;
+    if (data.type === "clipping" && typeof data.url === "string") {
       urls.add(data.url);
     }
   }
@@ -326,8 +339,8 @@ async function pageStatuses(wiki: string): Promise<string[]> {
   for (const folder of paraFolders) {
     for (const path of await markdownFiles(join(wiki, folder))) {
       const frontMatter = readFrontMatter(await readFile(path, "utf8"));
-      if (!frontMatter.ok) continue;
-      const status = (frontMatter.data as { status?: unknown } | null)?.status;
+      if (!frontMatter.ok || !isMapping(frontMatter.data)) continue;
+      const { status } = frontMatter.data;
       if (typeof status === "string") statuses.push(status);
     }
   }

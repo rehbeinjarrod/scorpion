@@ -9,8 +9,7 @@ import {
   indexFile,
   indexSections,
   logFile,
-  type ParaFolder,
-  paraFolders,
+  paraFolderOf,
 } from "./structure.ts";
 
 /**
@@ -79,8 +78,8 @@ export async function fixWiki(
     const index = join(root, indexFile);
     let text = await readFile(index, "utf8").catch(() => "# Research index\n");
     for (const finding of unlisted) {
-      const folder = finding.file.split("/")[0] as ParaFolder;
-      if (!paraFolders.includes(folder)) continue;
+      const folder = paraFolderOf(finding.file);
+      if (folder === undefined) continue;
       if (indexed.has(join(root, finding.file))) {
         fixed.push(finding);
         continue;

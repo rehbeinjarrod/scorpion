@@ -45,6 +45,16 @@
   },
   "overrides": [
     {
+      "includes": ["src/**", "scripts/**"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noUnsafeTypeAssertion": "error"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/**"],
       "linter": {
         "rules": {

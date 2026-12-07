@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { runRepoScript } from "./helpers/repo-script.ts";
 
 /**
@@ -130,6 +132,55 @@ describe("lint", () => {
     await assertLintFails("lint/suspicious/noConsole", {
       "src/wiki/page.ts": 'console.log("page");\n',
     });
+  });
+
+  const cast =
+    "export const title = (page: unknown) => page as { title: string };\n";
+
+  test("fails on a cast in src and in scripts", async () => {
+    for (const folder of ["src/wiki", "src/brand-new", "scripts"]) {
+      await assertLintFails("lint/nursery/noUnsafeTypeAssertion", {
+        [`${folder}/page.ts`]: cast,
+      });
+    }
+  });
+
+  test("fails on a cast to a wider type or through unknown, not only a narrowing one", async () => {
+    for (const code of [
+      'export const title = "page" as string;\n',
+      'export const title = "page" as unknown as number;\n',
+    ]) {
+      await assertLintFails("lint/nursery/noUnsafeTypeAssertion", {
+        "src/wiki/page.ts": code,
+      });
+    }
+  });
+
+  test("passes as const in src and scripts, and a cast in tests", async () => {
+    const asConst = 'export const kinds = ["page", "source"] as const;\n';
+    await assertLintPasses({
+      "src/wiki/kinds.ts": asConst,
+      "scripts/kinds.ts": asConst,
+      "tests/page.test.ts": cast,
+    });
+  });
+
+  test("no file in src or scripts suppresses the cast rule", async () => {
+    for (const folder of ["src", "scripts"]) {
+      const root = fileURLToPath(new URL(`../${folder}`, import.meta.url));
+      const files = (await readdir(root, { recursive: true })).filter((name) =>
+        name.endsWith(".ts"),
+      );
+      assert.notEqual(files.length, 0, folder);
+      for (const name of files) {
+        assert.doesNotMatch(
+          await readFile(join(root, name), "utf8"),
+          // A suppression may name the rule, its group or all of lint.
+          /biome-ignore(?:-all|-start)?\s+lint(?:\/nursery(?:\/noUnsafeTypeAssertion)?)?(?![\w/])/,
+          `${folder}/${name}`,
+        );
+      }
+    }
   });
 
   test("passes code that keeps every convention", async () => {

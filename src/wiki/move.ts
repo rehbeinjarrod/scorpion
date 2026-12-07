@@ -21,12 +21,13 @@ import { resolveLink } from "../markdown/links.ts";
 import { type MarkdownOutline, readOutline } from "../markdown/parse.ts";
 import { displayPath } from "./findings.ts";
 import { escapeLabel, indexLine, insertInSection, pageTitle } from "./fix.ts";
-import { markdownFiles } from "./lint.ts";
+import { isMissing, markdownFiles } from "./lint.ts";
 import {
   indexFile,
   indexSections,
   logFile,
   type ParaFolder,
+  paraFolderOf,
   paraFolders,
 } from "./structure.ts";
 
@@ -86,8 +87,8 @@ export async function planMove(
   date: string,
 ): Promise<MovePlan> {
   const from = displayPath(root, page);
-  const fromFolder = from.split("/")[0] as ParaFolder;
-  if (!paraFolders.includes(fromFolder) || !page.endsWith(".md")) {
+  const fromFolder = paraFolderOf(from);
+  if (fromFolder === undefined || !page.endsWith(".md")) {
     throw new MoveError(`${from} isn't a page in a PARA folder`);
   }
   if (!(await isFile(page))) throw new MoveError(`No page at ${from}`);
@@ -238,7 +239,7 @@ export async function applyMove(plan: MovePlan): Promise<void> {
       staged.push({ temporary, path });
       await writeFile(temporary, text, { flag: "wx" });
       await access(path, constants.W_OK).catch((error: unknown) => {
-        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        if (!isMissing(error)) throw error;
       });
     }
   } catch (error) {

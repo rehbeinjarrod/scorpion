@@ -4,7 +4,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
 import { promisify } from "node:util";
 import type * as z from "zod";
-import { readFrontMatter } from "../markdown/front-matter.ts";
+import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { Outlines } from "../markdown/links.ts";
 import { wikiPage } from "../schemas/wiki-page.ts";
 import { wikiSource } from "../schemas/wiki-source.ts";
@@ -160,10 +160,7 @@ async function checkFrontMatter(
     };
   }
   const { data } = frontMatter;
-  const mapping =
-    typeof data === "object" && data !== null && !Array.isArray(data)
-      ? (data as Record<string, unknown>)
-      : undefined;
+  const mapping = isMapping(data) ? data : undefined;
   const result = schema.safeParse(data);
   if (result.success) return { findings: [], mapping };
   const findings = result.error.issues.flatMap((issue): Finding[] => {
@@ -192,6 +189,11 @@ function frontMatterFinding(
   return finding;
 }
 
+/** Whether a file operation failed because nothing is at its path. */
+export function isMissing(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === "ENOENT";
+}
+
 /** Lists Markdown files under `dir`, sorted, skipping the named subfolders. */
 export async function markdownFiles(
   dir: string,
@@ -201,7 +203,7 @@ export async function markdownFiles(
   try {
     entries = await readdir(dir, { withFileTypes: true });
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    if (isMissing(error)) return [];
     throw error;
   }
   const files: string[] = [];

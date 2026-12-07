@@ -4,6 +4,11 @@ export type FrontMatter =
   | { ok: true; data: unknown; body: string }
   | { ok: false; message: string };
 
+/** Whether front matter's data is a mapping, rather than a list or a scalar. */
+export function isMapping(data: unknown): data is Record<string, unknown> {
+  return typeof data === "object" && data !== null && !Array.isArray(data);
+}
+
 const block = /^---\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 
 /**

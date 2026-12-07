@@ -3,6 +3,7 @@
 // wiki.
 
 import { relative, resolve } from "node:path";
+import { text } from "node:stream/consumers";
 import { parseArgs } from "node:util";
 import {
   defaultWikiPath,
@@ -16,7 +17,7 @@ const cwd = process.cwd();
 // Only the hook modes read stdin, so `lint` never waits on an open stdin.
 let stdin: string | undefined;
 if (args[0] === "hook") {
-  stdin = await readStdin();
+  stdin = await text(process.stdin);
   // With no wiki, answer before loading the library: a fresh clone or
   // worktree may not have its dependencies installed.
   const { values, positionals } = parseArgs({
@@ -41,9 +42,3 @@ const result = await runWiki(
 process.stdout.write(result.stdout);
 process.stderr.write(result.stderr);
 process.exitCode = result.exitCode;
-
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks).toString("utf8");
-}
