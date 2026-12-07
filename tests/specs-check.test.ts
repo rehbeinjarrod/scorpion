@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -184,6 +184,99 @@ describe("specs check: every ledger", () => {
       ["test-title", "test-title", "test-title"],
     );
     assert.match(result.findings[0]?.message ?? "", /"the thing"/);
+  });
+
+  test("a mutation whose text doesn't appear exactly once in its file is a finding", async () => {
+    const mutate = (text: string, file = "src/thing.ts") => ({
+      file,
+      text,
+      replacement: "",
+    });
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      "src/thing.ts": "once twice twice aaa",
+      [ledgerPath]: ledger([
+        row({
+          mutation: [
+            mutate("once"),
+            mutate("never"),
+            mutate("twice"),
+            mutate("aa"),
+            mutate("once", "src/gone.ts"),
+          ],
+        }),
+      ]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file, f.property]),
+      [
+        ["mutation-text", ledgerPath, "rows.0.mutation.1.text"],
+        ["mutation-text", ledgerPath, "rows.0.mutation.2.text"],
+        ["mutation-text", ledgerPath, "rows.0.mutation.3.text"],
+        ["mutation-file", ledgerPath, "rows.0.mutation.4.file"],
+      ],
+    );
+  });
+
+  test("mutations on a row that names no tests, or malformed ones, break the schema", async () => {
+    const good = { file: "src/thing.ts", text: "a", replacement: "" };
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      "src/thing.ts": "a",
+      [ledgerPath]: ledger([
+        row({ mutation: [good] }),
+        row({ tests: [], mutation: [good] }),
+        row({ class: "enforcer", clause: 3, tests: [], mutation: [good] }),
+        row({ class: "done", clause: 0, tests: [], mutation: [good] }),
+        row({ class: "eval-only", clause: 4, tests: [], mutation: [good] }),
+        row({ mutation: [] }),
+        row({ mutation: [{ ...good, text: "", replacement: "b" }] }),
+        row({ mutation: [{ ...good, replacement: "a" }] }),
+        row({ mutation: [{ ...good, file: "../thing.ts" }] }),
+      ]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property]),
+      [
+        ["ledger-schema", "rows.1.mutation"],
+        ["ledger-schema", "rows.2.mutation"],
+        ["ledger-schema", "rows.3.mutation"],
+        ["ledger-schema", "rows.4.mutation"],
+        ["ledger-schema", "rows.5.mutation"],
+        ["ledger-schema", "rows.6.mutation.0.text"],
+        ["ledger-schema", "rows.7.mutation.0.replacement"],
+        ["ledger-schema", "rows.8.mutation.0.file"],
+      ],
+    );
+  });
+
+  test("the JSON Schema also allows mutations only on rows that name tests", async () => {
+    const schema = JSON.parse(
+      await readFile(join(repoRoot, "schemas", "ledger.schema.json"), "utf8"),
+    );
+    const rows: {
+      properties: { class: { const: string }; mutation: { type?: string } };
+      if?: unknown;
+      then?: unknown;
+    }[] = schema.properties.rows.items.oneOf;
+    assert.equal(rows.length, 4);
+    for (const { properties, ...rest } of rows) {
+      if (["done", "eval-only"].includes(properties.class.const)) {
+        assert.equal(properties.mutation.type, "null");
+        continue;
+      }
+      assert.deepEqual(
+        [rest.if, rest.then],
+        [
+          { properties: { mutation: { type: "array" } } },
+          { properties: { tests: { minItems: 1 } } },
+        ],
+      );
+    }
   });
 
   test("a folder with no ledgers has no findings", async () => {

@@ -1,7 +1,16 @@
 import { readdir, readFile } from "node:fs/promises";
-import { join, relative, resolve, sep } from "node:path";
-import { type StoryLedger, storyLedger } from "../schemas/ledger.ts";
+import { join, resolve } from "node:path";
+import { displayPath } from "../markdown/links.ts";
+import type { StoryLedger } from "../schemas/ledger.ts";
 import { type LandedSpec, readLandedSpec } from "./landed.ts";
+import {
+  ledgerNames,
+  ledgerSuffix,
+  readIfFile,
+  readLedger,
+  staleMutation,
+  storyLabel,
+} from "./ledger.ts";
 import { testTitles } from "./test-titles.ts";
 
 export type Finding = {
@@ -15,6 +24,12 @@ export type Finding = {
     | "story-missing"
     | "story-unknown"
     | "story-part"
+    | "mutation-file"
+    | "mutation-text"
+    | "mutation-uncaught"
+    | "test-catches-nothing"
+    | "test-fails"
+    | "test-not-run"
     | "closure-path";
   /**
    * The ledger at fault, for `ledger-missing` and `spec-name` the landed
@@ -27,19 +42,16 @@ export type Finding = {
   message: string;
 };
 
-/** A ledger's file name ends with this. */
-const ledgerSuffix = ".ledger.json";
-
 /** A landed spec's file name ends with this. */
 const specSuffix = ".md";
 
 /**
- * Checks every story ledger in `specsDir`. Named test files are read from
- * `cwd`, the repo root their paths start from; nothing is run. A ledger whose
- * `issue` a landed spec in `specsDir` carries is also checked against that
- * spec; any other is in flight, and meets only the every-ledger rules. A
- * landed spec with no ledger beside it, or not named after its title, is a
- * finding too.
+ * Checks every story ledger in `specsDir`. Named test files, and the files
+ * mutations change, are read from `cwd`, the repo root their paths start from;
+ * nothing is run. A ledger whose `issue` a landed spec in `specsDir` carries
+ * is also checked against that spec; any other is in flight, and meets only
+ * the every-ledger rules. A landed spec with no ledger beside it, or not named
+ * after its title, is a finding too.
  */
 export async function checkSpecs(
   specsDir: string,
@@ -66,7 +78,7 @@ export async function checkSpecs(
   const ledgered = new Set<string>();
   /** Ledgers that break the schema, so carry no issue we can read. */
   const malformed = new Set<string>();
-  for (const name of names.filter((n) => n.endsWith(ledgerSuffix))) {
+  for (const name of await ledgerNames(specsDir)) {
     const path = join(specsDir, name);
     const file = displayPath(cwd, path);
     const { findings: found, ledger } = await checkLedger(path, file, cwd);
@@ -178,34 +190,11 @@ async function checkLedger(
   file: string,
   cwd: string,
 ): Promise<{ findings: Finding[]; ledger?: StoryLedger }> {
-  let data: unknown;
-  try {
-    data = JSON.parse(await readFile(path, "utf8"));
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return {
-      findings: [
-        { rule: "ledger-schema", file, message: `Not JSON: ${reason}` },
-      ],
-    };
-  }
-  const parsed = storyLedger.safeParse(data);
-  if (!parsed.success) {
-    const findings = parsed.error.issues.map((issue) => {
-      const finding: Finding = {
-        rule: "ledger-schema",
-        file,
-        message: issue.message,
-      };
-      if (issue.path.length > 0) finding.property = issue.path.join(".");
-      return finding;
-    });
-    return { findings };
-  }
-  const findings: Finding[] = [];
+  const { ledger, findings } = await readLedger(path, file);
+  if (!ledger) return { findings };
   /** Each test file's titles, or null when it's missing; read once each. */
   const titlesByFile = new Map<string, Set<string> | null>();
-  for (const [r, row] of parsed.data.rows.entries()) {
+  for (const [r, row] of ledger.rows.entries()) {
     for (const [t, named] of row.tests.entries()) {
       const property = `rows.${r}.tests.${t}`;
       if (!titlesByFile.has(named.file)) {
@@ -231,8 +220,16 @@ async function checkLedger(
         });
       }
     }
+    for (const [m, mutation] of (row.mutation ?? []).entries()) {
+      const stale = staleMutation(
+        mutation,
+        await readIfFile(resolve(cwd, mutation.file)),
+        { file, property: `rows.${r}.mutation.${m}`, story: storyLabel(row) },
+      );
+      if (stale) findings.push(stale);
+    }
   }
-  return { findings, ledger: parsed.data };
+  return { findings, ledger };
 }
 
 /** The file name a landed spec's ledger must have. */
@@ -241,21 +238,6 @@ function ledgerName(spec: LandedSpec): string {
 }
 
 async function readTitles(path: string): Promise<Set<string> | null> {
-  try {
-    return testTitles(await readFile(path, "utf8"));
-  } catch (error) {
-    const code =
-      error instanceof Error && "code" in error ? error.code : undefined;
-    if (code === "ENOENT" || code === "EISDIR") return null;
-    throw error;
-  }
-}
-
-function storyLabel(row: { story: number; part?: string | undefined }): string {
-  return `${row.story}${row.part ?? ""}`;
-}
-
-/** A path from the working folder, with forward slashes. */
-function displayPath(root: string, path: string): string {
-  return relative(root, path).split(sep).join("/");
+  const source = await readIfFile(path);
+  return source === null ? null : testTitles(source);
 }
