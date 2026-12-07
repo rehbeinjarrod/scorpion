@@ -98,15 +98,15 @@ Closes #N. Part of #<parent spec> (<the stories it covers>).
 
 ## Survivors
 
-<The survivors that remain, each with its reason.>
+<The survivors that remain, each with its reason, and those killed or simplified away.>
 ```
 
 Leave out the "Part of" sentence when the ticket has no parent spec. `Closes` names the ticket alone, never the parent spec.
 
-`## Survivors` is for work that changed `src/` outside `src/schemas/`; leave it out otherwise. Fill it from what the thread says about its last `mutate` run:
+`## Survivors` is for work that changed `src/` outside `src/schemas/`; leave it out otherwise. Fill it from what the thread says about the implement's one `mutate` run:
 
-- **It ran**: list each survivor that remains, with its file, line, original and replacement, and the reason the thread gives for it, or say that none remain. Say so when a survivor has no reason; don't make one up.
-- **It didn't run**, or the code in scope changed after it did: say that `mutate` was needed but not run on the final code.
+- **It ran**: list each survivor that remains, with its file, line, original and replacement, and the reason the thread gives for it, or say that none remain. Then say which were killed or simplified away. Code changed only to answer survivors doesn't make the run stale. Say so when a survivor has no reason; don't make one up.
+- **It never ran**, or code in scope changed after it for another reason: say that `mutate` was needed but not run.
 
 Done when the branch has exactly one open PR and its body carries `Closes #N`.
 

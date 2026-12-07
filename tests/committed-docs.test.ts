@@ -117,19 +117,26 @@ describe("committed docs", () => {
       return found;
     };
 
-    test("the root AGENTS.md tells an agent whose ticket changed code in scope to run mutate after acting on the code review", () => {
+    test("the root AGENTS.md tells an agent whose ticket changed code in scope to run mutate once, after acting on the code review", () => {
       assert.match(
         rule(),
-        /^When your ticket changed `src\/` outside `src\/schemas\/`, run `npm run mutate -- --base origin\/main` after acting on the code review, before finishing\./,
+        /^When your ticket changed `src\/` outside `src\/schemas\/`, run `npm run mutate -- --base origin\/main` once, after acting on the code review and before finishing\./,
       );
     });
 
     test("the root AGENTS.md says to kill, simplify or give a reason for each survivor, with no suppression comments", () => {
       assert.match(
         rule(),
-        /For each survivor, kill it with a test, simplify the code, or give the reason it stays in your final message\./,
+        /For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message\./,
       );
       assert.match(rule(), /Never add a comment that suppresses one\./);
+    });
+
+    test("the root AGENTS.md says not to run mutate again to check the answers, and leaves new survivors to whole-scope runs", () => {
+      assert.match(
+        rule(),
+        /Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope\./,
+      );
     });
   });
 

@@ -43,7 +43,7 @@ From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `n
 | The plugin's hooks and skills call its bundles through `${CLAUDE_PLUGIN_ROOT}` | judgement | |
 | Bump the plugin's `version` in any PR that changes shipped content | `npm run history -- check` | `tests/history-check.test.ts` `changing, adding or deleting shipped content without raising the version is a finding`<br>`tests/history-check.test.ts` `lowering the version, or leaving one that can't be read, is a finding`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
 | Bump the plugin's `version` by a patch for fixes, and a minor for new or changed skills | judgement | |
-| When a ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` after acting on the code review, before finishing | judgement | |
+| When a ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before finishing, and not again to check the answers to its survivors | judgement | |
 | Kill each survivor, simplify the code or give a reason in the final message, with no suppression comments | judgement | |
 | Keep the mutation score of the whole scope at or above its floor | `npm run mutate` | `tests/mutate.test.ts` `covers the whole scope, and exits 1 when the score is below the floor` |
 | Don't end a turn with `npm run check` red while the tree is dirty or unpushed | `check hook stop`, a `Stop` hook | `tests/check-stop-hook.test.ts` `blocks a red check on a tree with an uncommitted change`<br>`tests/check-stop-hook.test.ts` `blocks a red check on a clean tree with commits ahead of its upstream` |

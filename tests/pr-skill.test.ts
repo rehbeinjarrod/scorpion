@@ -208,7 +208,21 @@ describe("raising the PR with the pr skill", () => {
     );
     assert.match(
       open,
-      /say that `mutate` was needed but not run on the final code\./,
+      /\*\*It never ran\*\*, or code in scope changed after it for another reason: say that `mutate` was needed but not run\./,
+    );
+  });
+
+  test("the survivors come from the implement's one mutate run, which answering them doesn't make stale", () => {
+    const open = section("## 5. Open the PR");
+
+    assert.match(
+      open,
+      /Fill it from what the thread says about the implement's one `mutate` run/,
+    );
+    assert.match(open, /say which were killed or simplified away/);
+    assert.match(
+      open,
+      /Code changed only to answer survivors doesn't make the run stale\./,
     );
   });
 
