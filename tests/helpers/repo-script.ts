@@ -8,7 +8,12 @@ import { makeTempFolder } from "./temp-folder.ts";
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 /** What the repo's tools read: the npm scripts, and each tool's config. */
-const config = ["package.json", "biome.json", "tsconfig.json", ".gitignore"];
+const configFiles = [
+  "package.json",
+  "biome.json",
+  "tsconfig.json",
+  ".gitignore",
+];
 
 /**
  * Runs one of the repo's own npm scripts, such as `lint`, in a throwaway
@@ -20,7 +25,7 @@ export async function runRepoScript(
   files: Record<string, string>,
 ): Promise<{ exitCode: number | null; output: string }> {
   const root = await makeTempFolder("repo-script");
-  for (const name of config) {
+  for (const name of configFiles) {
     await copyFile(join(repoRoot, name), join(root, name));
   }
   await symlink(join(repoRoot, "node_modules"), join(root, "node_modules"));
@@ -29,9 +34,13 @@ export async function runRepoScript(
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, content);
   }
+  // Without the variables of the test run the calling test is itself part of.
+  const { NODE_TEST_CONTEXT, NODE_V8_COVERAGE, ...env } = cleanEnv({
+    NO_COLOR: "1",
+  });
   const result = spawnSync("npm", ["run", script], {
     cwd: root,
-    env: cleanEnv({ NO_COLOR: "1" }),
+    env,
     encoding: "utf8",
   });
   if (result.error) throw result.error;
