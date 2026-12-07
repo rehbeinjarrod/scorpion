@@ -19,7 +19,8 @@ export type WikilinkFinding = {
  * A wikilink or embed on one line. Its target ends at a heading's `#` or an
  * alias's `|`, which is written `\|` in a table.
  */
-const wikilink = /(?<!\\)!?\[\[([^[\]\r\n#|\\]*)[^[\]\r\n]*\]\]/g;
+const wikilink =
+  /(?<!\\)!?\[\[([^[\]\r\n#|\\]*)(?:[#|\\](?:(?!\[\[)[^\r\n])*?)?\]\]/g;
 
 /**
  * Reports every wikilink in a committed doc whose target names a committed
@@ -41,14 +42,14 @@ export async function checkWikilinks(
       const { index } = match;
       if (code.some(({ start, end }) => start <= index && index < end))
         continue;
-      const target = namedDoc(file, match[1] ?? "", docs);
-      if (target === undefined) continue;
+      const doc = namedDoc(file, match[1] ?? "", docs);
+      if (doc === undefined) continue;
       findings.push({
         rule: "wikilink",
         file,
         line: text.slice(0, index).split("\n").length,
         link: match[0],
-        message: `A wikilink to ${target}; write a Markdown link to ${posix.relative(posix.dirname(file), target)} instead`,
+        message: `A wikilink to ${doc}; write a Markdown link to ${posix.relative(posix.dirname(file), doc)} instead`,
       });
     }
   }
@@ -67,8 +68,8 @@ function codeRanges(node: Nodes): { start: number; end: number }[] {
 
 /**
  * The doc a wikilink's target in `file` names, if any: by a path relative to
- * `file`, or by the end of the doc's path, from its file name alone up to the
- * whole path. Either may leave out `.md`, and case is ignored, as Obsidian
+ * `file`, or, unless it starts with `./` or `../`, by the end of the doc's
+ * path, from its file name alone up to the whole path. Either may leave out `.md`, and case is ignored, as Obsidian
  * does.
  */
 function namedDoc(
@@ -80,9 +81,8 @@ function namedDoc(
   if (target === "") return;
   const name = target.endsWith(".md") ? target : `${target}.md`;
   const relative = posix.join(posix.dirname(file).toLowerCase(), name);
+  const exact = docs.find((doc) => doc.toLowerCase() === relative);
+  if (exact !== undefined || /^\.\.?\//.test(name)) return exact;
   const ending = posix.join("/", name);
-  return (
-    docs.find((doc) => doc.toLowerCase() === relative) ??
-    docs.find((doc) => `/${doc.toLowerCase()}`.endsWith(ending))
-  );
+  return docs.find((doc) => `/${doc.toLowerCase()}`.endsWith(ending));
 }

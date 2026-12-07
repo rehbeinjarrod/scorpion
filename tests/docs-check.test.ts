@@ -466,6 +466,18 @@ describe("docs check: wikilinks", () => {
     assert.equal(result.exitCode, 1);
   });
 
+  test("reports a wikilink whose alias or heading holds brackets", async () => {
+    const result = await checkLines(
+      "See [[guide|the [x] guide]] and [[guide#Install [x] now]].",
+      "Strip [[ or [[guide]].",
+    );
+    assert.deepEqual(brief(result.findings), [
+      "wikilink docs/index.md:7 [[guide|the [x] guide]]",
+      "wikilink docs/index.md:7 [[guide#Install [x] now]]",
+      "wikilink docs/index.md:8 [[guide]]",
+    ]);
+  });
+
   test("matches the target by file name or path, with or without .md, in any case", async () => {
     const links = [
       "[[guide.md]]",
@@ -499,6 +511,7 @@ describe("docs check: wikilinks", () => {
     const result = await checkLines(
       "Set *Use [[Wikilinks]]* off, and strip `[[ ]]` or [[ ]].",
       "[[uide]] [[other/guide]] [[guides]] [[#Install]] ![[guide.png]]",
+      "[[../guide]] [[./guide]] [[../other/guide.md]]",
     );
     assert.deepEqual(result.findings, []);
     assert.equal(result.exitCode, 0);

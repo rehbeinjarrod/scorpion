@@ -7,7 +7,7 @@ const execFileAsync = promisify(execFile);
 const maxBuffer = 64 * 1024 * 1024;
 
 /** The research wiki, local only but for its rules file. */
-export const researchFolder = "docs/research/";
+const researchFolder = "docs/research/";
 
 /** The research wiki's rules file, which git tracks. */
 const researchRulesFile = "docs/research/AGENTS.md";
