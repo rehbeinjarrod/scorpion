@@ -159,6 +159,18 @@ describe("docs check: links", () => {
     ]);
   });
 
+  test("leaves out research-wiki content git tracks", async () => {
+    const cwd = await docsRepo({});
+    // Tracked by force, so leaving it out isn't down to git ignoring it.
+    await writeFiles(cwd, {
+      "docs/research/wiki/tracked.md": "# Page\n\n[Gone](gone.md)\n",
+    });
+    git(cwd, "add", "--force", "docs/research/wiki/tracked.md");
+    const result = await check(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
   test("takes a tracked file deleted but not staged as gone, reporting what still names it", async () => {
     const cwd = await docsRepo({
       "AGENTS.md": "# Rules\n\n[Guide](docs/guide.md)\n",
