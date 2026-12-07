@@ -129,6 +129,28 @@ describe("package scripts", () => {
   });
 });
 
+describe("check:plugin", () => {
+  // The whole script, so neither a skip path nor `--profile directory`, whose
+  // findings matter only once the repo is public, can be added to it.
+  test("runs claude plugin validate --strict on the plugin, without --profile directory", async () => {
+    const scripts = await packageScripts();
+    assert.equal(
+      scripts["check:plugin"],
+      "claude plugin validate --strict plugin",
+    );
+  });
+
+  test("runs a Claude Code CLI pinned to an exact version as a devDependency", async () => {
+    const pkg = JSON.parse(
+      await readFile(join(repoRoot, "package.json"), "utf8"),
+    );
+    assert.match(
+      pkg.devDependencies["@anthropic-ai/claude-code"] ?? "",
+      /^\d+\.\d+\.\d+$/,
+    );
+  });
+});
+
 describe("biome.json", () => {
   test("covers every JSON file but Obsidian's settings and generated files", async () => {
     const config = JSON.parse(

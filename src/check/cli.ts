@@ -35,6 +35,7 @@ export const checkSteps: readonly Step[] = [
   { name: "lint", command: "npm", args: ["run", "lint"] },
   { name: "test", command: "npm", args: ["test"] },
   { name: "check:generated", command: "npm", args: ["run", "check:generated"] },
+  { name: "check:plugin", command: "npm", args: ["run", "check:plugin"] },
   {
     name: "specs check",
     command: "npm",
@@ -51,8 +52,8 @@ const usage = `Usage: check
        check hook stop
 
 check: runs every step in order, each with its output captured, and never
-stops at a failure: typecheck, lint, test, check:generated, specs check and
-docs check.
+stops at a failure: typecheck, lint, test, check:generated, check:plugin,
+specs check and docs check.
 Prints each step's output, then a summary line per step. Exits 1 when any
 step failed, 0 when none did. Changes no file.
 

@@ -122,7 +122,7 @@ describe("check", () => {
 });
 
 describe("check's steps", () => {
-  test("are typecheck, lint, test, check:generated, specs check and docs check, in that order", () => {
+  test("are typecheck, lint, test, check:generated, check:plugin, specs check and docs check, in that order", () => {
     assert.deepEqual(
       checkSteps.map((s) => [s.name, s.command, ...s.args].join(" ")),
       [
@@ -130,6 +130,7 @@ describe("check's steps", () => {
         "lint npm run lint",
         "test npm test",
         "check:generated npm run check:generated",
+        "check:plugin npm run check:plugin",
         "specs check npm run specs -- check",
         "docs check npm run docs -- check",
       ],
