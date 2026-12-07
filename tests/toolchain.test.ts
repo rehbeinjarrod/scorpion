@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { cp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runCheckGenerated } from "../scripts/generated.ts";
 import { generateJsonSchemas } from "../src/schemas/index.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
@@ -15,7 +15,7 @@ const repoRoot = fileURLToPath(new URL("..", import.meta.url));
  * `schemas/` and `plugin/dist/`.
  */
 async function copyOfGenerated(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "scorpion-generated-"));
+  const root = await makeTempFolder("generated");
   await cp(join(repoRoot, "schemas"), join(root, "schemas"), {
     recursive: true,
   });

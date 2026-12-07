@@ -58,6 +58,19 @@ describe("committed docs", () => {
     assert.match(row, /docs\/specs\/AGENTS\.md/);
   });
 
+  test("the root AGENTS.md commands table lists the temp sweep", () => {
+    const code = sectionOf(
+      readFileSync(join(repoRoot, "AGENTS.md"), "utf8"),
+      "## Code\n",
+    );
+    const row = code
+      .split("\n")
+      .find((line) => line.startsWith("| `npm run temp -- sweep` |"));
+
+    assert.ok(row, "AGENTS.md's commands table has no temp sweep row");
+    assert.match(row, /removes the `scorpion-\*` folders/i);
+  });
+
   // A private repo gets no required status checks, so only this written rule
   // binds CI at merge; each clause gets its own test so a ledger row can name it.
   describe("the root AGENTS.md's merge rule", () => {
@@ -440,6 +453,12 @@ describe("committed docs", () => {
         /A story with an eval case is "covered by an eval", never "pinned"\./,
       );
     });
+
+    test("CONTEXT.md defines Ticket under Building the product", () =>
+      assertDefines(
+        "Ticket",
+        /^An issue sized for one agent session to build, usually a sub-issue of a spec\. Its PR closes it\.$/,
+      ));
 
     test("CONTEXT.md defines Binding check under Building the product", () => {
       assertDefines(

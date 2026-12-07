@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { type Finding, runDocs } from "../src/docs/cli.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 async function writeFiles(cwd: string, files: Record<string, string>) {
   for (const [path, content] of Object.entries(files)) {
@@ -23,7 +23,7 @@ async function docsRepo(
   tracked: Record<string, string>,
   untracked: Record<string, string> = {},
 ): Promise<string> {
-  const cwd = await mkdtemp(join(tmpdir(), "scorpion-docs-"));
+  const cwd = await makeTempFolder("docs");
   git(cwd, "init", "--quiet", "--initial-branch=main");
   await writeFiles(cwd, {
     ".gitignore": "docs/research/*\n!docs/research/AGENTS.md\n",
@@ -314,7 +314,7 @@ describe("docs check: the command", () => {
   });
 
   test("exits 2 outside a git repo", async () => {
-    const cwd = await mkdtemp(join(tmpdir(), "scorpion-docs-"));
+    const cwd = await makeTempFolder("docs");
     const result = await runDocs({
       args: ["check"],
       cwd,

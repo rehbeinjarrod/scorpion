@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { checkSteps, runCheck, type Step } from "../src/check/cli.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
@@ -24,7 +24,7 @@ function step(name: string, exitCode: number): Step {
 }
 
 async function workingFolder(): Promise<string> {
-  return mkdtemp(join(tmpdir(), "scorpion-check-"));
+  return makeTempFolder("check");
 }
 
 /** Asserts each named step printed its output, in the given order. */

@@ -20,6 +20,9 @@ _Avoid_: story, ticket
 The handover that gives agents authority to build one slice of the requirements: its problem, solution, user stories, and implementation and testing decisions. A spec that covers less than a requirement, or words it differently, is a slice, not a miss or a duplicate. It is worked in its issue and lands in the repo once built.
 _Avoid_: PRD, plan, requirement
 
+**Ticket**:
+An issue sized for one agent session to build, usually a sub-issue of a spec. Its PR closes it.
+
 **Spec review**:
 A check of the whole spec against the code as it stands on `main`. It asks two things: whether the code does what each story and decision asks (conformance), and whether a test pins each story so the behaviour can't just work by accident (coverage). A review ends in exactly one of two ways: findings, which become new work on the spec, or a clean result, which opens the closure.
 _Avoid_: verification, QA, code review
