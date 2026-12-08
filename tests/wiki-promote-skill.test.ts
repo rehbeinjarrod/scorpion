@@ -117,7 +117,7 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
   });
 
-  // Story 49a: promotion never rewrites an accepted ADR.
+  // Beyond story 49a: promotion never rewrites an accepted ADR.
   test("a promote never edits an existing ADR, and leaves superseding one to the operator", () => {
     assert.match(
       bullet(skill(), choose, "ADR"),
