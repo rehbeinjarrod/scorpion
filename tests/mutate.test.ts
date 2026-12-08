@@ -389,6 +389,11 @@ describe("the repo's StrykerJS configuration", () => {
         "tests/specs-check.test.ts",
         "the repo's own specs folder has no findings",
       ],
+      // It reads each command's subcommands from source that StrykerJS rewrites.
+      [
+        "tests/feature-map.test.ts",
+        "every entry point belongs to exactly one feature, and every name in the map exists",
+      ],
     ] as const;
     assert.deepEqual(
       skipped,

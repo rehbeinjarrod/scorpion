@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -9,18 +9,19 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
+/** A fake step: node runs `script`. */
+function nodeStep(name: string, script: string): Step {
+  return { name, command: process.execPath, args: ["-e", script] };
+}
+
 /** A fake step: node prints a line to stdout and one to stderr, then exits. */
 function step(name: string, exitCode: number): Step {
-  return {
+  return nodeStep(
     name,
-    command: process.execPath,
-    args: [
-      "-e",
-      `console.log(${JSON.stringify(`${name} output`)});` +
-        `console.error(${JSON.stringify(`${name} errors`)});` +
-        `process.exit(${exitCode});`,
-    ],
-  };
+    `console.log(${JSON.stringify(`${name} output`)});` +
+      `console.error(${JSON.stringify(`${name} errors`)});` +
+      `process.exit(${exitCode});`,
+  );
 }
 
 async function workingFolder(): Promise<string> {
@@ -94,6 +95,48 @@ describe("check", () => {
     );
   });
 
+  test("prints a heading, the output and a blank line for each step, then the summary", async () => {
+    const prints = (name: string, text: string) =>
+      nodeStep(name, `process.stdout.write(${JSON.stringify(text)})`);
+    const result = await runCheck({
+      args: [],
+      cwd: await workingFolder(),
+      steps: [prints("ended", "a line\n"), prints("unended", "no newline")],
+    });
+    assert.deepEqual(result, {
+      exitCode: 0,
+      stdout:
+        "== ended ==\na line\n\n== unended ==\nno newline\n\nSummary\npass  ended\npass  unended\n",
+      stderr: "",
+    });
+  });
+
+  test("runs each step in the working folder", async () => {
+    const cwd = await workingFolder();
+    await writeFile(join(cwd, "here.txt"), "found here\n");
+    const reads = nodeStep(
+      "reads",
+      'process.stdout.write(require("node:fs").readFileSync("here.txt"))',
+    );
+    const result = await runCheck({ args: [], cwd, steps: [reads] });
+    assert.equal(result.exitCode, 0);
+    assert.match(result.stdout, /found here/);
+  });
+
+  test("gives a step no input to wait for", async () => {
+    const waits = nodeStep(
+      "waits",
+      'process.stdin.resume().on("end", () => process.exit(0));' +
+        "setTimeout(() => process.exit(1), 5000);",
+    );
+    const result = await runCheck({
+      args: [],
+      cwd: await workingFolder(),
+      steps: [waits],
+    });
+    assert.equal(result.exitCode, 0);
+  });
+
   test("fails a step whose command can't be run, and still runs the rest", async () => {
     const cwd = await workingFolder();
     const missing: Step = {
@@ -107,15 +150,12 @@ describe("check", () => {
       steps: [missing, step("after", 0)],
     });
     assert.equal(result.exitCode, 1);
+    assert.match(result.stdout, /== missing ==\n.*no-such-command ENOENT\n/);
     assert.deepEqual(summary(result.stdout), ["FAIL  missing", "pass  after"]);
   });
 
   test("fails a step killed by a signal", async () => {
-    const killed: Step = {
-      name: "killed",
-      command: process.execPath,
-      args: ["-e", 'process.kill(process.pid, "SIGKILL")'],
-    };
+    const killed = nodeStep("killed", 'process.kill(process.pid, "SIGKILL")');
     const result = await runCheck({
       args: [],
       cwd: await workingFolder(),
@@ -126,13 +166,20 @@ describe("check", () => {
   });
 
   test("rejects an unknown command with usage and exit 2", async () => {
-    const result = await runCheck({
-      args: ["nonsense"],
-      cwd: await workingFolder(),
-      steps: [],
-    });
-    assert.equal(result.exitCode, 2);
-    assert.match(result.stderr, /Usage: check/);
+    const cwd = await workingFolder();
+    for (const args of [
+      ["nonsense"],
+      ["nonsense", "stop"],
+      ["nonsense", "push"],
+      ["hook"],
+      ["hook", "nonsense"],
+      ["hook", "push", "--skip"],
+    ]) {
+      const result = await runCheck({ args, cwd, steps: [] });
+      assert.equal(result.exitCode, 2, args.join(" "));
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, /Usage: check/);
+    }
   });
 });
 

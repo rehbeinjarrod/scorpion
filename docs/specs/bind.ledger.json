@@ -377,8 +377,8 @@
       "mutation": [
         {
           "file": "src/check/cli.ts",
-          "text": "if (status === undefined || status !== \"\") return true;",
-          "replacement": "if (status === undefined) return true;"
+          "text": "if (git(cwd, [\"status\", \"--porcelain\"]) !== \"\") return true;",
+          "replacement": "if (git(cwd, [\"status\", \"--porcelain\"]) === undefined) return true;"
         },
         {
           "file": "src/check/cli.ts",
@@ -392,8 +392,8 @@
         },
         {
           "file": "src/check/cli.ts",
-          "text": "git(cwd, [\"status\", \"--porcelain\"]);",
-          "replacement": "[\n    git(cwd, [\"diff\", \"--name-only\"]),\n    git(cwd, [\"ls-files\", \"--others\", \"--exclude-standard\"]),\n  ].join(\"\");"
+          "text": "git(cwd, [\"status\", \"--porcelain\"])",
+          "replacement": "[\n    git(cwd, [\"diff\", \"--name-only\"]),\n    git(cwd, [\"ls-files\", \"--others\", \"--exclude-standard\"]),\n  ].join(\"\")"
         }
       ],
       "evalCase": null
@@ -416,7 +416,7 @@
       "mutation": [
         {
           "file": "src/check/cli.ts",
-          "text": "return ahead === undefined || Number(ahead) > 0;",
+          "text": "return ahead !== \"0\";",
           "replacement": "return ahead === undefined;"
         },
         {

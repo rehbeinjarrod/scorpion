@@ -175,6 +175,12 @@ describe("check hook stop", () => {
     silent(await stop(cwd, red));
   });
 
+  test("blocks a red check on a clean tree with no upstream and no origin/main", async () => {
+    const cwd = await pushedCheckout();
+    git(cwd, "remote", "remove", "origin");
+    block(await stop(cwd, red));
+  });
+
   test("is silent when the check is green on a dirty tree", async () => {
     const cwd = await pushedCheckout();
     await writeFile(join(cwd, "new.txt"), "new\n");
@@ -184,22 +190,26 @@ describe("check hook stop", () => {
   test("the reason names each failed step and the tail of its output, not a passing step", async () => {
     const cwd = await pushedCheckout();
     await writeFile(join(cwd, "new.txt"), "new\n");
-    const reason = block(
-      await stop(cwd, [
-        step(
-          "typecheck",
-          2,
-          JSON.stringify("head of typecheck\nend of typecheck"),
-        ),
-        step("lint", 0),
-        step("test", 1, JSON.stringify("end of test")),
-      ]),
+    const result = await stop(cwd, [
+      step(
+        "typecheck",
+        2,
+        JSON.stringify("  head of typecheck\nend of typecheck"),
+      ),
+      step("lint", 0),
+      step("test", 1, JSON.stringify("end of test")),
+    ]);
+    assert.equal(result.stderr, "");
+    assert.equal(
+      block(result),
+      `npm run check failed: typecheck, test. Fix them before ending your turn. The tail of each failed step's output:
+
+== typecheck ==
+  head of typecheck
+end of typecheck
+== test ==
+end of test`,
     );
-    assert.match(reason, /typecheck/);
-    assert.match(reason, /end of typecheck/);
-    assert.match(reason, /\btest\b/);
-    assert.match(reason, /end of test/);
-    assert.doesNotMatch(reason, /lint/);
   });
 
   test("the reason stays under about 4 KB, keeping the tail of long output", async () => {
@@ -213,9 +223,30 @@ describe("check hook stop", () => {
       Buffer.byteLength(reason) <= 4096,
       `${Buffer.byteLength(reason)} bytes`,
     );
-    assert.match(reason, /typecheck/);
-    assert.match(reason, /\btest\b/);
-    assert.equal(reason.match(/the last line/g)?.length, 2);
+    // Each tail starts at a line, after a mark that some output was cut.
+    assert.match(
+      reason,
+      /\n== typecheck ==\n…\n(noise line\n)+the last line\n== test ==\n…\n(noise line\n)+the last line$/,
+    );
+  });
+
+  test("the reason fills its 4,000 bytes with a line too long for it, cut between characters", async () => {
+    const cwd = await pushedCheckout();
+    await writeFile(join(cwd, "new.txt"), "new\n");
+    // Each ending moves the cut to another byte of the 4-byte character.
+    for (const ending of ["", "a", "ab", "abc"]) {
+      const long = `"😀".repeat(2_000) + "${ending}"`;
+      const reason = block(
+        await stop(cwd, [step("typecheck", 1, long), step("test", 1, long)]),
+      );
+      const tail = `…\n(😀)+${ending}`;
+      assert.match(
+        reason,
+        new RegExp(`\n== typecheck ==\n${tail}\n== test ==\n${tail}$`, "u"),
+      );
+      const bytes = Buffer.byteLength(reason);
+      assert.ok(bytes > 3990 && bytes <= 4000, `${bytes} bytes`);
+    }
   });
 
   test("with node_modules missing, blocks telling the agent to run npm ci, without running a step", async () => {

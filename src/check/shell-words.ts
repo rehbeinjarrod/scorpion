@@ -2,7 +2,8 @@
  * Splits a Bash command into its simple commands, each a list of words with
  * their quotes removed. Commands in subshells and substitutions are listed
  * too. Comments, redirections and heredoc bodies are left out, and nothing is
- * expanded: a variable stays as written, and a substitution adds no text.
+ * expanded: a variable, with all a `${…}` holds, stays as written, and a
+ * substitution outside one adds no text.
  *
  * It reads enough of the shell's grammar to find words, not to validate it, so
  * broken syntax still gives a result.
@@ -35,11 +36,14 @@ class Reader {
     return this.#source.startsWith(text, this.#at);
   }
 
-  /** Moves past the pattern, which must be sticky, and returns its match. */
-  #take(pattern: RegExp): string | undefined {
+  /**
+   * Moves past the pattern, which must be sticky, and returns its match, or ""
+   * when it isn't next. So a pattern used as a condition must not match "".
+   */
+  #take(pattern: RegExp): string {
     pattern.lastIndex = this.#at;
-    const match = pattern.exec(this.#source)?.[0];
-    if (match !== undefined) this.#at += match.length;
+    const match = pattern.exec(this.#source)?.[0] ?? "";
+    this.#at += match.length;
     return match;
   }
 
@@ -54,25 +58,23 @@ class Reader {
       words = [];
     };
     while (this.#at < this.#source.length) {
-      if (this.#take(/(?:[ \t\r]|\\\n)+|#[^\n]*/y) !== undefined) continue;
-      if (this.#take(/\n/y) !== undefined) {
+      if (this.#take(/[ \t\r]|\\\n|#[^\n]*/y)) continue;
+      if (this.#take(/\n/y)) {
         endCommand();
         this.#skipHeredocBodies();
-      } else if (this.#take(/\)/y) !== undefined) {
+      } else if (this.#take(/\)/y)) {
         break;
-      } else if (this.#take(/\(/y) !== undefined) {
+      } else if (this.#take(/\(/y)) {
         endCommand();
         this.#readList(arithmetic || this.#sees("("));
-      } else if (this.#take(/[<>]\(/y) !== undefined) {
+      } else if (this.#take(/[<>]\(/y)) {
         this.#readList(false);
-      } else if (!arithmetic && this.#take(/\d*<<(?!<)/y) !== undefined) {
-        const stripTabs = this.#take(/-/y) !== undefined;
+      } else if (!arithmetic && this.#take(/\d*<<(?!<)/y)) {
+        const stripTabs = this.#take(/-/y) !== "";
         this.#heredocs.push({ delimiter: this.#readTarget(), stripTabs });
-      } else if (
-        this.#take(/(?:\d+|&)?(?:<<<|<<|>>|<&|>&|<>|>\||<|>)/y) !== undefined
-      ) {
+      } else if (this.#take(/(?:\d+|&)?(?:<<<|<<|>>|<&|>&|<>|>\||<|>)/y)) {
         this.#readTarget();
-      } else if (this.#take(/[;&|]/y) !== undefined) {
+      } else if (this.#take(/[;&|]/y)) {
         endCommand();
       } else {
         words.push(this.#readWord());
@@ -90,7 +92,7 @@ class Reader {
   #skipHeredocBodies(): void {
     for (const { delimiter, stripTabs } of this.#heredocs)
       while (this.#at < this.#source.length) {
-        const line = this.#take(/[^\n]*/y) ?? "";
+        const line = this.#take(/[^\n]*/y);
         this.#at++;
         if ((stripTabs ? line.replace(/^\t+/, "") : line) === delimiter) break;
       }
@@ -104,21 +106,18 @@ class Reader {
       this.#at < this.#source.length &&
       !/[ \t\r\n;&|<>()]/.test(this.#source.charAt(this.#at))
     ) {
-      if (this.#take(/'/y) !== undefined) {
-        word += this.#take(/[^']*/y) ?? "";
+      if (this.#take(/'/y)) {
+        word += this.#take(/[^']*/y);
         this.#at++;
-      } else if (this.#take(/\$'/y) !== undefined) {
-        word += (this.#take(/(?:[^'\\]|\\[\s\S])*/y) ?? "").replace(
-          /\\([\s\S])/g,
-          "$1",
-        );
+      } else if (this.#take(/\$'/y)) {
+        word += this.#take(/(?:[^'\\]|\\.)*/sy).replace(/\\(.)/gs, "$1");
         this.#at++;
-      } else if (this.#take(/\$?"/y) !== undefined) {
+      } else if (this.#take(/\$?"/y)) {
         word += this.#readDoubleQuoted();
       } else if (this.#sees("${")) {
         word += this.#readParameter(false);
       } else if (!this.#readSubstitution()) {
-        word += this.#readCharacter(/\\[\s\S]/y);
+        word += this.#readCharacter(/\\./sy);
       }
     }
     return word;
@@ -127,7 +126,7 @@ class Reader {
   /** Reads up to and past the closing `"`. */
   #readDoubleQuoted(): string {
     let text = "";
-    while (this.#at < this.#source.length && this.#take(/"/y) === undefined)
+    while (this.#at < this.#source.length && !this.#take(/"/y))
       if (this.#sees("${")) text += this.#readParameter(true);
       else if (!this.#readSubstitution())
         text += this.#readCharacter(/\\[$`"\\\n]/y);
@@ -135,42 +134,43 @@ class Reader {
   }
 
   /**
-   * Reads a `${…}`, whose quotes nest inside the double quotes around it. Only
-   * there, in a default such as `"${x:-it's}"`, is `'` an ordinary character.
+   * Reads a `${…}` and returns it as written. Its quotes nest inside the double
+   * quotes around it. Only there, in a default such as `"${x:-it's}"`, is `'` an
+   * ordinary character.
    */
   #readParameter(inDoubleQuotes: boolean): string {
-    let text = this.#take(/\$\{[!#]?\w*(?:\[[^\]]*\])?/y) ?? "";
+    const start = this.#at;
+    this.#take(/\$\{[!#]?\w*(?:\[[^\]]*\])?/y);
     const plainQuote =
       inDoubleQuotes &&
       /^:?[-=?+]/.test(this.#source.slice(this.#at, this.#at + 2));
     while (this.#at < this.#source.length && !this.#sees("}")) {
-      if (this.#take(/"/y) !== undefined) text += this.#readDoubleQuoted();
-      else if (!plainQuote && this.#take(/'/y) !== undefined) {
-        text += this.#take(/[^']*/y) ?? "";
+      if (this.#take(/"/y)) this.#readDoubleQuoted();
+      else if (!plainQuote && this.#take(/'/y)) {
+        this.#take(/[^']*/y);
         this.#at++;
-      } else if (this.#sees("${")) text += this.#readParameter(inDoubleQuotes);
-      else if (!this.#readSubstitution())
-        text += this.#readCharacter(/\\[\s\S]/y);
+      } else if (this.#sees("${")) this.#readParameter(inDoubleQuotes);
+      else if (!this.#readSubstitution()) this.#readCharacter(/\\./sy);
     }
     this.#at++;
-    return `${text}}`;
+    return this.#source.slice(start, this.#at);
   }
 
   /** Reads one character, or an escape, whose backslash is dropped. */
   #readCharacter(escapes: RegExp): string {
     const escaped = this.#take(escapes);
-    if (escaped === undefined) return this.#source.charAt(this.#at++);
+    if (escaped === "") return this.#source.charAt(this.#at++);
     return escaped === "\\\n" ? "" : escaped.slice(1);
   }
 
   /** Reads the commands of a `$(…)` or backtick substitution, if one is next. */
   #readSubstitution(): boolean {
-    if (this.#take(/\$\(/y) !== undefined) {
+    if (this.#take(/\$\(/y)) {
       this.#readList(this.#sees("("));
       return true;
     }
-    if (this.#take(/`/y) === undefined) return false;
-    const inner = this.#take(/(?:[^`\\]|\\[\s\S])*/y) ?? "";
+    if (!this.#take(/`/y)) return false;
+    const inner = this.#take(/(?:[^`\\]|\\.)*/sy);
     this.#at++;
     this.commands.push(...simpleCommands(inner.replace(/\\([$`\\])/g, "$1")));
     return true;
