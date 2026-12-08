@@ -109,6 +109,37 @@ describe("docs check: links", () => {
     const result = await check(cwd);
     assert.deepEqual(result.findings, []);
     assert.equal(result.exitCode, 0);
+    assert.equal(result.stderr, "");
+  });
+
+  test("passes a link to the repo root, one with a query, an empty one and one from a site's root", async () => {
+    const cwd = await docsRepo({
+      "docs/guide.md": guide,
+      "docs/index.md": `${common}# Index\n\n[Root](../), [plain](guide.md?plain=1#install), [empty](), [about](/about) and [a site](//example.com/a).\n`,
+    });
+    assert.deepEqual((await check(cwd)).findings, []);
+  });
+
+  test("reports a link whose percent-encoding can't be decoded, and one with a colon in its path", async () => {
+    const cwd = await docsRepo({
+      "AGENTS.md": "# Rules\n\n[Bad](b%E0.md)\n\n[Gone](docs/gone:part.md)\n",
+    });
+    assert.deepEqual((await check(cwd)).findings, [
+      {
+        rule: "relative-link",
+        file: "AGENTS.md",
+        line: 3,
+        link: "b%E0.md",
+        message: "The link is not valid percent-encoding",
+      },
+      {
+        rule: "relative-link",
+        file: "AGENTS.md",
+        line: 5,
+        link: "docs/gone:part.md",
+        message: "No file at docs/gone:part.md that git tracks",
+      },
+    ]);
   });
 
   test("reports a missing file and a missing heading anchor as JSON findings, and exits 1", async () => {
@@ -122,18 +153,39 @@ describe("docs check: links", () => {
       "anchor docs/index.md:11 guide.md#setup",
       "anchor docs/index.md:13 #gone",
     ]);
-    assert.match(result.findings[0]?.message ?? "", /docs\/gone\.md/);
+    assert.deepEqual(
+      result.findings.map((f) => f.message),
+      [
+        "No file at docs/gone.md that git tracks",
+        'No heading in docs/guide.md has the GitHub anchor "#setup"',
+        'No heading in docs/index.md has the GitHub anchor "#gone"',
+      ],
+    );
     assert.equal(result.exitCode, 1);
   });
 
   test("reports an anchor Obsidian doesn't resolve to the same heading", async () => {
     const cwd = await docsRepo({
-      "docs/guide.md": `${common}# Guide\n\n## Set up: first\n`,
-      "docs/index.md": `${common}# Index\n\n[Setup](guide.md#set-up-first)\n`,
+      "docs/guide.md": `${common}# Guide\n\n## Set up: first\n\n## Node.js\n`,
+      "docs/index.md": `${common}# Index\n\n[Setup](guide.md#set-up-first)\n\n[Node](guide.md#nodejs)\n`,
     });
-    assert.deepEqual(brief((await check(cwd)).findings), [
+    const { findings } = await check(cwd);
+    assert.deepEqual(brief(findings), [
       "obsidian-anchor docs/index.md:9 guide.md#set-up-first",
+      "obsidian-anchor docs/index.md:11 guide.md#nodejs",
     ]);
+    assert.equal(
+      findings[0]?.message,
+      'Obsidian doesn\'t resolve "#set-up-first" to the heading "Set up: first" on line 9; link a heading whose GitHub and Obsidian anchors are the same, such as a single word',
+    );
+  });
+
+  test("passes an anchor to a heading that ends in punctuation, or that matches an earlier one but for a space", async () => {
+    const cwd = await docsRepo({
+      "docs/guide.md": `${common}# Guide\n\n## Why?\n\n## Set up\n\n## Setup\n`,
+      "docs/index.md": `${common}# Index\n\n[Why](guide.md#why) and [setup](guide.md#setup)\n`,
+    });
+    assert.deepEqual((await check(cwd)).findings, []);
   });
 
   test("checks images and link reference definitions too", async () => {
@@ -293,9 +345,46 @@ describe("docs check: front matter", () => {
 
   test("reports a doc with no front matter", async () => {
     const cwd = await docsRepo({ "docs/agents/guide.md": "# Guide\n" });
-    assert.deepEqual(brief((await check(cwd)).findings), [
-      "front-matter docs/agents/guide.md",
+    assert.deepEqual((await check(cwd)).findings, [
+      {
+        rule: "front-matter",
+        file: "docs/agents/guide.md",
+        message: "No front matter block at the top of the file",
+      },
     ]);
+  });
+
+  test("reports a doc whose front matter isn't at the top", async () => {
+    const cwd = await docsRepo({ "docs/late.md": `# Late\n\n${common}` });
+    assert.deepEqual(brief((await check(cwd)).findings), [
+      "front-matter docs/late.md",
+    ]);
+  });
+
+  test("reports front matter that isn't valid YAML or isn't a mapping, saying so", async () => {
+    const cwd = await docsRepo({
+      "docs/broken.md": "---\ntags: [a\n---\n# Broken\n",
+      "docs/list.md": "---\n- a\n---\n# List\n",
+    });
+    const { findings } = await check(cwd);
+    assert.deepEqual(brief(findings), [
+      "front-matter docs/broken.md",
+      "front-matter docs/list.md",
+    ]);
+    assert.match(
+      findings[0]?.message ?? "",
+      /^Front matter is not valid YAML: \S/,
+    );
+    assert.match(findings[1]?.message ?? "", /^Invalid input: expected object/);
+  });
+
+  test("passes front matter after a byte order mark, closed with trailing spaces, or ending the file", async () => {
+    const cwd = await docsRepo({
+      "docs/bare.md": common.trimEnd(),
+      "docs/marked.md": `\uFEFF${guide}`,
+      "docs/spaced.md": common.replace(/---\n$/, "--- \t\n# Spaced\n"),
+    });
+    assert.deepEqual((await check(cwd)).findings, []);
   });
 
   test("passes a valid ADR and a valid landed spec", async () => {
@@ -455,6 +544,7 @@ describe("docs check: doc names", () => {
       "docs/camelCase.md",
       "docs/guide-.md",
       "docs/guide.MD",
+      "docs/guide.md.md",
       "docs/my.guide.md",
       "docs/snake_case.md",
       "docs/two words.md",
@@ -514,7 +604,7 @@ describe("docs check: doc names", () => {
 
   test("leaves out untracked files, research-wiki content and files that aren't docs", async () => {
     const cwd = await docsRepo(
-      { "docs/My_Data.json": "{}\n" },
+      { "docs/My_Data.json": "{}\n", "docs/My_Page.mdx": "# Page\n" },
       { "docs/My Draft.md": "# Draft\n" },
     );
     // Tracked by force, so leaving it out isn't down to git ignoring it.
@@ -621,6 +711,25 @@ describe("docs check: wikilinks", () => {
     assert.deepEqual(brief(result.findings), [
       "wikilink docs/index.md:15 [[guide]]",
     ]);
+    const around = await checkLines("[[guide]] before `code`![[guide]]");
+    assert.deepEqual(brief(around.findings), [
+      "wikilink docs/index.md:7 [[guide]]",
+      "wikilink docs/index.md:7 ![[guide]]",
+    ]);
+  });
+
+  test("names the doc beside the file when others have the same name", async () => {
+    const cwd = await docsRepo({
+      "docs/a/guide.md": guide,
+      "docs/b/guide.md": guide,
+      "docs/b/index.md": `${common}[[guide]]\n`,
+    });
+    assert.deepEqual(
+      (await check(cwd)).findings.map((f) => f.message),
+      [
+        "A wikilink to docs/b/guide.md; write a Markdown link to guide.md instead",
+      ],
+    );
   });
 
   test("passes a wikilink to an untracked doc, until it is staged", async () => {
@@ -637,12 +746,14 @@ describe("docs check: wikilinks", () => {
 });
 
 describe("docs check: the command", () => {
-  test("prints usage and exits 2 on an unknown command", async () => {
+  test("prints usage and exits 2 on anything but check", async () => {
     const cwd = await docsRepo({});
-    const result = await runDocs({ args: ["nope"], cwd, env: cleanEnv() });
-    assert.equal(result.exitCode, 2);
-    assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Usage: docs check/);
+    for (const args of [[], ["nope"], ["check", "extra"]]) {
+      const result = await runDocs({ args, cwd, env: cleanEnv() });
+      assert.equal(result.exitCode, 2, args.join(" "));
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, /Usage: docs check/);
+    }
   });
 
   test("exits 2 outside a git repo", async () => {
@@ -653,6 +764,7 @@ describe("docs check: the command", () => {
       env: cleanEnv({ GIT_CEILING_DIRECTORIES: dirname(cwd) }),
     });
     assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
     assert.match(result.stderr, /git/);
   });
 });

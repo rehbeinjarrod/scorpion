@@ -500,6 +500,39 @@ describe("wiki lint --fix", () => {
     );
   });
 
+  test("writes a page's summary on one line, with single spaces", async () => {
+    const cwd = await makeTestWiki({
+      "areas/spaced.md": page({
+        body: "# Spaced\n\n![](https://example.com/a.png) Two  spaces\nand a wrap. More.\n",
+      }),
+    });
+
+    await lint(cwd, "--fix");
+
+    assert.match(
+      await wiki(cwd, "index.md"),
+      /^- \[Spaced\]\(areas\/spaced\.md\): Two spaces and a wrap\. \(concept\)$/m,
+    );
+  });
+
+  test("repairs a link that follows text beyond ASCII", async () => {
+    const files = consistentWiki();
+    const body = (url: string) =>
+      page({ body: `# LLM wiki\n\nNaïve café — see [PARA](${url}).\n` });
+    const cwd = await makeTestWiki({
+      ...files,
+      "areas/llm-wiki.md": body("para.md"),
+      "resources/para.md": page({ body: "# PARA\n" }),
+    });
+
+    await lint(cwd, "--fix");
+
+    assert.equal(
+      await wiki(cwd, "areas/llm-wiki.md"),
+      body("../resources/para.md"),
+    );
+  });
+
   test("starts no index when no page needs a line in it", async () => {
     const cwd = await makeTestWiki({ "raw/2026-12-04-x.md": "# X\n" });
 

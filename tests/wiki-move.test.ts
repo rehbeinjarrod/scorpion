@@ -369,6 +369,27 @@ describe("wiki move: edge cases", () => {
     assert.equal(await read(cwd, "areas/other.md"), other);
   });
 
+  test("rewrites only a link's URL, not the same text elsewhere", async () => {
+    const body = (url: string) => `# LLM wiki
+
+Read other.md: [other.md](${url}), ![other.md](${url}), [![a picture](${url})](${url}) and [the notes][see other.md].
+
+[see other.md]: ${url}
+`;
+    const cwd = await makeTestWiki({
+      "areas/llm-wiki.md": page(body("other.md")),
+      "areas/other.md": page("# Other\n"),
+    });
+
+    const result = await move(cwd, "areas/llm-wiki.md", "archives", "--apply");
+
+    assert.equal(result.stderr, "");
+    assert.equal(
+      await read(cwd, "archives/llm-wiki.md"),
+      page(body("../areas/other.md"), `archived: ${moveDate}`),
+    );
+  });
+
   test("adds an index line when the index doesn't list the page", async () => {
     const wiki = areaWiki();
     wiki["index.md"] = (wiki["index.md"] ?? "").replace(
@@ -514,6 +535,33 @@ describe("wiki move: refusals", () => {
 
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr, /already in areas/);
+  });
+
+  test("rejects a move that must rewrite a link written with escapes, and changes nothing", async () => {
+    // In the second case, the URL also follows the escaped link, unescaped.
+    for (const rest of ["", " [Again](old_notes.md)."]) {
+      const cwd = await makeTestWiki({
+        "areas/llm-wiki.md": page(
+          `# LLM wiki\n\n[Escaped](old\\_notes.md).${rest}\n`,
+        ),
+        "areas/old_notes.md": page("# Old notes\n"),
+      });
+      const before = await readTree(cwd);
+
+      const result = await move(
+        cwd,
+        "areas/llm-wiki.md",
+        "archives",
+        "--apply",
+      );
+
+      assert.equal(result.exitCode, 1);
+      assert.match(
+        result.stderr,
+        /Can't rewrite the link "old_notes\.md" on line 15 of /,
+      );
+      assert.deepEqual(await readTree(cwd), before);
+    }
   });
 
   test("rejects a move onto an existing page, and changes nothing", async () => {
