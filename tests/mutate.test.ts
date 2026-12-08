@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -71,10 +71,31 @@ async function makeRepo({ floor = 100 } = {}): Promise<string> {
   return cwd;
 }
 
-/** Runs `mutate` with an empty temp folder, and lists what it leaves. */
+/**
+ * When each file and folder in the checkout last changed, outside `.git`. A
+ * write moves it even when the content is put back, as StrykerJS does, and so
+ * does adding a file to a folder and removing it again.
+ */
+async function changeTimes(cwd: string): Promise<Map<string, bigint>> {
+  const inside = await readdir(cwd, { recursive: true });
+  const paths = inside.filter((path) => !/^\.git(\/|$)/.test(path));
+  const times = new Map<string, bigint>();
+  for (const path of [".", ...paths]) {
+    const { ctimeNs } = await lstat(join(cwd, path), { bigint: true });
+    times.set(path, ctimeNs);
+  }
+  return times;
+}
+
+/**
+ * Runs `mutate` with an empty temp folder, and lists what it leaves there and
+ * what it touches in the checkout.
+ */
 async function mutate(cwd: string, ...args: string[]) {
   const tempFolder = await makeTempFolder("mutate-temp");
+  const before = await changeTimes(cwd);
   const result = await runMutate({ args, cwd, env: cleanEnv(), tempFolder });
+  const after = await changeTimes(cwd);
   const report = result.stdout === "" ? {} : JSON.parse(result.stdout);
   const survivors: Survivor[] = report.survivors ?? [];
   return {
@@ -86,6 +107,10 @@ async function mutate(cwd: string, ...args: string[]) {
       ...new Set(survivors.map((s) => `${s.file}:${s.line} ${s.status}`)),
     ],
     left: await readdir(tempFolder),
+    /** Each path in the checkout changed during the run, even if put back. */
+    touched: [...new Set([...before.keys(), ...after.keys()])].filter(
+      (path) => before.get(path) !== after.get(path),
+    ),
   };
 }
 
@@ -150,6 +175,7 @@ test("knows the old", () => assert.equal(isOld(90), true));
       },
     ]);
     assert.equal(git(cwd, "status", "--porcelain=v2", "--branch"), before);
+    assert.deepEqual(result.touched, []);
     assert.deepEqual(result.left, []);
   });
 
@@ -314,6 +340,7 @@ test("adds up", () => assert.equal(sum(3), 6));
       "src/thing.ts:2 survived",
     ]);
     assert.deepEqual([result.report.score, result.report.floor], [score, 100]);
+    assert.deepEqual(result.touched, []);
     assert.deepEqual(result.left, []);
   });
 
