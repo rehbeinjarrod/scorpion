@@ -41,6 +41,16 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     );
   });
 
+  test("the coverage brief asks for the deterministic tests that would fail if a story's behaviour were removed, named in its row", () => {
+    const brief = coverageBrief();
+
+    assert.match(
+      brief,
+      /For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed/,
+    );
+    assert.match(brief, /each row names its tests by file and innermost/);
+  });
+
   test("the review report, the first findings sub-issue and the closure PR keep each changed row's reason", () => {
     assert.match(
       section("## 6. Aggregate"),
@@ -90,6 +100,19 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     assert.match(
       section("#### Push"),
       /Commit the spec file, the spec's ledger and the accepted ADRs/,
+    );
+  });
+
+  test("the closure lands the spec under docs/specs/ with its front matter", () => {
+    const land = section("#### Land the spec");
+
+    assert.match(
+      land,
+      /^```markdown\n---\ntype: spec\nstatus: built\ndate: <today, [^\n]*>\nissue: "<url>"\ntags: \[spec, [^\n]*\]\n---\n/m,
+    );
+    assert.match(
+      land,
+      /`gh issue view N --json body [^`\n]* >> docs\/specs\/<slug>\.md`/,
     );
   });
 

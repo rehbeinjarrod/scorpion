@@ -460,7 +460,7 @@ describe("committed docs", () => {
     });
 
     test("the specs rules say how specs land, their front matter, and the review and closure loop", () => {
-      assert.ok(where(), "the rules have no Where a spec lives section");
+      assert.match(where(), /^- At closure the spec lands here\b/m);
 
       const landed = markdownSection(rules(), "## A landed spec");
       assert.match(
@@ -496,6 +496,7 @@ describe("committed docs", () => {
       assert.match(findings, /the review runs again once they are fixed/);
       const clean = closureBullet("Clean.");
       assert.match(clean, /Open one closure PR/);
+      assert.match(clean, /^ {2}- lands the spec here\b/m);
       assert.match(clean, /carries `Closes #N` for the spec issue/);
       assert.match(
         loop,
