@@ -401,7 +401,7 @@ Sorted as update. Watched by the operator.
     });
   });
 
-  test("reviews as of today, in local time, without --date", async (t) => {
+  test("reviews as of today without --date", async (t) => {
     const now = new Date(2026, 0, 5, 12);
     t.mock.timers.enable({ apis: ["Date"], now });
     const cwd = await makeTestWiki({});

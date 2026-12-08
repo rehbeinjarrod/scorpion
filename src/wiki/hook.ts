@@ -3,7 +3,12 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import * as z from "zod";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { displayPath, type Finding } from "./findings.ts";
-import { lintWiki, markdownFiles, sourcesFolder } from "./lint.ts";
+import {
+  attachmentsFolder,
+  lintWiki,
+  markdownFiles,
+  sourcesFolder,
+} from "./lint.ts";
 import { readLog, waitingToBeClipped } from "./log.ts";
 import { hasWiki, noWikiHookOutput } from "./presence.ts";
 import { indexFile, logFile, paraFolders } from "./structure.ts";
@@ -109,9 +114,8 @@ function inside(dir: string, file: string): string | undefined {
  * PreToolUse: denies an Edit or Write to a file in the sources folder that
  * already exists, unless lint reports it as an uncaptured source, so capture
  * can complete it. A source is locked once it counts as captured, and
- * attachments always are, since lint never reports one. Also denies one to an
- * archived page that changes more than its "See newer" lines (see
- * `archiveGuard`).
+ * attachments always are, even when lint fails. Also denies one to an archived
+ * page that changes more than its "See newer" lines (see `archiveGuard`).
  */
 async function guard(
   input: HookInput,
@@ -123,13 +127,16 @@ async function guard(
   if (inside(join(wiki, archivesFolder), file)) {
     return archiveGuard(input, wiki, file);
   }
-  if (!inside(join(wiki, sourcesFolder), file)) return {};
+  const path = inside(join(wiki, sourcesFolder), file);
+  if (path === undefined) return {};
   if (!(await exists(file))) return {};
   const shown = displayPath(wiki, file);
-  const uncaptured = (await lintWiki(wiki, repo)).some(
-    (f) => f.rule === "uncaptured-source" && f.file === shown,
-  );
-  if (uncaptured) return {};
+  if (path.split(sep)[0] !== attachmentsFolder) {
+    const uncaptured = (await lintWiki(wiki, repo)).some(
+      (f) => f.rule === "uncaptured-source" && f.file === shown,
+    );
+    if (uncaptured) return {};
+  }
   return deny(
     `${shown} is a captured source or attachment, and those never change. Capture a new source instead (see docs/research/AGENTS.md).`,
   );
@@ -185,8 +192,8 @@ function afterTool(
 
 /**
  * `text` with the run of blank and "See newer" lines straight after its
- * title, the first `# ` heading below the front matter, made one blank line,
- * even when there are none.
+ * title, the first `# ` heading below the front matter, replaced by one blank
+ * line, which is added when the run is empty.
  */
 function withoutSeeNewer(text: string): string {
   const lines = text.split("\n");

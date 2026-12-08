@@ -99,6 +99,20 @@ describe("wiki hook guard", () => {
     assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
   });
 
+  // An error would let the write through: only a denial stops it.
+  test("denies a write over an attachment even when the wiki can't be linted", async () => {
+    const cwd = await makeTestWiki({
+      areas: "A file where a folder should be.\n",
+      "raw/assets/figure.png": "png",
+    });
+    const result = await hook(
+      cwd,
+      "guard",
+      toolInput(cwd, "Write", "docs/research/raw/assets/figure.png"),
+    );
+    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+  });
+
   test("denies an edit to a captured source its log entry names by path", async () => {
     const cwd = await makeTestWiki({
       "raw/2026-12-04-one.md": source,
