@@ -3,12 +3,7 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import * as z from "zod";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { displayPath, type Finding } from "./findings.ts";
-import {
-  attachmentsFolder,
-  lintWiki,
-  markdownFiles,
-  sourcesFolder,
-} from "./lint.ts";
+import { lintWiki, markdownFiles, sourcesFolder } from "./lint.ts";
 import { readLog, waitingToBeClipped } from "./log.ts";
 import { hasWiki, noWikiHookOutput } from "./presence.ts";
 import { indexFile, logFile, paraFolders } from "./structure.ts";
@@ -98,8 +93,7 @@ function parseInput(stdin: string): HookInput {
 /** The absolute path of the file an Edit or Write names, if it names one. */
 function toolFile(input: HookInput, repo: string): string | undefined {
   const path = input.tool_input?.file_path;
-  if (path === undefined || path === "") return undefined;
-  return resolve(input.cwd ?? repo, path);
+  return path ? resolve(input.cwd ?? repo, path) : undefined;
 }
 
 /** The path of `file` from `dir`, or `undefined` when it's outside `dir`. */
@@ -115,8 +109,9 @@ function inside(dir: string, file: string): string | undefined {
  * PreToolUse: denies an Edit or Write to a file in the sources folder that
  * already exists, unless lint reports it as an uncaptured source, so capture
  * can complete it. A source is locked once it counts as captured, and
- * attachments always are. Also denies one to an archived page that changes
- * more than its "See newer" lines (see `archiveGuard`).
+ * attachments always are, since lint never reports one. Also denies one to an
+ * archived page that changes more than its "See newer" lines (see
+ * `archiveGuard`).
  */
 async function guard(
   input: HookInput,
@@ -124,22 +119,19 @@ async function guard(
   repo: string,
 ): Promise<HookOutput> {
   const file = toolFile(input, repo);
-  if (file !== undefined && inside(join(wiki, archivesFolder), file)) {
+  if (file === undefined) return {};
+  if (inside(join(wiki, archivesFolder), file)) {
     return archiveGuard(input, wiki, file);
   }
-  const sources = join(wiki, sourcesFolder);
-  const path = file === undefined ? undefined : inside(sources, file);
-  if (file === undefined || path === undefined) return {};
+  if (!inside(join(wiki, sourcesFolder), file)) return {};
   if (!(await exists(file))) return {};
-  if (path.split(sep)[0] !== attachmentsFolder) {
-    const shown = displayPath(wiki, file);
-    const uncaptured = (await lintWiki(wiki, repo)).some(
-      (f) => f.rule === "uncaptured-source" && f.file === shown,
-    );
-    if (uncaptured) return {};
-  }
+  const shown = displayPath(wiki, file);
+  const uncaptured = (await lintWiki(wiki, repo)).some(
+    (f) => f.rule === "uncaptured-source" && f.file === shown,
+  );
+  if (uncaptured) return {};
   return deny(
-    `${displayPath(wiki, file)} is a captured source or attachment, and those never change. Capture a new source instead (see docs/research/AGENTS.md).`,
+    `${shown} is a captured source or attachment, and those never change. Capture a new source instead (see docs/research/AGENTS.md).`,
   );
 }
 
@@ -158,7 +150,7 @@ async function archiveGuard(
 ): Promise<HookOutput> {
   const before = await readIfFile(file);
   if (before === undefined) return {};
-  const after = afterTool(input.tool_input, before);
+  const after = afterTool(input.tool_input ?? {}, before);
   if (
     after !== undefined &&
     withoutSeeNewer(after) === withoutSeeNewer(before)
@@ -177,24 +169,24 @@ async function archiveGuard(
  * the tool itself refuses an Edit whose text matches more than once.
  */
 function afterTool(
-  tool: HookInput["tool_input"],
+  tool: NonNullable<HookInput["tool_input"]>,
   before: string,
 ): string | undefined {
-  if (tool?.content !== undefined) return tool.content;
-  const from = tool?.old_string;
-  const to = tool?.new_string;
+  const { content, old_string: from, new_string: to } = tool;
+  if (content !== undefined) return content;
   if (from === undefined || to === undefined || from === "") {
     return undefined;
   }
   if (!before.includes(from)) return undefined;
-  return tool?.replace_all === true
+  return tool.replace_all
     ? before.split(from).join(to)
     : before.replace(from, () => to);
 }
 
 /**
  * `text` with the run of blank and "See newer" lines straight after its
- * title, the first `# ` heading below the front matter, made one blank line.
+ * title, the first `# ` heading below the front matter, made one blank line,
+ * even when there are none.
  */
 function withoutSeeNewer(text: string): string {
   const lines = text.split("\n");
@@ -206,13 +198,7 @@ function withoutSeeNewer(text: string): string {
   );
   if (title === -1) return text;
   let end = title + 1;
-  while (
-    end < lines.length &&
-    (lines[end] === "" || seeNewerLine.test(lines[end] ?? ""))
-  ) {
-    end++;
-  }
-  if (end === title + 1) return text;
+  while (lines[end] === "" || seeNewerLine.test(lines[end] ?? "")) end++;
   return [...lines.slice(0, title + 1), "", ...lines.slice(end)].join("\n");
 }
 
@@ -322,37 +308,31 @@ async function capturedClippingUrls(
   const urls = new Set<string>();
   for (const path of await markdownFiles(join(wiki, sourcesFolder))) {
     if (uncaptured.has(displayPath(wiki, path))) continue;
-    const frontMatter = readFrontMatter(await readFile(path, "utf8"));
-    if (!frontMatter.ok) continue;
-    const { data } = frontMatter;
-    if (!isMapping(data)) continue;
-    if (data.type === "clipping" && typeof data.url === "string") {
-      urls.add(data.url);
-    }
+    const { type, url } = await frontMatterOf(path);
+    if (type === "clipping" && typeof url === "string") urls.add(url);
   }
   return urls;
 }
 
-/** The `status` of every page whose front matter has one. */
-async function pageStatuses(wiki: string): Promise<string[]> {
-  const statuses: string[] = [];
+/** The `status` of every page, `undefined` for one without it. */
+async function pageStatuses(wiki: string): Promise<unknown[]> {
+  const statuses: unknown[] = [];
   for (const folder of paraFolders) {
     for (const path of await markdownFiles(join(wiki, folder))) {
-      const frontMatter = readFrontMatter(await readFile(path, "utf8"));
-      if (!frontMatter.ok || !isMapping(frontMatter.data)) continue;
-      const { status } = frontMatter.data;
-      if (typeof status === "string") statuses.push(status);
+      statuses.push((await frontMatterOf(path)).status);
     }
   }
   return statuses;
 }
 
+/** The file's front matter, empty when it has none that is a mapping. */
+async function frontMatterOf(path: string): Promise<Record<string, unknown>> {
+  const frontMatter = readFrontMatter(await readFile(path, "utf8"));
+  return frontMatter.ok && isMapping(frontMatter.data) ? frontMatter.data : {};
+}
+
 async function readIfFile(path: string): Promise<string | undefined> {
-  try {
-    return await readFile(path, "utf8");
-  } catch {
-    return undefined;
-  }
+  return readFile(path, "utf8").catch(() => undefined);
 }
 
 async function exists(path: string): Promise<boolean> {

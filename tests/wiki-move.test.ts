@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import { runWiki } from "../src/wiki/cli.ts";
 import type { Finding } from "../src/wiki/findings.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
 import { makeTestWiki, markdown, readTree } from "./helpers/test-wiki.ts";
 
 const date = "2026-12-04";
@@ -371,6 +372,20 @@ describe("wiki move: edge cases", () => {
       page(body("old_notes.md"), `archived: ${moveDate}`),
     );
     assert.equal(await read(cwd, "areas/other.md"), other);
+  });
+
+  test("takes the page as a path from the working folder, and the folder with a final slash", async () => {
+    const cwd = await makeTestWiki(areaWiki());
+
+    const result = await move(
+      cwd,
+      "docs/research/areas/llm-wiki.md",
+      "archives/",
+    );
+
+    assert.equal(result.exitCode, 0);
+    const { from, to } = JSON.parse(result.stdout);
+    assert.deepEqual([from, to], ["areas/llm-wiki.md", "archives/llm-wiki.md"]);
   });
 
   test("rewrites a link to a folder, keeping its final slash", async () => {
@@ -879,6 +894,29 @@ describe("wiki move: refusals", () => {
 
     assert.equal(result.exitCode, 2);
     assert.match(result.stderr, /projects, areas, resources or archives/);
+  });
+
+  test("says so when there is no wiki", async () => {
+    const cwd = await makeTempFolder("no-wiki");
+
+    const result = await move(cwd, "areas/llm-wiki.md", "archives");
+
+    assert.equal(result.exitCode, 1);
+    assert.equal(result.stdout, "");
+    assert.equal(
+      result.stderr,
+      `No research wiki at ${join(cwd, "docs/research")}; nothing to move.\n`,
+    );
+  });
+
+  test("takes a page outside the wiki as a path from the wiki root", async () => {
+    const cwd = await makeTestWiki({ ...areaWiki(), "../../areas/x.md": "x" });
+
+    const result = await move(cwd, "areas/x.md", "archives");
+
+    assert.equal(result.exitCode, 1);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, "No page at areas/x.md\n");
   });
 
   test("rejects a page that doesn't exist", async () => {

@@ -23,7 +23,7 @@ export type { Finding };
 
 /** The wiki's sources folder, and the folder in it that holds attachments. */
 export const sourcesFolder = "raw";
-export const attachmentsFolder = "assets";
+const attachmentsFolder = "assets";
 
 /** Folders never searched for committed docs outside a git repo. */
 const uncommittedFolders = [".git", "node_modules"];

@@ -260,7 +260,7 @@
       "mutation": [
         {
           "file": "src/wiki/hook.ts",
-          "text": "  return deny(\n    `${displayPath(wiki, file)} is a captured source or attachment, and those never change. Capture a new source instead (see docs/research/AGENTS.md).`,\n  );\n",
+          "text": "  return deny(\n    `${shown} is a captured source or attachment, and those never change. Capture a new source instead (see docs/research/AGENTS.md).`,\n  );\n",
           "replacement": "  return {};\n"
         },
         {
@@ -762,7 +762,7 @@
       "mutation": [
         {
           "file": "src/wiki/hook.ts",
-          "text": "if (file !== undefined && inside(join(wiki, archivesFolder), file)) {",
+          "text": "if (inside(join(wiki, archivesFolder), file)) {",
           "replacement": "if (false) {"
         },
         {
