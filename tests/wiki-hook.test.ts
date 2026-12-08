@@ -290,7 +290,7 @@ describe("wiki hook guard on archived pages", () => {
     for (const text of [
       "# Old\nA finding straight under the title.\n",
       "# Old\n\nNo front matter, but a rule.\n\n---\n\n# Later\n\nMore.\n",
-      "---\n# A comment\nstatus: current\n---\n\n# Old\n\nA finding.\n",
+      "---\n# A comment\nstatus: current\n---\n# Old\n\nA finding.\n",
     ]) {
       const cwd = await makeTestWiki({ "archives/old.md": text });
       const result = await hook(
