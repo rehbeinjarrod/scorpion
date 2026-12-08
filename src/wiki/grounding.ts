@@ -145,24 +145,18 @@ function grounds(source: SourceText, claim: Claim): boolean {
     case "number":
       return source.numbers.has(claim.text);
     case "date":
-      return containsWhole(source.plain, claim.text);
+      return containsDate(source.plain, claim.text);
     case "quotation":
       return source.plain.includes(claim.text);
   }
 }
 
-/** Whether `needle` is in `haystack` with no digit straight before or after. */
-function containsWhole(haystack: string, needle: string): boolean {
-  for (
-    let at = haystack.indexOf(needle);
-    at !== -1;
-    at = haystack.indexOf(needle, at + 1)
-  ) {
-    const before = haystack[at - 1] ?? "";
-    const after = haystack[at + needle.length] ?? "";
-    if (!/\d/.test(before) && !/\d/.test(after)) return true;
-  }
-  return false;
+/**
+ * Whether `date` is in `text` with no digit straight before or after. No date
+ * `datePattern` matches holds a character that is special in a pattern.
+ */
+function containsDate(text: string, date: string): boolean {
+  return new RegExp(String.raw`(?<!\d)${date}(?!\d)`).test(text);
 }
 
 /**
@@ -180,12 +174,13 @@ function normalise(text: string): string {
 /** The text of a Markdown tree without its syntax, a space between blocks. */
 function plainText(tree: Nodes): string {
   if (tree.type === "break") return "\n";
+  if (tree.type === "code") return `${tree.value}\n`;
   if ("value" in tree && tree.type !== "yaml" && tree.type !== "html") {
     return tree.value;
   }
   if (!("children" in tree)) return "";
   const text = tree.children.map(plainText).join("");
-  return isPhrasingContainer(tree) || tree.type === "root" ? `${text}\n` : text;
+  return isPhrasingContainer(tree) ? `${text}\n` : text;
 }
 
 /** The blocks that hold prose: paragraphs, headings and table cells. */

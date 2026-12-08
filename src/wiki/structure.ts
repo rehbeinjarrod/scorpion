@@ -158,10 +158,10 @@ async function checkSources(
         cited.add(resolve(dirname(page.path), path));
     }
   }
-  const logOutline =
+  const logLinks =
     wiki.log.text === undefined
-      ? undefined
-      : await wiki.outlines.get(wiki.log.path);
+      ? []
+      : (await wiki.outlines.get(wiki.log.path)).links;
   const sourceEntries = log.filter((entry) => entry.operation === "source");
   const skipped = log.map((entry) => bulletLines(entry, "Skipped"));
 
@@ -169,8 +169,7 @@ async function checkSources(
   for (const source of wiki.sources) {
     const file = displayPath(wiki.root, source.path);
     const names = (lines: LogEntry["body"]) =>
-      logOutline !== undefined &&
-      linesName(wiki, logOutline, lines, source.path);
+      linesName(wiki, logLinks, lines, source.path);
     const ingested =
       cited.has(source.path) || skipped.some((lines) => names(lines));
 
@@ -225,7 +224,7 @@ function checkLogHeadings(wiki: WikiFiles, log: LogEntry[]): Finding[] {
  */
 function linesName(
   wiki: WikiFiles,
-  logOutline: MarkdownOutline,
+  logLinks: MarkdownOutline["links"],
   lines: LogEntry["body"],
   source: string,
 ): boolean {
@@ -233,7 +232,7 @@ function linesName(
   const numbers = new Set(lines.map((l) => l.line));
   return (
     lines.some((l) => l.text.includes(path)) ||
-    logOutline.links.some(
+    logLinks.some(
       (link) =>
         numbers.has(link.line) && targetOf(wiki.log.path, link.url) === source,
     )

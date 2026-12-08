@@ -235,15 +235,15 @@ describe("wiki lint: grounding", () => {
   test("only a source's prose grounds a claim, not its front matter, URLs or names", async () => {
     const cwd = await makeTestWiki({
       "raw/2026-12-04-para.md": source(
-        "# PARA\n\nSee [the post](https://example.com/a/99) and the H1 heading.\n",
+        "# PARA\n\nSee [the post](https://example.com/a/99) and the H1 heading.<!-- 77 -->\n",
       ),
       "areas/para.md": page(
-        "# PARA\n\nCaptured 2026-12-04, with 99 posts and 1 heading.\n",
+        "# PARA\n\nCaptured 2026-12-04, with 99 posts, 1 heading and 77 notes.\n",
       ),
     });
     assert.deepEqual(
       (await grounding(cwd)).map((f) => f.text),
-      ["2026-12-04", "99", "1"],
+      ["2026-12-04", "99", "1", "77"],
     );
   });
 
@@ -403,5 +403,91 @@ describe("wiki lint: grounding", () => {
       (await grounding(cwd)).map((f) => f.text),
       ["2026-12-10"],
     );
+  });
+
+  test("checks a date whole, so 11 May 2024 doesn't ground 1 May 2024", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": source(
+        "# PARA\n\n11 May 2024, 1/5/2024, 12 June 2024, then 2 June 2024.\n",
+      ),
+      "areas/para.md": page("# PARA\n\n1 May 2024, 1/5/20 and 2 June 2024.\n"),
+    });
+    assert.deepEqual(
+      (await grounding(cwd)).map((f) => f.text),
+      ["1 May 2024", "1/5/20"],
+    );
+  });
+
+  test("reports claims in the order they appear, each with its own line", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": paraSource,
+      "areas/para.md": page(
+        [
+          "# The 7 habits",
+          "",
+          "It has 5 rules,",
+          'from *3 June 2018*, "made up"',
+          "by 8 people,",
+          "and **6",
+          "or 9** others.",
+          "",
+        ].join("\n"),
+      ),
+    });
+    assert.deepEqual(
+      (await grounding(cwd)).map((f) => [f.text, f.line]),
+      [
+        ["7", 13],
+        ["5", 15],
+        ["3 June 2018", 16],
+        ["made up", 16],
+        ["8", 17],
+        ["6", 18],
+        ["9", 19],
+      ],
+    );
+  });
+
+  test("checks table cells, each on its own", async () => {
+    const table = (...cells: string[]) =>
+      `# PARA\n\n| A | B |\n|---|---|\n| ${cells.join(" | ")} |\n`;
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": source(table("12", "34")),
+      "areas/para.md": page(table("12", "1234")),
+    });
+    assert.deepEqual(
+      (await grounding(cwd)).map((f) => [f.text, f.line]),
+      [["1234", 17]],
+    );
+  });
+
+  test("a code block in a source grounds a number, apart from the text after it", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": source(
+        "# PARA\n\n```\nlimit = 12\n```\n\n34 readers answered.\n",
+      ),
+      "areas/para.md": page("# PARA\n\nA limit of 12, and 34 readers.\n"),
+    });
+    assert.deepEqual(await grounding(cwd), []);
+  });
+
+  test("a quotation may match its source across emphasis, a footnote mark and nested quotation marks", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": source(
+        "# PARA\n\nA goal[^1], with a *fixed*, “hard” deadline.\n\n[^1]: A note.\n",
+      ),
+      "areas/para.md": page(
+        '# PARA\n\nIt is “fixed, "hard" deadline” or "goal, with a".\n',
+      ),
+    });
+    assert.deepEqual(await grounding(cwd), []);
+  });
+
+  test("skips the text of a link to a local file with a colon in its path", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": paraSource,
+      "areas/para.md": page("# PARA\n\nSee [the 2019 notes](notes/q:a.md).\n"),
+    });
+    assert.deepEqual(await grounding(cwd), []);
   });
 });

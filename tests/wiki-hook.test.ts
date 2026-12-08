@@ -662,8 +662,39 @@ describe("wiki hook summary", () => {
     );
   });
 
-  test("says so when nothing awaits ingest and the log is empty", async () => {
-    const cwd = await makeTestWiki({ "areas/a.md": page() });
+  test("lists a URL as waiting only for a source entry that opens with Not captured", async () => {
+    const entry = (operation: string, name: string, ...body: string[]) =>
+      [
+        `## [${date}] ${operation} | https://example.com/${name}`,
+        ...body,
+        "",
+      ].join("\n");
+    const cwd = await makeTestWiki({
+      "log.md": [
+        entry("source", "indented", "  ", "  Not captured: clip it."),
+        entry("source", "midline", "It was not captured: odd."),
+        entry("query", "query", "Not captured: clip it."),
+        entry("source", "later", "Captured.", "Not captured: its figures."),
+        `## [${date}] source | https://example.com/empty`,
+      ].join("\n"),
+    });
+    const result = await hook(cwd, "summary", {
+      hook_event_name: "SessionStart",
+      source: "startup",
+    });
+    const text: string = result.json.hookSpecificOutput.additionalContext;
+    assert.match(
+      text,
+      /URLs waiting to be clipped: 1\n- https:\/\/example\.com\/indented\n/,
+    );
+  });
+
+  test("says so when nothing awaits ingest and the log is empty, in a wiki with its committed files", async () => {
+    const cwd = await makeTestWiki({
+      "AGENTS.md": "# Rules\n",
+      "dashboard.base": "views: []\n",
+      "areas/a.md": page(),
+    });
     const result = await hook(cwd, "summary", {
       hook_event_name: "SessionStart",
       source: "compact",
