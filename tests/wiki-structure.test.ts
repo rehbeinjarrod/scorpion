@@ -476,6 +476,38 @@ describe("wiki lint --fix", () => {
     );
   });
 
+  test("starts a missing index, escaping what would read as Markdown in a page's text", async () => {
+    const cwd = await makeTestWiki({
+      "areas/links.md": page({
+        body: "# The `[x]` form\n\nWrite `[x](y.md)` or `<a>`. More detail.\n",
+      }),
+      "areas/no-lead.md": page({ body: "# No lead\n" }),
+    });
+
+    await lint(cwd, "--fix");
+
+    assert.equal(
+      await wiki(cwd, "index.md"),
+      [
+        "# Research index",
+        "",
+        "## Areas",
+        "",
+        "- [The \\[x\\] form](areas/links.md): Write \\[x\\](y.md) or \\<a>. (concept)",
+        "- [No lead](areas/no-lead.md) (concept)",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("starts no index when no page needs a line in it", async () => {
+    const cwd = await makeTestWiki({ "raw/2026-12-04-x.md": "# X\n" });
+
+    await lint(cwd, "--fix");
+
+    await assert.rejects(wiki(cwd, "index.md"), { code: "ENOENT" });
+  });
+
   test("leaves the log and archived pages alone and reports what it can't fix", async () => {
     const files = consistentWiki();
     const log = `${files["log.md"]}\n## [2026-12-05] lint | Broken\n\n- **Pages**: [LLM wiki](llm-wiki.md) (updated)\n`;

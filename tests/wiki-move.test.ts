@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { chmod, readdir, readFile } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { chmod, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, test } from "node:test";
 import { runWiki } from "../src/wiki/cli.ts";
 import type { Finding } from "../src/wiki/findings.ts";
-import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
+import { makeTestWiki, markdown, readTree } from "./helpers/test-wiki.ts";
 
 const date = "2026-12-04";
 const moveDate = "2026-12-10";
@@ -116,28 +116,11 @@ function read(cwd: string, path: string): Promise<string> {
   return readFile(join(cwd, "docs", "research", path), "utf8");
 }
 
-/** Every file in the working folder, by path, with its text. */
-async function tree(cwd: string): Promise<Record<string, string>> {
-  const files: Record<string, string> = {};
-  for (const entry of await readdir(cwd, {
-    recursive: true,
-    withFileTypes: true,
-  })) {
-    if (!entry.isFile()) continue;
-    const path = join(entry.parentPath, entry.name);
-    files[relative(cwd, path).split(sep).join("/")] = await readFile(
-      path,
-      "utf8",
-    );
-  }
-  return files;
-}
-
 describe("wiki move: dry run", () => {
   test("lists every file and link that would change, and changes nothing", async () => {
     const cwd = await makeTestWiki(areaWiki());
     assert.deepEqual(await lintFindings(cwd), []);
-    const before = await tree(cwd);
+    const before = await readTree(cwd);
 
     const result = await move(cwd, "areas/llm-wiki.md", "archives");
 
@@ -218,7 +201,7 @@ describe("wiki move: dry run", () => {
         },
       ],
     });
-    assert.deepEqual(await tree(cwd), before);
+    assert.deepEqual(await readTree(cwd), before);
   });
 });
 
@@ -231,7 +214,7 @@ describe("wiki move: --apply", () => {
     assert.equal(result.stderr, "");
     assert.equal(result.exitCode, 0);
     assert.equal(JSON.parse(result.stdout).applied, true);
-    const files = await tree(cwd);
+    const files = await readTree(cwd);
     assert.equal(files["docs/research/areas/llm-wiki.md"], undefined);
 
     assert.equal(
@@ -301,8 +284,12 @@ Moved \`areas/llm-wiki.md\` to \`archives/llm-wiki.md\`.
     assert.equal(result.exitCode, 0);
     assert.equal(
       await read(cwd, "resources/llm-wiki.md"),
-      // `../resources/notes.md` still reaches the notes, so it is left alone.
-      page(llmWikiBody.replace("](other.md)", "](../areas/other.md)")),
+      // The notes are beside the page now, so the link to them is shorter.
+      page(
+        llmWikiBody
+          .replace("](other.md)", "](../areas/other.md)")
+          .replace("../resources/notes.md", "notes.md"),
+      ),
     );
     assert.equal(
       await read(cwd, "resources/notes.md"),
@@ -359,6 +346,29 @@ Moved \`areas/llm-wiki.md\` to \`archives/llm-wiki.md\`.
 });
 
 describe("wiki move: edge cases", () => {
+  test("leaves links that still work as written, apart from a detour into the page's new folder", async () => {
+    const body = (detour: string) => `# LLM wiki
+
+[Detour](${detour}), [itself](./llm-wiki.md), [its folder](../archives/) and [escaped](../archives/old\\_notes.md).
+`;
+    const other = page("# Other\n\n[Notes](../areas/notes.md)\n");
+    const cwd = await makeTestWiki({
+      "areas/llm-wiki.md": page(body("../archives/old_notes.md")),
+      "areas/other.md": other,
+      "areas/notes.md": page("# Notes\n"),
+      "archives/old_notes.md": page("# Old notes\n", `archived: ${date}`),
+    });
+
+    const result = await move(cwd, "areas/llm-wiki.md", "archives", "--apply");
+
+    assert.equal(result.stderr, "");
+    assert.equal(
+      await read(cwd, "archives/llm-wiki.md"),
+      page(body("old_notes.md"), `archived: ${moveDate}`),
+    );
+    assert.equal(await read(cwd, "areas/other.md"), other);
+  });
+
   test("adds an index line when the index doesn't list the page", async () => {
     const wiki = areaWiki();
     wiki["index.md"] = (wiki["index.md"] ?? "").replace(
@@ -467,14 +477,14 @@ describe("wiki move: review fixes", () => {
     const cwd = await makeTestWiki(areaWiki());
     const index = join(cwd, "docs", "research", "index.md");
     await chmod(index, 0o444);
-    const before = await tree(cwd);
+    const before = await readTree(cwd);
 
     const result = await move(cwd, "areas/llm-wiki.md", "archives", "--apply");
 
     await chmod(index, 0o644);
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr, /Nothing was moved/);
-    assert.deepEqual(await tree(cwd), before);
+    assert.deepEqual(await readTree(cwd), before);
   });
 });
 
@@ -510,12 +520,12 @@ describe("wiki move: refusals", () => {
     const wiki = areaWiki();
     wiki["archives/llm-wiki.md"] = page("# Old\n\nOld.\n", `archived: ${date}`);
     const cwd = await makeTestWiki(wiki);
-    const before = await tree(cwd);
+    const before = await readTree(cwd);
 
     const result = await move(cwd, "areas/llm-wiki.md", "archives", "--apply");
 
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr, /archives\/llm-wiki\.md already exists/);
-    assert.deepEqual(await tree(cwd), before);
+    assert.deepEqual(await readTree(cwd), before);
   });
 });

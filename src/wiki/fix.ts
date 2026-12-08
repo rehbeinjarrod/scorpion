@@ -31,6 +31,15 @@ export async function fixWiki(
   findings: readonly Finding[],
 ): Promise<Finding[]> {
   const fixed: Finding[] = [];
+  const index = join(root, indexFile);
+  const unlisted = findings.filter(
+    (f) => f.rule === "orphan" || f.rule === "index-missing",
+  );
+  // An index this fix starts is there before any link is repaired, so a
+  // broken link to it is repaired too, not left for the next fix.
+  if (unlisted.length > 0 && (await kindOf(index)) === undefined) {
+    await writeFile(index, "# Research index\n");
+  }
   const byName = await filesByName(root);
   const edits = new Map<
     string,
@@ -71,12 +80,8 @@ export async function fixWiki(
     await writeFile(file, text);
   }
 
-  const unlisted = findings.filter(
-    (f) => f.rule === "orphan" || f.rule === "index-missing",
-  );
   if (unlisted.length > 0) {
-    const index = join(root, indexFile);
-    let text = await readFile(index, "utf8").catch(() => "# Research index\n");
+    let text = await readFile(index, "utf8");
     for (const finding of unlisted) {
       const folder = paraFolderOf(finding.file);
       if (folder === undefined) continue;
@@ -165,8 +170,8 @@ export function indexLine(text: string, file: string): string {
   const summary = outline.lead?.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? outline.lead;
   const url = file.split("/").map(encodeURIComponent).join("/");
   return [
-    `- [${escapeLabel(title)}](${url})`,
-    summary ? `: ${summary}` : "",
+    `- [${escapeText(title)}](${url})`,
+    summary ? `: ${escapeText(summary)}` : "",
     kind ? ` (${kind})` : "",
   ].join("");
 }
@@ -178,9 +183,12 @@ export function pageTitle(outline: MarkdownOutline, file: string): string {
   );
 }
 
-/** Escapes text for use as a Markdown link's label. */
-export function escapeLabel(text: string): string {
-  return text.replace(/[[\]\\]/g, "\\$&");
+/**
+ * Escapes plain text for a line of Markdown, in a link's label or beside the
+ * link, so nothing in it reads as a link, code or HTML.
+ */
+export function escapeText(text: string): string {
+  return text.replace(/[[\]\\`<]/g, "\\$&");
 }
 
 /**
