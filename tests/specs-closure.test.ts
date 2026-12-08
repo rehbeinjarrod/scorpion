@@ -80,6 +80,7 @@ describe("specs closure", () => {
   test("reports a changed requirement, a research-wiki file and a source file", async () => {
     const cwd = await closureRepo({
       ...landing,
+      "docs/architecture/AGENTS.md": "rules\n",
       "docs/requirements/thing.md": "changed\n",
       "docs/research/wiki/page.md": "page\n",
       "src/thing.ts": "changed\n",
@@ -89,6 +90,7 @@ describe("specs closure", () => {
     assert.deepEqual(
       result.findings.map((f) => [f.rule, f.file]),
       [
+        ["closure-path", "docs/architecture/AGENTS.md"],
         ["closure-path", "docs/requirements/thing.md"],
         ["closure-path", "docs/research/wiki/page.md"],
         ["closure-path", "src/thing.ts"],

@@ -13,10 +13,79 @@
         {
           "file": "tests/check.test.ts",
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "typecheck, lint and test are single commands"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "run the TypeScript entry points with node directly"
         }
       ],
       "deletion": "check no longer running one of typecheck, lint, test, check:generated, check:plugin, specs check or docs check, or npm run check no longer running checkSteps",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  { name: \"typecheck\", command: \"npm\", args: [\"run\", \"typecheck\"] },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  { name: \"lint\", command: \"npm\", args: [\"run\", \"lint\"] },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  { name: \"test\", command: \"npm\", args: [\"test\"] },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  { name: \"check:generated\", command: \"npm\", args: [\"run\", \"check:generated\"] },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  { name: \"check:plugin\", command: \"npm\", args: [\"run\", \"check:plugin\"] },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  {\n    name: \"specs check\",\n    command: \"npm\",\n    args: [\"run\", \"specs\", \"--\", \"check\"],\n  },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  {\n    name: \"docs check\",\n    command: \"npm\",\n    args: [\"run\", \"docs\", \"--\", \"check\"],\n  },\n",
+          "replacement": ""
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "steps: checkSteps,",
+          "replacement": "steps: checkSteps.slice(0, 1),"
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "steps: checkSteps,",
+          "replacement": "steps: [],"
+        },
+        {
+          "file": "package.json",
+          "text": "\"check\": \"node scripts/check.ts\"",
+          "replacement": "\"check\": \"npm test\""
+        },
+        {
+          "file": "package.json",
+          "text": "\"typecheck\": \"tsc --noEmit\"",
+          "replacement": "\"typecheck\": \"true\""
+        },
+        {
+          "file": "package.json",
+          "text": "\"specs\": \"node scripts/specs.ts\"",
+          "replacement": "\"specs\": \"true\""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -34,7 +103,23 @@
         }
       ],
       "deletion": "check stopping at the first failed step, or not naming each failed step",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  for (const step of steps)\n    results.push({ name: step.name, ...(await runStep(step, cwd)) });\n",
+          "replacement": "  for (const step of steps) {\n    const result = { name: step.name, ...(await runStep(step, cwd)) };\n    results.push(result);\n    if (!result.passed) break;\n  }\n"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "${passed ? \"pass\" : \"FAIL\"}  ${name}\\n",
+          "replacement": "${passed ? `pass  ${name}` : \"FAIL\"}\\n"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "resolve({ passed: false, output:",
+          "replacement": "resolve({ passed: true, output:"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -49,10 +134,35 @@
         {
           "file": "tests/check.test.ts",
           "name": "runs every step after a failure, names each failed step and exits 1"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "fails a step killed by a signal"
         }
       ],
       "deletion": "check exiting 0 with a failed step, or non-zero when all passed",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "results.every((r) => r.passed) ? 0 : 1",
+          "replacement": "0"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "results.every((r) => r.passed) ? 0 : 1",
+          "replacement": "results.some((r) => r.passed) ? 0 : 1"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "results.every((r) => r.passed) ? 0 : 1",
+          "replacement": "1"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "passed: code === 0,",
+          "replacement": "passed: !code,"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -70,7 +180,23 @@
         }
       ],
       "deletion": "check no longer printing a pass/FAIL summary line per step",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  for (const { name, passed } of results)\n    stdout += `${passed ? \"pass\" : \"FAIL\"}  ${name}\\n`;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "    stdout += `${passed ? \"pass\" : \"FAIL\"}  ${name}\\n`;\n",
+          "replacement": "    if (!passed) stdout += `FAIL  ${name}\\n`;\n"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "${passed ? \"pass\" : \"FAIL\"}  ${name}\\n",
+          "replacement": "${name}\\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -81,10 +207,25 @@
         {
           "file": "tests/check.test.ts",
           "name": "leave out wiki lint and build, so check gives the same answer everywhere and changes no file"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "typecheck, lint and test are single commands"
         }
       ],
       "deletion": "check running wiki lint",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "export const checkSteps: readonly Step[] = [\n",
+          "replacement": "export const checkSteps: readonly Step[] = [\n  {\n    name: \"wiki lint\",\n    command: \"npm\",\n    args: [\"run\", \"wiki\", \"--\", \"lint\"],\n  },\n"
+        },
+        {
+          "file": "package.json",
+          "text": "biome check . --error-on-warnings",
+          "replacement": "biome check . --error-on-warnings && npm run wiki -- lint"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -95,10 +236,34 @@
         {
           "file": "tests/check.test.ts",
           "name": "leave out wiki lint and build, so check gives the same answer everywhere and changes no file"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "typecheck, lint and test are single commands"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "run the TypeScript entry points with node directly"
         }
       ],
       "deletion": "check running build",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "export const checkSteps: readonly Step[] = [\n",
+          "replacement": "export const checkSteps: readonly Step[] = [\n  { name: \"build\", command: \"npm\", args: [\"run\", \"build\"] },\n"
+        },
+        {
+          "file": "package.json",
+          "text": "\"typecheck\": \"tsc",
+          "replacement": "\"typecheck\": \"npm run build && tsc"
+        },
+        {
+          "file": "package.json",
+          "text": "node scripts/check-generated.ts",
+          "replacement": "npm run build && node scripts/check-generated.ts"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -112,7 +277,18 @@
         }
       ],
       "deletion": "The repo's .claude/settings.json no longer running hook stop on Stop",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"Stop\": [",
+          "replacement": "\"SessionEnd\": ["
+        }
+      ],
       "evalCase": null
     },
     {
@@ -126,7 +302,18 @@
         }
       ],
       "deletion": "The shipped plugin's hooks running check",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "plugin/hooks/hooks.json",
+          "text": "    \"SessionStart\": [",
+          "replacement": "    \"Stop\": [\n      { \"hooks\": [{ \"type\": \"command\", \"command\": \"npm run check\" }] }\n    ],\n    \"SessionStart\": ["
+        },
+        {
+          "file": "plugin/hooks/hooks.json",
+          "text": "    \"SessionStart\": [",
+          "replacement": "    \"Stop\": [\n      { \"hooks\": [{ \"type\": \"command\", \"command\": \"node scripts/check.ts hook stop\" }] }\n    ],\n    \"SessionStart\": ["
+        }
+      ],
       "evalCase": null
     },
     {
@@ -141,10 +328,35 @@
         {
           "file": "tests/check-stop-hook.test.ts",
           "name": "is silent on a branch with no upstream that is not ahead of origin/main"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "is silent on a branch pushed to its own upstream, though ahead of origin/main"
         }
       ],
       "deletion": "hook stop running check or blocking on a clean tree not ahead of its upstream or origin/main",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (!hasUnfinishedWork(input.cwd)) return silent;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (!hasUnfinishedWork(input.cwd)) return silent;\n",
+          "replacement": "  if (!hasUnfinishedWork(input.cwd)) {\n    await runSteps(input.steps, input.cwd);\n    return silent;\n  }\n"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": " ??\n    git(cwd, [\"rev-list\", \"--count\", \"origin/main..HEAD\"]);",
+          "replacement": ";"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "git(cwd, [\"rev-list\", \"--count\", \"@{upstream}..HEAD\"]) ??\n    ",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -162,7 +374,28 @@
         }
       ],
       "deletion": "hook stop letting a red turn end with uncommitted or untracked changes",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "if (status === undefined || status !== \"\") return true;",
+          "replacement": "if (status === undefined) return true;"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "[\"status\", \"--porcelain\"]",
+          "replacement": "[\"status\", \"--porcelain\", \"--untracked-files=no\"]"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "[\"status\", \"--porcelain\"]",
+          "replacement": "[\"ls-files\", \"--others\", \"--exclude-standard\"]"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "git(cwd, [\"status\", \"--porcelain\"]);",
+          "replacement": "[\n    git(cwd, [\"diff\", \"--name-only\"]),\n    git(cwd, [\"ls-files\", \"--others\", \"--exclude-standard\"]),\n  ].join(\"\");"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -180,7 +413,23 @@
         }
       ],
       "deletion": "hook stop letting a red turn end with commits ahead of the upstream, or of origin/main with no upstream",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "return ahead === undefined || Number(ahead) > 0;",
+          "replacement": "return ahead === undefined;"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "\"@{upstream}..HEAD\"",
+          "replacement": "\"HEAD..@{upstream}\""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "\"origin/main..HEAD\"",
+          "replacement": "\"HEAD..origin/main\""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -198,7 +447,33 @@
         }
       ],
       "deletion": "hook stop blocking other than by JSON decision block with a reason and exit 0, or blocking a green check",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "JSON.stringify({ decision: \"block\", reason })",
+          "replacement": "reason"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "{ decision: \"block\", reason }",
+          "replacement": "{ reason }"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "{ decision: \"block\", reason }",
+          "replacement": "{ decision: \"block\" }"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "    exitCode: 0,\n    stdout: `${JSON.stringify({ decision: \"block\", reason })}\\n`,",
+          "replacement": "    exitCode: 2,\n    stdout: `${JSON.stringify({ decision: \"block\", reason })}\\n`,"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (failed.length === 0) return silent;\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -216,7 +491,38 @@
         }
       ],
       "deletion": "The block reason no longer naming each failed step with its output's tail, or exceeding about 4 KB",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "return blockWith(redReason(failed));",
+          "replacement": "return blockWith(redReason(failed.slice(0, 1)));"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "npm run check failed: ${failed.map((r) => r.name).join(\", \")}. Fix them before ending your turn. The tail of each failed step's output:\\n`;\n  const sections = failed.map((r) => `\\n== ${r.name} ==\\n`);",
+          "replacement": "npm run check failed. Fix it before ending your turn. The tail of each failed step's output:\\n`;\n  const sections = failed.map(() => \"\\n\");"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "${sections[i]}${tail(r.output.trimEnd(), share)}",
+          "replacement": "${sections[i]}"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": ".subarray(bytes.length - Math.max(0, max - Buffer.byteLength(marker)))",
+          "replacement": ".subarray(0, Math.max(0, max - Buffer.byteLength(marker)))"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "const reasonCap = 4000;",
+          "replacement": "const reasonCap = 40_000;"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "(await runSteps(input.steps, input.cwd)).filter(\n    (r) => !r.passed,\n  );\n  if (failed.length === 0) return silent;",
+          "replacement": "await runSteps(input.steps, input.cwd);\n  if (failed.every((r) => r.passed)) return silent;"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -230,7 +536,13 @@
         }
       ],
       "deletion": "hook stop letting a red turn end when Claude Code's input says stop_hook_active is true",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "scripts/check.ts",
+          "text": "const args = process.argv.slice(2);\n",
+          "replacement": "const args = process.argv.slice(2);\nif (args[1] === \"stop\" && JSON.parse(await text(process.stdin)).stop_hook_active)\n  process.exit(0);\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -244,7 +556,23 @@
         }
       ],
       "deletion": "hook stop running the steps, or not telling the agent to run npm ci, when node_modules is missing",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (!existsSync(join(input.cwd, \"node_modules\")))\n    return blockWith(\n      \"node_modules is missing, so npm run check can't run. Run `npm ci`, then finish your turn again.\",\n    );\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (!existsSync(join(input.cwd, \"node_modules\")))\n",
+          "replacement": "  const results = await runSteps(input.steps, input.cwd);\n  if (results && !existsSync(join(input.cwd, \"node_modules\")))\n"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "Run `npm ci`, then finish your turn again.",
+          "replacement": "Finish your turn again."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -259,10 +587,50 @@
         {
           "file": "tests/check-stop-hook.test.ts",
           "name": "the check command reads no environment variable, so none can skip the hook"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "the repo's settings run hook stop on Stop, with a timeout above check's runtime"
         }
       ],
       "deletion": "A flag or environment variable that skips hook stop",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (first === \"hook\" && second === \"stop\" && rest.length === 0)\n",
+          "replacement": "  if (first === \"hook\" && second === \"stop\" && rest.length > 0)\n    return { exitCode: 0, stdout: \"\", stderr: \"\" };\n  if (first === \"hook\" && second === \"stop\" && rest.length === 0)\n"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (!hasUnfinishedWork(input.cwd)) return silent;\n",
+          "replacement": "  if (process.env.SKIP_CHECK) return silent;\n  if (!hasUnfinishedWork(input.cwd)) return silent;\n"
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "const args = process.argv.slice(2);\n",
+          "replacement": "const args = process.argv.slice(2);\nif (process.env.SKIP_CHECK) process.exit(0);\n"
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "import { text } from \"node:stream/consumers\";\n",
+          "replacement": "import { env } from \"node:process\";\nimport { text } from \"node:stream/consumers\";\n\nif (env.SKIP_CHECK) process.exit(0);\n"
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "const args = process.argv.slice(2);\n",
+          "replacement": "const args = process.argv.slice(2);\nconst { env } = process;\nif (env.SKIP_CHECK) process.exit(0);\n"
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "const args = process.argv.slice(2);\n",
+          "replacement": "const args = process.argv.slice(2);\nif (args.includes(\"--skip\")) process.exit(0);\n"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "node scripts/check.ts hook stop",
+          "replacement": "test -n \\\"$SKIP_CHECK\\\" || node scripts/check.ts hook stop"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -276,7 +644,18 @@
         }
       ],
       "deletion": "The repo's settings running check on SubagentStop or any event but Stop",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/settings.json",
+          "text": "    \"Stop\": [",
+          "replacement": "    \"SubagentStop\": [\n      {\n        \"hooks\": [\n          { \"type\": \"command\", \"command\": \"node scripts/check.ts hook stop\" }\n        ]\n      }\n    ],\n    \"Stop\": ["
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "node scripts/wiki.ts hook summary",
+          "replacement": "npm run check"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -294,7 +673,23 @@
         }
       ],
       "deletion": "pre-push no longer running npm run check, or letting a push through while it fails",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check",
+          "replacement": "exec npm test"
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check",
+          "replacement": "npm run check || true"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -308,7 +703,18 @@
         }
       ],
       "deletion": "pre-push no longer a #!/bin/sh script committed with mode 100755",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".githooks/pre-push",
+          "text": "#!/bin/sh\n",
+          "replacement": "#!/bin/bash\n"
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "#!/bin/sh\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -322,7 +728,23 @@
         }
       ],
       "deletion": "prepare no longer setting core.hooksPath to .githooks",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "package.json",
+          "text": "then git config core.hooksPath .githooks;",
+          "replacement": "then true;"
+        },
+        {
+          "file": "package.json",
+          "text": "git config core.hooksPath .githooks",
+          "replacement": "git config core.hooksPath .git/hooks"
+        },
+        {
+          "file": "package.json",
+          "text": "\"prepare\": \"",
+          "replacement": "\"install-hooks\": \""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -336,7 +758,18 @@
         }
       ],
       "deletion": "prepare failing or writing files outside a git checkout",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "package.json",
+          "text": "if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks; fi",
+          "replacement": "git config core.hooksPath .githooks"
+        },
+        {
+          "file": "package.json",
+          "text": ".githooks; fi",
+          "replacement": ".githooks; else mkdir .githooks; fi"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -349,8 +782,44 @@
           "name": "runs npm ci, npm run check and npm run build on Node 22.18 and 24"
         }
       ],
-      "deletion": "CI no longer running npm ci, npm run check and npm run build on Node 22.18 and 24",
-      "mutation": null,
+      "deletion": "CI no longer running npm ci, npm run check and npm run build, in that order, on Node 22.18 and 24",
+      "mutation": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm ci\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run build\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n      - run: npm run build\n",
+          "replacement": "      - run: npm run build\n      - run: npm run check\n"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "node: [\"22.18\", \"24\"]",
+          "replacement": "node: [\"24\"]"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "node: [\"22.18\", \"24\"]",
+          "replacement": "node: [\"22.18\"]"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "node-version: ${{ matrix.node }}",
+          "replacement": "node-version: \"24\""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -364,7 +833,28 @@
         }
       ],
       "deletion": "CI no longer running specs closure against origin/main on a close-spec- branch",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - if: startsWith(github.head_ref, 'close-spec-')\n        run: npm run specs -- closure --base origin/main\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "closure --base origin/main",
+          "replacement": "closure --base HEAD"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "startsWith(github.head_ref, 'close-spec-')",
+          "replacement": "startsWith(github.head_ref, 'closure-')"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "fetch-depth: 0",
+          "replacement": "fetch-depth: 1"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -379,10 +869,69 @@
         {
           "file": "tests/specs-closure.test.ts",
           "name": "reports a changed requirement, a research-wiki file and a source file"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "reports a file moved into an allowed folder from outside"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "a folder whose name only starts like an allowed one is not allowed"
         }
       ],
-      "deletion": "specs closure passing a changed file outside docs/specs/ and docs/architecture/decisions/, or reporting one inside them",
-      "mutation": null,
+      "deletion": "specs closure passing a changed file outside docs/specs/ and docs/architecture/decisions/, or reporting one inside them, or no longer printing its findings as JSON or exiting 1 when there are any",
+      "mutation": [
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[\"docs/specs/\", \"docs/architecture/decisions/\"]",
+          "replacement": "[\"docs/specs/\", \"docs/architecture/decisions/\", \"docs/requirements/\"]"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[\"docs/specs/\", \"docs/architecture/decisions/\"]",
+          "replacement": "[\"docs/specs/\", \"docs/architecture/decisions/\", \"docs/research/\"]"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[\"docs/specs/\", \"docs/architecture/decisions/\"]",
+          "replacement": "[\"docs/specs/\", \"docs/architecture/decisions/\", \"src/\"]"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[\"docs/specs/\", \"docs/architecture/decisions/\"]",
+          "replacement": "[\"docs/specs/\"]"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[\"docs/specs/\", \"docs/architecture/decisions/\"]",
+          "replacement": "[\"docs/architecture/decisions/\"]"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[\"docs/specs/\", \"docs/architecture/decisions/\"]",
+          "replacement": "[\"docs/specs\", \"docs/architecture/decisions/\"]"
+        },
+        {
+          "file": "src/git/changes.ts",
+          "text": "    \"--no-renames\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "exitCode: findings.length > 0 ? 1 : 0,",
+          "replacement": "exitCode: 0,"
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "stdout: `${JSON.stringify({ findings }, null, 2)}\\n`,",
+          "replacement": "stdout: findings.map((f) => `${f.file}: ${f.message}\\n`).join(\"\"),"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[\"docs/specs/\", \"docs/architecture/decisions/\"]",
+          "replacement": "[\"docs/specs/\", \"docs/architecture/\"]"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -397,7 +946,18 @@
         }
       ],
       "deletion": "AGENTS.md's Code section no longer saying to merge a PR only when CI is green on its head commit",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "Merge a PR only when CI is green on its head commit, and never",
+          "replacement": "Never"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "Merge a PR only when CI is green on its head commit",
+          "replacement": "Merge a PR only when CI is green"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -422,7 +982,13 @@
         }
       ],
       "deletion": "The merge rule no longer forbidding git push --no-verify",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": ", and never push with `--no-verify`",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -454,10 +1020,98 @@
         {
           "file": "tests/check-push-hook.test.ts",
           "name": "the repo's settings run hook push before every Bash command, with no if and no onFailure"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "the settings' command refuses the push in a checkout with no node_modules"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "sees a push after text that could hide it"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "reads words as the shell does, through quotes and line continuations"
         }
       ],
       "deletion": "The push guard no longer refusing an agent's push that skips pre-push, or the repo's settings no longer running it on every Bash command",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "        if ((stripTabs ? line.replace(/^\\t+/, \"\") : line) === delimiter) break;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "new Set([\"--no-verify\", \"--no-verif\", \"--no-veri\"])",
+          "replacement": "new Set([\"--no-verif\", \"--no-veri\"])"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "new Set([\"--no-verify\", \"--no-verif\", \"--no-veri\"])",
+          "replacement": "new Set([\"--no-verify\"])"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "(end === -1 ? rest : rest.slice(0, end)).some(",
+          "replacement": "(end === -1 ? rest : rest.slice(0, end)).slice(0, 1).some("
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "  if (movesHooks) return true;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "/^core\\.hookspath(=|$)/i",
+          "replacement": "/^core\\.hooksPath(=|$)/"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "(word === \"git\" || word.endsWith(\"/git\")) &&",
+          "replacement": "i === 0 &&\n      (word === \"git\" || word.endsWith(\"/git\")) &&"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": " || word.endsWith(\"/git\")",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "    if (!optionsWithValue.has(option)) continue;\n",
+          "replacement": "    if (option !== \"-c\") continue;\n"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "simpleCommands(command).some(",
+          "replacement": "simpleCommands(command).slice(0, 1).some("
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "  ...(readsStdin ? { stdin: await text(process.stdin) } : {}),\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook push || exit 1",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"matcher\": \"Bash\"",
+          "replacement": "\"matcher\": \"Bash(git push)\""
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "word += this.#readDoubleQuoted();",
+          "replacement": "this.#readDoubleQuoted();"
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "return escaped === \"\\\\\\n\" ? \"\" : escaped.slice(1);",
+          "replacement": "return escaped.slice(1);"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -471,7 +1125,18 @@
         }
       ],
       "deletion": "The merge rule no longer naming going public with required checks as what retires it",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " Going public with required checks retires this rule.",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "Going public with required checks retires",
+          "replacement": "Going public retires"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -521,7 +1186,23 @@
         }
       ],
       "deletion": "CONTEXT.md no longer defining Binding check under Building the product",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "**Binding check**:\nA check whose failure stops work from moving on: an agent's turn ending, a push, or a merge. A check that only reports is advisory, not binding.\n_Avoid_: gate, guard, required check (a required check is one way to bind, at merge)\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": ": an agent's turn ending, a push, or a merge. A check that",
+          "replacement": ". A check that"
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": " A check that only reports is advisory, not binding.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {

@@ -110,6 +110,21 @@ describe("check", () => {
     assert.deepEqual(summary(result.stdout), ["FAIL  missing", "pass  after"]);
   });
 
+  test("fails a step killed by a signal", async () => {
+    const killed: Step = {
+      name: "killed",
+      command: process.execPath,
+      args: ["-e", 'process.kill(process.pid, "SIGKILL")'],
+    };
+    const result = await runCheck({
+      args: [],
+      cwd: await workingFolder(),
+      steps: [killed],
+    });
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(summary(result.stdout), ["FAIL  killed"]);
+  });
+
   test("rejects an unknown command with usage and exit 2", async () => {
     const result = await runCheck({
       args: ["nonsense"],
@@ -152,9 +167,20 @@ describe("CI", () => {
       await readFile(join(repoRoot, ".github", "workflows", "ci.yml"), "utf8"),
     );
     const job = workflow.jobs.check;
+    const steps: {
+      uses?: string;
+      with?: Record<string, unknown>;
+      run?: string;
+      if?: string;
+    }[] = job.steps;
     assert.deepEqual(job.strategy.matrix.node, ["22.18", "24"]);
+    const setup = steps.find((s) => s.uses?.startsWith("actions/setup-node"));
+    assert.match(
+      String(setup?.with?.["node-version"]),
+      /^\$\{\{ matrix\.node \}\}$/,
+    );
     // Conditional steps, such as the closure check, are pinned where they live.
-    const runs = (job.steps as { run?: string; if?: string }[])
+    const runs = steps
       .filter((s) => s.if === undefined)
       .map((s) => s.run)
       .filter((run) => run !== undefined);
@@ -180,7 +206,7 @@ describe("check's binding places", () => {
     assert.equal(pkg.scripts.check, "node scripts/check.ts");
     assert.match(
       await readFile(join(repoRoot, "scripts", "check.ts"), "utf8"),
-      /\bsteps: checkSteps\b/,
+      /\bsteps: checkSteps,/,
       "scripts/check.ts doesn't run checkSteps",
     );
     assert.ok(
