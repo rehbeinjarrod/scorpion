@@ -190,6 +190,13 @@ describe("spec front matter", () => {
     );
   });
 
+  test("rejects a landed spec of another type", () => {
+    assert.equal(
+      landedSpec.safeParse({ ...validSpec, type: "adr" }).success,
+      false,
+    );
+  });
+
   test("rejects a spec that is not built", () => {
     assert.equal(
       landedSpec.safeParse({ ...validSpec, status: "draft" }).success,

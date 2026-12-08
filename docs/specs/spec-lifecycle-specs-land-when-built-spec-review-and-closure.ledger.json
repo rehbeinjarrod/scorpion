@@ -13,7 +13,18 @@
         }
       ],
       "deletion": "The specs rules file no longer saying every built spec lands under docs/specs/",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "This folder holds **landed specs**: the fixed record of each spec once it is built. ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "- At closure the spec lands here as the issue's final text: the record of what agents were authorised to build.\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -38,7 +49,18 @@
         }
       ],
       "deletion": "The specs rules file no longer saying a spec is written and refined in its issue until it is built",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "- A spec is written and refined in its GitHub issue, and built through the sub-issues and PRs under it. It stays there until its closure.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " It stays there until its closure.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -63,7 +85,28 @@
         }
       ],
       "deletion": "The specs rules file or the spec-review skill no longer saying a landed spec is the issue's final text, appended verbatim",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " as the issue's final text: the record of what agents were authorised to build",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "lands the spec here from the issue's final text, with",
+          "replacement": "lands the spec here, with"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "append the issue's body exactly as it stands, with",
+          "replacement": "append a summary of the issue's body, with"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " Never retype, reword or trim it: the landed spec is the issue's final text.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -98,8 +141,39 @@
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "Dropping `issue` from the landed-spec schema, docs check no longer holding landed specs to that schema, or the Stop hook, pre-push or CI no longer running check",
-      "mutation": null,
+      "deletion": "Dropping `issue` from the landed-spec schema or letting it hold anything but an issue's URL, docs check no longer holding landed specs to that schema, or the Stop hook, pre-push or CI no longer running check",
+      "mutation": [
+        {
+          "file": "src/schemas/spec.ts",
+          "text": "    issue: githubIssueUrl.meta({ description: \"The spec issue's URL\" }),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/schemas/spec.ts",
+          "text": "issue: githubIssueUrl.meta(",
+          "replacement": "issue: z.string().meta("
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "  if (file.startsWith(specsFolder)) return landedSpec;\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -110,6 +184,10 @@
         {
           "file": "tests/doc-front-matter.test.ts",
           "name": "accepts a landed spec"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "rejects a landed spec of another type"
         },
         {
           "file": "tests/doc-front-matter.test.ts",
@@ -124,8 +202,49 @@
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "Loosening `type: spec` or `status: built` in the landed-spec schema, docs check no longer holding landed specs to that schema, or the Stop hook, pre-push or CI no longer running check",
-      "mutation": null,
+      "deletion": "Loosening `type: spec` or `status: built` in the landed-spec schema or dropping `date` or `tags` from it, docs check no longer holding landed specs to that schema, or the Stop hook, pre-push or CI no longer running check",
+      "mutation": [
+        {
+          "file": "src/schemas/spec.ts",
+          "text": "type: z.literal(\"spec\")",
+          "replacement": "type: z.string()"
+        },
+        {
+          "file": "src/schemas/spec.ts",
+          "text": "status: z.literal(\"built\")",
+          "replacement": "status: z.string()"
+        },
+        {
+          "file": "src/schemas/spec.ts",
+          "text": "    date: isoDate.meta({ description: \"The spec's closure date\" }),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/schemas/spec.ts",
+          "text": "    tags,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "  if (file.startsWith(specsFolder)) return landedSpec;\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -143,7 +262,33 @@
         }
       ],
       "deletion": "specs check no longer reporting a landed spec named other than its title's kebab-case slug, such as with its issue number, or the Stop hook, pre-push or CI no longer running check",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (spec.name === spec.expectedName) continue;",
+          "replacement": "continue;"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (spec.name === spec.expectedName) continue;",
+          "replacement": "if (spec.name.replace(/^\\d+-/, \"\") === spec.expectedName) continue;"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -157,7 +302,18 @@
         }
       ],
       "deletion": "Deleting the spec template, or its front matter no longer validating as a landed spec",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/templates/docs/spec.md",
+          "text": "---\ntype: spec\nstatus: built\ndate: {{date}}\nissue: \"{{issue}}\"\ntags: [spec]\n---\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/templates/docs/spec.md",
+          "text": "issue: \"{{issue}}\"\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -209,7 +365,53 @@
         }
       ],
       "deletion": "The specs rules file no longer saying how specs land, their front matter, or the review and closure loop",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "## Where a spec lives\n\n- A spec is written and refined in its GitHub issue, and built through the sub-issues and PRs under it. It stays there until its closure.\n- At closure the spec lands here as the issue's final text: the record of what agents were authorised to build.\n- A landed spec never changes, except for a link's target when the linked file moves. CI enforces it with `npm run history -- check --base origin/main`. A later change to the same behaviour is a new spec, with its own issue.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "Name the file after the spec's title in kebab-case, with no number, e.g. `spec-lifecycle.md`. The issue is the stable identifier.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "| Field | Holds |\n|---|---|\n| `type` | `spec` |\n| `status` | `built` |\n| `date` | The closure date |\n| `issue` | The spec issue's URL, e.g. `https://github.com/rehbeinjarrod/scorpion/issues/32` |\n| `tags` | `[spec, …]` |\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "- **Conformance**: does the code do what each story and decision asks? It reports missing or partial behaviour, scope creep and behaviour built wrong, quoting the spec line.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "- **Coverage**: for each story, which deterministic test would fail if the behaviour were removed? A story with no such test is a finding, even when the code works. Stories only an eval could cover are listed, but are not findings until an evals framework exists.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "Each run ends in exactly one outcome, never both:",
+          "replacement": "A run may end in either outcome, or both:"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "- **Findings.** Open the findings as sub-issues of the spec, labelled `ready-for-agent`, grouped one sub-issue per spec subsection and axis, and split when too big for one agent session; each lists its findings with their axis and spec line. The first sub-issue carries the ledger, for its PR to commit. Then stop. The findings go through the normal issue flow, and the review runs again once they are fixed. The operator waives a finding by closing its sub-issue as \"not planned\" with a reason, and later reviews skip it. They also skip a finding an open sub-issue already carries, matching finding by finding. A closure PR still open from an earlier clean run is closed, since the spec is no longer clean.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "- **Clean.** Open one closure PR. It:\n  - lands the spec here from the issue's final text, with the front matter above, and commits its ledger beside it;\n  - moves each ADR whose `spec` names the issue to `accepted`, and in the same edit sets its `spec` to the landed spec's path (see [the ADR rules](../architecture/AGENTS.md));\n  - carries `Closes #N` for the spec issue;\n  - touches no requirement and nothing in the research wiki. CI enforces it on a `close-spec-` branch with `npm run specs -- closure --base origin/main`, which fails on any changed file outside `docs/specs/` and `docs/architecture/decisions/`.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "The operator's merge of the closure PR is the acceptance. ",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -223,7 +425,18 @@
         }
       ],
       "deletion": "Deleting the docs/specs/ row from the root layout table, or its link to the rules file",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "| `docs/specs/` | input | Landed specs: the fixed record of each built spec, slices of the requirements. Specs are worked in their issue and land here at closure. Read `docs/specs/AGENTS.md` before reviewing or closing a spec. |\n",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " Read `docs/specs/AGENTS.md` before reviewing or closing a spec.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -241,7 +454,28 @@
         }
       ],
       "deletion": "docs check no longer reporting an ADR whose landed-spec path under docs/specs/ doesn't exist, or the Stop hook, pre-push or CI no longer running check",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "return missingSpec(file, result.data.spec, files);",
+          "replacement": "return;"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -256,7 +490,18 @@
         }
       ],
       "deletion": "The specs rules file no longer saying a spec is a slice of the requirements, so covering less or wording it differently is not a miss",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "A spec is a slice of the requirements in [`docs/requirements/`](../requirements/). ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " A spec that covers less than a requirement, or words it differently, is a slice, not a miss or a duplicate.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -281,7 +526,13 @@
         }
       ],
       "deletion": "The specs rules file no longer saying requirements never track the specs that slice them",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "Requirements never track the specs that slice them, and closure",
+          "replacement": "Closure"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -296,7 +547,18 @@
         }
       ],
       "deletion": "A requirement gaining a field naming the specs that slice it",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/templates/docs/requirement.md",
+          "text": "status: draft\n",
+          "replacement": "status: draft\nspec: \"{{spec}}\"\n"
+        },
+        {
+          "file": "docs/templates/docs/requirement.md",
+          "text": "status: draft\n",
+          "replacement": "status: draft\nspecs: []\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -311,7 +573,13 @@
         }
       ],
       "deletion": "The closure check no longer limiting the closure's files to the spec, its ledger and the accepted ADRs, so a requirement could change",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " Then `git status --porcelain` must list only the new spec file, the spec's ledger and the accepted ADRs: closure touches no requirement, nothing in the research wiki and no other file.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -330,7 +598,23 @@
         }
       ],
       "deletion": "A closure PR touching a requirement, or any file outside docs/specs/ and the ADRs",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[\"docs/specs/\", \"docs/architecture/decisions/\"]",
+          "replacement": "[\"docs/specs/\", \"docs/architecture/decisions/\", \"docs/requirements/\"]"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[\"docs/specs/\", \"docs/architecture/decisions/\"]",
+          "replacement": "[\"docs/specs/\", \"docs/architecture/decisions/\", \"src/\"]"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - if: startsWith(github.head_ref, 'close-spec-')\n        run: npm run specs -- closure --base origin/main\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -344,7 +628,13 @@
         }
       ],
       "deletion": "The specs rules file no longer saying a spec may name no requirements",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "- A spec may name no requirements.\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -366,7 +656,33 @@
         }
       ],
       "deletion": "Making `spec` optional in the ADR schema, docs check no longer holding ADRs to that schema, or the Stop hook, pre-push or CI no longer running check",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/adr.ts",
+          "text": "z.union([githubIssueUrl, landedSpecPath])",
+          "replacement": "z.union([githubIssueUrl, landedSpecPath]).optional()"
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "if (file.startsWith(decisionsFolder)) {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -384,7 +700,18 @@
         }
       ],
       "deletion": "The ADR schema no longer accepting a spec issue URL, or accepting other values",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/adr.ts",
+          "text": "z.union([githubIssueUrl, landedSpecPath])",
+          "replacement": "landedSpecPath"
+        },
+        {
+          "file": "src/schemas/adr.ts",
+          "text": "z.union([githubIssueUrl, landedSpecPath])",
+          "replacement": "z.union([githubIssueUrl, landedSpecPath, z.string()])"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -403,7 +730,18 @@
         }
       ],
       "deletion": "Letting an accepted ADR keep its spec's issue URL, or no longer accepting the landed spec's path",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/adr.ts",
+          "text": "/^(?:accepted|superseded by ADR-\\d{4})$/",
+          "replacement": "/^superseded by ADR-\\d{4}$/"
+        },
+        {
+          "file": "src/schemas/adr.ts",
+          "text": "z.union([githubIssueUrl, landedSpecPath])",
+          "replacement": "githubIssueUrl"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -430,7 +768,38 @@
         }
       ],
       "deletion": "The ADR schema letting an accepted ADR keep its spec's issue URL, docs check no longer holding ADRs to that schema or no longer reporting an ADR naming a landed spec that doesn't exist, or the Stop hook, pre-push or CI no longer running check",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/adr.ts",
+          "text": "/^(?:accepted|superseded by ADR-\\d{4})$/",
+          "replacement": "/^superseded by ADR-\\d{4}$/"
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "if (file.startsWith(decisionsFolder)) {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "return missingSpec(file, result.data.spec, files);",
+          "replacement": "return;"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -445,7 +814,13 @@
         }
       ],
       "deletion": "Letting an ADR be accepted while its spec is still in its issue",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/adr.ts",
+          "text": "/^(?:accepted|superseded by ADR-\\d{4})$/",
+          "replacement": "/^superseded by ADR-\\d{4}$/"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -472,7 +847,38 @@
         }
       ],
       "deletion": "The ADR schema letting an ADR be accepted while its spec is still in its issue, docs check no longer holding ADRs to that schema or no longer reporting an ADR naming a landed spec that doesn't exist, or the Stop hook, pre-push or CI no longer running check",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/adr.ts",
+          "text": "/^(?:accepted|superseded by ADR-\\d{4})$/",
+          "replacement": "/^superseded by ADR-\\d{4}$/"
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "if (file.startsWith(decisionsFolder)) {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "return missingSpec(file, result.data.spec, files);",
+          "replacement": "return;"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -487,7 +893,13 @@
         }
       ],
       "deletion": "The ADR rules no longer allowing an agent building the spec to amend a proposed ADR",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": " While it is proposed, any agent building the spec may amend it to record what the build sharpens.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -512,7 +924,13 @@
         }
       ],
       "deletion": "The ADR rules no longer saying an ADR arising outside spec work names the spec that session produces",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": "- An ADR that arises outside spec work, such as from a grilling or an architecture review, names the spec that session produces.\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -540,7 +958,28 @@
         }
       ],
       "deletion": "docs check no longer reporting an ADR without its spec, as ADRs 0001–0003 were, or the Stop hook, pre-push or CI no longer running check",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/adr.ts",
+          "text": "z.union([githubIssueUrl, landedSpecPath])",
+          "replacement": "z.union([githubIssueUrl, landedSpecPath]).default(\"\")"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -554,7 +993,23 @@
         }
       ],
       "deletion": "The ADR rules saying \"the human\" again, or no longer naming the operator as who accepts and rejects",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": "and the operator decides:",
+          "replacement": "and the human decides:"
+        },
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": " The operator's merge is the acceptance.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": ", and only the operator moves it to `rejected`",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -568,7 +1023,13 @@
         }
       ],
       "deletion": "Dropping the `spec` field from the ADR template",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/templates/docs/adr.md",
+          "text": "spec: \"{{spec}}\"\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -583,7 +1044,18 @@
         }
       ],
       "deletion": "The spec-review skill no longer taking a spec issue number as its argument",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "argument-hint: <spec issue number>\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "The argument is the spec issue's number.\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -608,7 +1080,23 @@
         }
       ],
       "deletion": "The spec-review skill no longer pinning a clean `main`, or no longer passing sub-issues and PRs to the reviewers as pointers",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Run `git fetch origin main`, then check that the checkout is on `main`, `git status --porcelain` prints nothing, and `git rev-parse HEAD` equals `git rev-parse origin/main`. When any check fails, say which, and stop: the reviewers read the working tree, so it must be exactly `main`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "`git status --porcelain` prints nothing, and",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- the **done** sub-issues, each as `#S title` with its merged PRs as `PR #P title`, as pointers to where to look;\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -633,7 +1121,28 @@
         }
       ],
       "deletion": "The conformance brief no longer asking for missing or partial behaviour, scope creep and behaviour built wrong, each quoting the spec line",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " (a) stories or decisions the spec asked for that are missing or partial;",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " (b) behaviour traceable to this spec's sub-issues or PRs that the spec didn't ask for (scope creep);",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "; (c) stories or decisions that look implemented but where the implementation looks wrong",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Quote the spec line for each finding, with `path:line` evidence.",
+          "replacement": "Give `path:line` evidence for each finding."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -659,10 +1168,35 @@
         {
           "file": "tests/spec-review-skill.test.ts",
           "name": "the coverage brief returns every row on a first run, and only the changed rows, each with its reason, against a ledger on main"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief asks for the deterministic tests that would fail if a story's behaviour were removed, named in its row"
         }
       ],
       "deletion": "Deleting the coverage brief, or its asking for a ledger row per story naming the tests that pin it",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "**Coverage brief**: \"Class each user story in the spec by the rule under *Classifying a story* in `docs/specs/AGENTS.md`: read it there and apply it as written, splitting a mixed story into parts. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. A test pins a story only when breaking the behaviour turns it red; read its assertions. Return ledger rows in the shape of `schemas/ledger.schema.json`, as one JSON array: each row names its tests by file and innermost `test(` or `it(` title, says in `deletion` what removing the behaviour breaks, or for a `done` row its evidence (a PR, issue or commit), and has `mutation` and `evalCase` null. With no ledger given, return a row for every story and part. With a ledger given, it is the one on `main`: return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story: they aren't findings until an evals framework exists. Change nothing. Under 400 words, the rows aside.\"\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " With no ledger given, return a row for every story and part.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "each row names its tests by file and innermost `test(` or `it(` title, says",
+          "replacement": "each row says"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -687,7 +1221,18 @@
         }
       ],
       "deletion": "The coverage brief no longer reporting a test or enforcer row with no tests as a finding even when the code works",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings;",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "rows with no tests, even when the code works, quoting",
+          "replacement": "rows with no tests, when the code doesn't work, quoting"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -712,7 +1257,13 @@
         }
       ],
       "deletion": "The coverage brief raising eval-only rows as findings",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "listed by story: they aren't findings until an evals framework exists.",
+          "replacement": "listed by story: these are findings too."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -737,7 +1288,23 @@
         }
       ],
       "deletion": "The skill no longer spawning both reviewers in one message with fresh context, or no longer presenting their reports side by side without merging or reranking",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Spawn both reviewers in one message, as two `general-purpose` subagents, so they run in parallel with fresh context.",
+          "replacement": "Review on each axis yourself, one after the other."
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Present the two reports under `## Conformance` and `## Coverage` headings,",
+          "replacement": "Present the two reports merged into one list,"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Each axis stands alone, in its reviewer's order, so one can't mask the other: a change can pass one and fail the other.\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -762,7 +1329,23 @@
         }
       ],
       "deletion": "The findings outcome no longer opening findings as sub-issues of the spec labelled `ready-for-agent`, then stopping",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "gh issue create --label ready-for-agent ",
+          "replacement": "gh issue create "
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "gh api --method POST repos/{owner}/{repo}/issues/N/sub_issues -F sub_issue_id=<id>\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "and any closure PR you closed, and stop.",
+          "replacement": "and any closure PR you closed."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -787,7 +1370,18 @@
         }
       ],
       "deletion": "The skill no longer skipping findings whose sub-issue was closed as \"not planned\"",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- **Waived**: closed with `state_reason` `not_planned`. Read each one's body and comments (`gh issue view S --comments`): the operator's reason is there.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- **Waived**: a waived sub-issue already raised the same gap (same story or decision, same missing behaviour or test). Skip it, and note the sub-issue it matches.\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -812,7 +1406,18 @@
         }
       ],
       "deletion": "The skill no longer taking exactly one outcome, findings or a closure PR",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Take exactly one. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "When step 4 left no new finding, open the closure PR",
+          "replacement": "Whatever step 4 left, open the closure PR"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -837,7 +1442,18 @@
         }
       ],
       "deletion": "The skill and rules no longer saying the review runs again once its findings are fixed or waived",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " The operator runs the review again once they are fixed or waived.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": ", and the review runs again once they are fixed",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -862,7 +1478,18 @@
         }
       ],
       "deletion": "The clean outcome no longer landing the spec and committing its ledger in the closure",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "It lands the spec, commits its ledger, accepts its ADRs",
+          "replacement": "It accepts its ADRs"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Commit the spec file, the spec's ledger and the accepted ADRs as",
+          "replacement": "Commit the accepted ADRs as"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -884,10 +1511,35 @@
         {
           "file": "tests/spec-review-skill.test.ts",
           "name": "a clean run commits the ledger in the closure PR"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the closure lands the spec under docs/specs/ with its front matter"
         }
       ],
-      "deletion": "The closure no longer landing and committing the spec file",
-      "mutation": null,
+      "deletion": "The closure no longer landing the spec file under docs/specs/ with its front matter, or no longer committing it",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "It lands the spec, commits its ledger,",
+          "replacement": "It commits its ledger,"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Commit the spec file, the spec's ledger and",
+          "replacement": "Commit the spec's ledger and"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Write the front matter and title, in the shape of [the spec template](../../../docs/templates/docs/spec.md):\n\n```markdown\n---\ntype: spec\nstatus: built\ndate: <today, from `date +%F`>\nissue: \"<url>\"\ntags: [spec, <one to three lowercase kebab-case tags naming the spec's subject>]\n---\n\n# <the issue's title>\n\n```\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " >> docs/specs/<slug>.md`",
+          "replacement": "`"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -910,7 +1562,33 @@
         }
       ],
       "deletion": "docs check no longer reporting a landed spec whose front matter breaks the spec schema, specs check no longer reporting one not named after its title, or the Stop hook, pre-push or CI no longer running check",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "  if (file.startsWith(specsFolder)) return landedSpec;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (spec.name === spec.expectedName) continue;",
+          "replacement": "continue;"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -925,7 +1603,28 @@
         }
       ],
       "deletion": "The closure no longer moving each ADR naming the spec to `accepted` and pointing its `spec` at the landed spec",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- **Accept** each one at `status: proposed` that isn't rejected.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- `status: proposed` becomes `status: accepted`;\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- the `spec` line, quoted or not, becomes `spec: ../../specs/<slug>.md`.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "  - moves each ADR whose `spec` names the issue to `accepted`, and in the same edit sets its `spec` to the landed spec's path (see [the ADR rules](../architecture/AGENTS.md));\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -980,7 +1679,13 @@
         }
       ],
       "deletion": "The closure PR body no longer carrying `Closes #N`",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Closes #N\n\nClosure of spec",
+          "replacement": "Closure of spec"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1004,7 +1709,13 @@
         }
       ],
       "deletion": "The ADR rules no longer saying the operator's merge is the acceptance",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": " The operator's merge is the acceptance.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1019,7 +1730,33 @@
         }
       ],
       "deletion": "The rules or skill no longer saying an ADR rejected in a closure PR review comment is left out of the next closure run",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- the operator rejected it in a comment on any closure PR from the list: a PR comment, a review, or an inline review comment. Read all three: `gh pr view <P> --json comments,reviews` and `gh api --paginate repos/{owner}/{repo}/pulls/<P>/comments`. The operator is the account the skill runs as, from `gh api user --jq .login`. A comment rejects an ADR when it says not to accept it.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- **Leave out** every other one, each with its reason: rejected, with the comment, or another status, such as one already accepted.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " To reject an ADR, leave a review comment saying so, then run spec review again.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " To reject an ADR, the operator leaves a review comment on the closure PR, and the next run redoes closure without accepting it; the operator moves that ADR to `rejected`.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": "; an ADR rejected in review of the closure PR is left out of the next closure run",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1044,7 +1781,13 @@
         }
       ],
       "deletion": "The closure check no longer limiting the closure's files to the spec, its ledger and the accepted ADRs, so the research wiki could change",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " Then `git status --porcelain` must list only the new spec file, the spec's ledger and the accepted ADRs: closure touches no requirement, nothing in the research wiki and no other file.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1063,7 +1806,18 @@
         }
       ],
       "deletion": "A closure PR touching the research wiki",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[\"docs/specs/\", \"docs/architecture/decisions/\"]",
+          "replacement": "[\"docs/specs/\", \"docs/architecture/decisions/\", \"docs/research/\"]"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - if: startsWith(github.head_ref, 'close-spec-')\n        run: npm run specs -- closure --base origin/main\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1077,7 +1831,13 @@
         }
       ],
       "deletion": "The wiki page schema accepting a project `goal` that isn't one fixed link",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/wiki-page.ts",
+          "text": ".union([githubIssueUrl, goalPath], {",
+          "replacement": ".union([githubIssueUrl, goalPath, z.string()], {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1091,7 +1851,13 @@
         }
       ],
       "deletion": "Wiki lint no longer reporting a project whose `goal` is progress prose or another non-link",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/lint.ts",
+          "text": "frontMatter: checked.mapping });\n      findings.push(...checked.findings);",
+          "replacement": "frontMatter: checked.mapping });\n      findings.push(...checked.findings.filter((f) => f.property !== \"goal\"));"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1106,7 +1872,13 @@
         }
       ],
       "deletion": "The wiki rules no longer saying no build step starts a wiki operation",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " No build step starts a wiki operation: writing, implementing, reviewing or closing a spec never captures, ingests, queries, lints, moves or promotes anything here, and never updates a page to match the build's progress.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1130,7 +1902,33 @@
         }
       ],
       "deletion": "The wiki rules or the ingest, query, lint or review skill describing `goal` other than as one fixed link",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "A project's `goal` is one fixed link to the build outcome it serves, and nothing else:",
+          "replacement": "A project's `goal` describes the build outcome it serves and its progress, such as:"
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "with that goal in `goal`, as one fixed link: the spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' \"Goals\"). Never progress prose.",
+          "replacement": "with that goal in `goal`, described in prose."
+        },
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": "In `projects/` it links its `goal`: one fixed link, a spec's GitHub issue URL or a relative path to a requirement, an ADR or a landed spec (the rules' \"Goals\").",
+          "replacement": "In `projects/` it describes its `goal` in prose."
+        },
+        {
+          "file": ".claude/skills/wiki-lint/SKILL.md",
+          "text": "one fixed link to the build outcome the project serves, a spec's GitHub issue URL or a relative path to a requirement, an ADR or a landed spec (the rules' \"Goals\"). Replace prose with the link it names, such as the issue it mentions; never describe progress.",
+          "replacement": "the build outcome the project serves, described in prose."
+        },
+        {
+          "file": ".claude/skills/wiki-review/SKILL.md",
+          "text": "each project and its `goal`, one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' \"Goals\").",
+          "replacement": "each project and its `goal`, described in prose."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1154,7 +1952,13 @@
         }
       ],
       "deletion": "The wiki rules no longer saying archiving a project whose goal is met or dropped stays with the operator's weekly review",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " Archiving a project whose goal is met or dropped stays with the operator's weekly [review](#review).",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
