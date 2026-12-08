@@ -114,12 +114,13 @@ describe("docs check: links", () => {
   test("reports a missing file and a missing heading anchor as JSON findings, and exits 1", async () => {
     const cwd = await docsRepo({
       "docs/guide.md": guide,
-      "docs/index.md": `${common}# Index\n\n[Gone](gone.md)\n\n[Renamed](guide.md#setup)\n`,
+      "docs/index.md": `${common}# Index\n\n[Gone](gone.md)\n\n[Renamed](guide.md#setup)\n\n[Below](#gone)\n`,
     });
     const result = await check(cwd);
     assert.deepEqual(brief(result.findings), [
       "relative-link docs/index.md:9 gone.md",
       "anchor docs/index.md:11 guide.md#setup",
+      "anchor docs/index.md:13 #gone",
     ]);
     assert.match(result.findings[0]?.message ?? "", /docs\/gone\.md/);
     assert.equal(result.exitCode, 1);
@@ -249,6 +250,29 @@ describe("docs check: front matter", () => {
       );
     }
     assert.equal(result.exitCode, 1);
+  });
+
+  test("reports a doc with any one of type, status, date or tags missing or bad", async () => {
+    for (const [property, ...bad] of [
+      ["type", '""', "[how-to]"],
+      ["status", '""', "1"],
+      ["date", "7 December 2026", "2026-13-07"],
+      ["tags", "[]", "how-to", "[1]"],
+    ] as const) {
+      const line = new RegExp(`^${property}: .*\\n`, "m");
+      for (const broken of ["", ...bad.map((v) => `${property}: ${v}\n`)]) {
+        const cwd = await docsRepo({
+          "docs/guide.md": guide.replace(line, broken),
+        });
+        const { findings } = await check(cwd);
+        assert.deepEqual(brief(findings), ["front-matter docs/guide.md"]);
+        assert.match(
+          findings[0]?.message ?? "",
+          new RegExp(`^${property}\\b[^;]*$`),
+          broken,
+        );
+      }
+    }
   });
 
   test("reports a doc with no front matter", async () => {

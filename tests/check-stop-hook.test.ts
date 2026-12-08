@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
@@ -69,6 +69,20 @@ async function commit(cwd: string, file: string): Promise<void> {
   git(cwd, "commit", "--quiet", "-m", file);
 }
 
+/** A red step that leaves a file beside the checkout, and whether it ran. */
+function tracedStep(cwd: string): { traced: Step; ran: () => boolean } {
+  const marker = join(cwd, "..", "ran");
+  const traced: Step = {
+    name: "traced",
+    command: process.execPath,
+    args: [
+      "-e",
+      `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "");process.exitCode = 1;`,
+    ],
+  };
+  return { traced, ran: () => existsSync(marker) };
+}
+
 async function stop(cwd: string, steps: readonly Step[]) {
   return runCheck({ args: ["hook", "stop"], cwd, steps });
 }
@@ -94,6 +108,16 @@ function silent(result: { exitCode: number; stdout: string; stderr: string }) {
 describe("check hook stop", () => {
   test("is silent on a clean tree pushed to its upstream, without running a step", async () => {
     const cwd = await pushedCheckout();
+    const { traced, ran } = tracedStep(cwd);
+    silent(await stop(cwd, [traced]));
+    assert.equal(ran(), false, "a step ran");
+  });
+
+  test("is silent on a branch pushed to its own upstream, though ahead of origin/main", async () => {
+    const cwd = await pushedCheckout();
+    git(cwd, "checkout", "--quiet", "-b", "feature");
+    await commit(cwd, "feature.txt");
+    git(cwd, "push", "--quiet", "-u", "origin", "feature");
     silent(await stop(cwd, red));
   });
 
@@ -175,18 +199,10 @@ describe("check hook stop", () => {
     const cwd = await pushedCheckout();
     await rm(join(cwd, "node_modules"), { recursive: true });
     await writeFile(join(cwd, "new.txt"), "new\n");
-    const marker = join(cwd, "ran");
-    const touch: Step = {
-      name: "touch",
-      command: process.execPath,
-      args: [
-        "-e",
-        `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "")`,
-      ],
-    };
-    const reason = block(await stop(cwd, [touch]));
+    const { traced, ran } = tracedStep(cwd);
+    const reason = block(await stop(cwd, [traced]));
     assert.match(reason, /npm ci/);
-    await assert.rejects(readFile(marker), "a step ran");
+    assert.equal(ran(), false, "a step ran");
   });
 
   test("blocks a red check when Claude Code's input says stop_hook_active is true", async () => {
@@ -286,7 +302,7 @@ describe("check hook stop's wiring", () => {
     for (const path of checkFiles)
       assert.doesNotMatch(
         await readFile(join(repoRoot, path), "utf8"),
-        /process\.env/,
+        /process\.env|node:process/,
         path,
       );
   });

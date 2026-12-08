@@ -16,7 +16,23 @@
         }
       ],
       "deletion": "check no longer running check:plugin, or check:plugin no longer running claude plugin validate --strict plugin",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  { name: \"check:plugin\", command: \"npm\", args: [\"run\", \"check:plugin\"] },\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "claude plugin validate --strict plugin",
+          "replacement": "claude plugin validate plugin"
+        },
+        {
+          "file": "package.json",
+          "text": "claude plugin validate --strict plugin",
+          "replacement": "claude --version"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -34,7 +50,23 @@
         }
       ],
       "deletion": "The Claude Code CLI no longer a devDependency pinned to an exact version, or check:plugin gaining a skip path",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "package.json",
+          "text": "\"@anthropic-ai/claude-code\": \"",
+          "replacement": "\"@anthropic-ai/claude-code\": \"^"
+        },
+        {
+          "file": "package.json",
+          "text": "\"@anthropic-ai/claude-code\": \"",
+          "replacement": "\"@anthropic-ai/sdk\": \""
+        },
+        {
+          "file": "package.json",
+          "text": "claude plugin validate --strict plugin",
+          "replacement": "command -v claude >/dev/null || exit 0; claude plugin validate --strict plugin"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -48,7 +80,23 @@
         }
       ],
       "deletion": "plugin.json losing its version or its author's name",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "plugin/.claude-plugin/plugin.json",
+          "text": "\"version\": \"",
+          "replacement": "\"release\": \""
+        },
+        {
+          "file": "plugin/.claude-plugin/plugin.json",
+          "text": "\"author\": {",
+          "replacement": "\"maintainer\": {"
+        },
+        {
+          "file": "plugin/.claude-plugin/plugin.json",
+          "text": "\"author\": {\n    \"name\": \"",
+          "replacement": "\"author\": {\n    \"url\": \""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -63,7 +111,28 @@
         }
       ],
       "deletion": "AGENTS.md's Code section no longer saying to bump plugin.json's version in any PR that changes shipped content, patch for fixes and minor for new or changed skills",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "Bump `version` in `plugin/.claude-plugin/plugin.json` in any PR that changes shipped content under `plugin/`: patch for fixes, minor for new or changed skills. ",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " in any PR that changes shipped content under `plugin/`",
+          "replacement": " before a release"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "patch for fixes, minor for new or changed skills",
+          "replacement": "patch for fixes"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "patch for fixes, minor for new or changed skills",
+          "replacement": "minor for new or changed skills"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -96,6 +165,26 @@
           "file": ".github/workflows/ci.yml",
           "text": "run: npm run history -- check --base origin/main",
           "replacement": "run: npm run history"
+        },
+        {
+          "file": "src/history/plugin-version.ts",
+          "text": "return path.startsWith(\"plugin/\") &&",
+          "replacement": "return path.startsWith(\"plugin/skills/\") &&"
+        },
+        {
+          "file": "src/history/plugin-version.ts",
+          "text": "isHigher(to, from)",
+          "replacement": "to !== from"
+        },
+        {
+          "file": "src/history/plugin-version.ts",
+          "text": "  return false;\n",
+          "replacement": "  return true;\n"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "if: github.event_name == 'pull_request'",
+          "replacement": "if: github.event_name == 'push'"
         }
       ],
       "evalCase": null
@@ -121,7 +210,13 @@
         }
       ],
       "deletion": "check:plugin gaining --profile directory",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "package.json",
+          "text": "claude plugin validate --strict plugin",
+          "replacement": "claude plugin validate --strict --profile directory plugin"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -139,7 +234,23 @@
         }
       ],
       "deletion": "biome.json no longer including **/*.json, or lint no longer running biome check on the whole repo",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "biome.json",
+          "text": "      \"**/*.json\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "biome.json",
+          "text": "\"**/*.json\"",
+          "replacement": "\"*.json\""
+        },
+        {
+          "file": "package.json",
+          "text": "biome check . --error-on-warnings",
+          "replacement": "biome check src --error-on-warnings"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -153,7 +264,23 @@
         }
       ],
       "deletion": "biome.json no longer excluding docs/.obsidian, schemas or plugin/dist",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "biome.json",
+          "text": "      \"!docs/.obsidian\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"!schemas\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "biome.json",
+          "text": ",\n      \"!plugin/dist\"",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -171,10 +298,6 @@
       "class": "test",
       "clause": 2,
       "tests": [
-        {
-          "file": "tests/docs-check.test.ts",
-          "name": "passes valid relative links and heading anchors, and exits 0"
-        },
         {
           "file": "tests/docs-check.test.ts",
           "name": "reports a missing file and a missing heading anchor as JSON findings, and exits 1"
@@ -205,7 +328,38 @@
         }
       ],
       "deletion": "check no longer running docs check, or docs check no longer reporting a relative link in a tracked Markdown file, the research rules file included, whose target is missing or isn't tracked by git",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  {\n    name: \"docs check\",\n    command: \"npm\",\n    args: [\"run\", \"docs\", \"--\", \"check\"],\n  },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/links.ts",
+          "text": "if (!targets.has(target)) {",
+          "replacement": "if (!targets.has(target)) continue;\n        if (false) {"
+        },
+        {
+          "file": "src/docs/links.ts",
+          "text": "if (!targets.has(target)) {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": "src/docs/links.ts",
+          "text": "(await outlines.get(file)).links)",
+          "replacement": "(await outlines.get(file)).links.slice(0, 1))"
+        },
+        {
+          "file": "src/docs/files.ts",
+          "text": "/\\.md$/i.test(path) &&",
+          "replacement": "path.startsWith(\"docs/\") &&\n      /\\.md$/i.test(path) &&"
+        },
+        {
+          "file": "src/docs/files.ts",
+          "text": " || path === researchRulesFile",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -220,7 +374,13 @@
         }
       ],
       "deletion": "docs check reporting a broken link in research-wiki content git tracks",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/docs/files.ts",
+          "text": " &&\n      (!path.startsWith(researchFolder) || path === researchRulesFile)",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -228,10 +388,6 @@
       "class": "test",
       "clause": 2,
       "tests": [
-        {
-          "file": "tests/docs-check.test.ts",
-          "name": "passes valid relative links and heading anchors, and exits 0"
-        },
         {
           "file": "tests/docs-check.test.ts",
           "name": "reports a missing file and a missing heading anchor as JSON findings, and exits 1"
@@ -242,7 +398,23 @@
         }
       ],
       "deletion": "docs check no longer reporting an anchor that matches no heading, or that Obsidian doesn't resolve to the same heading",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/markdown/links.ts",
+          "text": "if (!heading) {",
+          "replacement": "if (!heading) return;\n  if (false) {"
+        },
+        {
+          "file": "src/markdown/links.ts",
+          "text": "if (obsidianHeading(headings, link.obsidianAnchor) !== heading) {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": "src/markdown/links.ts",
+          "text": "    link.anchor === undefined ||\n",
+          "replacement": "    link.anchor === undefined ||\n    link.target === file ||\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -263,8 +435,34 @@
           "name": "reports a doc that breaks the common schema once, naming each property at fault, and exits 1"
         }
       ],
-      "deletion": "docs check no longer printing its findings as JSON, or exiting 0 when there are any",
-      "mutation": null,
+      "deletion": "docs check no longer printing its findings as JSON, exiting 0 when there are any, or exiting 1 when there are none",
+      "mutation": [
+        {
+          "file": "src/docs/cli.ts",
+          "text": "stdout: `${JSON.stringify({ findings }, null, 2)}\\n`,",
+          "replacement": "stdout: findings.map((f) => `${f.file}: ${f.message}\\n`).join(\"\"),"
+        },
+        {
+          "file": "src/docs/cli.ts",
+          "text": "exitCode: findings.length > 0 ? 1 : 0,",
+          "replacement": "exitCode: 0,"
+        },
+        {
+          "file": "src/docs/cli.ts",
+          "text": "exitCode: findings.length > 0 ? 1 : 0,",
+          "replacement": "exitCode: findings.some((f) => f.rule === \"front-matter\") ? 1 : 0,"
+        },
+        {
+          "file": "src/docs/cli.ts",
+          "text": "exitCode: findings.length > 0 ? 1 : 0,",
+          "replacement": "exitCode: findings.some((f) => \"line\" in f) ? 1 : 0,"
+        },
+        {
+          "file": "src/docs/cli.ts",
+          "text": "exitCode: findings.length > 0 ? 1 : 0,",
+          "replacement": "exitCode: 1,"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -283,10 +481,6 @@
       "tests": [
         {
           "file": "tests/docs-check.test.ts",
-          "name": "passes a doc with the common front matter, other keys allowed"
-        },
-        {
-          "file": "tests/docs-check.test.ts",
           "name": "reports a doc that breaks the common schema once, naming each property at fault, and exits 1"
         },
         {
@@ -296,10 +490,70 @@
         {
           "file": "tests/toolchain.test.ts",
           "name": "passes when the committed schemas and bundles match a fresh build"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a doc with any one of type, status, date or tags missing or bad"
         }
       ],
       "deletion": "docs check passing a doc with no front matter, or with a bad or missing type, status, date or tags",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "if (!frontMatter.ok) return frontMatter.message;",
+          "replacement": "if (!frontMatter.ok) return;"
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "  return doc;\n",
+          "replacement": "  return doc.partial();\n"
+        },
+        {
+          "file": "src/schemas/doc.ts",
+          "text": "type: z.string().min(1),",
+          "replacement": "type: z.string(),"
+        },
+        {
+          "file": "src/schemas/doc.ts",
+          "text": "type: z.string().min(1),",
+          "replacement": "type: z.string().min(1).optional(),"
+        },
+        {
+          "file": "src/schemas/doc.ts",
+          "text": "status: z.string().min(1),",
+          "replacement": "status: z.string(),"
+        },
+        {
+          "file": "src/schemas/doc.ts",
+          "text": "status: z.string().min(1),",
+          "replacement": "status: z.string().min(1).optional(),"
+        },
+        {
+          "file": "src/schemas/doc.ts",
+          "text": "date: isoDate,",
+          "replacement": "date: z.string(),"
+        },
+        {
+          "file": "src/schemas/doc.ts",
+          "text": "date: isoDate,",
+          "replacement": "date: isoDate.optional(),"
+        },
+        {
+          "file": "src/schemas/doc.ts",
+          "text": "tags: tags.min(1),",
+          "replacement": "tags,"
+        },
+        {
+          "file": "src/schemas/doc.ts",
+          "text": "tags: tags.min(1),",
+          "replacement": "tags: tags.min(1).optional(),"
+        },
+        {
+          "file": "src/schemas/doc.ts",
+          "text": "tags: tags.min(1),",
+          "replacement": "tags: z.array(z.unknown()).min(1),"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -307,10 +561,6 @@
       "class": "test",
       "clause": 2,
       "tests": [
-        {
-          "file": "tests/docs-check.test.ts",
-          "name": "passes a valid ADR and a valid landed spec"
-        },
         {
           "file": "tests/docs-check.test.ts",
           "name": "reports an ADR that breaks the ADR schema"
@@ -321,7 +571,18 @@
         }
       ],
       "deletion": "docs check holding an ADR or a landed spec only to the common schema",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "if (file.startsWith(decisionsFolder)) {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "  if (file.startsWith(specsFolder)) return landedSpec;\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -339,7 +600,18 @@
         }
       ],
       "deletion": "docs check passing an ADR whose spec names a landed-spec path that doesn't exist or that git doesn't track",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "return missingSpec(file, result.data.spec, files);",
+          "replacement": "return;"
+        },
+        {
+          "file": "src/docs/files.ts",
+          "text": "const targets = new Set(tracked);",
+          "replacement": "const targets = new Set([\n    ...tracked,\n    ...(await listGitPaths(root, env, \"ls-files\", \"-z\", \"--others\")),\n  ]);"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -353,7 +625,33 @@
         }
       ],
       "deletion": "docs check reporting front matter on an AGENTS.md file, a template or research-wiki content",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "      basename(path) !== \"AGENTS.md\" &&\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": " &&\n      !path.startsWith(templatesFolder)",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "\"docs/templates/\"",
+          "replacement": "\"docs/templates/docs/\""
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "\"docs/templates/\"",
+          "replacement": "\"docs/templates/product/\""
+        },
+        {
+          "file": "src/docs/files.ts",
+          "text": " &&\n      (!path.startsWith(researchFolder) || path === researchRulesFile)",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -367,7 +665,23 @@
         }
       ],
       "deletion": "The test script no longer measuring coverage of src/** and scripts/** with Node's built-in coverage",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "package.json",
+          "text": " --experimental-test-coverage",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": " --test-coverage-include=\\\"src/**\\\"",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": " --test-coverage-include=\\\"scripts/**\\\"",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -382,14 +696,46 @@
         {
           "file": "tests/toolchain.test.ts",
           "name": "below a floor makes npm test exit 1, though every test passes"
-        },
-        {
-          "file": "tests/toolchain.test.ts",
-          "name": "above every floor lets npm test exit 0"
         }
       ],
       "deletion": "The test script losing or changing its 97% line, 89% branch or 98% function floor, or npm test passing below a floor",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "package.json",
+          "text": " --test-coverage-lines=97",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "--test-coverage-lines=97",
+          "replacement": "--test-coverage-lines=96"
+        },
+        {
+          "file": "package.json",
+          "text": " --test-coverage-branches=89",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "--test-coverage-branches=89",
+          "replacement": "--test-coverage-branches=88"
+        },
+        {
+          "file": "package.json",
+          "text": " --test-coverage-functions=98",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "--test-coverage-functions=98",
+          "replacement": "--test-coverage-functions=97"
+        },
+        {
+          "file": "package.json",
+          "text": "\\\"tests/**/*.test.ts\\\"",
+          "replacement": "\\\"tests/**/*.test.ts\\\" || true"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -408,7 +754,48 @@
         }
       ],
       "deletion": "CI no longer running check on both Node 22.18 and 24, or the test script's floors, or the exclude that makes both count the same files, changing",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "node: [\"22.18\", \"24\"]",
+          "replacement": "node: [\"24\"]"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "node: [\"22.18\", \"24\"]",
+          "replacement": "node: [\"22.18\"]"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "node-version: ${{ matrix.node }}",
+          "replacement": "node-version: \"24\""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "--test-coverage-lines=97",
+          "replacement": "--test-coverage-lines=96"
+        },
+        {
+          "file": "package.json",
+          "text": "--test-coverage-branches=89",
+          "replacement": "--test-coverage-branches=88"
+        },
+        {
+          "file": "package.json",
+          "text": "--test-coverage-functions=98",
+          "replacement": "--test-coverage-functions=97"
+        },
+        {
+          "file": "package.json",
+          "text": " --test-coverage-exclude=\\\"tests/**\\\"",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
