@@ -5,7 +5,6 @@ import {
   readFile,
   rename,
   rm,
-  stat,
   writeFile,
 } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
@@ -17,7 +16,7 @@ import {
   parseDocument,
   type Scalar,
 } from "yaml";
-import { resolveLink } from "../markdown/links.ts";
+import { kindOf, resolveLink } from "../markdown/links.ts";
 import { type MarkdownOutline, readOutline } from "../markdown/parse.ts";
 import { displayPath } from "./findings.ts";
 import { escapeText, indexLine, insertInSection, pageTitle } from "./fix.ts";
@@ -91,13 +90,17 @@ export async function planMove(
   if (fromFolder === undefined || !page.endsWith(".md")) {
     throw new MoveError(`${from} isn't a page in a PARA folder`);
   }
-  if (!(await isFile(page))) throw new MoveError(`No page at ${from}`);
+  if ((await kindOf(page)) !== "file") {
+    throw new MoveError(`No page at ${from}`);
+  }
   if (fromFolder === folder) {
     throw new MoveError(`${from} is already in ${folder}`);
   }
   const target = join(root, folder, basename(page));
   const to = displayPath(root, target);
-  if (await exists(target)) throw new MoveError(`${to} already exists`);
+  if ((await kindOf(target)) !== undefined) {
+    throw new MoveError(`${to} already exists`);
+  }
 
   const files: FileChanges[] = [];
   const writes = new Map<string, string>();
@@ -142,9 +145,8 @@ export async function planMove(
 
   // The index: its links, then the page's line moved to its new section.
   const index = join(root, indexFile);
-  const indexText = await readIfFile(index);
   {
-    const text = indexText ?? "# Research index\n";
+    const text = (await readIfFile(index)) ?? "# Research index\n";
     const outline = readOutline(text);
     const { edits, changes, lines } = linkEdits(
       outline,
@@ -165,9 +167,11 @@ export async function planMove(
       changes.push({ change: "index-line", text: added });
     } else {
       const all = updated.split("\n");
-      const moving = [...new Set(listed)].sort((a, b) => a - b);
-      const moved = moving.map((line) => all[line - 1] ?? "");
-      for (const line of [...moving].reverse()) {
+      const moving = listed.map((line) => ({
+        line,
+        text: all[line - 1] ?? "",
+      }));
+      for (const { line } of moving.toReversed()) {
         all.splice(line - 1, 1);
         // Don't leave two blank lines where the line was.
         if (all[line - 2]?.trim() === "" && all[line - 1]?.trim() === "") {
@@ -175,7 +179,7 @@ export async function planMove(
         }
       }
       updated = all.join("\n");
-      for (const [i, line] of moving.entries()) {
+      for (const { line, text } of moving) {
         const current = sectionAt(outline, line) ?? "";
         if (current.toLowerCase() !== section.toLowerCase()) {
           changes.push({
@@ -185,13 +189,11 @@ export async function planMove(
             to: section,
           });
         }
-        updated = insertInSection(updated, section, moved[i] ?? "");
+        updated = insertInSection(updated, section, text);
       }
     }
-    if (updated !== indexText) {
-      files.push({ file: indexFile, changes });
-      writes.set(index, updated);
-    }
+    files.push({ file: indexFile, changes });
+    writes.set(index, updated);
   }
 
   // The log: its links, then the move's entry.
@@ -331,7 +333,7 @@ function frontMatterEdits(
   }
   const offset = (block[1] ?? "").length;
   const yaml = block[2] ?? "";
-  const doc = parseDocument(yaml, { schema: "core" });
+  const doc = parseDocument(yaml);
   if (!isMap(doc.contents)) {
     if (archiving) {
       throw new MoveError(`${basename(page)}'s front matter isn't a mapping`);
@@ -348,7 +350,7 @@ function frontMatterEdits(
         continue;
       }
       const path = item.value;
-      if (/^[a-z][a-z\d+.-]*:/i.test(path) || path.startsWith("/")) continue;
+      if (/^[a-z][a-z\d+.-]*:/i.test(path)) continue;
       const absolute = resolve(dirname(page), path);
       if (resolve(dirname(target), path) === absolute) continue;
       const moved = relative(dirname(target), absolute).split(sep).join("/");
@@ -438,22 +440,5 @@ function sectionAt(outline: MarkdownOutline, line: number): string | undefined {
 }
 
 async function readIfFile(path: string): Promise<string | undefined> {
-  return (await isFile(path)) ? readFile(path, "utf8") : undefined;
-}
-
-async function isFile(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isFile();
-  } catch {
-    return false;
-  }
-}
-
-async function exists(path: string): Promise<boolean> {
-  try {
-    await stat(path);
-    return true;
-  } catch {
-    return false;
-  }
+  return (await kindOf(path)) === "file" ? readFile(path, "utf8") : undefined;
 }

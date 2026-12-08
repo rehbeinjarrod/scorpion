@@ -1,7 +1,7 @@
 import type { Dirent } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, sep } from "node:path";
-import { readFrontMatter } from "../markdown/front-matter.ts";
+import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { kindOf, Outlines, resolveLink } from "../markdown/links.ts";
 import { type MarkdownOutline, readOutline } from "../markdown/parse.ts";
 import type { Finding } from "./findings.ts";
@@ -113,17 +113,14 @@ async function repairedLink(
   if (typeof link !== "object" || (await kindOf(link.target)) !== undefined) {
     return undefined;
   }
-  const matches = byName.get(basename(link.target)) ?? [];
-  if (matches.length !== 1 || matches[0] === undefined) return undefined;
-  const path = relative(dirname(file), matches[0])
+  const [target, ...others] = byName.get(basename(link.target)) ?? [];
+  if (target === undefined || others.length > 0) return undefined;
+  const path = relative(dirname(file), target)
     .split(sep)
     .map(encodeURIComponent)
     .join("/");
   const hash = url.indexOf("#");
-  return {
-    url: hash === -1 ? path : path + url.slice(hash),
-    target: matches[0],
-  };
+  return { url: hash === -1 ? path : path + url.slice(hash), target };
 }
 
 /** Every file in the wiki, by file name, skipping hidden folders. */
@@ -160,19 +157,15 @@ export function indexLine(text: string, file: string): string {
   const title = pageTitle(outline, file);
   const frontMatter = readFrontMatter(text);
   const kind =
-    frontMatter.ok &&
-    typeof frontMatter.data === "object" &&
-    frontMatter.data !== null &&
-    "kind" in frontMatter.data &&
-    typeof frontMatter.data.kind === "string"
+    frontMatter.ok && isMapping(frontMatter.data)
       ? frontMatter.data.kind
       : undefined;
-  const summary = outline.lead?.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? outline.lead;
+  const summary = outline.lead?.split(/(?<=[.!?])\s/)[0];
   const url = file.split("/").map(encodeURIComponent).join("/");
   return [
     `- [${escapeText(title)}](${url})`,
     summary ? `: ${escapeText(summary)}` : "",
-    kind ? ` (${kind})` : "",
+    kind && typeof kind === "string" ? ` (${kind})` : "",
   ].join("");
 }
 

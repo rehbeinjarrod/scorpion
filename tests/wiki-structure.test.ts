@@ -533,6 +533,118 @@ describe("wiki lint --fix", () => {
     );
   });
 
+  test("repairs identical links on one line, and leaves one written with escapes", async () => {
+    const body = (url: string) =>
+      page({
+        body: `# LLM wiki\n\n[Escaped](old\\_notes.md)\n\n[One](${url}) and [two](${url}).\n`,
+      });
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "areas/llm-wiki.md": body("old_notes.md"),
+      "resources/old_notes.md": page(),
+    });
+
+    const { json } = await lint(cwd, "--fix");
+
+    assert.equal(
+      await wiki(cwd, "areas/llm-wiki.md"),
+      body("../resources/old_notes.md"),
+    );
+    assert.deepEqual(
+      json.fixed?.filter((f) => f.rule === "relative-link").map((f) => f.line),
+      [18, 18],
+    );
+    assert.deepEqual(
+      json.findings.map((f) => [f.rule, f.line]),
+      [["relative-link", 16]],
+    );
+  });
+
+  test("leaves a link whose percent-encoding can't be decoded", async () => {
+    const text = page({ body: "# LLM wiki\n\n[Bad](b%E0.md)\n" });
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "areas/llm-wiki.md": text,
+    });
+
+    const { json } = await lint(cwd, "--fix");
+
+    assert.deepEqual(json.fixed, []);
+    assert.equal(await wiki(cwd, "areas/llm-wiki.md"), text);
+  });
+
+  test("never repairs a link to a file in a hidden folder, such as Obsidian's trash", async () => {
+    const text = page({ body: "# LLM wiki\n\n[Gone](gone.md)\n" });
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "areas/llm-wiki.md": text,
+      ".trash/gone.md": page(),
+    });
+
+    const { json } = await lint(cwd, "--fix");
+
+    assert.deepEqual(json.fixed, []);
+    assert.equal(await wiki(cwd, "areas/llm-wiki.md"), text);
+  });
+
+  test("leaves committed docs outside the wiki alone", async () => {
+    const doc = "# R\n\n[LLM wiki](../research/resources/llm-wiki.md)\n";
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "../requirements/r.md": doc,
+    });
+
+    const { json } = await lint(cwd, "--fix");
+
+    assert.deepEqual(json.fixed, []);
+    assert.deepEqual(
+      json.findings.map((f) => f.rule),
+      ["committed-link"],
+    );
+    assert.equal(await wiki(cwd, "../requirements/r.md"), doc);
+  });
+
+  test("lists a page by its file name when it has no title, and without a kind when it names none", async () => {
+    const cwd = await makeTestWiki({
+      "areas/bare.md": "## A section\n\nNo full stop\n",
+      "areas/list-kind.md": markdown("kind: [concept]", "# List kind\n"),
+      "areas/no-kind.md": markdown("type: wiki", "# No kind\n"),
+      "areas/scalar.md": markdown("just text", "# Scalar\n"),
+    });
+
+    await lint(cwd, "--fix");
+
+    assert.equal(
+      await wiki(cwd, "index.md"),
+      [
+        "# Research index",
+        "",
+        "## Areas",
+        "",
+        "- [bare](areas/bare.md): No full stop",
+        "- [List kind](areas/list-kind.md)",
+        "- [No kind](areas/no-kind.md)",
+        "- [Scalar](areas/scalar.md)",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("keeps headings and lines apart in an index with no blank line between headings or final newline", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": "# A\n",
+      "resources/b.md": "# B\n",
+      "index.md": "# Research index\n\n## Areas\n## Archives",
+    });
+
+    await lint(cwd, "--fix");
+
+    assert.equal(
+      await wiki(cwd, "index.md"),
+      "# Research index\n\n## Areas\n\n- [A](areas/a.md)\n\n## Archives\n\n## Resources\n\n- [B](resources/b.md)\n",
+    );
+  });
+
   test("starts no index when no page needs a line in it", async () => {
     const cwd = await makeTestWiki({ "raw/2026-12-04-x.md": "# X\n" });
 
