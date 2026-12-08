@@ -253,7 +253,8 @@ From [docs/research/AGENTS.md](../research/AGENTS.md). `npm run wiki -- lint` is
 | In review, propose archiving projects with no live goal and areas untouched for 90 days, and apply only the moves the operator approves | judgement | |
 | Append the `review` log entry last | judgement | |
 | Promote only a settled finding, not one on a draft or archived page or under a Disputed or Superseded line | judgement | |
-| A promoted ADR passes the three ADR tests and starts as `proposed` | judgement | |
+| A promoted ADR passes the three ADR tests | judgement | |
+| A promoted ADR starts as `proposed` | `npm run history -- check` | `tests/history-check.test.ts` `only the moves in the spec's table pass, of every pair of statuses, new and deleted included`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
 | Restate a promoted finding with its primary source, record the doc in `promoted-to`, offer to archive a project whose goal is met, and log a `promote` entry | judgement | |
 
 ### Drafts and disputes
