@@ -372,9 +372,9 @@ describe("wiki move: edge cases", () => {
   test("rewrites only a link's URL, not the same text elsewhere", async () => {
     const body = (url: string) => `# LLM wiki
 
-Read other.md: [other.md](${url}), ![other.md](${url}), [![a picture](${url})](${url}) and [the notes][other.md].
+Read other.md: [other.md](${url}), ![other.md](${url}), [![a picture](${url})](${url}) and [the notes][see other.md].
 
-[other.md]: ${url}
+[see other.md]: ${url}
 `;
     const cwd = await makeTestWiki({
       "areas/llm-wiki.md": page(body("other.md")),
@@ -538,7 +538,7 @@ describe("wiki move: refusals", () => {
   });
 
   test("rejects a move that must rewrite a link written with escapes, and changes nothing", async () => {
-    // The second page holds the URL unescaped too, after the escaped link.
+    // In the second case, the URL also follows the escaped link, unescaped.
     for (const rest of ["", " [Again](old_notes.md)."]) {
       const cwd = await makeTestWiki({
         "areas/llm-wiki.md": page(

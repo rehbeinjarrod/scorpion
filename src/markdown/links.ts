@@ -85,11 +85,11 @@ export function resolveLink(
   file: string,
   url: string,
 ): RelativeLink | "malformed" | undefined {
-  if (url.startsWith("/") || /^[a-z][a-z\d+.-]*:/i.test(url)) {
+  if (url === "" || url.startsWith("/") || /^[a-z][a-z\d+.-]*:/i.test(url)) {
     return undefined;
   }
   const hash = url.indexOf("#");
-  const path = (hash === -1 ? url : url.slice(0, hash)).replace(/\?.*/, "");
+  const path = (hash === -1 ? url : url.slice(0, hash)).replace(/\?.*$/, "");
   // A bare `#` links to the top of the file, not to a heading.
   const fragment = hash === -1 ? "" : url.slice(hash + 1);
   try {

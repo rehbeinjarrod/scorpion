@@ -482,9 +482,6 @@ describe("wiki lint --fix", () => {
         body: "# The `[x]` form\n\nWrite `[x](y.md)` or `<a>`. More detail.\n",
       }),
       "areas/no-lead.md": page({ body: "# No lead\n" }),
-      "areas/spaced.md": page({
-        body: "# Spaced\n\n![](https://example.com/a.png) Two  spaces\nand a wrap. More.\n",
-      }),
     });
 
     await lint(cwd, "--fix");
@@ -498,9 +495,23 @@ describe("wiki lint --fix", () => {
         "",
         "- [The \\[x\\] form](areas/links.md): Write \\[x\\](y.md) or \\<a>. (concept)",
         "- [No lead](areas/no-lead.md) (concept)",
-        "- [Spaced](areas/spaced.md): Two spaces and a wrap. (concept)",
         "",
       ].join("\n"),
+    );
+  });
+
+  test("writes a page's summary on one line, with single spaces", async () => {
+    const cwd = await makeTestWiki({
+      "areas/spaced.md": page({
+        body: "# Spaced\n\n![](https://example.com/a.png) Two  spaces\nand a wrap. More.\n",
+      }),
+    });
+
+    await lint(cwd, "--fix");
+
+    assert.match(
+      await wiki(cwd, "index.md"),
+      /^- \[Spaced\]\(areas\/spaced\.md\): Two spaces and a wrap\. \(concept\)$/m,
     );
   });
 

@@ -78,6 +78,7 @@ function namedDoc(
   docs: readonly string[],
 ): string | undefined {
   const target = written.trim().toLowerCase();
+  if (target === "") return;
   const name = target.endsWith(".md") ? target : `${target}.md`;
   const relative = posix.join(posix.dirname(file).toLowerCase(), name);
   const exact = docs.find((doc) => doc.toLowerCase() === relative);

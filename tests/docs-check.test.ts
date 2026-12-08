@@ -344,14 +344,20 @@ describe("docs check: front matter", () => {
   });
 
   test("reports a doc with no front matter", async () => {
-    const message = "No front matter block at the top of the file";
-    const cwd = await docsRepo({
-      "docs/agents/guide.md": "# Guide\n",
-      "docs/agents/late.md": `# Late\n\n${common}`,
-    });
+    const cwd = await docsRepo({ "docs/agents/guide.md": "# Guide\n" });
     assert.deepEqual((await check(cwd)).findings, [
-      { rule: "front-matter", file: "docs/agents/guide.md", message },
-      { rule: "front-matter", file: "docs/agents/late.md", message },
+      {
+        rule: "front-matter",
+        file: "docs/agents/guide.md",
+        message: "No front matter block at the top of the file",
+      },
+    ]);
+  });
+
+  test("reports a doc whose front matter isn't at the top", async () => {
+    const cwd = await docsRepo({ "docs/late.md": `# Late\n\n${common}` });
+    assert.deepEqual(brief((await check(cwd)).findings), [
+      "front-matter docs/late.md",
     ]);
   });
 
@@ -744,7 +750,7 @@ describe("docs check: the command", () => {
     const cwd = await docsRepo({});
     for (const args of [[], ["nope"], ["check", "extra"]]) {
       const result = await runDocs({ args, cwd, env: cleanEnv() });
-      assert.equal(result.exitCode, 2);
+      assert.equal(result.exitCode, 2, args.join(" "));
       assert.equal(result.stdout, "");
       assert.match(result.stderr, /Usage: docs check/);
     }
