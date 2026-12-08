@@ -1183,7 +1183,7 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "**Coverage brief**: \"Class each user story in the spec by the rule under *Classifying a story* in `docs/specs/AGENTS.md`: read it there and apply it as written, splitting a mixed story into parts. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. A test pins a story only when breaking the behaviour turns it red; read its assertions. Return ledger rows in the shape of `schemas/ledger.schema.json`, as one JSON array: each row names its tests by file and innermost `test(` or `it(` title, says in `deletion` what removing the behaviour breaks, or for a `done` row its evidence (a PR, issue or commit), and has `mutation` and `evalCase` null. With no ledger given, return a row for every story and part. With a ledger given, it is the one on `main`: return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story: they aren't findings until an evals framework exists. Change nothing. Under 400 words, the rows aside.\"\n",
+          "text": "**Coverage brief**: \"Class each user story in the spec by the rule under *Classifying a story* in `docs/specs/AGENTS.md`: read it there and apply it as written, splitting a mixed story into parts. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. A test pins a story only when breaking the behaviour turns it red; read its assertions. Return ledger rows in the shape of `schemas/ledger.schema.json`, as one JSON array: each row names its tests by file and innermost `test(` or `it(` title, says in `deletion` what removing the behaviour breaks, or for a `done` row its evidence (a PR, issue or commit), and has `evalCase` null. Write the mutations with each row that names tests: in `mutation`, one or more runnable versions of its `deletion`, as *The story ledger* in `docs/specs/AGENTS.md` describes them, so that its tests catch every mutation between them and each test at least one. A mutation removes what `deletion` describes and no more. A row that names no tests has `mutation` null. With no ledger given, return a row for every story and part. With a ledger given, it is the one on `main`: return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story: they aren't findings until an evals framework exists. Change nothing. Under 400 words, the rows aside.\"\n",
           "replacement": ""
         },
         {
@@ -1419,8 +1419,8 @@
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "When step 4 left no new finding, open the closure PR",
-          "replacement": "Whatever step 4 left, open the closure PR"
+          "text": "When step 5 left no new finding, open the closure PR",
+          "replacement": "Whatever step 5 left, open the closure PR"
         }
       ],
       "evalCase": null

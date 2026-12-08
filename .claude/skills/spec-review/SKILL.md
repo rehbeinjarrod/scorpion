@@ -55,27 +55,15 @@ Spawn both reviewers in one message, as two `general-purpose` subagents, so they
 - its brief, below, pasted in full;
 - the high-signal bar: "Flag only findings you are certain of, each one worth an issue an agent will act on. If you are not certain a finding is real, leave it out. A short report, or `No findings.`, is a good result."
 
-Keep the waived and open sub-issues out of both prompts: each reviewer judges the code alone, and step 4 sets its findings against the tracker.
+Keep the waived and open sub-issues out of both prompts: each reviewer judges the code alone, and step 5 sets its findings against the tracker.
 
 **Conformance brief**: "Judge the whole tree at this commit, not a diff, against the spec. The sub-issues and PRs point to where to look; the spec alone is the scope, and it is a slice of the requirements, so judge against the spec, not `docs/requirements/`. Landing the spec and accepting its ADRs are closure's work, after this review, so leave them out. A change made by a PR outside the pointers, such as a later spec's, answers to that spec; leave it out too. Report: (a) stories or decisions the spec asked for that are missing or partial; (b) behaviour traceable to this spec's sub-issues or PRs that the spec didn't ask for (scope creep); (c) stories or decisions that look implemented but where the implementation looks wrong. Quote the spec line for each finding, with `path:line` evidence. Change nothing. Under 400 words."
 
-**Coverage brief**: "Class each user story in the spec by the rule under *Classifying a story* in `docs/specs/AGENTS.md`: read it there and apply it as written, splitting a mixed story into parts. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. A test pins a story only when breaking the behaviour turns it red; read its assertions. Return ledger rows in the shape of `schemas/ledger.schema.json`, as one JSON array: each row names its tests by file and innermost `test(` or `it(` title, says in `deletion` what removing the behaviour breaks, or for a `done` row its evidence (a PR, issue or commit), and has `mutation` and `evalCase` null. With no ledger given, return a row for every story and part. With a ledger given, it is the one on `main`: return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story: they aren't findings until an evals framework exists. Change nothing. Under 400 words, the rows aside."
+**Coverage brief**: "Class each user story in the spec by the rule under *Classifying a story* in `docs/specs/AGENTS.md`: read it there and apply it as written, splitting a mixed story into parts. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. A test pins a story only when breaking the behaviour turns it red; read its assertions. Return ledger rows in the shape of `schemas/ledger.schema.json`, as one JSON array: each row names its tests by file and innermost `test(` or `it(` title, says in `deletion` what removing the behaviour breaks, or for a `done` row its evidence (a PR, issue or commit), and has `evalCase` null. Write the mutations with each row that names tests: in `mutation`, one or more runnable versions of its `deletion`, as *The story ledger* in `docs/specs/AGENTS.md` describes them, so that its tests catch every mutation between them and each test at least one. A mutation removes what `deletion` describes and no more. A row that names no tests has `mutation` null. With no ledger given, return a row for every story and part. With a ledger given, it is the one on `main`: return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story: they aren't findings until an evals framework exists. Change nothing. Under 400 words, the rows aside."
 
 Done when both reports are back.
 
-## 4. Sift
-
-Set each finding, from both reports, against the tracker:
-
-- **Waived**: a waived sub-issue already raised the same gap (same story or decision, same missing behaviour or test). Skip it, and note the sub-issue it matches.
-- **Open**: an open sub-issue already carries the same work. Skip it, and note the sub-issue.
-- **New**: anything else.
-
-Match on substance, not wording, and finding by finding: a sub-issue may list several findings, so set each new finding against each finding it lists, never against the sub-issue as a whole. When a finding only partly overlaps a waived or open finding, the part it doesn't cover is new.
-
-Done when every finding is waived, open or new.
-
-## 5. Ledger
+## 4. Ledger
 
 Build the spec's full ledger from the coverage reviewer's rows. With no ledger on `main`, its rows are the ledger, with `issue` set to `<url>`, the spec issue's URL from step 2. With one, apply the changed rows to it: add, replace or remove each, and keep every other row as it is. Keep the rows ordered by story, then part.
 
@@ -83,17 +71,39 @@ Write it to `docs/specs/<slug>.ledger.json`, then run the specs check on it: `np
 
 To **restore the ledger** means `git checkout -- docs/specs/<slug>.ledger.json` when the ledger is on `main`, otherwise `rm -f docs/specs/<slug>.ledger.json`.
 
+Then prove its rows: `npm run specs -- pinned docs/specs/<slug>.ledger.json`. First read each new or changed mutation against its row: a fair one removes what `deletion` describes and no more. Correct one that doesn't, whether or not the tests catch it, so that no row passes by breaking something else, such as the file's syntax. Then settle each finding the command reports:
+
+- **A mutation no named test catches** (`mutation-uncaught`): when it isn't fair, correct it. When it is fair, it is a **coverage finding**: the tests miss the break, so a test needs fixing. Leave the mutation and the tests it should fail in the row, and add the finding to the coverage report, quoting the story, with the mutation and the test to fix. Never weaken, swap or drop a fair mutation to make the command pass. Only a waiver drops one, in step 5.
+- **A named test that catches nothing** (`test-catches-nothing`): add the fair mutation it catches, or drop the test from the row. Leave it when it is the test to fix in a coverage finding above.
+- **A named test that fails or doesn't run** (`test-fails`, `test-not-run`): it pins nothing, so name one that does, or drop it.
+
+A row left with no tests has `mutation` null, and is a coverage finding too. After any change to the ledger, run both commands again, until the specs check reports nothing for the file and `specs pinned` reports only what you added as coverage findings. When `specs pinned` exits 2, it proved nothing: restore the ledger, tell the operator what it printed, and stop.
+
 Leave the file in place: step 7 commits it or hands it on. Whenever this run stops before then, or stops in step 7 without committing it or handing it on, restore the ledger first, so the next run starts from a clean `main`. When `git status --porcelain` shows no change to it, the ledger on `main` is current and this run has no ledger to hand on.
 
-Done when the ledger is written and the specs check reports no finding for it.
+Done when the ledger is written, the specs check reports no finding for it, and every finding `specs pinned` still reports is in the coverage report.
+
+## 5. Sift
+
+Set each finding, from both reports, including those step 4 added, against the tracker:
+
+- **Waived**: a waived sub-issue already raised the same gap (same story or decision, same missing behaviour or test). Skip it, and note the sub-issue it matches.
+- **Open**: an open sub-issue already carries the same work. Skip it, and note the sub-issue.
+- **New**: anything else.
+
+Match on substance, not wording, and finding by finding: a sub-issue may list several findings, so set each new finding against each finding it lists, never against the sub-issue as a whole. When a finding only partly overlaps a waived or open finding, the part it doesn't cover is new.
+
+When a waived finding is a fair mutation the named tests miss, drop that mutation from its row, and each test that then catches nothing. A row left with no tests has `mutation` null, and the waiver covers that gap too, so it isn't a new finding. Give the waived sub-issue as the changed row's reason, then run the specs check and `specs pinned` on the ledger again, as in step 4: `specs pinned` must report only open and new findings.
+
+Done when every finding is waived, open or new, and the ledger holds no waived mutation.
 
 ## 6. Aggregate
 
-Present the two reports under `## Conformance` and `## Coverage` headings, verbatim or lightly cleaned, the coverage report's eval-only rows listed but not counted as findings. Leave out the raw rows; under `## Coverage`, say instead whether this is the ledger's first version or which rows changed, each with its reason. Mark each finding step 4 skipped with the sub-issue it matches, e.g. `(waived in #41)` or `(open in #44)`.
+Present the two reports under `## Conformance` and `## Coverage` headings, verbatim or lightly cleaned, the coverage report's eval-only rows listed but not counted as findings. Leave out the raw rows; under `## Coverage`, say instead whether this is the ledger's first version or which rows changed, each with its reason. Mark each finding step 5 skipped with the sub-issue it matches, e.g. `(waived in #41)` or `(open in #44)`.
 
 Each axis stands alone, in its reviewer's order, so one can't mask the other: a change can pass one and fail the other.
 
-End with a one-line summary: the new findings per axis, how many step 4 skipped, and the worst new finding within each axis, if any.
+End with a one-line summary: the new findings per axis, how many step 5 skipped, and the worst new finding within each axis, if any.
 
 ## 7. Outcome
 
@@ -101,7 +111,7 @@ Take exactly one. In the commands below, `N` is the spec issue's number, `<url>`
 
 ### Findings
 
-When step 4 left any new finding, group the new findings into sub-issues: one sub-issue per spec subsection and axis.
+When step 5 left any new finding, group the new findings into sub-issues: one sub-issue per spec subsection and axis.
 
 - A finding's subsection is the `###` heading its spec line sits under, or its `##` heading when there is none, such as Implementation Decisions.
 - Conformance and coverage findings never share a sub-issue, even within one subsection, so one axis can't mask the other.
@@ -128,19 +138,19 @@ where `<id>` is the new issue's database id, from `gh api repos/{owner}/{repo}/i
 
 Found by spec review (<conformance | coverage>) at <commit>, in <the spec subsection>.
 
-- **<conformance | coverage>**: <what is missing, partial, unasked for or wrong, or which story no test pins>. Spec: "<the spec line it traces to>". <The code or tests involved, as paths.>
+- **<conformance | coverage>**: <what is missing, partial, unasked for or wrong, which story no test pins, or which fair mutation the named tests miss>. Spec: "<the spec line it traces to>". <The code or tests involved, as paths.>
 - <one bullet per finding>
 
 ## Acceptance criteria
 
-- [ ] <one checkable result per finding; for coverage, a deterministic test in `tests/` that fails when the behaviour is removed, named in that story's ledger row>
+- [ ] <one checkable result per finding; for coverage, a deterministic test in `tests/` that fails when the behaviour is removed, named in that story's ledger row with the mutations it catches, so that `npm run specs -- pinned docs/specs/<slug>.ledger.json` reports nothing for that row>
 
 ## Blocked by
 
 <None (can start immediately), or, when the first sub-issue carries a new ledger and this sub-issue's criteria name ledger rows, the first sub-issue's number>
 ````
 
-When step 5 left a ledger to hand on, the first sub-issue's body carries the full ledger, as a fenced JSON block, so that sub-issue's PR commits it and the ledger reaches `main` with the next PR. Add it to that body, before `## Blocked by`:
+When step 4 left a ledger to hand on, the first sub-issue's body carries the full ledger, as a fenced JSON block, so that sub-issue's PR commits it and the ledger reaches `main` with the next PR. Add it to that body, before `## Blocked by`:
 
 ````markdown
 ## Story ledger
@@ -148,7 +158,7 @@ When step 5 left a ledger to hand on, the first sub-issue's body carries the ful
 <"First version of the ledger." or each changed row, with its reason>
 
 ```json
-<the full ledger from step 5>
+<the full ledger from step 4>
 ```
 ````
 
@@ -158,7 +168,9 @@ and add this line to its acceptance criteria:
 - [ ] `docs/specs/<slug>.ledger.json` is committed, holding the ledger above, and `npm run specs -- check` passes
 ```
 
-Then restore the ledger, as in step 5, so the checkout is `main` again.
+GitHub refuses an issue body or comment over 65,536 characters, and a ledger with its mutations can be longer. When that body would pass 60,000, put the ledger in comments on the first sub-issue instead: cut the file between lines into parts of at most 60,000 characters, and post each in order with `gh issue comment <number> --body-file <file>`, as a fenced JSON block headed `Story ledger, part <i> of <n>`. In the body, replace the JSON block with "The full ledger is in this issue's comments, in <n> parts: join their blocks in order.", and in the criterion replace "the ledger above" with "the ledger in the comments". Check that the posted parts, joined, equal the file before you restore it.
+
+Then restore the ledger, as in step 4, so the checkout is `main` again.
 
 A closure PR from an earlier clean run is now stale: the spec isn't clean at this commit, so merging it would close the spec early. When `gh pr list --head close-spec-N --state open --json number --jq '.[].number'` prints a PR, close it with a comment that names the issues you opened: `gh pr close <P> --comment "<comment>"`. Its review comments stay on it, and the next clean run reads them.
 
@@ -166,7 +178,7 @@ List the issues you opened, each with its number, title and how many findings it
 
 ### Clean
 
-When step 4 left no new finding, open the closure PR: the single change that ends the spec. It lands the spec, commits its ledger, accepts its ADRs and closes the issue, and touches nothing else. Never merge it and never turn on auto-merge: the operator's merge is the acceptance.
+When step 5 left no new finding, open the closure PR: the single change that ends the spec. It lands the spec, commits its ledger, accepts its ADRs and closes the issue, and touches nothing else. Never merge it and never turn on auto-merge: the operator's merge is the acceptance.
 
 #### Find earlier closure runs
 
@@ -198,7 +210,7 @@ Done when every ADR naming the spec is accepted or left out.
 
 The file name is the spec's slug from step 2. When `docs/specs/<slug>.md` already exists, stop and tell the operator: a landed spec never changes, so two specs can't share a title.
 
-Start the closure branch from the pinned commit, replacing any local one: `git switch -C close-spec-N`. The ledger step 5 wrote comes with it, uncommitted.
+Start the closure branch from the pinned commit, replacing any local one: `git switch -C close-spec-N`. The ledger step 4 wrote comes with it, uncommitted.
 
 Write the front matter and title, in the shape of [the spec template](../../../docs/templates/docs/spec.md):
 

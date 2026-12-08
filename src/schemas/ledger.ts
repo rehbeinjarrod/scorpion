@@ -45,7 +45,7 @@ const noMutation = z
 
 const someMutations = z.array(ledgerMutation).min(1).nullable().meta({
   description:
-    "Runnable versions of the deletion, which the row's tests must catch; null until they are written, and when the row names no tests",
+    "Runnable versions of the deletion, which the row's tests must catch; null only when the row names no tests",
 });
 
 const noTests = z
@@ -56,24 +56,29 @@ const someTests = z.array(namedTest).meta({
   description: "The tests that pin the story; empty is a coverage gap",
 });
 
-/** Only a row that names tests may have mutations. */
-function mutationsHaveTests(row: {
-  tests: unknown[];
-  mutation: unknown[] | null;
-}): boolean {
-  return row.mutation === null || row.tests.length > 0;
+type TestsAndMutations = { tests: unknown[]; mutation: unknown[] | null };
+
+/** A row has mutations exactly when it names tests. */
+function checkMutations(ctx: z.core.ParsePayload<TestsAndMutations>): void {
+  const { tests, mutation } = ctx.value;
+  const namesTests = tests.length > 0;
+  if (namesTests === (mutation !== null)) return;
+  ctx.issues.push({
+    code: "custom",
+    path: ["mutation"],
+    input: mutation,
+    message: namesTests
+      ? "A row that names tests has at least one mutation"
+      : "A row that names no tests has no mutations",
+  });
 }
 
-const mutationRuleError = {
-  path: ["mutation"],
-  message: "A row that names no tests has no mutations",
-};
-
-/** The same rule in JSON Schema, which a refinement doesn't reach. */
+/** The same rule in JSON Schema, which a check doesn't reach. */
 const mutationRuleJson = {
-  if: { properties: { mutation: { type: "array" } } },
+  if: { properties: { tests: { minItems: 1 } } },
   // biome-ignore lint/suspicious/noThenProperty: JSON Schema's keyword
-  then: { properties: { tests: { minItems: 1 } } },
+  then: { properties: { mutation: { type: "array" } } },
+  else: { properties: { mutation: { type: "null" } } },
 };
 
 /**
@@ -96,7 +101,7 @@ const ledgerRow = z.discriminatedUnion("class", [
       tests: someTests,
       mutation: someMutations,
     })
-    .refine(mutationsHaveTests, mutationRuleError)
+    .check(checkMutations)
     .meta(mutationRuleJson),
   z
     .strictObject({
@@ -106,7 +111,7 @@ const ledgerRow = z.discriminatedUnion("class", [
       tests: someTests,
       mutation: someMutations,
     })
-    .refine(mutationsHaveTests, mutationRuleError)
+    .check(checkMutations)
     .meta(mutationRuleJson),
   z.strictObject({
     ...rowColumns,

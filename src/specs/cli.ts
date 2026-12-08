@@ -37,8 +37,9 @@ const usage = `Usage: specs <command> [options]
 Commands:
   check [--specs <dir>]
                         Check every story ledger (*.ledger.json) in the
-                        specs folder: it matches the ledger schema, and each
-                        test it names is in a file that exists, as the
+                        specs folder: it matches the ledger schema (which
+                        requires mutations on every row that names tests),
+                        each test it names is in a file that exists, as the
                         string literal title of a test( or it( call, and
                         each mutation's text appears exactly once in its
                         file. A ledger whose issue a landed spec in the
@@ -56,11 +57,11 @@ Commands:
                         mutations one at a time and run them again. Reports
                         a mutation none of them catches, and a test that
                         catches no mutation, doesn't run, or fails with
-                        nothing mutated. Skips a row whose mutations are
-                        null. Works in a throwaway clone holding the
-                        checkout's files as they stand, so the checkout
-                        never changes. Prints JSON findings and exits 1 when
-                        there are any; exits 2 when git fails.
+                        nothing mutated. Skips a row that names no tests.
+                        Works in a throwaway clone holding the checkout's
+                        files as they stand, so the checkout never changes.
+                        Prints JSON findings and exits 1 when there are any;
+                        exits 2 when git fails.
   closure --base <ref>  Check a closure branch: diff HEAD against its merge
                         base with <ref> and report each changed path
                         outside ${closureFolders.join(" and ")}. A file

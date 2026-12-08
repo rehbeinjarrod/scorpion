@@ -1,7 +1,7 @@
 ---
 type: agent-guide
 status: accepted
-date: 2026-12-07
+date: 2026-12-08
 tags: [agents]
 ---
 
@@ -147,9 +147,13 @@ From [docs/specs/AGENTS.md](../specs/AGENTS.md). `npm run specs -- pinned` is no
 | A ledger matches its schema | `npm run specs -- check` | `tests/specs-check.test.ts` `a ledger that breaks the schema is a finding and exits 1` |
 | Each test a ledger names exists | `npm run specs -- check` | `tests/specs-check.test.ts` `a named test whose file is missing is a finding`<br>`tests/specs-check.test.ts` `a named test whose title isn't a test( or it( title in its file is a finding` |
 | A landed spec's ledger has a row for each story, and none for a story it lacks | `npm run specs -- check` | `tests/specs-check.test.ts` `a landed spec story with no row is a finding`<br>`tests/specs-check.test.ts` `a row naming a story number the landed spec doesn't have is a finding` |
-| Only a row that names tests has mutations | `npm run specs -- check` | `tests/specs-check.test.ts` `mutations on a row that names no tests, or malformed ones, break the schema` |
+| A row that names tests has mutations, and no other row does | `npm run specs -- check` | `tests/specs-check.test.ts` `a row that names tests and has no mutations breaks the schema`<br>`tests/specs-check.test.ts` `mutations on a row that names no tests, or malformed ones, break the schema` |
 | A mutation's text appears exactly once in its file | `npm run specs -- check` | `tests/specs-check.test.ts` `a mutation whose text doesn't appear exactly once in its file is a finding` |
 | A row's named tests catch each of its mutations, and each test at least one | `npm run specs -- pinned` | `tests/specs-pinned.test.ts` `a mutation none of the row's named tests catches is a finding`<br>`tests/specs-pinned.test.ts` `a named test that catches none of the row's mutations is a finding` |
+| A mutation removes what `deletion` describes and no more; correct one that doesn't | judgement | |
+| A fair mutation the named tests miss is a coverage finding: fix the test, not the mutation | judgement | |
+| Drop a fair mutation the tests miss from the ledger only when the operator waives its finding | judgement | |
+| The coverage reviewer writes the mutations with each row, and spec review runs `specs pinned` on the ledger before it ends as findings or clean | judgement | |
 | Label each part of a split story, with no label twice | `npm run specs -- check` | `tests/specs-check.test.ts` `a split story mixing labelled and unlabelled rows is a finding`<br>`tests/specs-check.test.ts` `a split story repeating a part label is a finding` |
 | The first spec review writes every ledger row, and later reviews and slices keep it current | judgement | |
 | Class each story by the first clause that matches: `done`, `test`, `test`, `enforcer`, then `eval-only` | judgement | |

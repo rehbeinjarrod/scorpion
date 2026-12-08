@@ -20,6 +20,11 @@ const brief = (label: string) =>
 // the skill's text, read in place.
 describe("the spec-review skill's story ledger and grouped findings", () => {
   const coverageBrief = () => brief("Coverage brief");
+  const ledgerRule = () =>
+    markdownSection(
+      readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8"),
+      "### The story ledger",
+    );
 
   test("the coverage brief classifies by the rule in the specs rules file, without restating it", () => {
     const brief = coverageBrief();
@@ -85,11 +90,81 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
   });
 
   test("the skill runs the specs check on the ledger before handing it on", () => {
-    const ledger = section("## 5. Ledger");
+    const ledger = section("## 4. Ledger");
 
     assert.ok(ledger, "the skill has no Ledger step");
     assert.match(ledger, /npm run specs -- check/);
     assert.match(ledger, /never hand on a ledger the check rejects/i);
+  });
+
+  test("the coverage brief asks for the mutations with each row that names tests", () => {
+    const brief = coverageBrief();
+
+    assert.match(
+      brief,
+      /Write the mutations with each row that names tests: in `mutation`, one or more runnable versions of its `deletion`/,
+    );
+    assert.match(
+      brief,
+      /A mutation removes what `deletion` describes and no more\./,
+    );
+    assert.match(brief, /A row that names no tests has `mutation` null\./);
+  });
+
+  test("the skill runs specs pinned on the ledger before it sorts the run as findings or clean", () => {
+    assert.match(
+      section("## 4. Ledger"),
+      /`npm run specs -- pinned docs\/specs\/<slug>\.ledger\.json`/,
+    );
+    assert.match(
+      section("## 5. Sift"),
+      /from both reports, including those step 4 added,/,
+    );
+    assert.match(section("### Findings"), /^When step 5 left any new finding/m);
+  });
+
+  test("the skill and the specs rules say a mutation removes what deletion describes and no more, and one that doesn't is corrected", () => {
+    assert.match(
+      section("## 4. Ledger"),
+      /a fair one removes what `deletion` describes and no more\. Correct one that doesn't, whether or not the tests catch it/,
+    );
+    assert.match(
+      ledgerRule(),
+      /A \*\*fair\*\* mutation removes what `deletion` describes and no more\. Correct one that isn't, even when the tests catch it/,
+    );
+  });
+
+  test("the skill and the specs rules make a fair mutation the named tests miss a coverage finding", () => {
+    assert.match(
+      section("## 4. Ledger"),
+      /When it is fair, it is a \*\*coverage finding\*\*/,
+    );
+    assert.match(
+      ledgerRule(),
+      /A fair mutation that the named tests miss is a coverage finding: fix the test, not the mutation\./,
+    );
+  });
+
+  test("the skill and the specs rules drop a mutation from the ledger once its finding is waived, and only then", () => {
+    assert.match(
+      section("## 4. Ledger"),
+      /Only a waiver drops one, in step 5\./,
+    );
+    assert.match(
+      section("## 5. Sift"),
+      /When a waived finding is a fair mutation the named tests miss, drop that mutation from its row, and each test that then catches nothing\./,
+    );
+    assert.match(
+      ledgerRule(),
+      /When the operator waives that finding, the review drops the mutation from the ledger/,
+    );
+  });
+
+  test("the specs rules say the coverage reviewer writes the mutations and the review runs specs pinned", () => {
+    assert.match(
+      ledgerRule(),
+      /The coverage reviewer writes the mutations with each row, and the review runs `specs pinned` on the ledger before it ends as findings or clean\./,
+    );
   });
 
   test("a findings run puts the full ledger in the first sub-issue's body, as a fenced JSON block, with a criterion to commit it", () => {
@@ -99,10 +174,23 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
       findings,
       /first sub-issue's body carries the full ledger, as a fenced JSON block/i,
     );
-    assert.match(findings, /^```json\n<the full ledger from step 5>\n```$/m);
+    assert.match(findings, /^```json\n<the full ledger from step 4>\n```$/m);
     assert.match(
       findings,
       /- \[ \] `docs\/specs\/<slug>\.ledger\.json` is committed/,
+    );
+  });
+
+  test("a ledger too long for an issue body goes in the first sub-issue's comments, in parts", () => {
+    const findings = section("### Findings");
+
+    assert.match(
+      findings,
+      /When that body would pass 60,000, put the ledger in comments on the first sub-issue instead/,
+    );
+    assert.match(
+      findings,
+      /Check that the posted parts, joined, equal the file before you restore it\./,
     );
   });
 
@@ -154,7 +242,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
   });
 
   test("the sift still matches waived and open sub-issues finding by finding", () => {
-    assert.match(section("## 4. Sift"), /finding by finding/i);
+    assert.match(section("## 5. Sift"), /finding by finding/i);
   });
 });
 
@@ -247,7 +335,7 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
       /- \*\*Waived\*\*: closed with `state_reason` `not_planned`\./,
     );
     assert.match(
-      section("## 4. Sift"),
+      section("## 5. Sift"),
       /- \*\*Waived\*\*: a waived sub-issue already raised the same gap .*\. Skip it,/,
     );
 
@@ -264,7 +352,7 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
     assert.match(outcome, /^### Clean$/m);
     assert.match(
       section("### Clean"),
-      /When step 4 left no new finding, open the closure PR/,
+      /When step 5 left no new finding, open the closure PR/,
     );
 
     assert.match(

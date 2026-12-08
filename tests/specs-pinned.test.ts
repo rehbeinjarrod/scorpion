@@ -319,8 +319,8 @@ test("isn't empty", () => assert.notEqual(note, ""));
     ]);
   });
 
-  test("a row with null mutations is skipped", async () => {
-    const cwd = await makeRepo([row(["fails anyway"], null)]);
+  test("a row that names no tests is skipped", async () => {
+    const cwd = await makeRepo([row([], null)]);
     const result = await pinned(cwd);
     assert.deepEqual(result.findings, []);
     assert.equal(result.exitCode, 0);
