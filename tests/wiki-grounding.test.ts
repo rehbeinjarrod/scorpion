@@ -471,13 +471,13 @@ describe("wiki lint: grounding", () => {
     assert.deepEqual(await grounding(cwd), []);
   });
 
-  test("a quotation may match its source across a footnote mark and nested quotation marks", async () => {
+  test("a quotation may match its source across emphasis, a footnote mark and nested quotation marks", async () => {
     const cwd = await makeTestWiki({
       "raw/2026-12-04-para.md": source(
-        "# PARA\n\nA goal[^1] with a “hard” deadline.\n\n[^1]: A note.\n",
+        "# PARA\n\nA goal[^1], with a *fixed*, “hard” deadline.\n\n[^1]: A note.\n",
       ),
       "areas/para.md": page(
-        '# PARA\n\nIt is “a "hard" deadline” or "goal with a".\n',
+        '# PARA\n\nIt is “fixed, "hard" deadline” or "goal, with a".\n',
       ),
     });
     assert.deepEqual(await grounding(cwd), []);

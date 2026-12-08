@@ -29,7 +29,8 @@ export type LogEntry = {
   body: { line: number; text: string }[];
 };
 
-const headingForm = /^## \[(\d{4}-\d{2}-\d{2})\] ([a-z]+) \| (.+)/;
+/** Matches a trimmed heading, so its title is never blank. */
+const headingForm = /^## \[(\d{4}-\d{2}-\d{2})\] ([a-z]+) \| (.+)$/;
 
 /**
  * Splits the log into entries at each heading outside a fenced code block

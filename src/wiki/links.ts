@@ -13,7 +13,8 @@ const committedRulesFile = "AGENTS.md";
 /**
  * Checks that every relative link in `file` reaches an existing file, and
  * that every anchor into a Markdown file matches one of its headings' GitHub
- * slugs. A link to a missing file is reported under `missingRule`, when given.
+ * slugs. A link to a missing file is reported under `missingRule`, or else
+ * `relative-link`.
  */
 export async function checkLinks(
   root: string,

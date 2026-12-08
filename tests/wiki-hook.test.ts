@@ -689,8 +689,12 @@ describe("wiki hook summary", () => {
     );
   });
 
-  test("says so when nothing awaits ingest and the log is empty", async () => {
-    const cwd = await makeTestWiki({ "areas/a.md": page() });
+  test("says so when nothing awaits ingest and the log is empty, in a wiki with its committed files", async () => {
+    const cwd = await makeTestWiki({
+      "AGENTS.md": "# Rules\n",
+      "dashboard.base": "views: []\n",
+      "areas/a.md": page(),
+    });
     const result = await hook(cwd, "summary", {
       hook_event_name: "SessionStart",
       source: "compact",

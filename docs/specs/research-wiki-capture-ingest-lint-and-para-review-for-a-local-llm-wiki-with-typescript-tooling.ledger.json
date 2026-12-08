@@ -1272,7 +1272,7 @@
         },
         {
           "file": "src/wiki/grounding.ts",
-          "text": "return containsWhole(source.plain, claim.text);",
+          "text": "return containsDate(source.plain, claim.text);",
           "replacement": "return true;"
         },
         {

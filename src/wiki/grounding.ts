@@ -145,7 +145,7 @@ function grounds(source: SourceText, claim: Claim): boolean {
     case "number":
       return source.numbers.has(claim.text);
     case "date":
-      return containsWhole(source.plain, claim.text);
+      return containsDate(source.plain, claim.text);
     case "quotation":
       return source.plain.includes(claim.text);
   }
@@ -155,7 +155,7 @@ function grounds(source: SourceText, claim: Claim): boolean {
  * Whether `date` is in `text` with no digit straight before or after. No date
  * `datePattern` matches holds a character that is special in a pattern.
  */
-function containsWhole(text: string, date: string): boolean {
+function containsDate(text: string, date: string): boolean {
   return new RegExp(String.raw`(?<!\d)${date}(?!\d)`).test(text);
 }
 
