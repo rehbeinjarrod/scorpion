@@ -363,6 +363,7 @@ describe("committed docs", () => {
 
     test("clause 0, One-off event, classes a story `done` with its evidence and a worked example from a landed spec", () =>
       assertClause(0, "One-off event", "done", [
+        /A backfill, a first run or a local-only change\./,
         /`deletion` holds the evidence/,
       ]));
     test("clause 1, Artifact, classes a story `test`, says wording pins count, and has a worked example from a landed spec", () =>

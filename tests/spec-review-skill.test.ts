@@ -26,7 +26,14 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
 
     assert.ok(brief, "the skill has no coverage brief");
     assert.match(brief, /\*Classifying a story\* in `docs\/specs\/AGENTS\.md`/);
-    for (const clause of [/one-off event/i, /wording pins count/i]) {
+    for (const clause of [
+      /one-off event/i,
+      /\bartifact\b.*(?:→|\bis) `test`/i,
+      /wording pins count/i,
+      /code behaviour/i,
+      /must hold every time/i,
+      /\bjudgement\b.*(?:→|\bis) `eval-only`/i,
+    ]) {
       assert.doesNotMatch(brief, clause, "the brief restates the rule");
     }
   });
@@ -37,7 +44,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     assert.match(brief, /With no ledger given, return a row for every story/);
     assert.match(
       brief,
-      /return only the rows to add, change or remove, each with its reason/,
+      /return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed\./,
     );
   });
 
@@ -71,6 +78,10 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
       coverageBrief(),
       /the `eval-only` rows, listed by story: they aren't findings/,
     );
+    assert.match(
+      section("## 6. Aggregate"),
+      /the coverage report's eval-only rows listed but not counted as findings/,
+    );
   });
 
   test("the skill runs the specs check on the ledger before handing it on", () => {
@@ -88,7 +99,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
       findings,
       /first sub-issue's body carries the full ledger, as a fenced JSON block/i,
     );
-    assert.match(findings, /```json/);
+    assert.match(findings, /^```json\n<the full ledger from step 5>\n```$/m);
     assert.match(
       findings,
       /- \[ \] `docs\/specs\/<slug>\.ledger\.json` is committed/,
@@ -127,8 +138,19 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     const findings = section("### Findings");
 
     assert.match(findings, /one sub-issue per spec subsection and axis/i);
-    assert.match(findings, /too big for one agent session/i);
+    assert.match(
+      findings,
+      /Conformance and coverage findings never share a sub-issue, even within one subsection/,
+    );
+    assert.match(
+      findings,
+      /When a group is too big for one agent session to finish, split it into sub-issues that each fit one/,
+    );
     assert.match(findings, /each with its axis and the spec line/i);
+    assert.match(
+      findings,
+      /^- \*\*<conformance \| coverage>\*\*: .* Spec: "<the spec line it traces to>"\./m,
+    );
   });
 
   test("the sift still matches waived and open sub-issues finding by finding", () => {
