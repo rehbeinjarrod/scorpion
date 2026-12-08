@@ -16,7 +16,7 @@ A requirements management product, built by agents from the docs in this repo.
 | `docs/templates/product/` | output | Templates the product ships; tests read them in place as fixtures |
 | `docs/guides/` | output | Diátaxis: `tutorials/`, `how-to/`, `reference/`, `explanation/`. `reference/features/` is the feature map: one file per feature, with its entry points and the tests that pin it |
 | `schemas/` | generated output | JSON Schemas (2020-12) for front matter, generated from the Zod definitions in `src/schemas/` ([ADR 0003](docs/architecture/decisions/0003-zod-as-the-schema-source.md)). Don't edit them: change `src/schemas/` and run `npm run build`. |
-| `src/`, `scripts/` | output | Product code, including the shared wiki library in `src/wiki/` and the Markdown parsing, link and heading-anchor checking, and front-matter reading it shares with the always-run checks in `src/markdown/`, and the code commands share for running git in `src/git/`; thin repo entry points such as `scripts/wiki.ts` |
+| `src/`, `scripts/` | output | Product code, including the shared wiki library in `src/wiki/` and the Markdown parsing, link and heading-anchor checking, and front-matter reading it shares with the always-run checks in `src/markdown/`, and the code commands share for running git in `src/git/`; thin repo scripts such as `scripts/wiki.ts` |
 | `tests/` | output | Deterministic pass/fail tests |
 | `evals/` | output | Scored evals of the product's LLM behaviour |
 | `plugin/` | output | Shipped Agent Skills in `skills/<name>/SKILL.md`, with their `claude plugin eval` cases in `evals/`; hooks in `hooks/`; generated bundles in `dist/` |
@@ -77,7 +77,7 @@ Give a lifecycle a transition table, like those in `src/history/moves.ts`, only 
 - Link with Markdown links and paths relative to the current file, e.g. `[ADR 0001](../architecture/decisions/0001-markdown-links-with-relative-paths.md)` ([ADR 0001](docs/architecture/decisions/0001-markdown-links-with-relative-paths.md)).
 - Name files in kebab-case.
 - Open every doc with YAML frontmatter carrying `type`, `status`, `date` and `tags`, as the templates do. Research wiki sources and pages follow the wiki's own schemas instead.
-- List every entry point in the front matter of exactly one file in `docs/guides/reference/features/`, under its main feature. An entry point is an npm script other than `prepare`, or each of its subcommands when it has them; a Claude Code hook in the repo's settings or the plugin; a git hook; or a skill. Another feature that uses it links to that file. `tests/feature-map.test.ts` reads entry points from the files that define them, and names any that is missing as the map should list it.
+- List every entry point in the front matter of exactly one file in `docs/guides/reference/features/`, under its main feature. [CONTEXT.md](CONTEXT.md) defines both terms. Another feature that uses it links to that file. Each file has the sections "What you get", "How to use it" and "What you should see", in that order. `tests/feature-map.test.ts` reads entry points from the files that define them, and names any that is missing as the map should list it.
 - Record a decision as an ADR only when it passes the three tests in `docs/architecture/AGENTS.md`.
 
 ## Research is local only

@@ -44,5 +44,5 @@ Both skills check their work with `npm run wiki -- lint`, which belongs to [Keep
 ## What you should see
 
 - **After a capture**: a dated file in `docs/research/raw/`, a line under "Sources awaiting ingest" in the index, and a `source` entry in the log. A page whose full text can't be fetched is logged as waiting for you to clip it.
-- **After an ingest**: new or updated pages, with their index lines, and an `ingest` entry in the log. Pages are `current` if you watched it, and otherwise `draft` until you [review them](review-and-refile-the-wiki.md).
+- **After an ingest**: new or updated pages, with their index lines, and an `ingest` entry in the log. If you watched it, its pages are `current`, or `disputed` where sources contradict each other, and a page that was already a draft stays one. Otherwise they are all `draft`, until you [review them](review-and-refile-the-wiki.md).
 - **In a clone or worktree**: a message that there is no research wiki, because its content exists only in the checkout that made it.

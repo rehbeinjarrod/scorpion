@@ -5,9 +5,8 @@ import { basename, dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { Nodes } from "mdast";
-import { toString as textOf } from "mdast-util-to-string";
 import { readFrontMatter } from "../src/markdown/front-matter.ts";
-import { parseMarkdown } from "../src/markdown/parse.ts";
+import { parseMarkdown, readOutline } from "../src/markdown/parse.ts";
 import { feature } from "../src/schemas/feature.ts";
 import { testTitles } from "../src/specs/test-titles.ts";
 import { findEntryPoints } from "./helpers/entry-points.ts";
@@ -71,16 +70,12 @@ function checkFeatureMap(root: string): string[] {
   }
 
   for (const [file, body] of bodies) {
-    const nodes = nodesIn(parseMarkdown(body));
-    const found = nodes.flatMap((node) =>
-      node.type === "heading" && node.depth === 2 ? [textOf(node)] : [],
-    );
-    if (found.join() !== headings.join())
+    const outline = readOutline(body);
+    const found = outline.headings.filter(({ depth }) => depth === 2);
+    if (found.map(({ text }) => text).join() !== headings.join())
       problems.push(`${file}: its sections aren't ${headings.join(", ")}`);
-    const links = new Set(
-      nodes.flatMap((node) => (node.type === "link" ? [node.url] : [])),
-    );
-    const named = nodes.flatMap((node) =>
+    const links = new Set(outline.links.map(({ url }) => url));
+    const named = nodesIn(parseMarkdown(body)).flatMap((node) =>
       node.type === "inlineCode" || node.type === "code"
         ? [node.value.replace(/^\//, "")]
         : [],
@@ -131,7 +126,7 @@ const definitions: Record<string, string> = {
       test: "node --test",
       lint: "biome check .",
       build: "node scripts/build.ts",
-      wiki: "node scripts/wiki.ts",
+      wiki: "node --no-warnings scripts/wiki.ts",
       check: "node scripts/check.ts",
       temp: "node scripts/temp.ts",
       mutate: "node scripts/mutate.ts",
@@ -165,6 +160,10 @@ const definitions: Record<string, string> = {
   "plugin/hooks/hooks.json": JSON.stringify({
     hooks: { SessionStart: [hook("sh start.sh")] },
   }),
+  "plugin/.claude-plugin/plugin.json": JSON.stringify({
+    name: "a-plugin",
+    hooks: { SessionEnd: [hook("sh end.sh")] },
+  }),
   ".githooks/pre-push": "#!/bin/sh\n",
   ".claude/skills/pr/SKILL.md": "# PR\n",
   "plugin/skills/ask/SKILL.md": "# Ask\n",
@@ -187,6 +186,7 @@ const otherEntryPoints = [
   "npm run temp -- sweep",
   "npm run wiki -- lint",
   "npm run wiki -- move",
+  "plugin/.claude-plugin/plugin.json SessionEnd sh end.sh",
   "plugin/hooks/hooks.json SessionStart sh start.sh",
   "plugin/skills/ask/SKILL.md",
 ];
@@ -346,15 +346,22 @@ describe("the feature map", () => {
   });
 
   test("a command whose subcommands can't be read fails, so none can hide", async () => {
-    await assert.rejects(
-      problemsWith({
-        "src/wiki/cli.ts": cli(
-          "const [command, ...rest] = input.args;",
-          "return commands[command](rest);",
-        ),
-      }),
-      /Can't read the subcommands in src\/wiki\/cli\.ts/,
-    );
+    for (const lines of [
+      ["const [command] = input.args;", "return commands[command]();"],
+      [
+        "const [command] = input.args;",
+        'if (command === "lint") return lint();',
+        'if (["move", "hook"].includes(command)) return other();',
+      ],
+      ["const { args } = input;", "const [command] = args;"],
+      ["parseArgs({ args: [...input.args], allowPositionals: true });"],
+    ]) {
+      await assert.rejects(
+        problemsWith({ "src/wiki/cli.ts": cli(...lines) }),
+        /Can't read the subcommands in src\/wiki\/cli\.ts/,
+        lines.join(" "),
+      );
+    }
     await assert.rejects(
       problemsWith({ "scripts/build.ts": "build(process.argv[2]);\n" }),
       /scripts\/build\.ts reads its arguments/,

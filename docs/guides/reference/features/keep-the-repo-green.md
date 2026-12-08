@@ -68,6 +68,6 @@ Two checks compare a branch with its base, and aren't steps of `npm run check`:
 ## What you should see
 
 - **From `npm run check`**: each step's output, then a `pass` or `FAIL` line per step, and exit 1 when any failed.
-- **From the hooks**: an agent can't end its turn while the check is red and its work is uncommitted or unpushed. A red push is aborted, and an agent's `git push --no-verify` is refused. Hooks reach the check through `npm run check -- hook`.
+- **From the hooks**: an agent can't end its turn while the check is red and its work is uncommitted or unpushed. A red push is aborted, and an agent's `git push --no-verify` is refused. The two Claude Code hooks are the modes of `npm run check -- hook`: `stop` and `push`.
 - **From `docs` and `history`**: JSON `findings`, and exit 1 when there are any.
 - **From `npm run mutate`**: JSON `survivors`, each with its file, line, original and replacement. With a base it exits 0 whatever it lists; without one, it exits 1 when the score is below the floor.

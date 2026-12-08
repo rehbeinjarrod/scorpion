@@ -30,7 +30,7 @@ A research finding the build can use. It is restated, with its primary source, i
 
 Run `/wiki-promote` and name the finding or its page. Only the operator can start it. Choose a requirement or a new ADR, then agree to the draft before it is written.
 
-The finding must be settled, so [review the wiki](review-and-refile-the-wiki.md) first if its page is a draft or the finding is disputed.
+The finding must be settled, so [review the wiki](review-and-refile-the-wiki.md) first if its page is a draft or the finding is disputed. The promote checks its work with `npm run wiki -- lint`, from [Keep the wiki sound](keep-the-wiki-sound.md).
 
 ## What you should see
 
