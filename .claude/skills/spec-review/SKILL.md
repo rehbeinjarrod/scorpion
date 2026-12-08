@@ -73,7 +73,7 @@ To **restore the ledger** means `git checkout -- docs/specs/<slug>.ledger.json` 
 
 Then prove its rows: `npm run specs -- pinned docs/specs/<slug>.ledger.json`. First read each new or changed mutation against its row: a fair one removes what `deletion` describes and no more. Correct one that doesn't, whether or not the tests catch it, so that no row passes by breaking something else, such as the file's syntax. Then settle each finding the command reports:
 
-- **A mutation no named test catches** (`mutation-uncaught`): when it isn't fair, correct it. When it is fair, it is a **coverage finding**: the tests miss the break, so a test needs fixing. Leave the mutation and the tests it should fail in the row, and add the finding to the coverage report, quoting the story, with the mutation and the test to fix. Never weaken, swap or drop a fair mutation to make the command pass.
+- **A mutation no named test catches** (`mutation-uncaught`): when it isn't fair, correct it. When it is fair, it is a **coverage finding**: the tests miss the break, so a test needs fixing. Leave the mutation and the tests it should fail in the row, and add the finding to the coverage report, quoting the story, with the mutation and the test to fix. Never weaken, swap or drop a fair mutation to make the command pass. Only a waiver drops one, in step 5.
 - **A named test that catches nothing** (`test-catches-nothing`): add the fair mutation it catches, or drop the test from the row. Leave it when it is the test to fix in a coverage finding above.
 - **A named test that fails or doesn't run** (`test-fails`, `test-not-run`): it pins nothing, so name one that does, or drop it.
 
@@ -93,7 +93,9 @@ Set each finding, from both reports, including those step 4 added, against the t
 
 Match on substance, not wording, and finding by finding: a sub-issue may list several findings, so set each new finding against each finding it lists, never against the sub-issue as a whole. When a finding only partly overlaps a waived or open finding, the part it doesn't cover is new.
 
-Done when every finding is waived, open or new.
+When a waived finding is a fair mutation the named tests miss, drop that mutation from its row, and each test that then catches nothing. A row left with no tests has `mutation` null, and the waiver covers that gap too, so it isn't a new finding. Give the waived sub-issue as the changed row's reason, then run the specs check and `specs pinned` on the ledger again, as in step 4: `specs pinned` must report only open and new findings.
+
+Done when every finding is waived, open or new, and the ledger holds no waived mutation.
 
 ## 6. Aggregate
 

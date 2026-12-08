@@ -152,6 +152,7 @@ From [docs/specs/AGENTS.md](../specs/AGENTS.md). `npm run specs -- pinned` is no
 | A row's named tests catch each of its mutations, and each test at least one | `npm run specs -- pinned` | `tests/specs-pinned.test.ts` `a mutation none of the row's named tests catches is a finding`<br>`tests/specs-pinned.test.ts` `a named test that catches none of the row's mutations is a finding` |
 | A mutation removes what `deletion` describes and no more; correct one that doesn't | judgement | |
 | A fair mutation the named tests miss is a coverage finding: fix the test, not the mutation | judgement | |
+| Drop a fair mutation the tests miss from the ledger only when the operator waives its finding | judgement | |
 | The coverage reviewer writes the mutations with each row, and spec review runs `specs pinned` on the ledger before it ends as findings or clean | judgement | |
 | Label each part of a split story, with no label twice | `npm run specs -- check` | `tests/specs-check.test.ts` `a split story mixing labelled and unlabelled rows is a finding`<br>`tests/specs-check.test.ts` `a split story repeating a part label is a finding` |
 | The first spec review writes every ledger row, and later reviews and slices keep it current | judgement | |

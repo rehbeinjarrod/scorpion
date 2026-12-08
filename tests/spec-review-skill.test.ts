@@ -145,6 +145,21 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     );
   });
 
+  test("the skill and the specs rules drop a mutation from the ledger once its finding is waived, and only then", () => {
+    assert.match(
+      section("## 4. Ledger"),
+      /Only a waiver drops one, in step 5\./,
+    );
+    assert.match(
+      section("## 5. Sift"),
+      /When a waived finding is a fair mutation the named tests miss, drop that mutation from its row, and each test that then catches nothing\./,
+    );
+    assert.match(
+      ledgerRule(),
+      /When the operator waives that finding, the review drops the mutation from the ledger/,
+    );
+  });
+
   test("the specs rules say the coverage reviewer writes the mutations and the review runs specs pinned", () => {
     assert.match(
       ledgerRule(),
