@@ -57,7 +57,7 @@ const quotationPattern = /"(?!\s)[^"]+(?<!\s)"|“(?!\s)[^”]+(?<!\s)”/g;
  * it.
  */
 const markerDatePattern =
-  /^[^\S\n]*(?:Disputed\s+|Superseded\s+by\s+[^\n]*?\s+on\s+)(\d{4}-\d{2}-\d{2}):/dgmu;
+  /^(?:Disputed\s+|Superseded\s+by\s[^\n]*?\son\s+)(\d{4}-\d{2}-\d{2}):/dgmu;
 
 /** A URL with a scheme, such as `https:`, rather than a local path. */
 const absoluteUrl = /^[a-z][a-z\d+.-]*:/i;

@@ -346,6 +346,29 @@ Moved \`areas/llm-wiki.md\` to \`archives/llm-wiki.md\`.
 });
 
 describe("wiki move: edge cases", () => {
+  test("leaves links that still work as written, apart from a detour into the page's new folder", async () => {
+    const body = (detour: string) => `# LLM wiki
+
+[Detour](${detour}), [itself](./llm-wiki.md), [its folder](../archives/) and [escaped](../archives/old\\_notes.md).
+`;
+    const other = page("# Other\n\n[Notes](../areas/notes.md)\n");
+    const cwd = await makeTestWiki({
+      "areas/llm-wiki.md": page(body("../archives/old_notes.md")),
+      "areas/other.md": other,
+      "areas/notes.md": page("# Notes\n"),
+      "archives/old_notes.md": page("# Old notes\n", `archived: ${date}`),
+    });
+
+    const result = await move(cwd, "areas/llm-wiki.md", "archives", "--apply");
+
+    assert.equal(result.stderr, "");
+    assert.equal(
+      await read(cwd, "archives/llm-wiki.md"),
+      page(body("old_notes.md"), `archived: ${moveDate}`),
+    );
+    assert.equal(await read(cwd, "areas/other.md"), other);
+  });
+
   test("adds an index line when the index doesn't list the page", async () => {
     const wiki = areaWiki();
     wiki["index.md"] = (wiki["index.md"] ?? "").replace(
