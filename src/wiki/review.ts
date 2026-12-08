@@ -182,15 +182,9 @@ async function readPages(root: string): Promise<ReviewPage[]> {
   for (const folder of paraFolders) {
     for (const path of await markdownFiles(join(root, folder))) {
       const frontMatter = readFrontMatter(await readFile(path, "utf8"));
-      if (!frontMatter.ok) continue;
+      if (!frontMatter.ok || !isMapping(frontMatter.data)) continue;
       const { data, body } = frontMatter;
-      if (!isMapping(data)) continue;
-      pages.push({
-        path,
-        folder,
-        frontMatter: data,
-        body,
-      });
+      pages.push({ path, folder, frontMatter: data, body });
     }
   }
   return pages;

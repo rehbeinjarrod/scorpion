@@ -150,9 +150,81 @@ tags: []
     const { exitCode, json } = await lint(cwd);
 
     assert.equal(exitCode, 1);
-    assert.equal(json.findings.length, 1);
-    assert.equal(json.findings[0].file, "archives/bare.md");
-    assert.equal(json.findings[0].rule, "front-matter");
+    assert.deepEqual(json.findings, [
+      {
+        rule: "front-matter",
+        file: "archives/bare.md",
+        message: "No front matter block at the top of the file",
+      },
+    ]);
+  });
+
+  test("a property the schema doesn't know is reported by name", async () => {
+    const cwd = await makeTestWiki({
+      "areas/extra.md": validPage.replace(
+        "tags: [llm-wiki]",
+        "tags: [llm-wiki]\nowner: me\nreviewed: true",
+      ),
+    });
+
+    const { json } = await lint(cwd);
+
+    assert.deepEqual(json.findings, [
+      {
+        rule: "front-matter",
+        file: "areas/extra.md",
+        message: 'Unknown property "owner"',
+        property: "owner",
+      },
+      {
+        rule: "front-matter",
+        file: "areas/extra.md",
+        message: 'Unknown property "reviewed"',
+        property: "reviewed",
+      },
+    ]);
+  });
+
+  test("a raw that lists something other than a path is reported, and the rest still checked", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-llm-wiki.md": validReport,
+      "areas/odd.md": validPage
+        .replace("raw:\n", "raw:\n  - 2026\n")
+        .concat("\nIt has 9 parts.\n"),
+    });
+
+    const { exitCode, all } = await lint(cwd);
+
+    assert.equal(exitCode, 1);
+    assert.deepEqual(
+      all
+        .filter((f: { file: string }) => f.file === "areas/odd.md")
+        .map((f: { rule: string; property?: string; text?: string }) => [
+          f.rule,
+          f.property ?? f.text,
+        ]),
+      [
+        ["front-matter", "raw.0"],
+        ["orphan", undefined],
+        ["grounding", "9"],
+      ],
+    );
+  });
+
+  test("a wiki that holds its rules file too is linted, and only its Markdown files are pages", async () => {
+    const cwd = await makeTestWiki({
+      "AGENTS.md": "# Rules\n",
+      "areas/bare.md": "# No front matter\n",
+      "areas/figure.svg": "<svg/>\n",
+    });
+
+    const { exitCode, json } = await lint(cwd);
+
+    assert.equal(exitCode, 1);
+    assert.deepEqual(
+      json.findings.map((f: { file: string }) => f.file),
+      ["areas/bare.md"],
+    );
   });
 
   test("front matter that isn't a mapping is reported once, not also for what it lacks", async () => {

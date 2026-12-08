@@ -302,6 +302,10 @@ describe("wiki lint: committed docs that link into the wiki", () => {
       ["../requirements/r.md", 3, "../research/raw/2026-12-04-llm-wiki.md"],
       ["../../README.md", 1, "docs/research/areas/gone.md"],
     ]);
+    assert.equal(
+      found[0]?.message,
+      "A committed doc links into the local-only research wiki; restate the finding and cite its primary source instead",
+    );
   });
 
   test("in a git repo, only docs git tracks or would track are checked", async () => {
@@ -311,14 +315,16 @@ describe("wiki lint: committed docs that link into the wiki", () => {
       "../../build/out.md":
         "[x](../docs/research/raw/2026-12-04-llm-wiki.md)\n",
       "../../notes.md": "[x](docs/research/raw/2026-12-04-llm-wiki.md)\n",
+      "../../a-tracked.md": "[x](docs/research/raw/2026-12-04-llm-wiki.md)\n",
     });
     execFileSync("git", ["init", "--quiet"], { cwd });
+    execFileSync("git", ["add", "a-tracked.md"], { cwd });
 
     const { found } = await findings(cwd, "committed-link");
 
     assert.deepEqual(
       found.map((f) => f.file),
-      ["../../notes.md"],
+      ["../../a-tracked.md", "../../notes.md"],
     );
   });
 
@@ -334,5 +340,19 @@ describe("wiki lint: committed docs that link into the wiki", () => {
     const { found } = await findings(cwd, "committed-link");
 
     assert.deepEqual(found, []);
+  });
+
+  test("committed docs' links to each other, and links that can't be decoded, aren't reported", async () => {
+    const cwd = await makeTestWiki({
+      "AGENTS.md": "# Rules\n",
+      "../requirements/r.md":
+        "[README](../../README.md), [bad](../research/%zz.md), [web](https://example.com)\n",
+      "../../README.md": "[R](docs/requirements/r.md)\n",
+    });
+
+    const { exitCode, found } = await findings(cwd, "committed-link");
+
+    assert.deepEqual(found, []);
+    assert.equal(exitCode, 0);
   });
 });

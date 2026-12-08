@@ -416,4 +416,144 @@ Sorted as update. Watched by the operator.
     assert.equal(result.stdout, "");
     assert.match(result.stderr, /No research wiki/);
   });
+
+  test("says a draft has a Disputed line only when one opens a line, quoted or not", async () => {
+    const bodies = {
+      "a-plain": "Disputed 2026-12-01: no.",
+      "b-indented": "  Disputed 2026-12-01: no.",
+      "c-tight": ">Disputed 2026-12-01: no.",
+      "d-nested": "> > Disputed 2026-12-01: no.",
+      "e-midline": "It was Disputed 2026-12-01: no.",
+    };
+    const cwd = await makeTestWiki(
+      Object.fromEntries(
+        Object.entries(bodies).map(([name, body]) => [
+          `areas/${name}.md`,
+          page({ status: "draft" }, `# Page\n\n${body}\n`),
+        ]),
+      ),
+    );
+    const { json } = await review(cwd);
+    assert.deepEqual(
+      json.drafts.map((d: { page: string; disputedLine: boolean }) => [
+        d.page,
+        d.disputedLine,
+      ]),
+      [
+        ["areas/a-plain.md", true],
+        ["areas/b-indented.md", true],
+        ["areas/c-tight.md", true],
+        ["areas/d-nested.md", true],
+        ["areas/e-midline.md", false],
+      ],
+    );
+  });
+
+  test("lists only ingests as a draft's ingests, and reads past an entry with no text", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": page({ status: "draft" }),
+      "log.md": [
+        "## [2026-11-20] ingest | One",
+        "   ",
+        "Unwatched, so its pages are drafts.",
+        "",
+        "- **Source**: [One](https://example.com/one)",
+        "- **Pages**: [A](areas/a.md) (new)",
+        "",
+        "## [2026-11-21] query | Filed answer",
+        "",
+        "Unwatched, so its page is a draft.",
+        "",
+        "- **Pages**: [A](areas/a.md) (updated)",
+        "",
+        "## [2026-11-22] ingest | Nothing written yet",
+      ].join("\n"),
+    });
+    const { json } = await review(cwd);
+    assert.deepEqual(json.drafts[0].ingests, [
+      { line: 1, heading: "## [2026-11-20] ingest | One" },
+    ]);
+  });
+
+  test("dates an area by its latest entry, whatever their order, and the last of several on one day", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": page(),
+      "log.md": `# Research log
+
+## [2026-11-20] ingest | First that day
+
+- **Pages**: [A](areas/a.md) (new)
+
+## [2026-11-20] query | Last that day
+
+- **Pages**: [A](areas/a.md) (updated)
+
+## [2026-11-10] ingest | Logged late
+
+- **Pages**: [A](areas/a.md) (updated)
+`,
+    });
+    const { json } = await review(cwd);
+    assert.equal(
+      json.areas[0].touchedBy,
+      "## [2026-11-20] query | Last that day",
+    );
+  });
+
+  test("an ingest is rejected only by a later review that names one of its sources", async () => {
+    const ingest = (name: string, sources: string[]) => `
+## [2026-11-20] ingest | ${name}
+
+Unwatched, so its pages are drafts.
+
+${sources.map((s) => `- **Source**: [${s}](raw/${s}.md)\n`).join("")}- **Pages**: [${name}](areas/${name}.md) (new)
+`;
+    const rejecting = (operation: string, source: string) => `
+## [2026-11-20] ${operation} | Rejecting ${source}
+
+- **Skipped**: [${source}](raw/${source}.md), rejected
+`;
+    const cwd = await makeTestWiki({
+      "areas/again.md": page(),
+      "areas/both.md": page(),
+      "areas/compared.md": page(),
+      "areas/unsourced.md": page(),
+      "log.md": [
+        "# Research log\n",
+        rejecting("review", "one"),
+        ingest("again", ["one"]),
+        ingest("both", ["two", "three"]),
+        ingest("compared", ["four"]),
+        ingest("unsourced", []),
+        rejecting("ingest", "four"),
+        rejecting("review", "three"),
+      ].join(""),
+    });
+    const { json } = await review(cwd);
+    assert.deepEqual(
+      json.areas.map((a: { page: string; touchedBy: string | null }) => [
+        a.page,
+        a.touchedBy,
+      ]),
+      [
+        ["areas/again.md", "## [2026-11-20] ingest | again"],
+        ["areas/both.md", null],
+        ["areas/compared.md", "## [2026-11-20] ingest | compared"],
+        ["areas/unsourced.md", "## [2026-11-20] ingest | unsourced"],
+      ],
+    );
+  });
+
+  test("leaves out pages whose front matter is missing or isn't a mapping", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": page(),
+      "areas/bare.md": "# No front matter\n",
+      "areas/list.md": markdown("- a"),
+    });
+    const { json } = await review(cwd);
+    assert.deepEqual(
+      json.areas.map((a: { page: string }) => a.page),
+      ["areas/a.md"],
+    );
+  });
 });

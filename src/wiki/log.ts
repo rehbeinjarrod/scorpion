@@ -29,7 +29,7 @@ export type LogEntry = {
   body: { line: number; text: string }[];
 };
 
-const headingForm = /^## \[(\d{4}-\d{2}-\d{2})\] ([a-z]+) \| (.*\S.*)$/;
+const headingForm = /^## \[(\d{4}-\d{2}-\d{2})\] ([a-z]+) \| (.+)/;
 
 /**
  * Splits the log into entries at each heading outside a fenced code block
@@ -93,10 +93,8 @@ function parseHeading(
  * puts nothing in `raw/`.
  */
 export function waitingToBeClipped(entry: LogEntry): string | undefined {
-  if (entry.operation !== "source" || entry.title === undefined) {
-    return undefined;
-  }
-  return /^\s*not captured:/i.test(openingLine(entry))
+  return entry.operation === "source" &&
+    /^\s*not captured:/i.test(openingLine(entry))
     ? entry.title
     : undefined;
 }

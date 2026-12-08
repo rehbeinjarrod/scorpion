@@ -140,10 +140,18 @@ describe("wiki lint: folder rules", () => {
     const findings = await found(cwd, "folder-rule");
 
     assert.deepEqual(
-      findings.map((f) => [f.file, f.property]),
+      findings.map((f) => [f.file, f.property, f.message]),
       [
-        ["projects/p.md", "goal"],
-        ["archives/a.md", "archived"],
+        [
+          "projects/p.md",
+          "goal",
+          "A page in projects needs a goal: one fixed link to the build outcome it serves",
+        ],
+        [
+          "archives/a.md",
+          "archived",
+          "A page in archives needs the date it was archived",
+        ],
       ],
     );
   });
@@ -200,8 +208,13 @@ describe("wiki lint: orphans and index coverage", () => {
 
     assert.deepEqual(await found(cwd, "orphan"), []);
     assert.deepEqual(
-      (await found(cwd, "index-missing")).map((f) => f.file),
-      ["resources/para.md"],
+      (await found(cwd, "index-missing")).map((f) => [f.file, f.message]),
+      [
+        [
+          "resources/para.md",
+          'No line in the index links to this page; add one under "Resources"',
+        ],
+      ],
     );
   });
 
@@ -241,9 +254,37 @@ describe("wiki lint: index lines", () => {
     const { json } = await lint(cwd);
 
     assert.deepEqual(
-      json.findings.map((f) => [f.rule, f.file, f.line, f.link]),
-      [["index-line", "index.md", 11, "resources/gone.md"]],
+      json.findings.map((f) => [f.rule, f.file, f.line, f.link, f.message]),
+      [
+        [
+          "index-line",
+          "index.md",
+          11,
+          "resources/gone.md",
+          "The index lists resources/gone.md, which doesn't exist",
+        ],
+      ],
     );
+  });
+
+  test("a link in the index that can't be decoded is reported as a broken link", async () => {
+    const files = consistentWiki();
+    const cwd = await makeTestWiki({
+      ...files,
+      "index.md": `[Bad](areas/%zz.md)\n\n${files["index.md"]}`,
+    });
+
+    const { json } = await lint(cwd);
+
+    assert.deepEqual(json.findings, [
+      {
+        rule: "relative-link",
+        file: "index.md",
+        line: 1,
+        link: "areas/%zz.md",
+        message: "The link is not valid percent-encoding",
+      },
+    ]);
   });
 });
 
@@ -281,12 +322,79 @@ describe("wiki lint: uncaptured sources", () => {
     const findings = await found(cwd, "uncaptured-source");
 
     assert.deepEqual(
-      findings.map((f) => f.file),
-      ["raw/2026-12-04-bare.md", "raw/2026-12-04-unqueued.md"],
+      findings.map((f) => [f.file, f.message]),
+      [
+        [
+          "raw/2026-12-04-bare.md",
+          'Not captured yet: it lacks valid source front matter, a line under "Sources awaiting ingest" in the index and a source log entry naming it. Capture it.',
+        ],
+        [
+          "raw/2026-12-04-unqueued.md",
+          'Not captured yet: it lacks a line under "Sources awaiting ingest" in the index and a source log entry naming it. Capture it.',
+        ],
+      ],
     );
-    assert.match(findings[0]?.message ?? "", /front matter/);
-    assert.match(findings[1]?.message ?? "", /Sources awaiting ingest/);
-    assert.match(findings[1]?.message ?? "", /source log entry/);
+  });
+
+  test("only a queue line and a source log entry count as capture, not another index line or entry", async () => {
+    const files = consistentWiki();
+    const cwd = await makeTestWiki({
+      ...files,
+      "raw/2026-12-04-misfiled.md": source,
+      "raw/2026-12-04-unlogged.md": source,
+      "index.md": `${files["index.md"].replace(
+        "## Resources\n",
+        "## Resources\n\n- [Misfiled](raw/2026-12-04-misfiled.md)\n",
+      )}\n- [Unlogged](raw/2026-12-04-unlogged.md)\n`,
+      "log.md": [
+        files["log.md"],
+        captureEntry("2026-12-04-misfiled.md", "Misfiled"),
+        "## [2026-12-04] query | Unlogged",
+        "",
+        "Read [it](raw/2026-12-04-unlogged.md).",
+        "",
+      ].join("\n"),
+    });
+
+    assert.deepEqual(
+      (await found(cwd, "uncaptured-source")).map((f) => [f.file, f.message]),
+      [
+        [
+          "raw/2026-12-04-misfiled.md",
+          'Not captured yet: it lacks a line under "Sources awaiting ingest" in the index. Capture it.',
+        ],
+        [
+          "raw/2026-12-04-unlogged.md",
+          "Not captured yet: it lacks a source log entry naming it. Capture it.",
+        ],
+      ],
+    );
+  });
+
+  test("a log entry names a source by a link written with percent-encoding", async () => {
+    const files = consistentWiki();
+    const cwd = await makeTestWiki({
+      ...files,
+      "raw/2026-12-04 spaced.md": source,
+      "raw/2026-12-04 unlogged.md": source,
+      "log.md": [
+        files["log.md"],
+        captureEntry("2026-12-04%20spaced.md", "Spaced"),
+        "## [2026-12-04] ingest | Spaced",
+        "",
+        "Also read [another](raw/2026-12-04%20unlogged.md).",
+        "",
+        "- **Skipped**: [all of it](raw/2026-12-04%20spaced.md)",
+        "",
+      ].join("\n"),
+    });
+
+    const { json } = await lint(cwd);
+
+    assert.deepEqual(
+      json.findings.map((f) => [f.rule, f.file]),
+      [["uncaptured-source", "raw/2026-12-04 unlogged.md"]],
+    );
   });
 });
 
@@ -308,7 +416,7 @@ describe("wiki lint: uningested sources", () => {
       ].join("\n"),
     });
 
-    assert.deepEqual(await found(cwd, "uningested-source"), []);
+    assert.deepEqual((await lint(cwd)).json, { findings: [] });
   });
 
   test("a captured source that no page cites and no log entry skips is reported", async () => {
@@ -327,6 +435,8 @@ describe("wiki lint: uningested sources", () => {
         captureEntry("2026-12-04-queued.md", "Queued"),
         "## [2026-12-04] ingest | Something else",
         "",
+        "Compared with raw/2026-12-04-queued.md.",
+        "",
         "- **Source**: [Queued](raw/2026-12-04-queued.md)",
         "- **Pages**: [LLM wiki](areas/llm-wiki.md) (updated)",
         "",
@@ -334,8 +444,13 @@ describe("wiki lint: uningested sources", () => {
     });
 
     assert.deepEqual(
-      (await found(cwd, "uningested-source")).map((f) => f.file),
-      ["raw/2026-12-04-queued.md"],
+      (await found(cwd, "uningested-source")).map((f) => [f.file, f.message]),
+      [
+        [
+          "raw/2026-12-04-queued.md",
+          "Not ingested yet: no page lists it in raw and no log entry's Skipped bullet names it",
+        ],
+      ],
     );
   });
 });
@@ -381,13 +496,48 @@ describe("wiki lint: log headings", () => {
         "",
         "### Notes, not an entry",
         "",
+        "## [2026-12-05] query |   ",
+        "",
+        "###  [2026-12-05] lint | Wrong level, two spaces",
+        "",
       ].join("\n"),
     });
 
+    const findings = await found(cwd, "log-heading");
+
     assert.deepEqual(
-      (await found(cwd, "log-heading")).map((f) => f.line),
-      [7, 9, 11, 13, 15, 17],
+      findings.map((f) => f.line),
+      [7, 9, 11, 13, 15, 17, 21, 23],
     );
+    assert.equal(
+      findings[6]?.message,
+      '"## [2026-12-05] query |" isn\'t a log heading: write "## [YYYY-MM-DD] <operation> | <Title>", where the operation is one of source, ingest, query, lint, review, move, promote',
+    );
+  });
+
+  test("a code block hides headings only until the fence that closes it", async () => {
+    const blocks = {
+      "closed by its own fence": ["```", "## hidden", "```"],
+      "closed by a fence with spaces after it": ["```", "## hidden", "```  "],
+      "closed by a longer fence": ["```", "## hidden", "````"],
+      "holding a shorter fence": ["````", "```", "## hidden", "````"],
+      "holding the other kind of fence": ["~~~", "```", "## hidden", "~~~"],
+      "holding a fence with a language": ["```", "```js", "## hidden", "```"],
+      "only code in a line": ["`raw/` holds sources"],
+      "only a tilde": ["~50 pages"],
+      "only a fence in a line": ["Wrap it in ``` fences"],
+    };
+    for (const [name, block] of Object.entries(blocks)) {
+      const cwd = await makeTestWiki({
+        ...consistentWiki(),
+        "log.md": [...block, "## shown", ""].join("\n"),
+      });
+      assert.deepEqual(
+        (await found(cwd, "log-heading")).map((f) => f.line),
+        [block.length + 1],
+        name,
+      );
+    }
   });
 });
 
