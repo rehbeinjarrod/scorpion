@@ -12,7 +12,43 @@
         }
       ],
       "deletion": "lint exiting 0 on a Biome warning",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "package.json",
+          "text": "biome check . --error-on-warnings",
+          "replacement": "biome check ."
+        },
+        {
+          "file": "biome.json",
+          "text": "    \"rules\": {\n      \"correctness\": {",
+          "replacement": "    \"rules\": {\n      \"preset\": \"none\",\n      \"correctness\": {"
+        },
+        {
+          "file": "biome.json",
+          "text": "    \"rules\": {\n      \"correctness\": {",
+          "replacement": "    \"rules\": {\n      \"suspicious\": {\n        \"noExplicitAny\": \"off\"\n      },\n      \"correctness\": {"
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"style\": {\n        \"useFilenamingConvention\": {",
+          "replacement": "      \"style\": {\n        \"noNonNullAssertion\": \"off\",\n        \"useFilenamingConvention\": {"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"useImportExtensions\": \"error\"",
+          "replacement": "\"useImportExtensions\": \"error\",\n        \"noUnusedVariables\": \"off\""
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"scripts/**\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"tests/**\",\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -34,7 +70,33 @@
         }
       ],
       "deletion": "lint passing a class used only as a type, an inline type import or a type-only namespace import without import type",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "package.json",
+          "text": "biome check . --error-on-warnings",
+          "replacement": "biome check ."
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"style\": {\n        \"useFilenamingConvention\": {",
+          "replacement": "      \"style\": {\n        \"useImportType\": \"off\",\n        \"useFilenamingConvention\": {"
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"style\": {\n        \"useFilenamingConvention\": {",
+          "replacement": "      \"style\": {\n        \"useImportType\": {\n          \"level\": \"error\",\n          \"options\": { \"style\": \"inlineType\" }\n        },\n        \"useFilenamingConvention\": {"
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"scripts/**\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"tests/**\",\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -52,7 +114,33 @@
         }
       ],
       "deletion": "lint passing a relative import with no extension, or ./x.js for x.ts",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "biome.json",
+          "text": "\"useImportExtensions\": \"error\"",
+          "replacement": "\"useImportExtensions\": \"off\""
+        },
+        {
+          "file": "biome.json",
+          "text": "\"useImportExtensions\": \"error\"",
+          "replacement": "\"useImportExtensions\": \"info\""
+        },
+        {
+          "file": "biome.json",
+          "text": "\"useImportExtensions\": \"error\"",
+          "replacement": "\"useImportExtensions\": {\n          \"level\": \"error\",\n          \"options\": { \"forceJsExtensions\": true }\n        }"
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"scripts/**\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"tests/**\",\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -74,7 +162,38 @@
         }
       ],
       "deletion": "lint passing an as cast in src/ or scripts/, or failing as const there",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "biome.json",
+          "text": "\"noUnsafeTypeAssertion\": \"error\"",
+          "replacement": "\"noUnsafeTypeAssertion\": \"off\""
+        },
+        {
+          "file": "biome.json",
+          "text": "\"noUnsafeTypeAssertion\": \"error\"",
+          "replacement": "\"noUnsafeTypeAssertion\": \"info\""
+        },
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\", \"scripts/**\"]",
+          "replacement": "\"includes\": [\"src/**\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\", \"scripts/**\"]",
+          "replacement": "\"includes\": [\"scripts/**\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\", \"scripts/**\"]",
+          "replacement": "\"includes\": [\n        \"src/check/**\",\n        \"src/docs/**\",\n        \"src/git/**\",\n        \"src/history/**\",\n        \"src/markdown/**\",\n        \"src/mutate/**\",\n        \"src/schemas/**\",\n        \"src/specs/**\",\n        \"src/temp/**\",\n        \"src/wiki/**\",\n        \"scripts/**\"\n      ]"
+        },
+        {
+          "file": "package.json",
+          "text": "biome check . --error-on-warnings",
+          "replacement": "biome check . --error-on-warnings && ! grep -rn ' as ' src scripts"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -88,7 +207,18 @@
         }
       ],
       "deletion": "lint failing a cast in tests/",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\", \"scripts/**\"]",
+          "replacement": "\"includes\": [\"src/**\", \"scripts/**\", \"tests/**\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "    \"rules\": {\n      \"correctness\": {",
+          "replacement": "    \"rules\": {\n      \"nursery\": {\n        \"noUnsafeTypeAssertion\": \"error\"\n      },\n      \"correctness\": {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -102,7 +232,43 @@
         }
       ],
       "deletion": "lint passing a code file not named in kebab-case",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "biome.json",
+          "text": "\"useFilenamingConvention\": {\n          \"level\": \"error\"",
+          "replacement": "\"useFilenamingConvention\": {\n          \"level\": \"info\""
+        },
+        {
+          "file": "biome.json",
+          "text": "\"filenameCases\": [\"kebab-case\"]",
+          "replacement": "\"filenameCases\": [\"kebab-case\", \"camelCase\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"filenameCases\": [\"kebab-case\"]",
+          "replacement": "\"filenameCases\": [\"kebab-case\", \"snake_case\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"filenameCases\": [\"kebab-case\"]",
+          "replacement": "\"filenameCases\": [\"kebab-case\", \"PascalCase\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"scripts/**\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"tests/**\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"src/**\",\n      \"scripts/**\",\n",
+          "replacement": "      \"scripts/**\",\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -124,7 +290,38 @@
         }
       ],
       "deletion": "typecheck passing an enum, a runtime namespace or a parameter property, or lint also failing one",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "tsconfig.json",
+          "text": "    \"erasableSyntaxOnly\": true,\n",
+          "replacement": ""
+        },
+        {
+          "file": "tsconfig.json",
+          "text": "\"include\": [\"src\", \"scripts\", \"tests\"]",
+          "replacement": "\"include\": [\"src\", \"tests\"]"
+        },
+        {
+          "file": "tsconfig.json",
+          "text": "\"include\": [\"src\", \"scripts\", \"tests\"]",
+          "replacement": "\"include\": [\"src\", \"scripts\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"style\": {\n        \"useFilenamingConvention\": {",
+          "replacement": "      \"style\": {\n        \"noEnum\": \"error\",\n        \"useFilenamingConvention\": {"
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"style\": {\n        \"useFilenamingConvention\": {",
+          "replacement": "      \"style\": {\n        \"noNamespace\": \"error\",\n        \"useFilenamingConvention\": {"
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"style\": {\n        \"useFilenamingConvention\": {",
+          "replacement": "      \"style\": {\n        \"noParameterProperties\": \"error\",\n        \"useFilenamingConvention\": {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -150,7 +347,63 @@
         }
       ],
       "deletion": "lint passing an import between command folders, from a shared folder to a command folder or from src/ to scripts/ or plugin/dist/, or failing one from the file's own folder, src/schemas/, src/markdown/ or a package",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "biome.json",
+          "text": "\"noRestrictedImports\": {\n              \"level\": \"error\"",
+          "replacement": "\"noRestrictedImports\": {\n              \"level\": \"off\""
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"!../git/**\"\n",
+          "replacement": "                      \"!../git/**\",\n                      \"!../wiki/**\"\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\"]",
+          "replacement": "\"includes\": [\"src/**\", \"!src/markdown/**\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\"]",
+          "replacement": "\"includes\": [\"src/**\", \"!src/schemas/**\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"!../git/**\"\n",
+          "replacement": "                      \"!../git/**\",\n                      \"!../../scripts/**\"\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"!../git/**\"\n",
+          "replacement": "                      \"!../git/**\",\n                      \"!../../plugin/**\"\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"!../git/**\"\n",
+          "replacement": "                      \"!../git/**\",\n                      \"!../../src/**\"\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"group\": [\n                      \"../**\",\n                      \"!../schemas/**\",\n                      \"!../markdown/**\",\n                      \"!../git/**\"\n                    ]",
+          "replacement": "\"group\": [\"../**\", \"!../markdown/**\", \"!../git/**\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"group\": [\n                      \"../**\",\n                      \"!../schemas/**\",\n                      \"!../markdown/**\",\n                      \"!../git/**\"\n                    ]",
+          "replacement": "\"group\": [\"../**\", \"!../schemas/**\", \"!../git/**\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"../**\",\n",
+          "replacement": "                      \"../**\",\n                      \"./**\",\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"../**\",\n",
+          "replacement": "                      \"../**\",\n                      \"zod\",\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -164,7 +417,18 @@
         }
       ],
       "deletion": "The import rule no longer holding a src/ folder that no config lists",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\"]",
+          "replacement": "\"includes\": [\n        \"src/check/**\",\n        \"src/docs/**\",\n        \"src/git/**\",\n        \"src/history/**\",\n        \"src/markdown/**\",\n        \"src/mutate/**\",\n        \"src/schemas/**\",\n        \"src/specs/**\",\n        \"src/temp/**\",\n        \"src/wiki/**\"\n      ]"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"../**\",\n",
+          "replacement": "                      \"../check/**\",\n                      \"../docs/**\",\n                      \"../git/**\",\n                      \"../history/**\",\n                      \"../markdown/**\",\n                      \"../mutate/**\",\n                      \"../schemas/**\",\n                      \"../specs/**\",\n                      \"../temp/**\",\n                      \"../wiki/**\",\n                      \"../../**\",\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -178,7 +442,23 @@
         }
       ],
       "deletion": "The import rule's message no longer saying to move shared code into src/markdown/ or src/schemas/",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "biome.json",
+          "text": " Move shared code into src/git/, src/markdown/ or src/schemas/.",
+          "replacement": ""
+        },
+        {
+          "file": "biome.json",
+          "text": "src/git/, src/markdown/ or src/schemas/.\"",
+          "replacement": "src/git/ or src/schemas/.\""
+        },
+        {
+          "file": "biome.json",
+          "text": "src/git/, src/markdown/ or src/schemas/.\"",
+          "replacement": "src/git/ or src/markdown/.\""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -192,7 +472,28 @@
         }
       ],
       "deletion": "lint passing console in src/",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "biome.json",
+          "text": "\"noConsole\": \"error\"",
+          "replacement": "\"noConsole\": \"off\""
+        },
+        {
+          "file": "biome.json",
+          "text": "\"noConsole\": \"error\"",
+          "replacement": "\"noConsole\": \"info\""
+        },
+        {
+          "file": "biome.json",
+          "text": "\"noConsole\": \"error\"",
+          "replacement": "\"noConsole\": {\n              \"level\": \"error\",\n              \"options\": { \"allow\": [\"error\", \"warn\"] }\n            }"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\"]",
+          "replacement": "\"includes\": [\n        \"src/check/**\",\n        \"src/docs/**\",\n        \"src/git/**\",\n        \"src/history/**\",\n        \"src/markdown/**\",\n        \"src/mutate/**\",\n        \"src/schemas/**\",\n        \"src/specs/**\",\n        \"src/temp/**\",\n        \"src/wiki/**\"\n      ]"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -206,7 +507,53 @@
         }
       ],
       "deletion": "docs check no longer reporting a committed doc whose file name isn't kebab-case",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/docs/cli.ts",
+          "text": "      ...checkDocNames(files),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/cli.ts",
+          "text": "findings.length > 0 ? 1 : 0",
+          "replacement": "0"
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "/^[a-z\\d]+(?:-[a-z\\d]+)*\\.md$/",
+          "replacement": "/^[a-zA-Z\\d]+(?:-[a-zA-Z\\d]+)*\\.md$/"
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "(?:-[a-z\\d]+)*",
+          "replacement": "(?:[-_][a-z\\d]+)*"
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "(?:-[a-z\\d]+)*",
+          "replacement": "(?:[- ][a-z\\d]+)*"
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "(?:-[a-z\\d]+)*",
+          "replacement": "(?:-+[a-z\\d]+)*"
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "\\.md$/",
+          "replacement": "\\.(?:md|MD)$/"
+        },
+        {
+          "file": "src/docs/files.ts",
+          "text": "/\\.md$/i",
+          "replacement": "/\\.md$/"
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "for (const file of docs) {",
+          "replacement": "for (const file of docs.filter((doc) => doc.startsWith(\"docs/\"))) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -224,7 +571,43 @@
         }
       ],
       "deletion": "docs check reporting one of the five fixed names in its exact case, or passing one in any other case",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/docs/names.ts",
+          "text": "  \"AGENTS.md\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "  \"CLAUDE.md\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "  \"CONTEXT.md\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "  \"README.md\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "  \"SKILL.md\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "fixedName.toLowerCase() === name.toLowerCase()",
+          "replacement": "fixedName === name"
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "return name === fixed\n      ? undefined",
+          "replacement": "return name !== undefined\n      ? undefined"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -239,10 +622,93 @@
         {
           "file": "tests/docs-check.test.ts",
           "name": "matches the target by file name or path, with or without .md, in any case"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a wikilink whose alias or heading holds brackets"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a wikilink in a table, where its alias's bar is escaped, and in front matter"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "passes a wikilink to an untracked doc, until it is staged"
         }
       ],
       "deletion": "docs check no longer reporting a wikilink whose target names a committed doc",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/docs/cli.ts",
+          "text": "      ...(await checkWikilinks(input.cwd, files)),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "/(?<!\\\\)!?\\[\\[",
+          "replacement": "/(?<![\\\\!])\\[\\["
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "(?:[#|\\\\](?:",
+          "replacement": "(?:[#\\\\](?:"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "(?:[#|\\\\](?:",
+          "replacement": "(?:[|\\\\](?:"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "(?:[#|\\\\](?:",
+          "replacement": "(?:[#|](?:"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "(?:(?!\\[\\[)[^\\r\\n])*?",
+          "replacement": "[^[\\]\\r\\n]*"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "target.endsWith(\".md\") ? target : `${target}.md`",
+          "replacement": "target"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "target.endsWith(\".md\") ? target : `${target}.md`",
+          "replacement": "`${target}.md`"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "written.trim().toLowerCase()",
+          "replacement": "written.trim()"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "`/${doc.toLowerCase()}`",
+          "replacement": "`/${doc}`"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "doc.toLowerCase() === relative",
+          "replacement": "doc === name"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "return docs.find((doc) => `/${doc.toLowerCase()}`.endsWith(ending));",
+          "replacement": "return undefined;"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "`/${doc.toLowerCase()}`.endsWith(ending)",
+          "replacement": "`/${posix.basename(doc).toLowerCase()}` === ending"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "for (const file of docs) {",
+          "replacement": "for (const file of docs.filter((doc) => doc.startsWith(\"docs/\"))) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -260,7 +726,43 @@
         }
       ],
       "deletion": "docs check reporting a wikilink whose target names no doc, or one in code",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "`/${doc.toLowerCase()}`.endsWith(ending));",
+          "replacement": "`/${doc.toLowerCase()}`.endsWith(ending)) ?? name;"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "posix.join(\"/\", name)",
+          "replacement": "name"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": " || /^\\.\\.?\\//.test(name)",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "`/${doc.toLowerCase()}`.endsWith(ending)",
+          "replacement": "posix.basename(doc).toLowerCase() === posix.basename(name)"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "      if (code.some(({ start, end }) => start <= index && index < end))\n        continue;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "node.type === \"code\" || node.type === \"inlineCode\"",
+          "replacement": "node.type === \"inlineCode\""
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "node.type === \"code\" || node.type === \"inlineCode\"",
+          "replacement": "node.type === \"code\""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -275,10 +777,59 @@
         {
           "file": "tests/check-push-hook.test.ts",
           "name": "the repo's settings run hook push before every Bash command, with no if and no onFailure"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "reads words as the shell does, through quotes and line continuations"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "the settings' command refuses the push in a checkout with no node_modules"
         }
       ],
       "deletion": "The push guard letting git push --no-verify through, or the repo's settings no longer running it",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "new Set([\"--no-verify\", \"--no-verif\", \"--no-veri\"])",
+          "replacement": "new Set([\"--no-verif\", \"--no-veri\"])"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "(end === -1 ? rest : rest.slice(0, end)).some(",
+          "replacement": "(end === -1 ? rest : rest.slice(0, end)).slice(0, 1).some("
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "(end === -1 ? rest : rest.slice(0, end)).some(",
+          "replacement": "(end === -1 ? rest : rest.slice(0, end)).slice(-1).some("
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "permissionDecision: \"deny\"",
+          "replacement": "permissionDecision: \"ask\""
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "  ...(readsStdin ? { stdin: await text(process.stdin) } : {}),\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook push || exit 1",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "word += this.#readDoubleQuoted();",
+          "replacement": "this.#readDoubleQuoted();"
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "return escaped === \"\\\\\\n\" ? \"\" : escaped.slice(1);",
+          "replacement": "return escaped.slice(1);"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -292,7 +843,18 @@
         }
       ],
       "deletion": "The push guard letting --no-verif or --no-veri through",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "new Set([\"--no-verify\", \"--no-verif\", \"--no-veri\"])",
+          "replacement": "new Set([\"--no-verify\", \"--no-veri\"])"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "new Set([\"--no-verify\", \"--no-verif\", \"--no-veri\"])",
+          "replacement": "new Set([\"--no-verify\", \"--no-verif\"])"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -306,7 +868,28 @@
         }
       ],
       "deletion": "The push guard letting git -c core.hooksPath=… push through",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "  if (movesHooks) return true;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "/^core\\.hookspath(=|$)/i",
+          "replacement": "/^core\\.hooksPath(=|$)/"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "/^core\\.hookspath(=|$)/i",
+          "replacement": "/^core\\.hookspath=./i"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "    if (option === \"-c\" && /^core\\.hookspath(=|$)/i.test(args[i] ?? \"\"))\n      movesHooks = true;\n",
+          "replacement": "    if (option === \"-c\")\n      movesHooks = /^core\\.hookspath(=|$)/i.test(args[i] ?? \"\");\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -325,10 +908,105 @@
         {
           "file": "tests/check-push-hook.test.ts",
           "name": "sees a push inside a compound command"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "sees a push after text that could hide it"
         }
       ],
       "deletion": "The settings no longer running the guard on every Bash command, or the guard missing a push behind git's global options, a wrapper, an absolute path or in a compound command",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/settings.json",
+          "text": "\"matcher\": \"Bash\"",
+          "replacement": "\"matcher\": \"Bash(git push)\""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "            \"command\": \"cd \\\"$CLAUDE_PROJECT_DIR\\\" && node scripts/check.ts hook push || exit 1\"",
+          "replacement": "            \"if\": \"Bash(git push*)\",\n            \"command\": \"cd \\\"$CLAUDE_PROJECT_DIR\\\" && node scripts/check.ts hook push || exit 1\""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "(word === \"git\" || word.endsWith(\"/git\")) &&",
+          "replacement": "i === 0 &&\n      (word === \"git\" || word.endsWith(\"/git\")) &&"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": " || word.endsWith(\"/git\")",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "  \"-C\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "  \"--attr-source\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "  \"--config-env\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "  \"--git-dir\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "  \"--namespace\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "  \"--super-prefix\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "  \"--work-tree\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "simpleCommands(command).some(",
+          "replacement": "simpleCommands(command).slice(0, 1).some("
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "    endCommand();\n  }\n",
+          "replacement": "  }\n"
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "      this.#readList(this.#sees(\"(\"));\n",
+          "replacement": "      this.#take(/[^)]*\\)/y);\n"
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "/[<>]\\(/y) !== undefined) {\n        this.#readList(false);",
+          "replacement": "/[<>]\\(/y) !== undefined) {\n        this.#take(/[^)]*\\)/y);"
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "    this.commands.push(...simpleCommands(inner.replace(/\\\\([$`\\\\])/g, \"$1\")));\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "        this.#readTarget();\n      } else if (this.#take(/[;&|]/y)",
+          "replacement": "        this.#readTarget();\n        endCommand();\n      } else if (this.#take(/[;&|]/y)"
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "        if ((stripTabs ? line.replace(/^\\t+/, \"\") : line) === delimiter) break;\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -342,7 +1020,23 @@
         }
       ],
       "deletion": "The push guard refusing a commit message, PR body or heredoc that mentions the flag",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "simpleCommands(command).some(skipsPrePush)",
+          "replacement": "simpleCommands(command).some((words) =>\n      skipsPrePush(words.flatMap((word) => word.split(/\\s+/))),\n    )"
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "        this.#skipHeredocBodies();\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "/\\\\[$`\"\\\\\\n]/y",
+          "replacement": "/\\\\[$\"\\\\\\n]/y"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -356,7 +1050,23 @@
         }
       ],
       "deletion": "The refusal no longer saying to fix what check reports and push normally",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "Fix what `npm run check` reports, then push",
+          "replacement": "Push"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": ", then push normally, without",
+          "replacement": ", without"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "permissionDecisionReason: reason",
+          "replacement": "permissionDecisionReason: \"Refused\""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -378,7 +1088,43 @@
         }
       ],
       "deletion": "A crashed guard, or input it can't read, blocking the Bash command",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/settings.json",
+          "text": "node scripts/check.ts hook push || exit 1",
+          "replacement": "node scripts/check.ts hook push"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "            \"command\": \"cd \\\"$CLAUDE_PROJECT_DIR\\\" && node scripts/check.ts hook push || exit 1\"",
+          "replacement": "            \"command\": \"cd \\\"$CLAUDE_PROJECT_DIR\\\" && node scripts/check.ts hook push || exit 1\",\n            \"onFailure\": \"block\""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "  } catch {\n    return undefined;\n  }",
+          "replacement": "  } catch {\n    throw new Error(\"The hook's stdin isn't JSON\");\n  }"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "  } catch {\n    return undefined;\n  }",
+          "replacement": "  } catch {\n    return stdin;\n  }"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": " || input === null",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": " || tool === null",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "typeof tool.command === \"string\" ? tool.command : undefined",
+          "replacement": "String(tool.command)"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -392,7 +1138,18 @@
         }
       ],
       "deletion": "The push guard needing node_modules",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "import { simpleCommands } from \"./shell-words.ts\";",
+          "replacement": "import * as z from \"zod\";\nimport { simpleCommands } from \"./shell-words.ts\";"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "node scripts/check.ts hook push",
+          "replacement": "test -d node_modules && node scripts/check.ts hook push"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -406,7 +1163,18 @@
         }
       ],
       "deletion": "The shipped plugin's hooks running the push guard",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "plugin/hooks/hooks.json",
+          "text": "  \"hooks\": {\n",
+          "replacement": "  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"node \\\"${CLAUDE_PLUGIN_ROOT}/dist/check.mjs\\\" hook push\"\n          }\n        ]\n      }\n    ],\n"
+        },
+        {
+          "file": "plugin/.claude-plugin/plugin.json",
+          "text": "  \"name\": \"scorpion\",\n",
+          "replacement": "  \"name\": \"scorpion\",\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"node \\\"${CLAUDE_PLUGIN_ROOT}/dist/check.mjs\\\" hook push\"\n          }\n        ]\n      }\n    ]\n  },\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -421,7 +1189,23 @@
         }
       ],
       "deletion": "docs/agents/conventions.md deleted, left with no rows, or holding a row with neither an enforcer nor judgement",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "## Repo and code\n",
+          "replacement": "```\n## Repo and code\n"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| Before changing an output, read the inputs it traces to | judgement | |",
+          "replacement": "| Before changing an output, read the inputs it traces to | | |"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| Before changing an output, read the inputs it traces to | judgement | |",
+          "replacement": "| Before changing an output, read the inputs it traces to | to be decided | |"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -446,7 +1230,28 @@
         }
       ],
       "deletion": "A row with an enforcer in the conventions table no longer naming an existing test",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "`tests/code-conventions.test.ts` `fails on console in src`",
+          "replacement": ""
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "`tests/code-conventions.test.ts` `fails on console in src`",
+          "replacement": "`tests/code-conventions.test.ts` `fails on console`"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "`tests/code-conventions.test.ts` `fails on console in src`",
+          "replacement": "`tests/gone.test.ts` `fails on console in src`"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "text": "test(\"fails on console in src\"",
+          "replacement": "test(\"fails on console\""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -482,7 +1287,53 @@
         }
       ],
       "deletion": "The table's test passing a row with neither an enforcer nor judgement, an enforcer row with no test, or a named test that doesn't exist",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "tests/conventions.test.ts",
+          "text": "    if (codeSpans(cells[1]).length === 0)\n",
+          "replacement": "    if (textOf(cells[1]).trim() === \"\")\n"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "text": "    if (codeSpans(cells[1]).length === 0)\n      problems.push(`${rule}: neither an enforcer nor \"judgement\"`);\n",
+          "replacement": ""
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "text": "    if (tests.length === 0) problems.push(`${rule}: no test`);\n",
+          "replacement": ""
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "text": "if (!titlesIn(file).has(title))",
+          "replacement": "if (!existsSync(join(repoRoot, file)))"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "text": "if (!titlesIn(file).has(title))",
+          "replacement": "if (existsSync(join(repoRoot, file)) && !titlesIn(file).has(title))"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "text": "for (const { file, title } of tests) {",
+          "replacement": "for (const { file, title } of tests.slice(0, 1)) {"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| Before changing an output, read the inputs it traces to | judgement | |",
+          "replacement": "| Before changing an output, read the inputs it traces to | | |"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "`tests/code-conventions.test.ts` `fails on console in src`",
+          "replacement": ""
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "`tests/code-conventions.test.ts` `fails on console in src`",
+          "replacement": "`tests/code-conventions.test.ts` `fails on console`"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -496,7 +1347,18 @@
         }
       ],
       "deletion": "The root AGENTS.md no longer linking the conventions table",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "[The conventions table](docs/agents/conventions.md)",
+          "replacement": "The conventions table"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "[The conventions table](docs/agents/conventions.md) lists every rule in this file and the rules files, with the enforcer that holds it or \"judgement\".\n\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -511,7 +1373,33 @@
         }
       ],
       "deletion": "AGENTS.md no longer saying a correction is fixed, added to the table and given the strongest enforcer that works",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "fix the mistake, add the rule",
+          "replacement": "add the rule"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "add the rule to the table, and give it",
+          "replacement": "and give it"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", and give it the strongest enforcer that works, with a test that proves it fails on a violation",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "the strongest enforcer that works",
+          "replacement": "an enforcer"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "When the operator corrects you, fix",
+          "replacement": "Fix"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -535,7 +1423,33 @@
         }
       ],
       "deletion": "CONTEXT.md no longer defining Enforcer under Building the product",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "**Enforcer**:\nThe one check that holds a rule, so nobody has to remember it. A rule with no enforcer is a judgement call.\n_Avoid_: guard, validator\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "**Enforcer**:",
+          "replacement": "**Check**:"
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "The one check that holds a rule, so nobody has to remember it. A rule",
+          "replacement": "A rule"
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": " A rule with no enforcer is a judgement call.",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "_Avoid_: guard, validator\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -560,7 +1474,33 @@
         }
       ],
       "deletion": "A biome-ignore for the cast rule in src/ or scripts/",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "function parseInput(stdin: string): HookInput {",
+          "replacement": "// biome-ignore lint/nursery/noUnsafeTypeAssertion: the input is trusted\nfunction parseInput(stdin: string): HookInput {"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "type StepResult = {",
+          "replacement": "// biome-ignore lint/nursery: the input is trusted\ntype StepResult = {"
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "// The check command's CLI:",
+          "replacement": "// biome-ignore-all lint/nursery/noUnsafeTypeAssertion: the input is trusted\n// The check command's CLI:"
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "const args = process.argv.slice(2);",
+          "replacement": "// biome-ignore lint: the input is trusted\nconst args = process.argv.slice(2);"
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "const args = process.argv.slice(2);",
+          "replacement": "// biome-ignore-start lint/nursery/noUnsafeTypeAssertion: the input is trusted\nconst args = process.argv.slice(2);"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -577,8 +1517,54 @@
           "name": "still denies an archived page's edit when its other fields are malformed"
         }
       ],
-      "deletion": "The wiki's hooks no longer parsing their input, so malformed input is accepted",
-      "mutation": null,
+      "deletion": "The wiki's hooks no longer parsing their input, so malformed input is accepted, or a malformed field beside the path letting an archived page's edit through",
+      "mutation": [
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "const result = hookInput.safeParse(input);",
+          "replacement": "const result = { success: true, data: input as HookInput, error: undefined as any };"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "const input = parseInput(stdin);",
+          "replacement": "const input = mode === \"guard\" ? parseInput(stdin) : JSON.parse(stdin);"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "file_path: z.string().optional(),",
+          "replacement": "file_path: z.string().optional().catch(undefined),"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "    })\n    .optional(),",
+          "replacement": "    })\n    .optional()\n    .catch(undefined),"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "cwd: z.string().optional().catch(undefined),",
+          "replacement": "cwd: z.string().optional(),"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "content: z.string().optional().catch(undefined),",
+          "replacement": "content: z.string().optional(),"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "old_string: z.string().optional().catch(undefined),",
+          "replacement": "old_string: z.string().optional(),"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "new_string: z.string().optional().catch(undefined),",
+          "replacement": "new_string: z.string().optional(),"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "replace_all: z.boolean().optional().catch(undefined),",
+          "replacement": "replace_all: z.boolean().optional(),"
+        }
+      ],
       "evalCase": null
     },
     {

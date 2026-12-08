@@ -26,6 +26,9 @@ async function assertLintFails(
   return output;
 }
 
+/** A folder in each part of the repo that holds code. */
+const codeFolders = ["src/wiki", "scripts", "tests"];
+
 async function assertLintPasses(files: Record<string, string>): Promise<void> {
   const { exitCode, output } = await runRepoScript("lint", files);
   assert.equal(exitCode, 0, output);
@@ -33,8 +36,17 @@ async function assertLintPasses(files: Record<string, string>): Promise<void> {
 
 describe("lint", () => {
   test("fails on a Biome warning", async () => {
-    await assertLintFails("lint/suspicious/noExplicitAny", {
-      "src/wiki/page.ts": "export const page: any = 1;\n",
+    for (const folder of codeFolders) {
+      await assertLintFails("lint/suspicious/noExplicitAny", {
+        [`${folder}/page.ts`]: "export const page: any = 1;\n",
+      });
+    }
+    await assertLintFails("lint/style/noNonNullAssertion", {
+      "src/wiki/page.ts":
+        "export const first = (pages: string[]) => pages[0]!;\n",
+    });
+    await assertLintFails("lint/correctness/noUnusedVariables", {
+      "src/wiki/page.ts": "const page = 1;\n",
     });
   });
 
@@ -51,11 +63,13 @@ describe("lint", () => {
   const page = "export class Page {\n  title = 1;\n}\n";
 
   test("fails on a class used only as a type, imported without import type", async () => {
-    await assertLintFails("lint/style/useImportType", {
-      "src/wiki/page.ts": page,
-      "src/wiki/lint.ts":
-        'import { Page } from "./page.ts";\n\nexport const title = (page: Page) => page.title;\n',
-    });
+    for (const folder of codeFolders) {
+      await assertLintFails("lint/style/useImportType", {
+        [`${folder}/page.ts`]: page,
+        [`${folder}/lint.ts`]:
+          'import { Page } from "./page.ts";\n\nexport const title = (page: Page) => page.title;\n',
+      });
+    }
   });
 
   test("fails on an inline type import, without import type", async () => {
@@ -75,10 +89,12 @@ describe("lint", () => {
   });
 
   test("fails on a relative import with no extension", async () => {
-    await assertLintFails("lint/correctness/useImportExtensions", {
-      "src/wiki/page.ts": page,
-      "src/wiki/lint.ts": 'export { Page } from "./page";\n',
-    });
+    for (const folder of codeFolders) {
+      await assertLintFails("lint/correctness/useImportExtensions", {
+        [`${folder}/page.ts`]: page,
+        [`${folder}/lint.ts`]: 'export { Page } from "./page";\n',
+      });
+    }
   });
 
   test("fails on a .js extension for a .ts file", async () => {
@@ -92,6 +108,11 @@ describe("lint", () => {
     for (const name of ["wikiPage", "wiki_page", "WikiPage"]) {
       await assertLintFails("lint/style/useFilenamingConvention", {
         [`scripts/${name}.ts`]: page,
+      });
+    }
+    for (const folder of codeFolders) {
+      await assertLintFails("lint/style/useFilenamingConvention", {
+        [`${folder}/wikiPage.ts`]: page,
       });
     }
   });
@@ -130,8 +151,13 @@ describe("lint", () => {
   });
 
   test("fails on console in src", async () => {
+    for (const method of ["log", "info", "warn", "error"]) {
+      await assertLintFails("lint/suspicious/noConsole", {
+        "src/wiki/page.ts": `console.${method}("page");\n`,
+      });
+    }
     await assertLintFails("lint/suspicious/noConsole", {
-      "src/wiki/page.ts": 'console.log("page");\n',
+      "src/brand-new/page.ts": 'console.log("page");\n',
     });
   });
 
@@ -202,12 +228,21 @@ describe("lint", () => {
 });
 
 describe("typecheck", () => {
-  /** Asserts that `code` fails `typecheck` as non-erasable, and passes `lint`. */
+  /**
+   * Asserts that `code` fails `typecheck` as non-erasable in every folder that
+   * holds code, and passes `lint`.
+   */
   async function assertNotErasable(code: string): Promise<void> {
-    const files = { "src/wiki/page.ts": code };
+    const paths = codeFolders.map((folder) => `${folder}/page.ts`);
+    const files = Object.fromEntries(paths.map((path) => [path, code]));
     const { exitCode, output } = await runRepoScript("typecheck", files);
     assert.notEqual(exitCode, 0, output);
-    assert.deepEqual(output.match(/error TS\d+/g), ["error TS1294"], output);
+    const errors = output.matchAll(/^(\S+?)\(.*\): error (TS\d+)/gm);
+    assert.deepEqual(
+      [...errors].map(([, path, code]) => `${path} ${code}`).sort(),
+      paths.map((path) => `${path} TS1294`).sort(),
+      output,
+    );
     assert.match(output, /'erasableSyntaxOnly'/);
     await assertLintPasses(files);
   }

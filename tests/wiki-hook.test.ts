@@ -609,13 +609,15 @@ describe("wiki hook input", () => {
       [{ tool_input: "areas/a.md" }, /tool_input/],
       [{ tool_input: { file_path: 1 } }, /tool_input\.file_path/],
     ] as const) {
-      const result = await runWiki({
-        args: ["hook", "guard"],
-        cwd,
-        stdin: JSON.stringify(input),
-      });
-      assert.equal(result.exitCode, 1, JSON.stringify(input));
-      assert.match(result.stderr, named);
+      for (const mode of ["guard", "lint", "summary"]) {
+        const result = await runWiki({
+          args: ["hook", mode],
+          cwd,
+          stdin: JSON.stringify(input),
+        });
+        assert.equal(result.exitCode, 1, `${mode} ${JSON.stringify(input)}`);
+        assert.match(result.stderr, named);
+      }
     }
   });
 
@@ -626,6 +628,14 @@ describe("wiki hook input", () => {
     for (const input of [
       { tool_input: { file_path, content: 1 } },
       { tool_input: { file_path, old_string: 1, new_string: null } },
+      {
+        tool_input: {
+          file_path,
+          old_string: "# ",
+          new_string: "# New ",
+          replace_all: 1,
+        },
+      },
       { cwd: 1, tool_input: { file_path, content: "New." } },
     ]) {
       const result = await hook(cwd, "guard", input);
