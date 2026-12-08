@@ -3,7 +3,7 @@
   "testRunner": "tap",
   "coverageAnalysis": "perTest",
   "timeoutMS": 10000,
-  "thresholds": { "break": 75 },
+  "thresholds": { "break": 92 },
   "tap": {
     "testFiles": ["tests/**/*.test.ts"],
     "nodeArgs": [

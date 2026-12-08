@@ -1,0 +1,45 @@
+name: Weekly
+
+# Notices tests that were weakened, even when no source line changed. It blocks
+# no PR: GitHub tells the operator when a scheduled run fails.
+on:
+  schedule:
+    # Sundays, 17:23 UTC.
+    - cron: "23 17 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      # Silent, so that npm adds nothing to the JSON.
+      - run: npm run --silent mutate > mutate-report.json
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutate-report
+          path: mutate-report.json
+  pinned:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run --silent specs -- pinned > pinned-report.json
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pinned-report
+          path: pinned-report.json
