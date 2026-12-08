@@ -163,14 +163,11 @@ tags: []
       "archives/text.md": markdown("just text"),
     });
 
-    const { exitCode, json } = await lint(cwd);
+    const { exitCode, all } = await lint(cwd);
 
     assert.equal(exitCode, 1);
     assert.deepEqual(
-      json.findings.map((f: { rule: string; file: string }) => [
-        f.rule,
-        f.file,
-      ]),
+      all.map((f: { rule: string; file: string }) => [f.rule, f.file]),
       [
         ["front-matter", "archives/list.md"],
         ["front-matter", "archives/text.md"],
