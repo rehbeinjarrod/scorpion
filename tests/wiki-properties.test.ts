@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
-import { readdir, readFile } from "node:fs/promises";
-import { join, posix, relative, sep } from "node:path";
+import { join, posix } from "node:path";
 import { describe, test } from "node:test";
 import fc from "fast-check";
 import { runWiki } from "../src/wiki/cli.ts";
 import type { Finding } from "../src/wiki/findings.ts";
 import { type ParaFolder, paraFolders } from "../src/wiki/structure.ts";
-import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
+import { makeTestWiki, markdown, readTree } from "./helpers/test-wiki.ts";
 
 /** A fixed seed, so a failure repeats, and few runs, so `npm test` is quick. */
 const repeatable = { seed: 220, numRuns: 20 };
@@ -103,7 +102,10 @@ function restyle(text: string, { spaces, curly }: Style): string {
     .replace(/ /g, (gap) => spaces[gaps++ % spaces.length] ?? gap);
 }
 
-/** What opens the page's prose: nothing, or a marker line's own date. */
+/**
+ * What opens the page's prose: nothing, or a marker line's own date. Only the
+ * start of a line makes a marker, so none is put where a wrap could make one.
+ */
 const opening = fc.constantFrom(
   "",
   "Disputed 2026-12-30: ",
@@ -125,21 +127,8 @@ async function grounding(
 }
 
 /** Every file in the test wiki, by path from its root, with its text. */
-async function tree(cwd: string): Promise<Record<string, string>> {
-  const root = join(cwd, "docs", "research");
-  const files: Record<string, string> = {};
-  for (const entry of await readdir(root, {
-    recursive: true,
-    withFileTypes: true,
-  })) {
-    if (!entry.isFile()) continue;
-    const path = join(entry.parentPath, entry.name);
-    files[relative(root, path).split(sep).join("/")] = await readFile(
-      path,
-      "utf8",
-    );
-  }
-  return files;
+function tree(cwd: string): Promise<Record<string, string>> {
+  return readTree(join(cwd, "docs", "research"));
 }
 
 async function lintFix(
@@ -358,7 +347,10 @@ describe("wiki properties", () => {
         async ([home = "areas", away = "archives"], name, others) => {
           const from = `${home}/${name}`;
           const to = `${away}/${name}`;
-          /** The link to `path` the wiki's rules ask for: the shortest. */
+          /**
+           * The shortest link to `path`, as move writes it. A longer one, such
+           * as `./x.md`, comes back as the shortest.
+           */
           const url = (folder: ParaFolder, path: string) =>
             encodeURI(posix.relative(folder, path));
           const archived = (folder: ParaFolder) =>

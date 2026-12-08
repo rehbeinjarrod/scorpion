@@ -283,11 +283,11 @@ function linkEdits(
     if (resolved.target === page && first) lines.push(link.line);
     const shortest = relative(dirname(future), target);
     if (resolve(dirname(future), decodeURIComponent(path)) === target) {
-      // The link still works, so leave it, unless the page has moved in
-      // beside its target: `../areas/x.md` in areas becomes `x.md`, as it was
+      // The link still works, so leave it, unless the page has moved into its
+      // target's folder: `../areas/x.md` in areas becomes `x.md`, as it was
       // before a move out of areas made it longer.
-      const beside = shortest !== "" && !shortest.startsWith("..");
-      const shortens = file !== future && beside && path.startsWith("../");
+      const inFolder = shortest !== "" && !shortest.startsWith("..");
+      const shortens = file !== future && inFolder && path.startsWith("../");
       if (!shortens || link.destination === undefined) continue;
     }
     const url =

@@ -265,14 +265,20 @@ describe("wiki lint: grounding", () => {
 
   test("reads a date only across whitespace, not across code or a quotation", async () => {
     const cwd = await makeTestWiki({
-      "raw/2026-12-04-para.md": source('# PARA\n\n2017 and "the notes".\n'),
+      "raw/2026-12-04-para.md": source('# PARA\n\n12, 2017 and "the notes".\n'),
       "areas/para.md": page(
-        '# PARA\n\nJune `x` 2017, June "the notes" 2017 and June\n2017.\n',
+        [
+          "# PARA",
+          "",
+          'June `x` 2017, June "the notes" 2017 and June',
+          "2017. Version 12 `x` May 2017, and 12 [notes](x.md) July 2017.",
+          "",
+        ].join("\n"),
       ),
     });
     assert.deepEqual(
       (await grounding(cwd)).map((f) => f.text),
-      ["June 2017"],
+      ["June 2017", "May 2017", "July 2017"],
     );
   });
 
@@ -356,6 +362,30 @@ describe("wiki lint: grounding", () => {
       ),
     });
     assert.deepEqual(await grounding(cwd), []);
+  });
+
+  test("a Superseded line's opening may wrap, but a date in a later line is checked", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": paraSource,
+      "areas/para.md": page(
+        [
+          "# PARA",
+          "",
+          "> Superseded by",
+          "> [a newer",
+          "> source](https://example.com/b) on",
+          "> 2026-12-11: 4 categories.",
+          "",
+          "Superseded by a newer tool.",
+          "It shipped on 2020-01-01: late.",
+          "",
+        ].join("\n"),
+      ),
+    });
+    assert.deepEqual(
+      (await grounding(cwd)).map((f) => f.text),
+      ["2020-01-01"],
+    );
   });
 
   test("checks a marker date anywhere other than the opening of the line", async () => {

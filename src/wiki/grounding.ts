@@ -57,7 +57,7 @@ const quotationPattern = /"(?!\s)[^"]+(?<!\s)"|“(?!\s)[^”]+(?<!\s)”/g;
  * it.
  */
 const markerDatePattern =
-  /^[^\S\n]*(?:Disputed\s+|Superseded\s+by\s[\s\S]*?\son\s+)(\d{4}-\d{2}-\d{2}):/dgmu;
+  /^[^\S\n]*(?:Disputed\s+|Superseded\s+by\s+[^\n]*?\s+on\s+)(\d{4}-\d{2}-\d{2}):/dgmu;
 
 /** A URL with a scheme, such as `https:`, rather than a local path. */
 const absoluteUrl = /^[a-z][a-z\d+.-]*:/i;
@@ -197,8 +197,11 @@ function isPhrasingContainer(node: Nodes): boolean {
   );
 }
 
-/** A run of a block's text, and whether claims in it are skipped. */
-type Run = { text: string; line: number; skipped: boolean };
+/**
+ * A run of a block's text, whether it is in a link, and whether claims in it
+ * are skipped.
+ */
+type Run = { text: string; line: number; linked: boolean; skipped: boolean };
 
 /** The numbers, dates and quotations in a page's prose, in document order. */
 function claims(markdown: string): Claim[] {
@@ -218,7 +221,7 @@ function claims(markdown: string): Claim[] {
   const visit = (node: Nodes): void => {
     if (isPhrasingContainer(node)) {
       const runs: Run[] = [];
-      collectRuns(node, definitions, false, runs);
+      collectRuns(node, definitions, { linked: false, skipped: false }, runs);
       found.push(...blockClaims(runs));
     } else if ("children" in node) {
       for (const child of node.children) visit(child);
@@ -236,16 +239,16 @@ function claims(markdown: string): Claim[] {
 function collectRuns(
   node: Nodes,
   definitions: ReadonlyMap<string, string>,
-  skipped: boolean,
+  inside: Pick<Run, "linked" | "skipped">,
   runs: Run[],
 ): void {
   const line = node.position?.start.line ?? 0;
   if (node.type === "text") {
-    runs.push({ text: node.value, line, skipped });
+    runs.push({ text: node.value, line, ...inside });
   } else if (node.type === "inlineCode") {
-    runs.push({ text: node.value, line, skipped: true });
+    runs.push({ text: node.value, line, ...inside, skipped: true });
   } else if (node.type === "break") {
-    runs.push({ text: "\n", line, skipped });
+    runs.push({ text: "\n", line, ...inside });
   } else if ("children" in node) {
     const url =
       node.type === "link"
@@ -254,8 +257,12 @@ function collectRuns(
           ? (definitions.get(node.identifier) ?? "")
           : undefined;
     const local = url !== undefined && !absoluteUrl.test(url);
+    const within = {
+      linked: inside.linked || url !== undefined,
+      skipped: inside.skipped || local,
+    };
     for (const child of node.children)
-      collectRuns(child, definitions, skipped || local, runs);
+      collectRuns(child, definitions, within, runs);
   }
 }
 
@@ -282,7 +289,11 @@ function blockClaims(runs: Run[]): Claim[] {
       masked.slice(0, start) + " ".repeat(end - start) + masked.slice(end);
   };
 
-  for (const match of masked.matchAll(markerDatePattern)) {
+  // A marker's link may wrap, so its line breaks don't end the marker's line.
+  const openings = runs
+    .map((run) => (run.linked ? run.text.replace(/\n/g, " ") : run.text))
+    .join("");
+  for (const match of openings.matchAll(markerDatePattern)) {
     const markerDateSpan = match.indices?.[1];
     if (markerDateSpan) blank(markerDateSpan[0], markerDateSpan[1]);
   }
@@ -298,9 +309,11 @@ function blockClaims(runs: Run[]): Claim[] {
     });
     blank(match.index, match.index + match[0].length);
   }
-  for (const match of masked.matchAll(datePattern)) {
-    // Blanked-out text, such as code, parts a date rather than spacing it.
-    if (!text.startsWith(match[0], match.index)) continue;
+  // Blanked-out text, such as code, parts a date rather than spacing it.
+  const parted = masked.replace(/\s/g, (gap, at) =>
+    text[at] === gap ? gap : "\0",
+  );
+  for (const match of parted.matchAll(datePattern)) {
     found.push({
       at: match.index,
       claim: {
