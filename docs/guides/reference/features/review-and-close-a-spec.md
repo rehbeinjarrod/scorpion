@@ -27,6 +27,8 @@ tests:
     name: "passes a closure branch changing only specs and ADRs"
   - file: tests/specs-closure.test.ts
     name: "reports a changed requirement, a research-wiki file and a source file"
+  - file: tests/weekly-workflow.test.ts
+    name: "the pinned job covers every ledger on Node 24, and uploads its report even when it fails"
 ---
 
 # Review and close a spec

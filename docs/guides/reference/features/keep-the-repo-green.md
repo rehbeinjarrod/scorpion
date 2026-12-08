@@ -41,6 +41,8 @@ tests:
     name: "editing a landed spec is a finding"
   - file: tests/mutate.test.ts
     name: "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
+  - file: tests/weekly-workflow.test.ts
+    name: "the mutate job covers the whole scope on Node 24, and uploads its report even when it fails"
 ---
 
 # Keep the repo green

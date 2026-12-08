@@ -14,7 +14,12 @@ type Step = {
   with?: Record<string, unknown>;
 };
 
-type Job = { if?: string; needs?: unknown; steps: Step[] };
+type Job = {
+  if?: string;
+  needs?: unknown;
+  "continue-on-error"?: unknown;
+  steps: Step[];
+};
 
 function readWorkflow(): {
   on: Record<string, unknown>;
@@ -40,20 +45,25 @@ describe("the weekly workflow", () => {
     for (const job of Object.values(jobs)) {
       assert.equal(job.needs, undefined);
       assert.equal(job.if, undefined);
+      // With it, a failed job would leave the run green, and GitHub silent.
+      assert.equal(job["continue-on-error"], undefined);
     }
   });
 
   test("the mutate job covers the whole scope on Node 24, and uploads its report even when it fails", () => {
-    assertReports("mutate", "npm run --silent mutate");
+    assertReportJob("mutate", "npm run --silent mutate");
   });
 
   test("the pinned job covers every ledger on Node 24, and uploads its report even when it fails", () => {
-    assertReports("pinned", "npm run --silent specs -- pinned");
+    assertReportJob("pinned", "npm run --silent specs -- pinned");
   });
 });
 
-/** Asserts that a job runs only `command`, and always uploads its output. */
-function assertReports(name: string, command: string) {
+/**
+ * Asserts that a job installs, runs `command` and nothing else on Node 24, and
+ * always uploads its output.
+ */
+function assertReportJob(name: string, command: string) {
   const steps = readWorkflow().jobs[name]?.steps ?? [];
   const setup = steps.find((s) => s.uses?.startsWith("actions/setup-node@"));
   assert.equal(setup?.with?.["node-version"], "24");
@@ -67,5 +77,5 @@ function assertReports(name: string, command: string) {
   const upload = steps.at(-1);
   assert.match(String(upload?.uses), /^actions\/upload-artifact@/);
   assert.equal(upload?.if, "always()");
-  assert.equal(upload?.with?.path, report);
+  assert.deepEqual(upload?.with, { name: `${name}-report`, path: report });
 }
