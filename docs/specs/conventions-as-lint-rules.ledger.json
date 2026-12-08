@@ -1063,8 +1063,8 @@
         },
         {
           "file": "src/check/shell-words.ts",
-          "text": "/[<>]\\(/y) !== undefined) {\n        this.#readList(false);",
-          "replacement": "/[<>]\\(/y) !== undefined) {\n        this.#take(/[^)]*\\)/y);"
+          "text": "/[<>]\\(/y)) {\n        this.#readList(false);",
+          "replacement": "/[<>]\\(/y)) {\n        this.#take(/[^)]*\\)/y);"
         },
         {
           "file": "src/check/shell-words.ts",

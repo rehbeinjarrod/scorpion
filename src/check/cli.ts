@@ -170,12 +170,11 @@ function hookPush(input: CheckInput): CheckOutput {
  * the work counts as unfinished, so the check runs.
  */
 function hasUnfinishedWork(cwd: string): boolean {
-  const status = git(cwd, ["status", "--porcelain"]);
-  if (status === undefined || status !== "") return true;
+  if (git(cwd, ["status", "--porcelain"]) !== "") return true;
   const ahead =
     git(cwd, ["rev-list", "--count", "@{upstream}..HEAD"]) ??
     git(cwd, ["rev-list", "--count", "origin/main..HEAD"]);
-  return ahead === undefined || Number(ahead) > 0;
+  return ahead !== "0";
 }
 
 /** Runs git in `cwd`: its trimmed stdout, or undefined when it failed. */
@@ -204,19 +203,14 @@ function redReason(failed: readonly StepResult[]): string {
 
 /** The last `max` bytes of `text`, cut at a line start when one is in reach. */
 function tail(text: string, max: number): string {
-  const bytes = Buffer.from(text, "utf8");
+  const bytes = Buffer.from(text);
   if (bytes.length <= max) return text;
   const marker = "…\n";
   const kept = bytes
     .subarray(bytes.length - Math.max(0, max - Buffer.byteLength(marker)))
     .toString("utf8")
     .replace(/^\uFFFD+/, "");
-  const lineStart = kept.indexOf("\n");
-  const cut =
-    lineStart >= 0 && lineStart < kept.length - 1
-      ? kept.slice(lineStart + 1)
-      : kept;
-  return `${marker}${cut}`;
+  return `${marker}${kept.slice(kept.indexOf("\n") + 1)}`;
 }
 
 /** Runs one step, its stdout and stderr captured together in arrival order. */

@@ -43,10 +43,11 @@ async function refused(command: string): Promise<string> {
 
 /** Asserts the result is the hook's deny JSON, and returns its reason. */
 function denial(
-  result: { exitCode: number | null; stdout: string },
+  result: { exitCode: number | null; stdout: string; stderr: string },
   command: string,
 ): string {
   assert.equal(result.exitCode, 0, command);
+  assert.equal(result.stderr, "", command);
   assert.notEqual(result.stdout, "", `allowed: ${command}`);
   const { hookSpecificOutput: output } = JSON.parse(result.stdout);
   assert.equal(output.hookEventName, "PreToolUse");
@@ -98,6 +99,7 @@ describe("check hook push", () => {
   test("sees a push behind git's global options, a wrapper or an absolute path", async () => {
     for (const command of [
       "git -C . push --no-verify",
+      "git --no-pager push --no-verify",
       "git --git-dir .git --work-tree=. --no-pager push --no-verify",
       "git --work-tree . --namespace a push --no-verify",
       "git --attr-source HEAD --config-env a.b=C push --no-verify",
@@ -121,6 +123,8 @@ describe("check hook push", () => {
       "git push 2>&1 --no-verify",
       "git push >push.log --no-verify",
       "git push &>push.log --no-verify",
+      "git 2>push.log push --no-verify",
+      "git push 2> >(tee push.log) --no-verify",
       "git push --no-verify&",
       "(cd . && git push --no-verify)",
       "if true; then git push --no-verify; fi",
@@ -128,6 +132,7 @@ describe("check hook push", () => {
       "out=$(git push --no-verify)",
       'echo "result: $(git push --no-verify 2>&1)"',
       "echo `git push --no-verify`",
+      "echo `echo \\`git push --no-verify\\``",
       'echo "result: `git push --no-verify`"',
       "cat <(git push --no-verify)",
     ])
@@ -139,6 +144,7 @@ describe("check hook push", () => {
       "git push '--no-verify'",
       'git push "--no-verify"',
       "git push --no-\\\nverify",
+      "git push \\--no-verify",
       "git push \\\n  --no-verify",
       "git push $'--no-verify'",
       '"git" push --no"-verify"',
@@ -151,7 +157,15 @@ describe("check hook push", () => {
       "# don't stop here\ngit push --no-verify",
       "echo it\\'s; git push --no-verify",
       "echo $'it\\'s'; git push --no-verify",
+      "echo $'\\'quoted\\''; git push --no-verify",
+      "echo `grep \\' a.txt`; git push --no-verify",
+      'echo "`date`"; git push --no-verify',
       "cat <<EOF\nisn't it\nEOF\ngit push --no-verify",
+      "cat <<EOF\nisn't it\nEOF\necho done\ngit push --no-verify",
+      "cat <<  EOF\nisn't it\nEOF\ngit push --no-verify",
+      "cat <<-EOF\n\t\tisn't it\n\t\tEOF\ngit push --no-verify",
+      "(cat <<EOF\nisn't it\nEOF\n); git push --no-verify",
+      "cat <(cat <<EOF\nisn't it\nEOF\n); git push --no-verify",
       "cat <<-'EOF' > a.txt && git push --no-verify\n\tbody\n\tEOF",
       "cat <<A <<'B'\na\nA\nb\nB\ngit push --no-verify",
       "cat 3<<EOF\nisn't it\nEOF\ngit push --no-verify",
@@ -159,6 +173,10 @@ describe("check hook push", () => {
       `m="\${msg//"'"/}"; git push --no-verify`,
       `m="\${msg//'"'/}"; git push --no-verify`,
       `m="\${msg:-it's}"; git push --no-verify`,
+      `m="\${msg-it's}"; git push --no-verify`,
+      `m="\${msgs[10]:-it's}"; git push --no-verify`,
+      `m=\${msg:-'{}'}; git push --no-verify`,
+      `m=\${a:-\${b} # c}; git push --no-verify`,
       `m=\${msg#'}'}; git push --no-verify`,
       `m="\${a:-\${b%\\"}}"; git push --no-verify`,
       `m="\${a:-$(git push --no-verify)}"`,
@@ -180,10 +198,13 @@ describe("check hook push", () => {
       "",
       "ls -la",
       "git status",
+      "git",
+      "git --version",
       "git commit --no-verify -m wip",
       "git -c core.hooksPath=/dev/null commit -m wip",
       "git -c core.pager=cat push",
       "git push; git commit --no-verify -m wip",
+      "git push\ngit commit --no-verify -m wip",
       "git push # never with --no-verify",
       "git push origin -- --no-verify",
       "git stash push --no-verify",
@@ -201,6 +222,7 @@ describe("check hook push", () => {
       "gh pr create --title Guard --body 'Refuses\n\ngit push --no-verify\n'",
       "cat > notes.md <<'EOF'\ngit push --no-verify\nEOF\ngit push",
       "cat <<-EOF\n\tgit push --no-verify\n\tEOF\ngit push",
+      "cat <<EOF\n\tEOF\ngit push --no-verify\nEOF\ngit push",
       'git commit -F - <<"END OF"\ngit push --no-verify\nEND OF\n',
       "git commit -m \"$(cat <<'EOF'\nDon't run\ngit push --no-verify\n\nit's \"refused\" :)\nEOF\n)\" && git push",
     ])
@@ -224,9 +246,11 @@ describe("check hook push", () => {
       "",
       "git push --no-verify",
       "null",
+      '"git push --no-verify"',
       "[]",
       "{}",
       '{"tool_input":null}',
+      '{"tool_input":"git push --no-verify"}',
       '{"tool_input":{}}',
       '{"tool_input":{"command":["git push --no-verify"]}}',
     ])
@@ -240,6 +264,8 @@ describe("check hook push", () => {
       "echo $(open",
       "echo `open",
       "echo $'open",
+      "echo ${open",
+      'echo "${open',
       "cat <<EOF\nopen",
       "cat <<",
       "echo )",

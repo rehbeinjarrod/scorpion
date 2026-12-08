@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -94,6 +94,59 @@ describe("check", () => {
     );
   });
 
+  test("prints a heading, the output and a blank line for each step, then the summary", async () => {
+    const prints = (name: string, text: string): Step => ({
+      name,
+      command: process.execPath,
+      args: ["-e", `process.stdout.write(${JSON.stringify(text)})`],
+    });
+    const result = await runCheck({
+      args: [],
+      cwd: await workingFolder(),
+      steps: [prints("ended", "a line\n"), prints("unended", "no newline")],
+    });
+    assert.deepEqual(result, {
+      exitCode: 0,
+      stdout:
+        "== ended ==\na line\n\n== unended ==\nno newline\n\nSummary\npass  ended\npass  unended\n",
+      stderr: "",
+    });
+  });
+
+  test("runs each step in the working folder", async () => {
+    const cwd = await workingFolder();
+    await writeFile(join(cwd, "here.txt"), "found here\n");
+    const reads: Step = {
+      name: "reads",
+      command: process.execPath,
+      args: [
+        "-e",
+        'process.stdout.write(require("node:fs").readFileSync("here.txt"))',
+      ],
+    };
+    const result = await runCheck({ args: [], cwd, steps: [reads] });
+    assert.equal(result.exitCode, 0);
+    assert.match(result.stdout, /found here/);
+  });
+
+  test("gives a step no input to wait for", async () => {
+    const waits: Step = {
+      name: "waits",
+      command: process.execPath,
+      args: [
+        "-e",
+        'process.stdin.resume().on("end", () => process.exit(0));' +
+          "setTimeout(() => process.exit(1), 5000);",
+      ],
+    };
+    const result = await runCheck({
+      args: [],
+      cwd: await workingFolder(),
+      steps: [waits],
+    });
+    assert.equal(result.exitCode, 0);
+  });
+
   test("fails a step whose command can't be run, and still runs the rest", async () => {
     const cwd = await workingFolder();
     const missing: Step = {
@@ -107,6 +160,7 @@ describe("check", () => {
       steps: [missing, step("after", 0)],
     });
     assert.equal(result.exitCode, 1);
+    assert.match(result.stdout, /== missing ==\n.*no-such-command ENOENT\n/);
     assert.deepEqual(summary(result.stdout), ["FAIL  missing", "pass  after"]);
   });
 
@@ -126,13 +180,20 @@ describe("check", () => {
   });
 
   test("rejects an unknown command with usage and exit 2", async () => {
-    const result = await runCheck({
-      args: ["nonsense"],
-      cwd: await workingFolder(),
-      steps: [],
-    });
-    assert.equal(result.exitCode, 2);
-    assert.match(result.stderr, /Usage: check/);
+    const cwd = await workingFolder();
+    for (const args of [
+      ["nonsense"],
+      ["nonsense", "stop"],
+      ["nonsense", "push"],
+      ["hook"],
+      ["hook", "nonsense"],
+      ["hook", "push", "--skip"],
+    ]) {
+      const result = await runCheck({ args, cwd, steps: [] });
+      assert.equal(result.exitCode, 2, args.join(" "));
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, /Usage: check/);
+    }
   });
 });
 
