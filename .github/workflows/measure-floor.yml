@@ -1,0 +1,48 @@
+# Temporary: measures the mutation floor with weekly.yml's jobs, mutate twice on
+# one commit. GitHub starts a workflow by hand only once it is on main.
+name: Measure the floor
+
+on:
+  push:
+    branches: [weekly-mutation-run]
+    paths: [.github/workflows/measure-floor.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      # Silent, so that npm adds nothing to the JSON.
+      - run: npm run --silent mutate > mutate-report.json
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutate-report-${{ matrix.run }}
+          path: mutate-report.json
+  pinned:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run --silent specs -- pinned > pinned-report.json
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pinned-report
+          path: pinned-report.json
