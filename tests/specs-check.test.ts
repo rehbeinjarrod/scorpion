@@ -314,7 +314,7 @@ describe("specs check: every ledger", () => {
     assert.match(result.findings[0]?.message ?? "", /"the thing"/);
   });
 
-  /** The sources in which `check` doesn't find a test titled `found`. */
+  /** The sources in which `check` doesn't find a test titled `title`. */
   async function withoutTitle(sources: string[], title = "found") {
     const files = sources.map((_, index) => `tests/${index}.test.ts`);
     const cwd = await makeRepo({
@@ -341,6 +341,7 @@ describe("specs check: every ledger", () => {
       `/*/ it's \` */ ${title}`,
       `const a = "\\"\`"; ${title}`,
       `const a = '\\'"\`'; ${title}`,
+      `const a = '\\n\`'; ${title}`,
       `const a = \`"'\n'"\`; ${title}`,
       `const half = total / 2; const s = "/"; ${title}`,
       `const half = f(x) / 2; const s = "/"; ${title}`,
@@ -379,9 +380,9 @@ describe("specs check: every ledger", () => {
   });
 
   test("a title's escapes are decoded", async () => {
-    const title = "\n\r\t\b\f\v\0 caf\u00e9 \u{1f600} \u00fcx '\\";
+    const title = "\n\r\t\b\f\v\0 caf\u00e9 \u{1f600} \u001b \u00fcx '\\";
     const source =
-      "test('\\n\\r\\t\\b\\f\\v\\0 \\\ncaf\\u00e9 \\u{1f600} \\xfcx \\'\\\\')";
+      "test('\\n\\r\\t\\b\\f\\v\\0 \\\ncaf\\u00e9 \\u{1f600} \\x1b \\xfcx \\'\\\\')";
     assert.deepEqual(await withoutTitle([source], title), []);
   });
 

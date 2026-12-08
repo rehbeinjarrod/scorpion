@@ -272,6 +272,7 @@ describe("suite", () => {
   });
 
   test("another test in the file that hangs doesn't hold up the named one", async () => {
+    // Node takes a pattern, in which these characters must be escaped.
     const name = "adds (1 + 2)";
     const file = "tests/hangs.test.js";
     const cwd = await makeRepo(

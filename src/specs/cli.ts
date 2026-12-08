@@ -186,6 +186,7 @@ function gitFailure(error: unknown): SpecsOutput {
   return { exitCode: 2, stdout: "", stderr: `${error.message}\n` };
 }
 
+/** What is at the path, or undefined when nothing there can be read. */
 function statIfExists(path: string): Promise<Stats | undefined> {
   return stat(path).catch(() => undefined);
 }

@@ -9,7 +9,8 @@ export function testTitles(source: string): Set<string> {
   const titles = new Set<string>();
   /**
    * The last significant character, to tell a regex from a division, and the
-   * one before it, to tell `t.test(` from `/re/.test(`. A name stands as "a".
+   * one before it, to tell `t.test(` from `/re/.test(`. A name stands as "a",
+   * and so do a regex's flags, so `/re/i.test(` counts as a test call.
    */
   let previous = "";
   let beforePrevious = "";
@@ -56,7 +57,10 @@ const stringLiteral =
 const regexLiteral =
   /\/(?:\\[\s\S]|\[(?:\\[\s\S]|[^\\\n\]])*\]?|[^\\\n/[])*\/?/y;
 
-/** The characters a regular expression can follow, as can the file's start. */
+/**
+ * The characters a regular expression can follow. It can also start the file,
+ * where the previous character is "", which every string includes.
+ */
 const beforeRegex = "(,=:[!&|?{};+-*%<>~^";
 
 /** Keywords a regular expression can follow. */
