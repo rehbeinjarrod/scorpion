@@ -87,7 +87,7 @@ describe("the pr skill's ticket checks", () => {
   test("it stops when the ticket is closed", () => {
     assert.match(
       section("## 1. Find the ticket"),
-      /gh api repos\/\{owner\}\/\{repo\}\/issues\/N --jq '\{state, /,
+      /gh api repos\/\{owner\}\/\{repo\}\/issues\/N --jq '\{[^']*\bstate\b[,}]/,
     );
     assert.match(ticketRule("Closed"), /`state` is `closed`, so stop\./);
   });
@@ -134,7 +134,7 @@ describe("the pr skill's work checks", () => {
   test("it stops and lists edits that clearly don't belong to the ticket", () => {
     assert.match(
       workRule("Unrelated edits"),
-      /clearly don't belong to the ticket, so stop and list them/,
+      /some edits, uncommitted or in those commits, clearly don't belong to the ticket, so stop and list them/,
     );
   });
 
@@ -274,7 +274,7 @@ describe("raising the PR with the pr skill", () => {
   test("where Auto-fix isn't available the PR stays open and the report says plainly that it's off", () => {
     assert.match(
       autoFix(),
-      /isn't available.*leave the PR open and say plainly that Auto-fix is off/,
+      /isn't available, because the session has no such tools, as in a plain terminal, or because a call is refused, leave the PR open and say plainly that Auto-fix is off/,
     );
     assert.match(section("## 7. Report"), /whether Auto-fix is on or off/);
   });

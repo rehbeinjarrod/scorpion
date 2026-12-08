@@ -120,6 +120,10 @@ describe("the clean-up skill's checks", () => {
 
   test("it stops when the local branch has commits the PR didn't merge", () => {
     assert.match(
+      section("## 1. Find the merged PR"),
+      /gh pr view P --json \S*\bheadRefOid\b/,
+    );
+    assert.match(
       section("## 2. Check that no work can be lost"),
       /git merge-base --is-ancestor refs\/heads\/<branch> <head>/,
     );
@@ -131,14 +135,13 @@ describe("the clean-up skill's checks", () => {
 });
 
 describe("updating main with the clean-up skill", () => {
-  const main = () => section("## 3. Update `main`");
+  const heading = "## 3. Update `main`";
+  const main = () => section(heading);
+  const rule = (label: string) => bullet(skill(), heading, label);
 
   test("main moves by fast-forward only", () => {
     assert.match(main(), /by fast-forward only/);
-    assert.match(
-      bullet(skill(), "## 3. Update `main`", "On `main`"),
-      /`git merge --ff-only origin\/main`/,
-    );
+    assert.match(rule("On `main`"), /`git merge --ff-only origin\/main`/);
     assert.match(main(), /git fetch origin main:main/);
     assert.doesNotMatch(main(), /git (-C <[^>]+> )?merge (?!--ff-only)/);
     assert.doesNotMatch(
@@ -148,24 +151,20 @@ describe("updating main with the clean-up skill", () => {
   });
 
   test("the merged branch never moves when the switch to main is refused", () => {
-    const rule = bullet(
-      skill(),
-      "## 3. Update `main`",
-      "On `<branch>`, in the main checkout",
-    );
+    const onBranch = rule("On `<branch>`, in the main checkout");
 
-    assert.match(rule, /`git switch main && git merge --ff-only origin\/main`/);
     assert.match(
-      rule,
+      onBranch,
+      /`git switch main && git merge --ff-only origin\/main`/,
+    );
+    assert.match(
+      onBranch,
       /another worktree has `main` checked out.*`git -C <that worktree> merge --ff-only origin\/main`/,
     );
   });
 
   test("an operator on another branch stays there", () => {
-    assert.match(
-      bullet(skill(), "## 3. Update `main`", "On any other branch"),
-      /stay on it/,
-    );
+    assert.match(rule("On any other branch"), /stay on it/);
   });
 });
 
@@ -177,7 +176,7 @@ describe("deleting the merged branch with the clean-up skill", () => {
     assert.match(rule("In another worktree"), /`git worktree remove <path>`/);
     assert.match(
       rule("In another worktree"),
-      /uncommitted changes.*leave the worktree and its branch, and report both/s,
+      /When either prints anything, the worktree has uncommitted changes: leave the worktree and its branch, and report both/,
     );
     assert.doesNotMatch(skill(), /git worktree remove[^`\n]*(--force|-f\b)/);
   });

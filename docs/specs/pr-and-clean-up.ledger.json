@@ -57,11 +57,6 @@
       "mutation": [
         {
           "file": "tests/helpers/temp-folder.ts",
-          "text": "  after(() => rm(folder, { recursive: true, force: true, maxRetries: 3 }));\n",
-          "replacement": ""
-        },
-        {
-          "file": "tests/helpers/temp-folder.ts",
           "text": "after(() => rm(folder, { recursive: true, force: true, maxRetries: 3 }));",
           "replacement": "after(async (t) => {\n    if (\"passed\" in t && !t.passed) return;\n    await rm(folder, { recursive: true, force: true, maxRetries: 3 });\n  });"
         }
@@ -218,10 +213,19 @@
         {
           "file": "tests/temp-sweep.test.ts",
           "name": "leaves a folder another user owns"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "npm run temp -- sweep sweeps the system temp folder as of now"
         }
       ],
       "deletion": "temp sweep removing a folder another user owns",
       "mutation": [
+        {
+          "file": "src/temp/cli.ts",
+          "text": "input.uid ?? process.getuid?.()",
+          "replacement": "input.uid ?? 0"
+        },
         {
           "file": "src/temp/sweep.ts",
           "text": " || stats.uid !== uid",
@@ -352,7 +356,7 @@
           "name": "only the operator can start it"
         }
       ],
-      "deletion": "Deleting the pr repo skill, or its disable-model-invocation: true",
+      "deletion": "Deleting or renaming the pr repo skill, or deleting its disable-model-invocation: true",
       "mutation": [
         {
           "file": ".claude/skills/pr/SKILL.md",
@@ -842,6 +846,11 @@
       "mutation": [
         {
           "file": ".claude/skills/pr/SKILL.md",
+          "text": "some edits, uncommitted or in those commits, clearly",
+          "replacement": "some uncommitted edits clearly"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
           "text": "- **Unrelated edits**: some edits, uncommitted or in those commits, clearly don't belong to the ticket, so stop and list them by path or commit. An edit that plausibly serves the ticket, such as a doc or test beside its code, belongs.\n",
           "replacement": ""
         },
@@ -993,10 +1002,19 @@
         {
           "file": "tests/check-push-hook.test.ts",
           "name": "the settings' command refuses the push in a checkout with no node_modules"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "sees a push after text that could hide it"
         }
       ],
       "deletion": "The push guard no longer refusing an agent's push that skips pre-push, or the repo's settings no longer running it on every Bash command",
       "mutation": [
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "        if ((stripTabs ? line.replace(/^\\t+/, \"\") : line) === delimiter) break;\n",
+          "replacement": ""
+        },
         {
           "file": "src/check/push-guard.ts",
           "text": "new Set([\"--no-verify\", \"--no-verif\", \"--no-veri\"])",
@@ -1069,10 +1087,19 @@
         {
           "file": "tests/pr-skill.test.ts",
           "name": "the PR body carries Closes #N"
+        },
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "an open PR for the branch is reused, and carries Closes #N too"
         }
       ],
-      "deletion": "The pr skill no longer putting Closes #N in the PR body it gives",
+      "deletion": "The pr skill no longer putting Closes #N in the PR body it gives, or adding it to a reused PR that lacks it",
       "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "reuse it: when its body lacks `Closes #N`, add that line with `gh pr edit` and keep the rest of the body.",
+          "replacement": "reuse it."
+        },
         {
           "file": ".claude/skills/pr/SKILL.md",
           "text": "Closes #N. Part of #<parent spec>",
@@ -1203,6 +1230,11 @@
       "mutation": [
         {
           "file": ".claude/skills/pr/SKILL.md",
+          "text": "because the session has no such tools, as in a plain terminal, or because a call is refused,",
+          "replacement": "because a call is refused,"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
           "text": "When Auto-fix isn't available, because the session has no such tools, as in a plain terminal, or because a call is refused, leave the PR open and say plainly that Auto-fix is off and nothing is watching the PR.\n",
           "replacement": ""
         },
@@ -1331,7 +1363,7 @@
           "name": "only the operator can start it"
         }
       ],
-      "deletion": "Deleting the clean-up repo skill, or its disable-model-invocation: true",
+      "deletion": "Deleting or renaming the clean-up repo skill, or deleting its disable-model-invocation: true",
       "mutation": [
         {
           "file": ".claude/skills/clean-up/SKILL.md",
@@ -1366,8 +1398,8 @@
       "mutation": [
         {
           "file": ".claude/skills/clean-up/SKILL.md",
-          "text": "Starting this skill is the operator's approval for these deletions and no others: the merged PR's branch, locally and on the remote, that branch's worktree, and the temp folders the sweep removes. It also approves closing the PR's ticket. Do each without asking again.\n",
-          "replacement": ""
+          "text": "Starting this skill is the operator's approval for these deletions and no others: the merged PR's branch, locally and on the remote, that branch's worktree, and the temp folders the sweep removes. It also approves closing",
+          "replacement": "Starting this skill approves closing"
         },
         {
           "file": ".claude/skills/clean-up/SKILL.md",
@@ -1540,10 +1572,24 @@
         {
           "file": "tests/clean-up-skill.test.ts",
           "name": "every check that can stop it comes before the first change"
+        },
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "it stops when it can't tell whether the local branch is merged"
         }
       ],
-      "deletion": "The clean-up skill no longer stopping before any change when the local branch has commits the PR didn't merge",
+      "deletion": "The clean-up skill no longer stopping before any change when the local branch has commits the PR didn't merge, or when it can't tell",
       "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **Can't tell**: a fetch fails, or the command exits with anything else, so stop and report the output.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "headRefName,headRefOid",
+          "replacement": "headRefName"
+        },
         {
           "file": ".claude/skills/clean-up/SKILL.md",
           "text": "- **Unmerged commits**: the command exits 1, so the local branch's tip is neither `<head>` nor an ancestor of it, so stop and list the commits from `git log --oneline <head>..refs/heads/<branch>`.\n",
@@ -1596,10 +1642,24 @@
         {
           "file": "tests/clean-up-skill.test.ts",
           "name": "main moves by fast-forward only"
+        },
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "the merged branch never moves when the switch to main is refused"
         }
       ],
       "deletion": "The clean-up skill no longer updating local main from origin/main by fast-forward only",
       "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **On `<branch>`, in the main checkout**, the first entry of `git worktree list`: `git switch main && git merge --ff-only origin/main`. The `&&` matters: after a refused switch, the merge would move `<branch>` instead. When git refuses the switch because another worktree has `main` checked out, update it there with `git -C <that worktree> merge --ff-only origin/main`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "`git switch main && git merge --ff-only origin/main`",
+          "replacement": "`git switch main`"
+        },
         {
           "file": ".claude/skills/clean-up/SKILL.md",
           "text": "Bring local `main` up to `origin/main`, by fast-forward only.",
@@ -1755,6 +1815,11 @@
       ],
       "deletion": "The clean-up skill no longer removing a clean worktree of the merged branch, or leaving and reporting one with uncommitted changes",
       "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "When either prints anything,",
+          "replacement": "When both print anything,"
+        },
         {
           "file": ".claude/skills/clean-up/SKILL.md",
           "text": "- **In another worktree**: read `git -C <path> status --porcelain --untracked-files=all` and `git -C <path> status --porcelain --ignored --untracked-files=all -- docs/research`. The second finds research, which git ignores, so `git worktree remove` would delete it without a word. When both print nothing, run `git worktree remove <path>`. When either prints anything, the worktree has uncommitted changes: leave the worktree and its branch, and report both.\n",
