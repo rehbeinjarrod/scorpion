@@ -962,6 +962,16 @@
           "file": "docs/research/AGENTS.md",
           "text": "3. Read the pages, then answer",
           "replacement": "3. Answer"
+        },
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": "## 2. Read the index\n\nRead `docs/research/index.md`. Done when you have listed every page whose summary bears on the question, or found none.\n\n## 3. Search\n\nSearch the wiki with its path named explicitly, as the rules' Query section shows, for each key term of the question and its likely synonyms. `AGENTS.md` is the rules file, not a page, so its hits don't count. Done when every term has been searched and every hit sorted:\n\n- a **page** that bears on the question: read it in step 4;\n- a **source** in `raw/` alone: a source holds it but no page does yet;\n- a hit that doesn't bear on the question: drop it.\n\n",
+          "replacement": "## 2. Search\n\nSearch the wiki with its path named explicitly, as the rules' Query section shows, for each key term of the question and its likely synonyms. `AGENTS.md` is the rules file, not a page, so its hits don't count. Done when every term has been searched and every hit sorted:\n\n- a **page** that bears on the question: read it in step 4;\n- a **source** in `raw/` alone: a source holds it but no page does yet;\n- a hit that doesn't bear on the question: drop it.\n\n## 3. Read the index\n\nRead `docs/research/index.md`. Done when you have listed every page whose summary bears on the question, or found none.\n\n"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "1. Read `index.md`.\n2. Search the wiki with its path named explicitly, as in `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders; Claude Code's Grep tool honours the root `.ignore` re-include.\n",
+          "replacement": "1. Search the wiki with its path named explicitly, as in `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders; Claude Code's Grep tool honours the root `.ignore` re-include.\n2. Read `index.md`.\n"
         }
       ],
       "evalCase": null
@@ -1031,8 +1041,8 @@
       "mutation": [
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
-          "text": ", and file it only when the operator agrees",
-          "replacement": ""
+          "text": ", and file it only when the operator agrees. Only the operator answers this offer. An agent that receives it, such as an orchestrator that started the query, says it isn't the operator and doesn't answer; when you already know an agent directs this query, don't offer. Without the operator's yes, file nothing: the answer stays in the conversation, and step 6 still applies. With it:",
+          "replacement": ", then file it:"
         },
         {
           "file": "docs/research/AGENTS.md",
@@ -1393,8 +1403,13 @@
         },
         {
           "file": ".claude/skills/wiki-lint/SKILL.md",
-          "text": "the script's by rule and file, then the judgement findings.",
-          "replacement": "the script's by rule and file."
+          "text": "Only the operator agrees to a fix by hand. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-lint/SKILL.md",
+          "text": "- **Open** lists every finding still open, one sub-bullet each: the script's by rule and file, then the judgement findings. Name a link that is broken, or a file that is missing, in code rather than as a link, because lint checks the log's links too. Leave it out when nothing is.\n",
+          "replacement": ""
         },
         {
           "file": "docs/research/AGENTS.md",
@@ -2379,8 +2394,33 @@
         },
         {
           "file": "package.json",
+          "text": "    \"docs\": \"node scripts/docs.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"history\": \"node scripts/history.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"mutate\": \"node scripts/mutate.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"temp\": \"node scripts/temp.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
           "text": "    \"check\": \"node scripts/check.ts\",\n",
           "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "\"wiki\": \"node scripts/wiki.ts\"",
+          "replacement": "\"wiki\": \"tsx scripts/wiki.ts\""
         }
       ],
       "evalCase": null
