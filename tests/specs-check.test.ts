@@ -9,11 +9,18 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
-/** Builds a throwaway working folder with the given files, from its root. */
+/** The mutation `row` gives each row that names tests, and the file it changes. */
+const mutation = { file: "src/thing.ts", text: "the thing", replacement: "" };
+const mutatedFile = { [mutation.file]: "the thing\n" };
+
+/**
+ * Builds a throwaway working folder with the given files, from its root, and
+ * the file `row`'s mutation changes.
+ */
 async function makeRepo(files: Record<string, string>): Promise<string> {
   const cwd = await makeTempFolder("specs");
   await mkdir(join(cwd, "docs", "specs"), { recursive: true });
-  for (const [path, content] of Object.entries(files)) {
+  for (const [path, content] of Object.entries({ ...mutatedFile, ...files })) {
     const target = join(cwd, path);
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, content);
@@ -31,14 +38,18 @@ const issue = "https://github.com/rehbeinjarrod/scorpion/issues/99";
 
 type Row = Record<string, unknown>;
 
+/** A row, with a mutation unless the overrides leave it no tests. */
 function row(overrides: Row = {}): Row {
+  const tests = overrides.tests ?? [
+    { file: "tests/thing.test.ts", name: "the thing works" },
+  ];
   return {
     story: 1,
     class: "test",
     clause: 2,
-    tests: [{ file: "tests/thing.test.ts", name: "the thing works" }],
+    tests,
     deletion: "Removing the thing",
-    mutation: null,
+    mutation: Array.isArray(tests) && tests.length === 0 ? null : [mutation],
     evalCase: null,
     ...overrides,
   };
@@ -356,7 +367,28 @@ describe("specs check: every ledger", () => {
     );
   });
 
-  test("the JSON Schema also allows mutations only on rows that name tests", async () => {
+  test("a row that names tests and has no mutations breaks the schema", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [ledgerPath]: ledger([
+        row({ mutation: null }),
+        row({ story: 2, class: "enforcer", clause: 3, mutation: null }),
+        row({ story: 3 }),
+      ]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property, f.message]),
+      [0, 1].map((index) => [
+        "ledger-schema",
+        `rows.${index}.mutation`,
+        "A row that names tests has at least one mutation",
+      ]),
+    );
+  });
+
+  test("the JSON Schema also requires mutations on rows that name tests, and allows them on no other", async () => {
     const schema = JSON.parse(
       await readFile(join(repoRoot, "schemas", "ledger.schema.json"), "utf8"),
     );
@@ -364,6 +396,7 @@ describe("specs check: every ledger", () => {
       properties: { class: { const: string }; mutation: { type?: string } };
       if?: unknown;
       then?: unknown;
+      else?: unknown;
     }[] = schema.properties.rows.items.oneOf;
     assert.equal(rows.length, 4);
     for (const { properties, ...rest } of rows) {
@@ -372,10 +405,11 @@ describe("specs check: every ledger", () => {
         continue;
       }
       assert.deepEqual(
-        [rest.if, rest.then],
+        [rest.if, rest.then, rest.else],
         [
-          { properties: { mutation: { type: "array" } } },
           { properties: { tests: { minItems: 1 } } },
+          { properties: { mutation: { type: "array" } } },
+          { properties: { mutation: { type: "null" } } },
         ],
       );
     }

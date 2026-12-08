@@ -1188,13 +1188,13 @@
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "```json\n<the full ledger from step 5>\n```\n",
+          "text": "```json\n<the full ledger from step 4>\n```\n",
           "replacement": ""
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "<the full ledger from step 5>",
-          "replacement": "<the changed rows from step 5>"
+          "text": "<the full ledger from step 4>",
+          "replacement": "<the changed rows from step 4>"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",

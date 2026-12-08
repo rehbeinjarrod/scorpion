@@ -180,7 +180,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "Runnable versions of the deletion, which the row's tests must catch; null until they are written, and when the row names no tests"
+                "description": "Runnable versions of the deletion, which the row's tests must catch; null only when the row names no tests"
               }
             },
             "required": [
@@ -195,15 +195,22 @@
             "additionalProperties": false,
             "if": {
               "properties": {
-                "mutation": {
-                  "type": "array"
+                "tests": {
+                  "minItems": 1
                 }
               }
             },
             "then": {
               "properties": {
-                "tests": {
-                  "minItems": 1
+                "mutation": {
+                  "type": "array"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "mutation": {
+                  "type": "null"
                 }
               }
             }
@@ -298,7 +305,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "Runnable versions of the deletion, which the row's tests must catch; null until they are written, and when the row names no tests"
+                "description": "Runnable versions of the deletion, which the row's tests must catch; null only when the row names no tests"
               }
             },
             "required": [
@@ -313,15 +320,22 @@
             "additionalProperties": false,
             "if": {
               "properties": {
-                "mutation": {
-                  "type": "array"
+                "tests": {
+                  "minItems": 1
                 }
               }
             },
             "then": {
               "properties": {
-                "tests": {
-                  "minItems": 1
+                "mutation": {
+                  "type": "array"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "mutation": {
+                  "type": "null"
                 }
               }
             }

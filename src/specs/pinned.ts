@@ -27,8 +27,8 @@ type MutatedRow = LedgerRow & { mutation: LedgerMutation[] };
  * Proves the rows of the ledgers at `paths` are pinned: in a throwaway clone
  * of the repo at `cwd`, applies each row's mutations one at a time and runs
  * the row's named tests. Each mutation must fail at least one of them, and
- * each of them must catch at least one mutation. A row whose mutations are
- * null is skipped.
+ * each of them must catch at least one mutation. A row that names no tests has
+ * no mutations, and is skipped.
  */
 export async function checkPinned(
   paths: readonly string[],
