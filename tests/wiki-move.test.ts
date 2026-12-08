@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, readFile } from "node:fs/promises";
+import { chmod, mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { runWiki } from "../src/wiki/cli.ts";
@@ -58,6 +58,10 @@ const notesBody = `# Notes
 
 Notes link in *twice*: [the wiki](../areas/llm-wiki.md) and ![a picture](../areas/llm-wiki.md "Title").
 `;
+
+function crlf(text: string): string {
+  return text.replaceAll("\n", "\r\n");
+}
 
 function index(sections: Record<string, string[]>): string {
   const names = ["Projects", "Areas", "Resources", "Archives"];
@@ -369,6 +373,39 @@ describe("wiki move: edge cases", () => {
     assert.equal(await read(cwd, "areas/other.md"), other);
   });
 
+  test("rewrites a link to a folder, keeping its final slash", async () => {
+    const cwd = await makeTestWiki({ "areas/a.md": "# A\n\n[LLMs](llm/)\n" });
+
+    const result = await move(cwd, "areas/a.md", "resources", "--apply");
+
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(
+      await read(cwd, "resources/a.md"),
+      "# A\n\n[LLMs](../areas/llm/)\n",
+    );
+  });
+
+  test("rewrites another page's link after text beyond ASCII, and lists only pages that change", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": "# A\n",
+      "areas/linked.md": "# Linked\n\nNaïve café — see [A](a.md).\n",
+      "areas/unrelated.md": "# Unrelated\n",
+    });
+
+    const result = await move(cwd, "areas/a.md", "resources", "--apply");
+
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(
+      await read(cwd, "areas/linked.md"),
+      "# Linked\n\nNaïve café — see [A](../resources/a.md).\n",
+    );
+    assert.deepEqual(
+      JSON.parse(result.stdout).files.map((f: { file: string }) => f.file),
+      ["areas/a.md", "areas/linked.md", "index.md", "log.md"],
+    );
+    assert.doesNotMatch(await read(cwd, "log.md"), /Unrelated/);
+  });
+
   test("rewrites only a link's URL, not the same text elsewhere", async () => {
     const body = (url: string) => `# LLM wiki
 
@@ -470,7 +507,6 @@ describe("wiki move: review fixes", () => {
   });
 
   test("keeps CRLF line endings when clearing the archive date and logging", async () => {
-    const crlf = (text: string) => text.replaceAll("\n", "\r\n");
     const wiki = areaWiki();
     wiki["archives/old.md"] = crlf(
       page("# Old\n\nAn old page.\n", `archived: ${date}`),
@@ -489,7 +525,38 @@ describe("wiki move: review fixes", () => {
       await read(cwd, "areas/old.md"),
       crlf(page("# Old\n\nAn old page.\n")),
     );
-    assert.doesNotMatch(await read(cwd, "log.md"), /[^\r]\n/);
+    assert.equal(
+      await read(cwd, "log.md"),
+      crlf(`${log}
+## [${moveDate}] move | Old
+
+Moved \`archives/old.md\` to \`areas/old.md\`.
+
+- **Pages**:
+  - [Old](areas/old.md) (updated)
+`),
+    );
+  });
+
+  test("keeps CRLF line endings when archiving a page and moving its index line", async () => {
+    const indexWith = (areas: string[], archives: string[]) =>
+      crlf(index({ Areas: areas, Archives: archives }));
+    const cwd = await makeTestWiki({
+      "areas/a.md": crlf(page("# A\n")),
+      "index.md": indexWith(["- [A](areas/a.md)"], ["- [B](archives/b.md)"]),
+    });
+
+    const result = await move(cwd, "areas/a.md", "archives", "--apply");
+
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(
+      await read(cwd, "archives/a.md"),
+      crlf(page("# A\n", `archived: ${moveDate}`)),
+    );
+    assert.equal(
+      await read(cwd, "index.md"),
+      indexWith([], ["- [B](archives/b.md)", "- [A](archives/a.md)"]),
+    );
   });
 
   test("changes nothing when a file can't be written", {
@@ -507,9 +574,304 @@ describe("wiki move: review fixes", () => {
     assert.match(result.stderr, /Nothing was moved/);
     assert.deepEqual(await readTree(cwd), before);
   });
+
+  test("changes nothing when the new folder can't be written to", {
+    skip: process.getuid?.() === 0 && "root can write to read-only folders",
+  }, async () => {
+    const cwd = await makeTestWiki(areaWiki());
+    // Left empty, so it can be removed while read-only.
+    await mkdir(join(cwd, "docs", "research", "archives"), { mode: 0o555 });
+    const before = await readTree(cwd);
+
+    const result = await move(cwd, "areas/llm-wiki.md", "archives", "--apply");
+
+    assert.equal(result.exitCode, 1);
+    assert.match(result.stderr, /Nothing was moved/);
+    assert.deepEqual(await readTree(cwd), before);
+  });
+});
+
+describe("wiki move: front matter", () => {
+  /** Moves the page `from`, holding `text`, and returns its new text and changes. */
+  async function moved(from: string, folder: string, text: string) {
+    const cwd = await makeTestWiki({ [from]: text });
+    const result = await move(cwd, from, folder, "--apply");
+    assert.equal(result.exitCode, 0, result.stderr);
+    const { to, files } = JSON.parse(result.stdout);
+    return { text: await read(cwd, to), changes: files[0].changes };
+  }
+
+  test("rewrites raw and promoted-to paths, quoted where they were or need to be, and nothing else", async () => {
+    const text = (up: string, quote: string) =>
+      markdown(`
+sources: [https://example.com/a]
+raw: ["${up}raw/a.md", ${up}raw/b.md, ${quote}${up}raw/two words.md${quote}]
+promoted-to:
+  - ${up}../requirements/r.md
+  - https://example.com/r
+tags: [para]
+`);
+
+    const { text: after, changes } = await moved(
+      "areas/llm/nested.md",
+      "resources",
+      text("../../", ""),
+    );
+
+    assert.equal(after, text("../", '"'));
+    assert.deepEqual(
+      changes,
+      [
+        ["raw", "raw/a.md"],
+        ["raw", "raw/b.md"],
+        ["raw", "raw/two words.md"],
+        ["promoted-to", "../requirements/r.md"],
+      ].map(([property, path]) => ({
+        change: "front-matter-path",
+        property,
+        from: `../../${path}`,
+        to: `../${path}`,
+      })),
+    );
+  });
+
+  test("leaves raw and promoted-to values that aren't lists of paths as they are", async () => {
+    const text = markdown("raw: [2026, [a.md]]\npromoted-to: r.md");
+
+    const { text: after, changes } = await moved(
+      "areas/a.md",
+      "resources",
+      text,
+    );
+
+    assert.equal(after, text);
+    assert.deepEqual(changes, []);
+  });
+
+  test("archives a page whose front matter ends with spaces or ends the file", async () => {
+    for (const end of ["---  \n\n# A\n", "---"]) {
+      const { text } = await moved(
+        "areas/a.md",
+        "archives",
+        `---\ntype: wiki\n${end}`,
+      );
+
+      assert.equal(text, `---\ntype: wiki\narchived: ${moveDate}\n${end}`);
+    }
+  });
+
+  test("replaces an archive date the page already has", async () => {
+    const text = (archived: string) =>
+      markdown(`type: wiki\narchived: ${archived} # when it went\ntags: []`);
+
+    const { text: after, changes } = await moved(
+      "areas/a.md",
+      "archives",
+      text(date),
+    );
+
+    assert.equal(after, text(moveDate));
+    assert.deepEqual(changes, [
+      { change: "archived", from: date, to: moveDate },
+    ]);
+  });
+
+  test("fills in an archive date left empty", async () => {
+    for (const [empty, filled] of [
+      ["archived:", `archived: ${moveDate}`],
+      ["archived: ", `archived: ${moveDate} `],
+      ["archived: # when", `archived: ${moveDate} # when`],
+      ["archived: null", `archived: ${moveDate}`],
+    ]) {
+      for (const after of ["", "\ntags: []"]) {
+        const { text, changes } = await moved(
+          "areas/a.md",
+          "archives",
+          `---\ntype: wiki\n${empty}${after}\n---\n`,
+        );
+
+        assert.equal(text, `---\ntype: wiki\n${filled}${after}\n---\n`);
+        assert.deepEqual(changes, [
+          { change: "archived", from: null, to: moveDate },
+        ]);
+      }
+    }
+  });
+
+  test("clears an archive date written on the line below its property", async () => {
+    const { text, changes } = await moved(
+      "archives/a.md",
+      "areas",
+      markdown(`type: wiki\narchived:\n  ${date}\ntags: []`),
+    );
+
+    assert.equal(text, markdown("type: wiki\ntags: []"));
+    assert.deepEqual(changes, [{ change: "archived", from: date, to: null }]);
+  });
+
+  test("keeps an archive date when the page moves between other folders", async () => {
+    const text = markdown(`type: wiki\narchived: ${date}`);
+
+    const { text: after, changes } = await moved(
+      "areas/a.md",
+      "resources",
+      text,
+    );
+
+    assert.equal(after, text);
+    assert.deepEqual(changes, []);
+  });
+
+  test("a page with no front matter, or none that is a mapping, moves between folders but can't be archived", async () => {
+    for (const [text, reason] of [
+      [
+        // Between `---` lines, but not at the top, so not front matter.
+        "# A\n\n---\nnot: front matter\n---\n",
+        "a.md has no front matter to record its archive date in\n",
+      ],
+      [markdown("- a list"), "a.md's front matter isn't a mapping\n"],
+    ] as const) {
+      const { text: after, changes } = await moved(
+        "areas/a.md",
+        "resources",
+        text,
+      );
+      assert.equal(after, text);
+      assert.deepEqual(changes, []);
+
+      const cwd = await makeTestWiki({ "areas/a.md": text });
+      const before = await readTree(cwd);
+      const result = await move(cwd, "areas/a.md", "archives", "--apply");
+      assert.equal(result.exitCode, 1);
+      assert.equal(result.stderr, reason);
+      assert.deepEqual(await readTree(cwd), before);
+    }
+  });
+});
+
+describe("wiki move: index and log", () => {
+  /** Moves `areas/a.md` to resources in a wiki with this index; returns the new index and its changes. */
+  async function movedIndex(text: string) {
+    const cwd = await makeTestWiki({ "areas/a.md": "# A\n", "index.md": text });
+    const result = await move(cwd, "areas/a.md", "resources", "--apply");
+    assert.equal(result.exitCode, 0, result.stderr);
+    const changes = JSON.parse(result.stdout).files.find(
+      (f: { file: string }) => f.file === "index.md",
+    ).changes;
+    return { text: await read(cwd, "index.md"), changes };
+  }
+
+  test("starts a missing index and log", async () => {
+    const cwd = await makeTestWiki({ "areas/a.md": "# A\n" });
+
+    const result = await move(cwd, "areas/a.md", "resources", "--apply");
+
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(
+      await read(cwd, "index.md"),
+      "# Research index\n\n## Resources\n\n- [A](resources/a.md)\n",
+    );
+    assert.equal(
+      await read(cwd, "log.md"),
+      `# Research log
+
+## [${moveDate}] move | A
+
+Moved \`areas/a.md\` to \`resources/a.md\`.
+
+- **Pages**:
+  - [A](resources/a.md) (updated)
+`,
+    );
+  });
+
+  test("starts its log entry on a new line when the log doesn't end with one", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": "# A\n",
+      "log.md": "# Research log\n\nLast line",
+    });
+
+    const result = await move(cwd, "areas/a.md", "resources", "--apply");
+
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.ok(
+      (await read(cwd, "log.md")).startsWith(
+        `# Research log\n\nLast line\n\n## [${moveDate}] move | A\n`,
+      ),
+    );
+  });
+
+  test("moves every line that lists the page, in order, and keeps the blank line after the rest", async () => {
+    const { text } = await movedIndex(
+      index({
+        Areas: [
+          "- [A](areas/a.md): One.",
+          "- [B](areas/b.md)",
+          "- [C](areas/c.md)",
+          "- [A](areas/a.md): Two.",
+        ],
+      }),
+    );
+
+    assert.equal(
+      text,
+      index({
+        Areas: ["- [B](areas/b.md)", "- [C](areas/c.md)"],
+        Resources: [
+          "- [A](resources/a.md): One.",
+          "- [A](resources/a.md): Two.",
+        ],
+      }),
+    );
+  });
+
+  test("moves a line that ends an index with no final newline", async () => {
+    const { text } = await movedIndex(
+      "# Index\n\n## Resources\n\n- [B](resources/b.md)\n\n## Areas\n\n- [A](areas/a.md)",
+    );
+
+    assert.equal(
+      text,
+      "# Index\n\n## Resources\n\n- [B](resources/b.md)\n- [A](resources/a.md)\n\n## Areas\n",
+    );
+  });
+
+  test("reports no section change for a line already in the new section, whatever its case", async () => {
+    const { text, changes } = await movedIndex(
+      "# Index\n\n## RESOURCES\n\n- [A](areas/a.md)\n",
+    );
+
+    assert.equal(text, "# Index\n\n## RESOURCES\n\n- [A](resources/a.md)\n");
+    assert.deepEqual(changes, [
+      { change: "link", line: 5, from: "areas/a.md", to: "resources/a.md" },
+    ]);
+  });
+
+  test("leaves links outside the folders' sections in place, and lists the page in its new section", async () => {
+    const around = (folder: string) =>
+      `[A](${folder}/a.md) comes first.\n\n# Index\n\n## Reading list\n\n- [A](${folder}/a.md)\n`;
+
+    const { text } = await movedIndex(around("areas"));
+
+    assert.equal(
+      text,
+      `${around("resources")}\n## Resources\n\n- [A](resources/a.md)\n`,
+    );
+  });
 });
 
 describe("wiki move: refusals", () => {
+  test("rejects a file that isn't a page in a PARA folder", async () => {
+    for (const file of ["raw/2026-12-04-llm-wiki.md", "areas/notes.txt"]) {
+      const cwd = await makeTestWiki({ ...areaWiki(), "areas/notes.txt": "x" });
+
+      const result = await move(cwd, file, "resources");
+
+      assert.equal(result.exitCode, 1);
+      assert.equal(result.stderr, `${file} isn't a page in a PARA folder\n`);
+    }
+  });
+
   test("rejects a folder that isn't a PARA folder", async () => {
     const cwd = await makeTestWiki(areaWiki());
 
