@@ -1,5 +1,5 @@
 import { toString as textOf } from "mdast-util-to-string";
-import { readFrontMatter } from "../markdown/front-matter.ts";
+import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { parseMarkdown } from "../markdown/parse.ts";
 
 /** A spec that has landed in the specs folder, as the check needs it. */
@@ -16,9 +16,6 @@ export type LandedSpec = {
   stories: Set<number>;
 };
 
-/** An ordered list item's number as written, which may skip or repeat. */
-const itemNumber = /^(\d+)[.)]/;
-
 /** The heading the numbered stories sit under, as landed specs write it. */
 const storiesHeading = "User Stories";
 
@@ -28,12 +25,8 @@ const storiesHeading = "User Stories";
  */
 export function readLandedSpec(name: string, text: string): LandedSpec | null {
   const front = readFrontMatter(text);
-  if (!front.ok) return null;
-  const { data } = front;
-  if (typeof data !== "object" || data === null || !("issue" in data)) {
-    return null;
-  }
-  const { issue } = data;
+  if (!front.ok || !isMapping(front.data)) return null;
+  const { issue } = front.data;
   if (typeof issue !== "string") return null;
   return {
     name,
@@ -59,7 +52,7 @@ function expectedName(text: string): string | undefined {
     .slice(start.offset, end.offset)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-|-$/g, "");
   return `${slug}.md`;
 }
 
@@ -70,19 +63,19 @@ function expectedName(text: string): string | undefined {
  */
 function storyNumbers(text: string): Set<number> {
   const stories = new Set<number>();
-  let depth: number | null = null;
+  /** The User Stories heading's level, or 0 until it is reached. */
+  let depth = 0;
   for (const node of parseMarkdown(text).children) {
     if (node.type === "heading") {
-      if (depth !== null && node.depth <= depth) break;
-      if (depth === null && textOf(node).trim() === storiesHeading) {
+      if (node.depth <= depth) break;
+      if (depth === 0 && textOf(node).trim() === storiesHeading) {
         depth = node.depth;
       }
-    } else if (depth !== null && node.type === "list" && node.ordered) {
+    } else if (depth > 0 && node.type === "list" && node.ordered) {
       for (const item of node.children) {
-        const at = item.position?.start.offset;
-        const number =
-          at === undefined ? null : itemNumber.exec(text.slice(at));
-        if (number) stories.add(Number(number[1]));
+        // The item starts with its number, which may skip or repeat.
+        const written = text.slice(item.position?.start.offset);
+        stories.add(Number.parseInt(written, 10));
       }
     }
   }

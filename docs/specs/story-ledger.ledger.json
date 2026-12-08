@@ -793,8 +793,8 @@
       "mutation": [
         {
           "file": "src/specs/check.ts",
-          "text": "if (titles === null || titles === undefined) {",
-          "replacement": "if (titles === null || titles === undefined) continue;\n      if (false) {"
+          "text": "if (titles === null) {",
+          "replacement": "if (titles === null) continue;\n      if (false) {"
         },
         {
           "file": "src/specs/check.ts",
@@ -1422,8 +1422,8 @@
         },
         {
           "file": "src/specs/check.ts",
-          "text": "if (titles === null || titles === undefined) {",
-          "replacement": "if (titles === null || titles === undefined) continue;\n      if (false) {"
+          "text": "if (titles === null) {",
+          "replacement": "if (titles === null) continue;\n      if (false) {"
         },
         {
           "file": "src/specs/check.ts",

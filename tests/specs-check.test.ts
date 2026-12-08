@@ -254,22 +254,36 @@ describe("specs check: every ledger", () => {
       result.findings.map((f) => [f.rule, f.file]),
       [["ledger-schema", ledgerPath]],
     );
+    assert.match(result.findings[0]?.message ?? "", /^Not JSON: ./);
+  });
+
+  test("a ledger that isn't an object is a schema finding with no property", async () => {
+    const cwd = await makeRepo({ [ledgerPath]: "[]" });
+    const [finding, ...rest] = (await check(cwd)).findings;
+    assert.deepEqual(rest, []);
+    assert.deepEqual(Object.keys(finding ?? {}), ["rule", "file", "message"]);
   });
 
   test("a named test whose file is missing is a finding", async () => {
+    const files = ["tests/gone.test.ts", "src", "src/thing.ts/x.test.ts"];
     const cwd = await makeRepo({
       [ledgerPath]: ledger([
         row({
-          tests: [{ file: "tests/gone.test.ts", name: "the thing works" }],
+          tests: files.map((file) => ({ file, name: "the thing works" })),
         }),
       ]),
     });
     const result = await check(cwd);
     assert.equal(result.exitCode, 1);
-    assert.equal(result.findings.length, 1);
-    assert.equal(result.findings[0]?.rule, "test-file");
-    assert.equal(result.findings[0]?.file, ledgerPath);
-    assert.match(result.findings[0]?.message ?? "", /tests\/gone\.test\.ts/);
+    assert.deepEqual(
+      result.findings,
+      files.map((file, index) => ({
+        rule: "test-file",
+        file: ledgerPath,
+        property: `rows.0.tests.${index}.file`,
+        message: `Story 1 names a test in ${file}, which doesn't exist`,
+      })),
+    );
   });
 
   test("a named test whose title isn't a test( or it( title in its file is a finding", async () => {
@@ -286,6 +300,7 @@ describe("specs check: every ledger", () => {
             { file: "tests/thing.test.ts", name: "the thing" },
             { file: "tests/thing.test.ts", name: "a describe title" },
             { file: "tests/thing.test.ts", name: "a plain string" },
+            { file: "tests/thing.test.ts", name: "a commented-out title" },
           ],
         }),
       ]),
@@ -293,10 +308,96 @@ describe("specs check: every ledger", () => {
     const result = await check(cwd);
     assert.equal(result.exitCode, 1);
     assert.deepEqual(
-      result.findings.map((f) => f.rule),
-      ["test-title", "test-title", "test-title"],
+      result.findings.map((f) => [f.rule, f.property]),
+      [0, 1, 2, 3].map((t) => ["test-title", `rows.0.tests.${t}.name`]),
     );
     assert.match(result.findings[0]?.message ?? "", /"the thing"/);
+  });
+
+  /** The sources in which `check` doesn't find a test titled `found`. */
+  async function withoutTitle(sources: string[], title = "found") {
+    const files = sources.map((_, index) => `tests/${index}.test.ts`);
+    const cwd = await makeRepo({
+      ...Object.fromEntries(files.map((file, i) => [file, sources[i] ?? ""])),
+      [ledgerPath]: ledger(
+        files.map((file) => row({ tests: [{ file, name: title }] })),
+      ),
+    });
+    const { findings } = await check(cwd);
+    assert.ok(findings.every((f) => f.rule === "test-title"));
+    return sources.filter((_, index) =>
+      findings.some((f) => f.property === `rows.${index}.tests.0.name`),
+    );
+  }
+
+  test("a title is found after code that holds a quote or a slash", async () => {
+    const title = 'test("found", () => {});';
+    const keywords =
+      "return typeof instanceof in of new delete void throw case do else yield await";
+    const sources = [
+      `// it's \`\n${title}`,
+      `/* it's \` */ ${title}`,
+      `/**/ ${title} /* after */`,
+      `/*/ it's \` */ ${title}`,
+      `const a = "\\"\`"; ${title}`,
+      `const a = '\\'"\`'; ${title}`,
+      `const a = \`"'\n'"\`; ${title}`,
+      `const half = total / 2; const s = "/"; ${title}`,
+      `const half = f(x) / 2; const s = "/"; ${title}`,
+      `const half = "4" / 2; const s = "/"; ${title}`,
+      `/\`/.exec(x); ${title}`,
+      `f(/\`/); ${title}`,
+      `f(/\\/\`/); ${title}`,
+      `f(/[/\`]/); ${title}`,
+      `f(/[\\]/\`]/); ${title}`,
+      `f(/[a]/, "/"); ${title}`,
+      // Read as a division, so the quote opens a string that ends with its line.
+      `if (x) /'/.exec(x);\n${title}`,
+      ...keywords.split(" ").map((word) => `${word} /\`/; ${title}`),
+      `${title} // the last line`,
+      "test ( 'found' )",
+      "it(`found`)",
+    ];
+    assert.deepEqual(await withoutTitle(sources), []);
+  });
+
+  test("a title in a comment, a string or a regular expression, or in another call, isn't found", async () => {
+    const sources = [
+      '/* a\n test("found") */',
+      "const a = 'test(\"found\")';",
+      "const a = \"test('found')\";",
+      'const a = `\ntest("found");\n`;',
+      'f(/test("found")/);',
+      '/re/.test("found");',
+      'assert.it("found");',
+      'contest("found");',
+      'test; f("found");',
+      'test(name, "found");',
+      "test(found)",
+    ];
+    assert.deepEqual(await withoutTitle(sources), sources);
+  });
+
+  test("a title's escapes are decoded", async () => {
+    const title = "\n\r\t\b\f\v\0 caf\u00e9 \u{1f600} \u00fcx '\\";
+    const source =
+      "test('\\n\\r\\t\\b\\f\\v\\0 \\\ncaf\\u00e9 \\u{1f600} \\xfcx \\'\\\\')";
+    assert.deepEqual(await withoutTitle([source], title), []);
+  });
+
+  test("a title may hold its own quote, escaped", async () => {
+    const sources = ['test("a \\"b\\" c")', "test('a \"b\" c')"];
+    assert.deepEqual(await withoutTitle(sources, 'a "b" c'), []);
+  });
+
+  test("a template literal is a title unless it has a substitution", async () => {
+    const title = `costs $5 {a} \${b}`;
+    const sources = [
+      `test("costs $5 {a} \${b}")`,
+      `test(\`costs $5 {a} \\\${b}\`)`,
+      `test(\`costs $5 {a} \${b}\`)`,
+    ];
+    assert.deepEqual(await withoutTitle(sources, title), sources.slice(2));
   });
 
   test("a mutation whose text doesn't appear exactly once in its file is a finding", async () => {
@@ -316,20 +417,33 @@ describe("specs check: every ledger", () => {
             mutate("twice"),
             mutate("aa"),
             mutate("once", "src/gone.ts"),
+            mutate("once", "src"),
+            mutate("once", "src/thing.ts/x"),
           ],
         }),
       ]),
     });
     const result = await check(cwd);
     assert.equal(result.exitCode, 1);
+    const text = (how: string) =>
+      `Story 1 has a mutation whose text must appear exactly once in src/thing.ts, but it ${how}`;
+    const missing = (file: string) =>
+      `Story 1 has a mutation of ${file}, which isn't a file in the repo`;
     assert.deepEqual(
-      result.findings.map((f) => [f.rule, f.file, f.property]),
+      result.findings.map((f) => [f.rule, f.file, f.property, f.message]),
       [
-        ["mutation-text", ledgerPath, "rows.0.mutation.1.text"],
-        ["mutation-text", ledgerPath, "rows.0.mutation.2.text"],
-        ["mutation-text", ledgerPath, "rows.0.mutation.3.text"],
-        ["mutation-file", ledgerPath, "rows.0.mutation.4.file"],
-      ],
+        ["mutation-text", 1, "text", text("doesn't appear")],
+        ["mutation-text", 2, "text", text("appears more than once")],
+        ["mutation-text", 3, "text", text("appears more than once")],
+        ["mutation-file", 4, "file", missing("src/gone.ts")],
+        ["mutation-file", 5, "file", missing("src")],
+        ["mutation-file", 6, "file", missing("src/thing.ts/x")],
+      ].map(([rule, m, property, message]) => [
+        rule,
+        ledgerPath,
+        `rows.0.mutation.${m}.${property}`,
+        message,
+      ]),
     );
   });
 
@@ -536,10 +650,41 @@ describe("specs check: a landed spec's ledger", () => {
       [specPath]: landedSpec(1).replace("# A landed spec\n", ""),
       [landedLedgerPath]: ledger([row()]),
     });
-    assert.deepEqual(
-      (await check(cwd)).findings.map((f) => [f.rule, f.file]),
-      [["spec-name", specPath]],
-    );
+    assert.deepEqual((await check(cwd)).findings, [
+      {
+        rule: "spec-name",
+        file: specPath,
+        message:
+          "The landed spec a-landed-spec.md has no # title to be named after",
+      },
+    ]);
+  });
+
+  test("only a Markdown file whose front matter has an issue is a landed spec", async () => {
+    const cwd = await makeRepo({
+      "docs/specs/AGENTS.md": "# Rules\n",
+      "docs/specs/no-issue.md": "---\ntype: note\n---\n\n# Note\n",
+      "docs/specs/not-a-mapping.md": "---\njust text\n---\n\n# Note\n",
+      "docs/specs/number.md": "---\nissue: 99\n---\n\n# Note\n",
+      "docs/specs/copy.txt": landedSpec(1),
+      "docs/specs/images/diagram.svg": "<svg/>",
+    });
+    const result = await check(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("when two landed specs carry one issue, its ledger is held to the first", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [specPath]: landedSpec(1),
+      "docs/specs/b-copy.md": landedSpec(2).replace(
+        "# A landed spec",
+        "# B copy",
+      ),
+      [landedLedgerPath]: ledger([row()]),
+    });
+    assert.deepEqual((await check(cwd)).findings, []);
   });
 
   test("a landed spec story with no row is a finding", async () => {
@@ -592,6 +737,10 @@ describe("specs check: a landed spec's ledger", () => {
       result.findings.map((f) => [f.rule, f.file, f.property]),
       [["story-part", landedLedgerPath, "rows.1.part"]],
     );
+    assert.equal(
+      result.findings[0]?.message,
+      "Story 1 is split over 2 rows, but row 1 has no part label",
+    );
   });
 
   test("a split story repeating a part label is a finding", async () => {
@@ -610,6 +759,10 @@ describe("specs check: a landed spec's ledger", () => {
       result.findings.map((f) => [f.rule, f.file, f.property]),
       [["story-part", landedLedgerPath, "rows.2.part"]],
     );
+    assert.equal(
+      result.findings[0]?.message,
+      'Story 2 has more than one row labelled part "a"',
+    );
   });
 
   test("stories are numbered as written, not by their place in the list", async () => {
@@ -624,6 +777,20 @@ describe("specs check: a landed spec's ledger", () => {
     const result = await check(cwd);
     assert.deepEqual(result.findings, []);
     assert.equal(result.exitCode, 0);
+  });
+
+  test("stories with no row are reported in number order, whatever order the spec has them in", async () => {
+    const cwd = await makeRepo({
+      [specPath]: landedSpec(3).replace(
+        "1. As the operator",
+        "10. As the operator",
+      ),
+      [landedLedgerPath]: ledger([]),
+    });
+    assert.deepEqual(
+      (await check(cwd)).findings.map((f) => f.message),
+      [2, 3, 10].map((n) => `Story ${n} of a-landed-spec.md has no row`),
+    );
   });
 
   test("a landed spec with no ledger beside it is a finding", async () => {
@@ -682,7 +849,29 @@ describe("specs check: the command", () => {
   test("an unknown command prints usage and exits 2", async () => {
     const result = await runSpecs({ args: ["nope"], cwd: repoRoot });
     assert.equal(result.exitCode, 2);
-    assert.match(result.stderr, /Usage: specs/);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^Usage: specs/);
+  });
+
+  test("arguments a command can't use exit 2 with the reason, then usage", async () => {
+    const cwd = await makeTempFolder("specs");
+    const specs = join(cwd, "docs", "specs");
+    const cases: [args: string[], reason: string][] = [
+      [["check", "--nope"], "Unknown option '--nope'"],
+      [["check"], `No specs folder at ${specs}`],
+      [["pinned", "--nope"], "Unknown option '--nope'"],
+      [["pinned"], `No specs folder at ${specs}`],
+      [["pinned", "a", "b"], "pinned takes one ledger, or none for all"],
+      [["closure", "--nope"], "Unknown option '--nope'"],
+      [["closure"], "closure needs --base <ref>"],
+    ];
+    for (const [args, reason] of cases) {
+      const result = await runSpecs({ args, cwd });
+      assert.equal(result.exitCode, 2);
+      assert.equal(result.stdout, "");
+      assert.ok(result.stderr.startsWith(reason), result.stderr);
+      assert.match(result.stderr, /\n\nUsage: specs/);
+    }
   });
 
   test("--specs points the check at another folder", async () => {

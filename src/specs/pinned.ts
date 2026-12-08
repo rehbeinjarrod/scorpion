@@ -71,9 +71,11 @@ async function checkRow(
   // Until every test passes unmutated and every mutation applies, what the
   // tests catch says nothing about the row.
   const blocked: Finding[] = [];
-  for (const [t, outcome] of (await tests.runUnmutated()).entries()) {
+  const unmutated = await tests.runUnmutated();
+  for (const [t, test] of row.tests.entries()) {
+    const outcome = unmutated[t];
     if (outcome === "passed") continue;
-    const named = `the test "${row.tests[t]?.name}" in ${row.tests[t]?.file}`;
+    const named = `the test "${test.name}" in ${test.file}`;
     blocked.push({
       rule: outcome === "failed" ? "test-fails" : "test-not-run",
       file,
@@ -84,7 +86,12 @@ async function checkRow(
           : `Story ${story} names ${named}, which doesn't run: it is missing, skipped or todo, a hook fails, or its file doesn't load or finish`,
     });
   }
-  const targets: { path: string; source: string; mutated: string }[] = [];
+  const targets: {
+    file: string;
+    path: string;
+    source: string;
+    mutated: string;
+  }[] = [];
   for (const [m, mutation] of row.mutation.entries()) {
     const path = await pathInClone(clone, mutation.file);
     const source = path === null ? null : await readIfFile(path);
@@ -92,20 +99,25 @@ async function checkRow(
     const stale = staleMutation(mutation, source, place);
     if (stale) blocked.push(stale);
     else if (path !== null && source !== null)
-      targets.push({ path, source, mutated: mutate(source, mutation) });
+      targets.push({
+        file: mutation.file,
+        path,
+        source,
+        mutated: mutate(source, mutation),
+      });
   }
   if (blocked.length > 0) return blocked;
 
   const findings: Finding[] = [];
   /** The indexes of the tests that caught some mutation. */
   const catchers = new Set<number>();
-  for (const [m, { path, source, mutated }] of targets.entries()) {
+  for (const [m, target] of targets.entries()) {
     let outcomes: Outcome[];
-    await writeFile(path, mutated);
+    await writeFile(target.path, target.mutated);
     try {
       outcomes = await tests.run();
     } finally {
-      await writeFile(path, source);
+      await writeFile(target.path, target.source);
     }
     for (const [t, outcome] of outcomes.entries())
       if (outcome === "failed") catchers.add(t);
@@ -117,7 +129,7 @@ async function checkRow(
       rule: "mutation-uncaught",
       file,
       property: `${property}.mutation.${m}`,
-      message: `Story ${story} has a mutation of ${row.mutation[m]?.file} that none of its named tests catches${notRun}`,
+      message: `Story ${story} has a mutation of ${target.file} that none of its named tests catches${notRun}`,
     });
   }
   for (const [t, named] of row.tests.entries()) {
@@ -156,11 +168,8 @@ class NamedTests {
    */
   async runUnmutated(): Promise<Outcome[]> {
     const outcomes = await this.run();
-    for (const [t, outcome] of outcomes.entries()) {
-      const file = this.#tests[t]?.file;
-      if (outcome === "not-run" && file !== undefined)
-        this.#wholeFiles.add(file);
-    }
+    for (const [t, { file }] of this.#tests.entries())
+      if (outcomes[t] === "not-run") this.#wholeFiles.add(file);
     return this.#wholeFiles.size > 0 ? this.run() : outcomes;
   }
 
