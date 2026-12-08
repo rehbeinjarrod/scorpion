@@ -24,7 +24,23 @@
         }
       ],
       "deletion": "The helper no longer removing its folder when the test ends, or a test making a folder without it",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "tests/helpers/temp-folder.ts",
+          "text": "  after(() => rm(folder, { recursive: true, force: true, maxRetries: 3 }));\n",
+          "replacement": ""
+        },
+        {
+          "file": "tests/helpers/temp-folder.ts",
+          "text": "after(() => rm(folder, { recursive: true, force: true, maxRetries: 3 }));",
+          "replacement": "process.once(\"beforeExit\", () =>\n    rm(folder, { recursive: true, force: true, maxRetries: 3 }),\n  );"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "text": "import { makeTempFolder } from \"./helpers/temp-folder.ts\";",
+          "replacement": "import { mkdtemp } from \"node:fs/promises\";\nconst makeTempFolder = (name: string) => mkdtemp(`/tmp/scorpion-${name}-`);"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -38,7 +54,13 @@
         }
       ],
       "deletion": "The helper leaving its folder behind when the test fails",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "tests/helpers/temp-folder.ts",
+          "text": "after(() => rm(folder, { recursive: true, force: true, maxRetries: 3 }));",
+          "replacement": "after(async (t) => {\n    if (\"passed\" in t && !t.passed) return;\n    await rm(folder, { recursive: true, force: true, maxRetries: 3 });\n  });"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -55,8 +77,24 @@
           "name": "no test file but the helper makes a temporary folder directly"
         }
       ],
-      "deletion": "Deleting the shared helper, or its no longer registering the folder's removal",
-      "mutation": null,
+      "deletion": "The shared helper no longer making a folder or registering its removal, or a test file making its own folder instead",
+      "mutation": [
+        {
+          "file": "tests/helpers/temp-folder.ts",
+          "text": "const folder = await mkdtemp(join(tmpdir(), `${tempPrefix}${name}-`));",
+          "replacement": "const folder = join(tmpdir(), `${tempPrefix}${name}-${Math.random()}`);"
+        },
+        {
+          "file": "tests/helpers/temp-folder.ts",
+          "text": "  after(() => rm(folder, { recursive: true, force: true, maxRetries: 3 }));\n",
+          "replacement": ""
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "text": "import { makeTempFolder } from \"./helpers/temp-folder.ts\";",
+          "replacement": "import { mkdtemp } from \"node:fs/promises\";\nconst makeTempFolder = (name: string) => mkdtemp(`/tmp/scorpion-${name}-`);"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -70,7 +108,28 @@
         }
       ],
       "deletion": "A test file other than the helper making a temporary folder directly, or the guard's pattern no longer matching the helper's own use",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "text": "import { makeTempFolder } from \"./helpers/temp-folder.ts\";",
+          "replacement": "import { mkdtemp } from \"node:fs/promises\";\nconst makeTempFolder = (name: string) => mkdtemp(`/tmp/scorpion-${name}-`);"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "text": "import { makeTempFolder } from \"./helpers/temp-folder.ts\";",
+          "replacement": "import { tmpdir } from \"node:os\";\nconst makeTempFolder = async (name: string) => {\n  const folder = join(tmpdir(), `scorpion-${name}-${Math.random()}`);\n  await mkdir(folder);\n  return folder;\n};"
+        },
+        {
+          "file": "tests/helpers/git.ts",
+          "text": "export function cleanEnv(",
+          "replacement": "export const makeFolder = () =>\n  process.getBuiltinModule(\"fs\").mkdtempSync(\"/tmp/scorpion-git-\");\n\nexport function cleanEnv("
+        },
+        {
+          "file": "tests/temp-folder.test.ts",
+          "text": "/\\bmkdtemp|\\btmpdir/.test(",
+          "replacement": "/\\bmkdtempDisposable/.test("
+        }
+      ],
       "evalCase": null
     },
     {
@@ -88,7 +147,28 @@
         }
       ],
       "deletion": "temp sweep no longer removing old scorpion-* folders, or no longer running on the system temp folder through npm run temp",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "      await rm(folder, { recursive: true });\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "      result.removed.push(folder);\n",
+          "replacement": "      result.removed.push(folder);\n      break;\n"
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "input.tempFolder ?? tmpdir()",
+          "replacement": "input.tempFolder ?? \"temp\""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"temp\": \"node scripts/temp.ts\",\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -106,7 +186,23 @@
         }
       ],
       "deletion": "temp sweep removing a folder with another name, or one nested in another folder",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "    if (!name.startsWith(tempPrefix)) continue;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "!name.startsWith(tempPrefix)",
+          "replacement": "!name.includes(tempPrefix)"
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "(await readdir(tempFolder)).sort()) {\n    if (!name.startsWith(tempPrefix)) continue;",
+          "replacement": "(\n    await readdir(tempFolder, { recursive: true })\n  ).sort()) {\n    if (!name.split(\"/\").at(-1)?.startsWith(tempPrefix)) continue;"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -117,10 +213,25 @@
         {
           "file": "tests/temp-sweep.test.ts",
           "name": "leaves a folder another user owns"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "npm run temp -- sweep sweeps the system temp folder as of now"
         }
       ],
       "deletion": "temp sweep removing a folder another user owns",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/temp/cli.ts",
+          "text": "input.uid ?? process.getuid?.()",
+          "replacement": "input.uid ?? 0"
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": " || stats.uid !== uid",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -138,7 +249,23 @@
         }
       ],
       "deletion": "temp sweep removing a folder less than an hour old",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "      if (now.getTime() - stats.mtimeMs < minAgeMs) continue;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "const minAgeMs = 60 * 60 * 1000;",
+          "replacement": "const minAgeMs = 59 * 60 * 1000;"
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "input.now ?? new Date()",
+          "replacement": "input.now ?? new Date(\"9999-01-01\")"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -156,7 +283,28 @@
         }
       ],
       "deletion": "temp sweep removing a file or a symbolic link with a matching name",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "!stats.isDirectory() || ",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "!stats.isDirectory()",
+          "replacement": "stats.isSymbolicLink()"
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "!stats.isDirectory()",
+          "replacement": "stats.isFile()"
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "import { lstat, readdir, rm }",
+          "replacement": "import { stat as lstat, readdir, rm }"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -174,7 +322,28 @@
         }
       ],
       "deletion": "temp sweep no longer reporting as JSON what it removed and couldn't, or exiting 0 when it couldn't remove a folder",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "      result.removed.push(folder);\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "      result.failed.push({ folder, reason });\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "JSON.stringify(result, null, 2)",
+          "replacement": "result.removed.join(\"\\n\")"
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "result.failed.length > 0 ? 1 : 0",
+          "replacement": "0"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -187,8 +356,24 @@
           "name": "only the operator can start it"
         }
       ],
-      "deletion": "Deleting the pr repo skill, or its disable-model-invocation: true",
-      "mutation": null,
+      "deletion": "Deleting or renaming the pr repo skill, or deleting its disable-model-invocation: true",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "disable-model-invocation: true\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "disable-model-invocation: true",
+          "replacement": "disable-model-invocation: false"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "name: pr\n",
+          "replacement": "name: raise\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -203,7 +388,28 @@
         }
       ],
       "deletion": "The pr skill no longer saying that starting it approves the commit, push, PR and Auto-fix",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Starting this skill is the operator's approval to commit, push, open the PR and turn Auto-fix on, for this ticket: do each without asking again.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "approval to commit, push, open the PR and turn Auto-fix on, for",
+          "replacement": "approval to commit, push and open the PR, for"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "approval to commit, push, open",
+          "replacement": "approval to commit, open"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "for this ticket: do each without asking again.",
+          "replacement": "for this ticket: ask before each."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -228,7 +434,23 @@
         }
       ],
       "deletion": "The pr skill no longer taking the ticket from the thread or a number passed to it",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "The ticket is the issue this thread built, normally the number the implement was started with.",
+          "replacement": "The ticket is the newest open issue, normally the number the implement was started with."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": ", normally the number the implement was started with",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": " A number passed to this skill names the ticket outright.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -257,7 +479,33 @@
         }
       ],
       "deletion": "The pr skill no longer stopping before any change when the thread names no ticket",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "- **No ticket**: the thread names none, so stop.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "the thread names none, so stop.",
+          "replacement": "the thread names none, so open the PR without one."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Steps 1 and 2 only check: a stop in either leaves every file, commit and branch as it was. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "To **stop** is to tell the operator why and end there.",
+          "replacement": "To **stop** is to tell the operator why and carry on."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "The ticket is the issue this thread built",
+          "replacement": "Start a branch for the work with `git switch -c <branch>`. The ticket is the issue this thread built"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -290,7 +538,53 @@
         }
       ],
       "deletion": "The pr skill no longer stopping before any change on a closed or blocked ticket",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "- **Closed**: `state` is `closed`, so stop.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "`state` is `closed`, so stop.",
+          "replacement": "`state` is `closed`, so reopen it."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "--jq '{state, blocked_by:",
+          "replacement": "--jq '{blocked_by:"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "- **Blocked**: `blocked_by` is above 0, which counts open blockers only, so stop and name them, from `gh api repos/{owner}/{repo}/issues/N/dependencies/blocked_by --jq '.[] | select(.state == \"open\") | {number, title}'`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "so stop and name them, from",
+          "replacement": "so name them in the report, from"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "blocked_by: .issue_dependencies_summary.blocked_by, ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Steps 1 and 2 only check: a stop in either leaves every file, commit and branch as it was. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "To **stop** is to tell the operator why and end there.",
+          "replacement": "To **stop** is to tell the operator why and carry on."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "The ticket is the issue this thread built",
+          "replacement": "Start a branch for the work with `git switch -c <branch>`. The ticket is the issue this thread built"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -315,7 +609,18 @@
         }
       ],
       "deletion": "The pr skill no longer stopping to ask which ticket when several could fit",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "- **Several that could fit**: stop and ask the operator which one.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": ": stop and ask the operator which one.",
+          "replacement": ": take the newest."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -340,7 +645,38 @@
         }
       ],
       "deletion": "The pr skill no longer stopping when there are no uncommitted edits and no commits ahead of origin/main",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "- **No work**: there are no uncommitted edits and no commits ahead of `origin/main`, so stop.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "there are no uncommitted edits and no commits ahead of `origin/main`, so stop.",
+          "replacement": "there are no uncommitted edits, so stop."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "no commits ahead of `origin/main`, so stop.",
+          "replacement": "no commits ahead of `origin/main`, so open an empty PR."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Run `git fetch origin`, then read",
+          "replacement": "Read"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "`git status --porcelain --untracked-files=all`, ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "- commits ahead of `origin/main`: `git log origin/main..HEAD`, and their changes, `git diff origin/main...HEAD`;\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -365,7 +701,28 @@
         }
       ],
       "deletion": "The pr skill no longer moving work on main, commits and edits, to a new ticket branch",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "On `main`, or on no branch, create the ticket branch where you stand with `git switch -c <branch>`, which carries both the unpushed commits and the uncommitted edits.",
+          "replacement": "Stay on the branch you are on."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "`git switch -c <branch>`",
+          "replacement": "`git switch -c <branch> origin/main`"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "both the unpushed commits and the uncommitted edits",
+          "replacement": "the uncommitted edits"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "On `main`, or on no branch, create",
+          "replacement": "On no branch, create"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -390,7 +747,28 @@
         }
       ],
       "deletion": "The pr skill no longer putting local main back to origin/main, or doing so before its commits are on the ticket branch",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "```bash\ngit merge-base --is-ancestor main HEAD && git branch -f main origin/main\n```\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "git merge-base --is-ancestor main HEAD && git branch",
+          "replacement": "git branch"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Whichever branch the work started on, put local `main` back to `origin/main`, now",
+          "replacement": "Leave local `main` as it is, now"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "On `main`, or on no branch, create",
+          "replacement": "Run `git branch -f main origin/main`. On `main`, or on no branch, create"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -415,7 +793,28 @@
         }
       ],
       "deletion": "The pr skill no longer committing every uncommitted edit on the ticket branch",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Commit every uncommitted edit, untracked files included, on the ticket branch, with a message that says what the change does, in the style of `git log`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "edit, untracked files included, on",
+          "replacement": "edit on"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Commit every uncommitted edit,",
+          "replacement": "Commit every staged edit,"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "untracked files included, on the ticket branch,",
+          "replacement": "untracked files included, on `main`,"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -444,7 +843,43 @@
         }
       ],
       "deletion": "The pr skill no longer stopping to list unrelated edits before the first commit",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "some edits, uncommitted or in those commits, clearly",
+          "replacement": "some uncommitted edits clearly"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "- **Unrelated edits**: some edits, uncommitted or in those commits, clearly don't belong to the ticket, so stop and list them by path or commit. An edit that plausibly serves the ticket, such as a doc or test beside its code, belongs.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "so stop and list them by path or commit.",
+          "replacement": "so leave them out of the PR."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "so stop and list them by path or commit.",
+          "replacement": "so stop."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Steps 1 and 2 only check: a stop in either leaves every file, commit and branch as it was. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "To **stop** is to tell the operator why and end there.",
+          "replacement": "To **stop** is to tell the operator why and carry on."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Run `git fetch origin`, then read all of the work:",
+          "replacement": "Run `git fetch origin`, commit the edits with `git commit -a`, then read all of the work:"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -469,7 +904,28 @@
         }
       ],
       "deletion": "The pr skill no longer asking for a short, descriptive kebab-case branch name with no ticket number",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Give it a short, descriptive kebab-case name with no ticket number,",
+          "replacement": "Give it a name,"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "a short, descriptive kebab-case name",
+          "replacement": "a kebab-case name"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "descriptive kebab-case name",
+          "replacement": "descriptive name"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "kebab-case name with no ticket number",
+          "replacement": "kebab-case name that starts with the ticket number"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -494,7 +950,23 @@
         }
       ],
       "deletion": "The pr skill no longer forbidding --no-verify, or pushing with it",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": ", never with `--no-verify`, and never force.",
+          "replacement": ", and never force."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "git push -u origin HEAD",
+          "replacement": "git push --no-verify -u origin HEAD"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "commit the fix on the ticket branch and push again.",
+          "replacement": "commit the fix on the ticket branch and run `git push --no-verify`."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -526,10 +998,84 @@
         {
           "file": "tests/check-push-hook.test.ts",
           "name": "the repo's settings run hook push before every Bash command, with no if and no onFailure"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "the settings' command refuses the push in a checkout with no node_modules"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "sees a push after text that could hide it"
         }
       ],
       "deletion": "The push guard no longer refusing an agent's push that skips pre-push, or the repo's settings no longer running it on every Bash command",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "        if ((stripTabs ? line.replace(/^\\t+/, \"\") : line) === delimiter) break;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "new Set([\"--no-verify\", \"--no-verif\", \"--no-veri\"])",
+          "replacement": "new Set([\"--no-verif\", \"--no-veri\"])"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "new Set([\"--no-verify\", \"--no-verif\", \"--no-veri\"])",
+          "replacement": "new Set([\"--no-verify\"])"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "(end === -1 ? rest : rest.slice(0, end)).some(",
+          "replacement": "(end === -1 ? rest : rest.slice(0, end)).slice(0, 1).some("
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "  if (movesHooks) return true;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "/^core\\.hookspath(=|$)/i",
+          "replacement": "/^core\\.hooksPath(=|$)/"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "(word === \"git\" || word.endsWith(\"/git\")) &&",
+          "replacement": "i === 0 &&\n      (word === \"git\" || word.endsWith(\"/git\")) &&"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": " || word.endsWith(\"/git\")",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "    if (!optionsWithValue.has(option)) continue;\n",
+          "replacement": "    if (option !== \"-c\") continue;\n"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "simpleCommands(command).some(",
+          "replacement": "simpleCommands(command).slice(0, 1).some("
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "  ...(readsStdin ? { stdin: await text(process.stdin) } : {}),\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook push || exit 1",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"matcher\": \"Bash\"",
+          "replacement": "\"matcher\": \"Bash(git push)\""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -541,10 +1087,30 @@
         {
           "file": "tests/pr-skill.test.ts",
           "name": "the PR body carries Closes #N"
+        },
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "an open PR for the branch is reused, and carries Closes #N too"
         }
       ],
-      "deletion": "The pr skill no longer putting Closes #N in the PR body it gives",
-      "mutation": null,
+      "deletion": "The pr skill no longer putting Closes #N in the PR body it gives, or adding it to a reused PR that lacks it",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "reuse it: when its body lacks `Closes #N`, add that line with `gh pr edit` and keep the rest of the body.",
+          "replacement": "reuse it."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Closes #N. Part of #<parent spec>",
+          "replacement": "Part of #<parent spec>"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Closes #N. Part of",
+          "replacement": "Builds #N. Part of"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -569,7 +1135,23 @@
         }
       ],
       "deletion": "The pr skill no longer looking for the branch's open PR and reusing it",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "- on a branch other than `main`, its open PR: `gh pr list --head <branch> --state open --json number,url,body`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "When step 2 found an open PR for the branch, reuse it: when",
+          "replacement": "When step 2 found an open PR for the branch, close it: when"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Otherwise open one, titled",
+          "replacement": "Then open one, titled"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -594,7 +1176,33 @@
         }
       ],
       "deletion": "The pr skill no longer binding the session to the PR and turning Auto-fix on",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "1. `mcp__ccd_pr__get_status` says whether this session is bound to the PR.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "2. When it isn't, bind it: `mcp__ccd_pr__bind_pr` with the PR's URL.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "3. Turn Auto-fix on: `mcp__ccd_pr__set_monitor` with the PR's URL and `auto_fix: true`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "`auto_fix: true`",
+          "replacement": "`auto_fix: false`"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "2. When it isn't, bind it: `mcp__ccd_pr__bind_pr` with the PR's URL.\n3. Turn Auto-fix on: `mcp__ccd_pr__set_monitor` with the PR's URL and `auto_fix: true`.",
+          "replacement": "2. Turn Auto-fix on: `mcp__ccd_pr__set_monitor` with the PR's URL and `auto_fix: true`.\n3. When it isn't, bind it: `mcp__ccd_pr__bind_pr` with the PR's URL."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -619,7 +1227,33 @@
         }
       ],
       "deletion": "The pr skill no longer leaving the PR open and saying plainly that Auto-fix is off where it isn't available",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "because the session has no such tools, as in a plain terminal, or because a call is refused,",
+          "replacement": "because a call is refused,"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "When Auto-fix isn't available, because the session has no such tools, as in a plain terminal, or because a call is refused, leave the PR open and say plainly that Auto-fix is off and nothing is watching the PR.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "leave the PR open and say plainly",
+          "replacement": "close the PR and say plainly"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": " and say plainly that Auto-fix is off and nothing is watching the PR",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": ", and whether Auto-fix is on or off, with the reason when it's off",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -644,7 +1278,23 @@
         }
       ],
       "deletion": "The pr skill no longer forbidding polling CI, or using a command that polls it",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Never poll CI, merge the PR or",
+          "replacement": "Never merge the PR or"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Then end the turn.",
+          "replacement": "Then watch CI with `gh pr checks --watch`."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Then end the turn.",
+          "replacement": "Then watch CI with `gh run watch`."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -669,7 +1319,28 @@
         }
       ],
       "deletion": "The pr skill no longer forbidding a merge or auto-merge, or using a command for either",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Never poll CI, merge the PR or turn on auto-merge:",
+          "replacement": "Never poll CI or turn on auto-merge:"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Never poll CI, merge the PR or turn on auto-merge:",
+          "replacement": "Never poll CI or merge the PR:"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Then end the turn.",
+          "replacement": "Then run `gh pr merge --merge`."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Then end the turn.",
+          "replacement": "Then turn on auto-merge with `mcp__ccd_pr__set_auto_merge`."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -692,8 +1363,24 @@
           "name": "only the operator can start it"
         }
       ],
-      "deletion": "Deleting the clean-up repo skill, or its disable-model-invocation: true",
-      "mutation": null,
+      "deletion": "Deleting or renaming the clean-up repo skill, or deleting its disable-model-invocation: true",
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "disable-model-invocation: true\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "disable-model-invocation: true",
+          "replacement": "disable-model-invocation: false"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "name: clean-up\n",
+          "replacement": "name: tidy\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -707,8 +1394,29 @@
           "name": "starting it approves the deletions it lists and no others"
         }
       ],
-      "deletion": "The clean-up skill no longer saying that starting it approves the listed deletions and no others",
-      "mutation": null,
+      "deletion": "The clean-up skill no longer saying that starting it approves the listed deletions and no others, or that it makes each without asking again",
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "Starting this skill is the operator's approval for these deletions and no others: the merged PR's branch, locally and on the remote, that branch's worktree, and the temp folders the sweep removes. It also approves closing",
+          "replacement": "Starting this skill approves closing"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "these deletions and no others:",
+          "replacement": "these deletions:"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "the merged PR's branch, locally and on the remote, that branch's worktree,",
+          "replacement": "the merged PR's branch, every other stale branch, that branch's worktree,"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "Do each without asking again.",
+          "replacement": "Ask before each."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -737,7 +1445,48 @@
         }
       ],
       "deletion": "The clean-up skill no longer stopping before any change on an open or unmerged PR",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **Not merged**: `state` is `OPEN`, or `CLOSED`, which means closed without merging, so stop.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "`state` is `OPEN`, or `CLOSED`, which means closed without merging, so stop.",
+          "replacement": "`state` is `OPEN`, so stop."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "`state` is `OPEN`, or `CLOSED`, which",
+          "replacement": "`state` is `CLOSED`, which"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "which means closed without merging, so stop.",
+          "replacement": "which means closed without merging, so say so in the report."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "title,url,state,body",
+          "replacement": "title,url,body"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "Steps 1 and 2 only check: a stop in either leaves every file, branch, worktree and issue as it was. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "To **stop** is to tell the operator why and end there.",
+          "replacement": "To **stop** is to tell the operator why and carry on."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "Run `git fetch origin`, then `git fetch origin refs/pull/P/head`",
+          "replacement": "Run `git switch main` and `git fetch origin`, then `git fetch origin refs/pull/P/head`"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -766,7 +1515,38 @@
         }
       ],
       "deletion": "The clean-up skill no longer stopping before any change when the checkout has uncommitted changes",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **Uncommitted changes**: `git status --porcelain` prints anything, so stop and list them, whichever branch this checkout is on.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "prints anything, so stop and list them,",
+          "replacement": "prints anything, so stash them,"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "list them, whichever branch this checkout is on.",
+          "replacement": "list them, when this checkout is on `<branch>`."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "Steps 1 and 2 only check: a stop in either leaves every file, branch, worktree and issue as it was. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "To **stop** is to tell the operator why and end there.",
+          "replacement": "To **stop** is to tell the operator why and carry on."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "Run `git fetch origin`, then `git fetch origin refs/pull/P/head`",
+          "replacement": "Run `git switch main` and `git fetch origin`, then `git fetch origin refs/pull/P/head`"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -792,10 +1572,55 @@
         {
           "file": "tests/clean-up-skill.test.ts",
           "name": "every check that can stop it comes before the first change"
+        },
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "it stops when it can't tell whether the local branch is merged"
         }
       ],
-      "deletion": "The clean-up skill no longer stopping before any change when the local branch has commits the PR didn't merge",
-      "mutation": null,
+      "deletion": "The clean-up skill no longer stopping before any change when the local branch has commits the PR didn't merge, or when it can't tell",
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **Can't tell**: a fetch fails, or the command exits with anything else, so stop and report the output.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "headRefName,headRefOid",
+          "replacement": "headRefName"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **Unmerged commits**: the command exits 1, so the local branch's tip is neither `<head>` nor an ancestor of it, so stop and list the commits from `git log --oneline <head>..refs/heads/<branch>`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "nor an ancestor of it, so stop and list",
+          "replacement": "nor an ancestor of it, so list"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "```bash\ngit merge-base --is-ancestor refs/heads/<branch> <head>\n```\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "Steps 1 and 2 only check: a stop in either leaves every file, branch, worktree and issue as it was. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "To **stop** is to tell the operator why and end there.",
+          "replacement": "To **stop** is to tell the operator why and carry on."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "Run `git fetch origin`, then `git fetch origin refs/pull/P/head`",
+          "replacement": "Run `git switch main` and `git fetch origin`, then `git fetch origin refs/pull/P/head`"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -817,10 +1642,60 @@
         {
           "file": "tests/clean-up-skill.test.ts",
           "name": "main moves by fast-forward only"
+        },
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "the merged branch never moves when the switch to main is refused"
         }
       ],
       "deletion": "The clean-up skill no longer updating local main from origin/main by fast-forward only",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **On `<branch>`, in the main checkout**, the first entry of `git worktree list`: `git switch main && git merge --ff-only origin/main`. The `&&` matters: after a refused switch, the merge would move `<branch>` instead. When git refuses the switch because another worktree has `main` checked out, update it there with `git -C <that worktree> merge --ff-only origin/main`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "`git switch main && git merge --ff-only origin/main`",
+          "replacement": "`git switch main`"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "Bring local `main` up to `origin/main`, by fast-forward only.",
+          "replacement": "Bring local `main` up to `origin/main`."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **On `main`**: `git merge --ff-only origin/main`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **On `main`**: `git merge --ff-only origin/main`.",
+          "replacement": "- **On `main`**: `git merge origin/main`."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **On `main`**: `git merge --ff-only origin/main`.",
+          "replacement": "- **On `main`**: `git reset --hard origin/main`."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "`git switch main && git merge --ff-only origin/main`",
+          "replacement": "`git switch main && git merge origin/main`"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "so run `git -C <that worktree> merge --ff-only origin/main` instead",
+          "replacement": "so run `git -C <that worktree> merge origin/main` instead"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "`git fetch origin main:main`",
+          "replacement": "`git fetch origin +main:main`"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -849,7 +1724,23 @@
         }
       ],
       "deletion": "The clean-up skill no longer staying on an unmerged current branch, or no longer updating main from there with git fetch origin main:main",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **On any other branch**, on no branch, or on `<branch>` in a linked worktree: stay on it. Run `git fetch origin main:main`, which only fast-forwards. When another worktree has `main` checked out, git refuses that, so run `git -C <that worktree> merge --ff-only origin/main` instead.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "in a linked worktree: stay on it. Run",
+          "replacement": "in a linked worktree: switch to `main`. Run"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "stay on it. Run `git fetch origin main:main`, which only fast-forwards.",
+          "replacement": "stay on it, and leave `main` as it is."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -878,7 +1769,23 @@
         }
       ],
       "deletion": "The clean-up skill no longer deleting the merged branch locally and on the remote",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "When no worktree has the branch any more, delete it locally with `git branch -D <branch>`. Step 2",
+          "replacement": "Leave the local branch. Step 2"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "```bash\ngit push --force-with-lease=<branch>:<head> origin :refs/heads/<branch>\n```\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "Delete the remote branch only when its tip is `<head>`, whatever happened to the local one.",
+          "replacement": "Leave the remote branch."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -907,7 +1814,38 @@
         }
       ],
       "deletion": "The clean-up skill no longer removing a clean worktree of the merged branch, or leaving and reporting one with uncommitted changes",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "When either prints anything,",
+          "replacement": "When both print anything,"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **In another worktree**: read `git -C <path> status --porcelain --untracked-files=all` and `git -C <path> status --porcelain --ignored --untracked-files=all -- docs/research`. The second finds research, which git ignores, so `git worktree remove` would delete it without a word. When both print nothing, run `git worktree remove <path>`. When either prints anything, the worktree has uncommitted changes: leave the worktree and its branch, and report both.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": " When both print nothing, run `git worktree remove <path>`.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "the worktree has uncommitted changes: leave the worktree and its branch, and report both.",
+          "replacement": "the worktree has uncommitted changes: run `git worktree remove --force <path>`."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "uncommitted changes: leave the worktree and its branch, and report both.",
+          "replacement": "uncommitted changes: leave the worktree and its branch."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": " and `git -C <path> status --porcelain --ignored --untracked-files=all -- docs/research`",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -929,10 +1867,35 @@
         {
           "file": "tests/clean-up-skill.test.ts",
           "name": "other stale branches are listed, never deleted"
+        },
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "it ends by reporting what it updated, deleted, closed, left and couldn't do"
         }
       ],
       "deletion": "The clean-up skill no longer listing other stale branches, or forbidding their deletion",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "List them for the report and never delete one: the operator decides about each.",
+          "replacement": "Delete each with `git branch -D`."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "List them for the report and never delete one:",
+          "replacement": "Never delete one:"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "List them for the report and never delete one:",
+          "replacement": "List them for the report:"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": ", and the other stale branches.",
+          "replacement": "."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -961,7 +1924,28 @@
         }
       ],
       "deletion": "The clean-up skill no longer finding the ticket from Closes #N, or closing one still open with a link to the PR",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "The ticket is the issue the PR's body names with `Closes #N`.",
+          "replacement": "The ticket is the issue the PR's title names."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "--json title,body,state`, and its sub-issues",
+          "replacement": "--json title,body`, and its sub-issues"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **Still open**: close it with a link to the PR: `gh issue close N --comment \"Built in <PR url>, which is merged.\"`\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "`gh issue close N --comment \"Built in <PR url>, which is merged.\"`",
+          "replacement": "`gh issue close N`"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -985,8 +1969,24 @@
           "name": "the parent spec is never closed"
         }
       ],
-      "deletion": "The clean-up skill no longer forbidding it to close a spec",
-      "mutation": null,
+      "deletion": "The clean-up skill no longer forbidding it to close a spec, or no longer saying that a parent spec the PR only mentions isn't its ticket",
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **A spec**: the issue has user stories or sub-issues of its own, so never close it, even when it's open: only a closure ends a spec. Report its state.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "so never close it, even when it's open: only a closure ends a spec.",
+          "replacement": "so close it once its last ticket is closed."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": " An issue it only mentions, such as the parent spec in \"Part of #M\", isn't the ticket.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1011,7 +2011,18 @@
         }
       ],
       "deletion": "The clean-up skill no longer running npm run temp -- sweep",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "Run `npm run temp -- sweep`. It prints",
+          "replacement": "It prints"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "Run `npm run temp -- sweep`.",
+          "replacement": "Run `rm -rf /tmp/scorpion-*`."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1036,7 +2047,43 @@
         }
       ],
       "deletion": "The clean-up skill no longer ending with a report of what it updated, deleted, closed, left and couldn't do",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **Updated**: local `main`, with the commit it's now at, and the branch this checkout is on.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **Deleted**: the local branch, the remote branch and the worktree, each by name, and how many temp folders.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **Closed**: the ticket, and whether GitHub or this run closed it, or that the PR had none.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **Left**: any worktree or branch left in place, with the reason, and the other stale branches.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **Couldn't do**: each command that failed or refused, with its output, and each temp folder the sweep couldn't remove.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": ", and each temp folder the sweep couldn't remove.",
+          "replacement": "."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "and each temp folder the sweep couldn't remove.",
+          "replacement": "and each temp folder the sweep couldn't remove.\n\n## 9. Start the next ticket\n\nPick the next open ticket and build it."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1060,7 +2107,18 @@
         }
       ],
       "deletion": "Deleting Ticket from the glossary, or changing its definition",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "**Ticket**:\nAn issue sized for one agent session to build, usually a sub-issue of a spec. Its PR closes it.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "usually a sub-issue of a spec. Its PR closes it.",
+          "replacement": "usually a sub-issue of a spec."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1074,7 +2132,13 @@
         }
       ],
       "deletion": "Deleting the temp sweep row from the root commands table",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "| `npm run temp -- sweep` | Removes the `scorpion-*` folders a killed run of the tests, `specs pinned` or `mutate` left in the system temp folder: only folders directly in it, owned by the current user and at least an hour old. JSON lists of what it removed and what it couldn't, exit 1 when it couldn't remove one |\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     }
   ]

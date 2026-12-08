@@ -26,6 +26,7 @@ describe("starting the clean-up skill", () => {
       intro(),
       /Starting this skill is the operator's approval for these deletions and no others: the merged PR's branch, locally and on the remote, that branch's worktree, and the temp folders the sweep removes\./,
     );
+    assert.match(intro(), /Do each without asking again\./);
   });
 
   test("every check that can stop it comes before the first change", () => {
@@ -79,6 +80,10 @@ describe("the clean-up skill's checks", () => {
 
   test("it stops when the PR is open or was closed without merging", () => {
     assert.match(
+      section("## 1. Find the merged PR"),
+      /gh pr view P --json \S*\bstate\b/,
+    );
+    assert.match(
       prRule("Not merged"),
       /`state` is `OPEN`, or `CLOSED`, which means closed without merging, so stop\./,
     );
@@ -109,11 +114,15 @@ describe("the clean-up skill's checks", () => {
   test("it stops when the checkout has uncommitted changes", () => {
     assert.match(
       workRule("Uncommitted changes"),
-      /`git status --porcelain` prints anything, so stop/,
+      /`git status --porcelain` prints anything, so stop and list them, whichever branch this checkout is on\./,
     );
   });
 
   test("it stops when the local branch has commits the PR didn't merge", () => {
+    assert.match(
+      section("## 1. Find the merged PR"),
+      /gh pr view P --json \S*\bheadRefOid\b/,
+    );
     assert.match(
       section("## 2. Check that no work can be lost"),
       /git merge-base --is-ancestor refs\/heads\/<branch> <head>/,
@@ -126,12 +135,15 @@ describe("the clean-up skill's checks", () => {
 });
 
 describe("updating main with the clean-up skill", () => {
-  const main = () => section("## 3. Update `main`");
+  const heading = "## 3. Update `main`";
+  const main = () => section(heading);
+  const rule = (label: string) => bullet(skill(), heading, label);
 
   test("main moves by fast-forward only", () => {
     assert.match(main(), /by fast-forward only/);
-    assert.match(main(), /git merge --ff-only origin\/main/);
+    assert.match(rule("On `main`"), /`git merge --ff-only origin\/main`/);
     assert.match(main(), /git fetch origin main:main/);
+    assert.doesNotMatch(main(), /git (-C <[^>]+> )?merge (?!--ff-only)/);
     assert.doesNotMatch(
       skill(),
       /git reset|git rebase|git pull|git branch -f|\+main:main/,
@@ -139,24 +151,20 @@ describe("updating main with the clean-up skill", () => {
   });
 
   test("the merged branch never moves when the switch to main is refused", () => {
-    const rule = bullet(
-      skill(),
-      "## 3. Update `main`",
-      "On `<branch>`, in the main checkout",
-    );
+    const onBranch = rule("On `<branch>`, in the main checkout");
 
-    assert.match(rule, /`git switch main && git merge --ff-only origin\/main`/);
     assert.match(
-      rule,
+      onBranch,
+      /`git switch main && git merge --ff-only origin\/main`/,
+    );
+    assert.match(
+      onBranch,
       /another worktree has `main` checked out.*`git -C <that worktree> merge --ff-only origin\/main`/,
     );
   });
 
   test("an operator on another branch stays there", () => {
-    assert.match(
-      bullet(skill(), "## 3. Update `main`", "On any other branch"),
-      /stay on it/,
-    );
+    assert.match(rule("On any other branch"), /stay on it/);
   });
 });
 
@@ -168,7 +176,7 @@ describe("deleting the merged branch with the clean-up skill", () => {
     assert.match(rule("In another worktree"), /`git worktree remove <path>`/);
     assert.match(
       rule("In another worktree"),
-      /uncommitted changes.*leave the worktree and its branch, and report both/s,
+      /When either prints anything, the worktree has uncommitted changes: leave the worktree and its branch, and report both/,
     );
     assert.doesNotMatch(skill(), /git worktree remove[^`\n]*(--force|-f\b)/);
   });
@@ -231,12 +239,20 @@ describe("closing out the ticket with the clean-up skill", () => {
 
   test("a ticket still open is closed with a link to the PR", () => {
     assert.match(
+      section("## 6. Check the ticket"),
+      /gh issue view N --json \S*\bstate\b/,
+    );
+    assert.match(
       rule("Still open"),
       /gh issue close N --comment "[^"]*<PR url>[^"]*"/,
     );
   });
 
   test("the parent spec is never closed", () => {
+    assert.match(
+      section("## 6. Check the ticket"),
+      /An issue it only mentions, such as the parent spec in "Part of #M", isn't the ticket\./,
+    );
     assert.match(rule("A spec"), /never close it.*only a closure ends a spec/s);
   });
 
@@ -269,7 +285,10 @@ describe("finishing the clean-up skill", () => {
       report("Left"),
       /any worktree or branch left in place, with the reason, and the other stale branches/,
     );
-    assert.match(report("Couldn't do"), /each command that failed or refused/);
+    assert.match(
+      report("Couldn't do"),
+      /each command that failed or refused.*each temp folder the sweep couldn't remove/,
+    );
     assert.equal(
       skill()
         .match(/^## .*/gm)
