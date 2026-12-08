@@ -5,6 +5,9 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runRepoScript } from "./helpers/repo-script.ts";
 
+/** A folder in each part of the repo that holds code. */
+const codeFolders = ["src/wiki", "scripts", "tests"];
+
 /**
  * Runs the repo's `lint` script on `files` and asserts that it fails on
  * `rule` alone, so nothing else in the fixture can be what failed it. Returns
@@ -25,9 +28,6 @@ async function assertLintFails(
   );
   return output;
 }
-
-/** A folder in each part of the repo that holds code. */
-const codeFolders = ["src/wiki", "scripts", "tests"];
 
 async function assertLintPasses(files: Record<string, string>): Promise<void> {
   const { exitCode, output } = await runRepoScript("lint", files);
@@ -105,7 +105,7 @@ describe("lint", () => {
   });
 
   test("fails on a code file not named in kebab-case", async () => {
-    for (const name of ["wikiPage", "wiki_page", "WikiPage"]) {
+    for (const name of ["wiki_page", "WikiPage", "Page"]) {
       await assertLintFails("lint/style/useFilenamingConvention", {
         [`scripts/${name}.ts`]: page,
       });
@@ -130,7 +130,18 @@ describe("lint", () => {
   }
 
   test("fails on a command folder importing another, and says where to move shared code", async () => {
-    await assertImportRefused("src/docs/a.ts", "../wiki/b.ts");
+    const shared = ["git", "markdown", "schemas"];
+    const commands = (await readdir(new URL("../src", import.meta.url))).filter(
+      (name) => !shared.includes(name),
+    );
+    assert.ok(commands.length > 1);
+    // Each imports the one before it, so each is tried on both sides.
+    for (const [i, folder] of commands.entries()) {
+      await assertImportRefused(
+        `src/${folder}/a.ts`,
+        `../${commands.at(i - 1)}/b.ts`,
+      );
+    }
   });
 
   test("fails on an import across the boundary of a src folder no config lists", async () => {
@@ -151,7 +162,7 @@ describe("lint", () => {
   });
 
   test("fails on console in src", async () => {
-    for (const method of ["log", "info", "warn", "error"]) {
+    for (const method of ["log", "info", "warn", "error", "debug"]) {
       await assertLintFails("lint/suspicious/noConsole", {
         "src/wiki/page.ts": `console.${method}("page");\n`,
       });
@@ -189,6 +200,7 @@ describe("lint", () => {
       "src/wiki/kinds.ts": asConst,
       "scripts/kinds.ts": asConst,
       "tests/page.test.ts": cast,
+      "tests/helpers/page.ts": cast,
     });
   });
 
@@ -218,7 +230,7 @@ describe("lint", () => {
       "src/markdown/b.ts": 'export { b } from "../schemas/b.ts";\n',
       "src/brand-new/b.ts": b,
       "src/brand-new/wiki-page.ts":
-        'export { z } from "zod";\nexport { b as git } from "../git/b.ts";\nexport { b as markdown } from "../markdown/b.ts";\nexport { b as schema } from "../schemas/b.ts";\nexport { b } from "./b.ts";\n',
+        'export { join } from "node:path";\nexport { z } from "zod";\nexport { b as git } from "../git/b.ts";\nexport { b as markdown } from "../markdown/b.ts";\nexport { b as schema } from "../schemas/b.ts";\nexport { b } from "./b.ts";\n',
       "scripts/wiki.ts":
         'import { b } from "../src/brand-new/b.ts";\n\nconsole.log(b);\n',
       "tests/wiki-page.test.ts":
@@ -239,7 +251,7 @@ describe("typecheck", () => {
     assert.notEqual(exitCode, 0, output);
     const errors = output.matchAll(/^(\S+?)\(.*\): error (TS\d+)/gm);
     assert.deepEqual(
-      [...errors].map(([, path, code]) => `${path} ${code}`).sort(),
+      [...errors].map(([, path, error]) => `${path} ${error}`).sort(),
       paths.map((path) => `${path} TS1294`).sort(),
       output,
     );

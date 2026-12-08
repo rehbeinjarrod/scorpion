@@ -449,10 +449,13 @@ describe("docs check: doc names", () => {
   test("reports a doc whose file name isn't kebab-case, and exits 1", async () => {
     const paths = [
       ".claude/skills/thing/My_Steps.md",
+      "docs/-guide.md",
       "docs/Guide.md",
       "docs/a--b.md",
       "docs/camelCase.md",
+      "docs/guide-.md",
       "docs/guide.MD",
+      "docs/my.guide.md",
       "docs/snake_case.md",
       "docs/two words.md",
     ];
@@ -566,6 +569,7 @@ describe("docs check: wikilinks", () => {
   test("matches the target by file name or path, with or without .md, in any case", async () => {
     const links = [
       "[[guide.md]]",
+      "[[ guide ]]",
       "[[Guide]]",
       "[[guides/guide]]",
       "[[docs/guides/guide.md]]",

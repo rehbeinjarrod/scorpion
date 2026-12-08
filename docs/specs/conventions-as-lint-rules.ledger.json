@@ -215,6 +215,11 @@
         },
         {
           "file": "biome.json",
+          "text": "\"includes\": [\"src/**\", \"scripts/**\"]",
+          "replacement": "\"includes\": [\"src/**\", \"scripts/**\", \"tests/helpers/**\"]"
+        },
+        {
+          "file": "biome.json",
           "text": "    \"rules\": {\n      \"correctness\": {",
           "replacement": "    \"rules\": {\n      \"nursery\": {\n        \"noUnsafeTypeAssertion\": \"error\"\n      },\n      \"correctness\": {"
         }
@@ -252,6 +257,11 @@
           "file": "biome.json",
           "text": "\"filenameCases\": [\"kebab-case\"]",
           "replacement": "\"filenameCases\": [\"kebab-case\", \"PascalCase\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"filenameCases\": [\"kebab-case\"]",
+          "replacement": "\"filenameCases\": [\"kebab-case\", \"export\"]"
         },
         {
           "file": "biome.json",
@@ -356,7 +366,42 @@
         {
           "file": "biome.json",
           "text": "                      \"!../git/**\"\n",
+          "replacement": "                      \"!../git/**\",\n                      \"!../check/**\"\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"!../git/**\"\n",
+          "replacement": "                      \"!../git/**\",\n                      \"!../docs/**\"\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"!../git/**\"\n",
+          "replacement": "                      \"!../git/**\",\n                      \"!../history/**\"\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"!../git/**\"\n",
+          "replacement": "                      \"!../git/**\",\n                      \"!../mutate/**\"\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"!../git/**\"\n",
+          "replacement": "                      \"!../git/**\",\n                      \"!../specs/**\"\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"!../git/**\"\n",
+          "replacement": "                      \"!../git/**\",\n                      \"!../temp/**\"\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"!../git/**\"\n",
           "replacement": "                      \"!../git/**\",\n                      \"!../wiki/**\"\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\"]",
+          "replacement": "\"includes\": [\"src/**\", \"!src/check/**\"]"
         },
         {
           "file": "biome.json",
@@ -402,6 +447,11 @@
           "file": "biome.json",
           "text": "                      \"../**\",\n",
           "replacement": "                      \"../**\",\n                      \"zod\",\n"
+        },
+        {
+          "file": "biome.json",
+          "text": "                      \"../**\",\n",
+          "replacement": "                      \"../**\",\n                      \"node:*\",\n"
         }
       ],
       "evalCase": null
@@ -490,6 +540,11 @@
         },
         {
           "file": "biome.json",
+          "text": "\"noConsole\": \"error\"",
+          "replacement": "\"noConsole\": {\n              \"level\": \"error\",\n              \"options\": { \"allow\": [\"debug\"] }\n            }"
+        },
+        {
+          "file": "biome.json",
           "text": "\"includes\": [\"src/**\"]",
           "replacement": "\"includes\": [\n        \"src/check/**\",\n        \"src/docs/**\",\n        \"src/git/**\",\n        \"src/history/**\",\n        \"src/markdown/**\",\n        \"src/mutate/**\",\n        \"src/schemas/**\",\n        \"src/specs/**\",\n        \"src/temp/**\",\n        \"src/wiki/**\"\n      ]"
         }
@@ -537,6 +592,21 @@
           "file": "src/docs/names.ts",
           "text": "(?:-[a-z\\d]+)*",
           "replacement": "(?:-+[a-z\\d]+)*"
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "(?:-[a-z\\d]+)*",
+          "replacement": "(?:[-.][a-z\\d]+)*"
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "/^[a-z",
+          "replacement": "/^-?[a-z"
+        },
+        {
+          "file": "src/docs/names.ts",
+          "text": "+)*\\.md$/",
+          "replacement": "+)*-?\\.md$/"
         },
         {
           "file": "src/docs/names.ts",
@@ -682,6 +752,11 @@
           "file": "src/docs/wikilinks.ts",
           "text": "written.trim().toLowerCase()",
           "replacement": "written.trim()"
+        },
+        {
+          "file": "src/docs/wikilinks.ts",
+          "text": "written.trim().toLowerCase()",
+          "replacement": "written.toLowerCase()"
         },
         {
           "file": "src/docs/wikilinks.ts",
@@ -1515,6 +1590,10 @@
         {
           "file": "tests/wiki-hook.test.ts",
           "name": "still denies an archived page's edit when its other fields are malformed"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "rejects stdin that isn't JSON"
         }
       ],
       "deletion": "The wiki's hooks no longer parsing their input, so malformed input is accepted, or a malformed field beside the path letting an archived page's edit through",
@@ -1523,6 +1602,11 @@
           "file": "src/wiki/hook.ts",
           "text": "const result = hookInput.safeParse(input);",
           "replacement": "const result = { success: true, data: input as HookInput, error: undefined as any };"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "    throw new HookInputError(\"The hook's stdin isn't JSON\");\n",
+          "replacement": "    input = {};\n"
         },
         {
           "file": "src/wiki/hook.ts",
