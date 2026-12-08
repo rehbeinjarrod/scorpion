@@ -190,6 +190,13 @@ describe("spec front matter", () => {
     );
   });
 
+  test("rejects a landed spec without its date or its tags", () => {
+    const { date: _date, ...withoutDate } = validSpec;
+    assert.equal(landedSpec.safeParse(withoutDate).success, false, "date");
+    const { tags: _tags, ...withoutTags } = validSpec;
+    assert.equal(landedSpec.safeParse(withoutTags).success, false, "tags");
+  });
+
   test("rejects a landed spec of another type", () => {
     assert.equal(
       landedSpec.safeParse({ ...validSpec, type: "adr" }).success,

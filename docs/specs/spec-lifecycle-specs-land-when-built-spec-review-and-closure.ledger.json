@@ -52,8 +52,8 @@
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "- A spec is written and refined in its GitHub issue, and built through the sub-issues and PRs under it. It stays there until its closure.\n",
-          "replacement": ""
+          "text": "A spec is written and refined in its GitHub issue, and built through the sub-issues and PRs under it.",
+          "replacement": "A spec is built through the sub-issues and PRs under its GitHub issue."
         },
         {
           "file": "docs/specs/AGENTS.md",
@@ -183,7 +183,7 @@
       "tests": [
         {
           "file": "tests/doc-front-matter.test.ts",
-          "name": "accepts a landed spec"
+          "name": "rejects a landed spec without its date or its tags"
         },
         {
           "file": "tests/doc-front-matter.test.ts",
@@ -202,7 +202,7 @@
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "Loosening `type: spec` or `status: built` in the landed-spec schema or dropping `date` or `tags` from it, docs check no longer holding landed specs to that schema, or the Stop hook, pre-push or CI no longer running check",
+      "deletion": "Loosening `type: spec` or `status: built` in the landed-spec schema or making `date` or `tags` optional there, docs check no longer holding landed specs to that schema, or the Stop hook, pre-push or CI no longer running check",
       "mutation": [
         {
           "file": "src/schemas/spec.ts",
@@ -216,13 +216,13 @@
         },
         {
           "file": "src/schemas/spec.ts",
-          "text": "    date: isoDate.meta({ description: \"The spec's closure date\" }),\n",
-          "replacement": ""
+          "text": "date: isoDate.meta(",
+          "replacement": "date: isoDate.optional().meta("
         },
         {
           "file": "src/schemas/spec.ts",
           "text": "    tags,\n",
-          "replacement": ""
+          "replacement": "    tags: tags.optional(),\n"
         },
         {
           "file": "src/docs/front-matter.ts",
@@ -368,7 +368,12 @@
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "## Where a spec lives\n\n- A spec is written and refined in its GitHub issue, and built through the sub-issues and PRs under it. It stays there until its closure.\n- At closure the spec lands here as the issue's final text: the record of what agents were authorised to build.\n- A landed spec never changes, except for a link's target when the linked file moves. CI enforces it with `npm run history -- check --base origin/main`. A later change to the same behaviour is a new spec, with its own issue.\n\n",
+          "text": "- At closure the spec lands here as the issue's final text: the record of what agents were authorised to build.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "  - lands the spec here from the issue's final text, with the front matter above, and commits its ledger beside it;\n",
           "replacement": ""
         },
         {
