@@ -166,6 +166,8 @@ and add this line to its acceptance criteria:
 - [ ] `docs/specs/<slug>.ledger.json` is committed, holding the ledger above, and `npm run specs -- check` passes
 ```
 
+GitHub refuses an issue body or comment over 65,536 characters, and a ledger with its mutations can be longer. When that body would pass 60,000, put the ledger in comments on the first sub-issue instead: cut the file between lines into parts of at most 60,000 characters, and post each in order with `gh issue comment <number> --body-file <file>`, as a fenced JSON block headed `Story ledger, part <i> of <n>`. In the body, replace the JSON block with "The full ledger is in this issue's comments, in <n> parts: join their blocks in order.", and in the criterion replace "the ledger above" with "the ledger in the comments". Check that the posted parts, joined, equal the file before you restore it.
+
 Then restore the ledger, as in step 4, so the checkout is `main` again.
 
 A closure PR from an earlier clean run is now stale: the spec isn't clean at this commit, so merging it would close the spec early. When `gh pr list --head close-spec-N --state open --json number --jq '.[].number'` prints a PR, close it with a comment that names the issues you opened: `gh pr close <P> --comment "<comment>"`. Its review comments stay on it, and the next clean run reads them.

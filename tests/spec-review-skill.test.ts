@@ -166,6 +166,19 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     );
   });
 
+  test("a ledger too long for an issue body goes in the first sub-issue's comments, in parts", () => {
+    const findings = section("### Findings");
+
+    assert.match(
+      findings,
+      /When that body would pass 60,000, put the ledger in comments on the first sub-issue instead/,
+    );
+    assert.match(
+      findings,
+      /Check that the posted parts, joined, equal the file before you restore it\./,
+    );
+  });
+
   test("a clean run commits the ledger in the closure PR", () => {
     assert.match(section("### Clean"), /lands the spec, commits its ledger/i);
     assert.match(

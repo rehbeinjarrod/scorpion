@@ -56,10 +56,10 @@ const someTests = z.array(namedTest).meta({
   description: "The tests that pin the story; empty is a coverage gap",
 });
 
-type Provable = { tests: unknown[]; mutation: unknown[] | null };
+type TestsAndMutations = { tests: unknown[]; mutation: unknown[] | null };
 
 /** A row has mutations exactly when it names tests. */
-function checkMutations(ctx: z.core.ParsePayload<Provable>): void {
+function checkMutations(ctx: z.core.ParsePayload<TestsAndMutations>): void {
   const { tests, mutation } = ctx.value;
   const namesTests = tests.length > 0;
   if (namesTests === (mutation !== null)) return;

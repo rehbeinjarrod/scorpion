@@ -37,8 +37,8 @@ const usage = `Usage: specs <command> [options]
 Commands:
   check [--specs <dir>]
                         Check every story ledger (*.ledger.json) in the
-                        specs folder: it matches the ledger schema, which
-                        requires mutations on every row that names tests,
+                        specs folder: it matches the ledger schema (which
+                        requires mutations on every row that names tests),
                         each test it names is in a file that exists, as the
                         string literal title of a test( or it( call, and
                         each mutation's text appears exactly once in its
