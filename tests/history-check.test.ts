@@ -339,6 +339,17 @@ code][code] and <https://example.com/a>.
     }
   });
 
+  test("changing a bare URL is a finding when no link follows it", async () => {
+    const text = (url: string) => `# Thing\n\nSee <${url}>.\n`;
+    assert.deepEqual(
+      await findingsFor(
+        { [specPath]: text("https://example.com/a") },
+        { [specPath]: text("https://example.com/b") },
+      ),
+      specFinding,
+    );
+  });
+
   test("the rules file and the ledgers may change", async () => {
     const paths = [
       "docs/specs/AGENTS.md",

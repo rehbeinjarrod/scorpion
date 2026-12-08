@@ -59,9 +59,9 @@ export async function checkWikilinks(
 /** Where a file's code spans and code blocks sit in its text, as offsets. */
 function codeRanges(node: Nodes): { start: number; end: number }[] {
   if (node.type === "code" || node.type === "inlineCode") {
-    const start = node.position?.start.offset;
-    const end = node.position?.end.offset;
-    return start === undefined || end === undefined ? [] : [{ start, end }];
+    const start = node.position?.start.offset ?? 0;
+    const end = node.position?.end.offset ?? 0;
+    return [{ start, end }];
   }
   return "children" in node ? node.children.flatMap(codeRanges) : [];
 }
@@ -78,7 +78,6 @@ function namedDoc(
   docs: readonly string[],
 ): string | undefined {
   const target = written.trim().toLowerCase();
-  if (target === "") return;
   const name = target.endsWith(".md") ? target : `${target}.md`;
   const relative = posix.join(posix.dirname(file).toLowerCase(), name);
   const exact = docs.find((doc) => doc.toLowerCase() === relative);

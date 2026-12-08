@@ -155,6 +155,29 @@ tags: []
     assert.equal(json.findings[0].rule, "front-matter");
   });
 
+  test("front matter that isn't a mapping is reported once, not also for what it lacks", async () => {
+    const cwd = await makeTestWiki({
+      "index.md":
+        "# Index\n\n[List](archives/list.md), [text](archives/text.md)\n",
+      "archives/list.md": markdown("- a"),
+      "archives/text.md": markdown("just text"),
+    });
+
+    const { exitCode, json } = await lint(cwd);
+
+    assert.equal(exitCode, 1);
+    assert.deepEqual(
+      json.findings.map((f: { rule: string; file: string }) => [
+        f.rule,
+        f.file,
+      ]),
+      [
+        ["front-matter", "archives/list.md"],
+        ["front-matter", "archives/text.md"],
+      ],
+    );
+  });
+
   test("a source with invalid front matter is reported and the exit is non-zero", async () => {
     const cwd = await makeTestWiki({
       "raw/2026-12-04-ok.md": validReport,

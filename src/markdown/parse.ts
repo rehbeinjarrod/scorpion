@@ -88,9 +88,9 @@ function destination(
   text: string,
   node: Link | Image | Definition,
 ): { start: number; end: number } | undefined {
-  const start = node.position?.start.offset;
-  const end = node.position?.end.offset;
-  if (start === undefined || end === undefined || node.url === "") return;
+  const start = node.position?.start.offset ?? 0;
+  const end = node.position?.end.offset ?? 0;
+  if (node.url === "") return;
   let from: number;
   if (node.type === "definition") {
     from = text.indexOf("]:", start);
