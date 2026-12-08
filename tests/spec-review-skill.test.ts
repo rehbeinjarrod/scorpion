@@ -28,11 +28,11 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     assert.match(brief, /\*Classifying a story\* in `docs\/specs\/AGENTS\.md`/);
     for (const clause of [
       /one-off event/i,
-      /artifact/i,
+      /\bartifact\b.*(?:→|\bis) `test`/i,
       /wording pins count/i,
       /code behaviour/i,
       /must hold every time/i,
-      /judgement/i,
+      /\bjudgement\b.*(?:→|\bis) `eval-only`/i,
     ]) {
       assert.doesNotMatch(brief, clause, "the brief restates the rule");
     }
@@ -99,7 +99,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
       findings,
       /first sub-issue's body carries the full ledger, as a fenced JSON block/i,
     );
-    assert.match(findings, /```json/);
+    assert.match(findings, /^```json\n<the full ledger from step 5>\n```$/m);
     assert.match(
       findings,
       /- \[ \] `docs\/specs\/<slug>\.ledger\.json` is committed/,

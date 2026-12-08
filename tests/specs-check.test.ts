@@ -141,9 +141,13 @@ describe("specs check: every ledger", () => {
 
   test("a ledger that doesn't name its spec issue's URL breaks the schema", async () => {
     const cwd = await makeRepo({
-      "docs/specs/no-issue.ledger.json": JSON.stringify({ rows: [] }),
-      "docs/specs/number.ledger.json": JSON.stringify({
+      "docs/specs/a-missing.ledger.json": JSON.stringify({ rows: [] }),
+      "docs/specs/b-number.ledger.json": JSON.stringify({
         issue: "#99",
+        rows: [],
+      }),
+      "docs/specs/c-pr.ledger.json": JSON.stringify({
+        issue: issue.replace("/issues/", "/pull/"),
         rows: [],
       }),
     });
@@ -152,54 +156,68 @@ describe("specs check: every ledger", () => {
     assert.deepEqual(
       result.findings.map((f) => [f.rule, f.file, f.property]),
       [
-        ["ledger-schema", "docs/specs/no-issue.ledger.json", "issue"],
-        ["ledger-schema", "docs/specs/number.ledger.json", "issue"],
+        ["ledger-schema", "docs/specs/a-missing.ledger.json", "issue"],
+        ["ledger-schema", "docs/specs/b-number.ledger.json", "issue"],
+        ["ledger-schema", "docs/specs/c-pr.ledger.json", "issue"],
       ],
     );
   });
 
-  test("a row without one of its columns breaks the schema", async () => {
+  /** The clauses each class allows. */
+  const classClauses = {
+    done: [0],
+    test: [1, 2],
+    enforcer: [3],
+    "eval-only": [4],
+  };
+
+  test("a row without one of its columns breaks the schema, whatever its class", async () => {
     // Every column but `part`, which only a split story's rows carry.
-    const columns = Object.keys(row());
+    const cases = Object.entries(classClauses).flatMap(([cls, [clause]]) => {
+      // Naming a test where the class allows it, so no other rule covers for a
+      // missing `mutation`.
+      const namesTests = cls === "test" || cls === "enforcer";
+      const whole = row({
+        class: cls,
+        clause,
+        ...(namesTests ? {} : { tests: [] }),
+      });
+      return Object.keys(whole).map((column) => {
+        const { [column]: _, ...without } = whole;
+        return { column, without };
+      });
+    });
     const cwd = await makeRepo({
-      "tests/thing.test.ts": testFile,
+      [ledgerPath]: ledger(cases.map(({ without }) => without)),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property]),
+      cases.map(({ column }, index) => [
+        "ledger-schema",
+        `rows.${index}.${column}`,
+      ]),
+    );
+  });
+
+  test("a row whose clause isn't one of its class's breaks the schema", async () => {
+    const cases = Object.entries(classClauses).flatMap(([cls, allowed]) =>
+      [0, 1, 2, 3, 4].map((clause) => ({ cls, clause, allowed })),
+    );
+    const cwd = await makeRepo({
       [ledgerPath]: ledger(
-        columns.map((column) => {
-          const { [column]: _, ...rest } = row();
-          return rest;
-        }),
+        cases.map(({ cls, clause }) => row({ class: cls, clause, tests: [] })),
       ),
     });
     const result = await check(cwd);
     assert.equal(result.exitCode, 1);
     assert.deepEqual(
       result.findings.map((f) => [f.rule, f.property]),
-      columns.map((column, r) => ["ledger-schema", `rows.${r}.${column}`]),
-    );
-  });
-
-  test("a row whose clause isn't one of its class's breaks the schema", async () => {
-    const clauses = {
-      done: [0],
-      test: [1, 2],
-      enforcer: [3],
-      "eval-only": [4],
-    };
-    const rows = Object.entries(clauses).flatMap(([cls, own]) =>
-      [0, 1, 2, 3, 4].map((clause) => ({
-        row: row({ class: cls, clause, tests: [] }),
-        allowed: own.includes(clause),
-      })),
-    );
-    const cwd = await makeRepo({
-      [ledgerPath]: ledger(rows.map((r) => r.row)),
-    });
-    const result = await check(cwd);
-    assert.equal(result.exitCode, 1);
-    assert.deepEqual(
-      result.findings.map((f) => [f.rule, f.property]),
-      rows.flatMap(({ allowed }, r) =>
-        allowed ? [] : [["ledger-schema", `rows.${r}.clause`]],
+      cases.flatMap(({ clause, allowed }, index) =>
+        allowed.includes(clause)
+          ? []
+          : [["ledger-schema", `rows.${index}.clause`]],
       ),
     );
   });

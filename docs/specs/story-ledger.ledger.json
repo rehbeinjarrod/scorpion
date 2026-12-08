@@ -380,6 +380,11 @@
           "file": "src/schemas/ledger.ts",
           "text": "issue: githubIssueUrl.meta(",
           "replacement": "issue: z.string().meta("
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "issue: githubIssueUrl.meta(",
+          "replacement": "issue: z.url().meta("
         }
       ],
       "evalCase": null
@@ -399,7 +404,7 @@
         },
         {
           "file": "tests/specs-check.test.ts",
-          "name": "a row without one of its columns breaks the schema"
+          "name": "a row without one of its columns breaks the schema, whatever its class"
         },
         {
           "file": "tests/specs-check.test.ts",
@@ -432,6 +437,26 @@
           "file": "src/schemas/ledger.ts",
           "text": "clause: z.union([z.literal(1), z.literal(2)]),",
           "replacement": "clause: z.union([z.literal(1), z.literal(2)]).optional(),"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "clause: z.literal(0),",
+          "replacement": "clause: z.literal(0).optional(),"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "clause: z.literal(3),",
+          "replacement": "clause: z.literal(3).optional(),"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "clause: z.literal(4),",
+          "replacement": "clause: z.literal(4).optional(),"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": ".max(0, { message: \"A done or eval-only row names no tests\" });",
+          "replacement": ".max(0, { message: \"A done or eval-only row names no tests\" })\n  .optional();"
         },
         {
           "file": "src/schemas/ledger.ts",
@@ -510,7 +535,7 @@
         },
         {
           "file": "tests/specs-check.test.ts",
-          "name": "a row without one of its columns breaks the schema"
+          "name": "a row without one of its columns breaks the schema, whatever its class"
         }
       ],
       "deletion": "The schema dropping the mutation or evalCase column or letting either be left out, or no longer requiring evalCase, or a done row's mutation, to be null",
@@ -529,6 +554,11 @@
           "file": "src/schemas/ledger.ts",
           "text": "z.array(ledgerMutation).min(1).nullable()",
           "replacement": "z.array(ledgerMutation).min(1).nullish()"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": ".null({ message: \"A row that names no tests has no mutations\" })",
+          "replacement": ".null({ message: \"A row that names no tests has no mutations\" })\n  .optional()"
         },
         {
           "file": "src/schemas/ledger.ts",
@@ -652,6 +682,10 @@
         {
           "file": "tests/toolchain.test.ts",
           "name": "passes when the committed schemas and bundles match a fresh build"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger that breaks the schema is a finding and exits 1"
         }
       ],
       "deletion": "The ledger's Zod source or its generated schemas/ledger.schema.json going missing or stale",
@@ -934,7 +968,7 @@
           "name": "the repo's own specs folder has no findings"
         }
       ],
-      "deletion": "npm test no longer failing when a ledger in the repo's own specs folder has a finding, such as one naming a missing test or a landed spec left without its ledger",
+      "deletion": "A ledger in the repo's own specs folder naming a test that doesn't exist, or no longer carrying its landed spec's issue",
       "mutation": [
         {
           "file": "docs/specs/bind.ledger.json",
@@ -975,7 +1009,17 @@
         {
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": "read it there and apply it as written, splitting",
-          "replacement": "an artifact or code behaviour is `test`, splitting"
+          "replacement": "a story naming an artifact is `test`, splitting"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "read it there and apply it as written, splitting",
+          "replacement": "code behaviour is `test`, splitting"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "read it there and apply it as written, splitting",
+          "replacement": "a rule that must hold every time is `enforcer`, and judgement is `eval-only`, splitting"
         }
       ],
       "evalCase": null
@@ -1146,6 +1190,11 @@
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": "```json\n<the full ledger from step 5>\n```\n",
           "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "<the full ledger from step 5>",
+          "replacement": "<the changed rows from step 5>"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
