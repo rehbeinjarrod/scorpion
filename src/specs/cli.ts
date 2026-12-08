@@ -1,3 +1,4 @@
+import type { Stats } from "node:fs";
 import { stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -99,7 +100,7 @@ async function check(args: string[], cwd: string): Promise<SpecsOutput> {
   } catch (error) {
     return usageError(error instanceof Error ? error.message : String(error));
   }
-  if (!(await isDirectory(specs))) {
+  if (!(await statIfExists(specs))?.isDirectory()) {
     return usageError(`No specs folder at ${specs}`);
   }
   const findings = await checkSpecs(specs, cwd);
@@ -119,11 +120,12 @@ async function pinned(args: string[], input: SpecsInput): Promise<SpecsOutput> {
   let paths: string[];
   if (named[0] !== undefined) {
     const path = resolve(cwd, named[0]);
-    if (!(await isFile(path))) return usageError(`No ledger at ${path}`);
+    if (!(await statIfExists(path))?.isFile())
+      return usageError(`No ledger at ${path}`);
     paths = [path];
   } else {
     const specs = resolve(cwd, defaultSpecsPath);
-    if (!(await isDirectory(specs)))
+    if (!(await statIfExists(specs))?.isDirectory())
       return usageError(`No specs folder at ${specs}`);
     paths = (await ledgerNames(specs)).map((name) => join(specs, name));
   }
@@ -184,18 +186,7 @@ function gitFailure(error: unknown): SpecsOutput {
   return { exitCode: 2, stdout: "", stderr: `${error.message}\n` };
 }
 
-async function isDirectory(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
-async function isFile(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isFile();
-  } catch {
-    return false;
-  }
+/** What is at the path, or undefined when nothing there can be read. */
+function statIfExists(path: string): Promise<Stats | undefined> {
+  return stat(path).catch(() => undefined);
 }

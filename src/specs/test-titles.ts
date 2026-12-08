@@ -1,60 +1,67 @@
 /**
  * The titles a test file declares: each string literal passed first to a
- * `test(` or `it(` call, a subtest's `t.test(` included. A static read of the source, so nothing is run; it
- * skips comments, strings and regular expressions so a title in any of them
- * doesn't count. A template literal counts only when it has no `${…}`.
+ * `test(` or `it(` call, a subtest's `t.test(` included. A static read of the
+ * source, so nothing is run; it skips comments, strings and regular expressions
+ * so a title in any of them doesn't count. A template literal counts only when
+ * it has no `${…}`.
  */
 export function testTitles(source: string): Set<string> {
   const titles = new Set<string>();
   /**
    * The last significant character, to tell a regex from a division, and the
-   * one before it, to tell `t.test(` from `/re/.test(`. A name stands as "a".
+   * one before it, to tell `t.test(` from `/re/.test(`. A name stands as "a",
+   * and so do a regex's flags, so `/re/i.test(` counts as a test call.
    */
   let previous = "";
   let beforePrevious = "";
-  const advance = (to: string) => {
-    beforePrevious = previous;
-    previous = to;
+  let at = 0;
+  /** Moves past what a sticky pattern matches here, and returns it. */
+  const take = (pattern: RegExp): string => {
+    pattern.lastIndex = at;
+    const text = pattern.exec(source)?.[0] ?? "";
+    at += text.length;
+    return text;
   };
-  let i = 0;
-  while (i < source.length) {
-    const char = source.charAt(i);
-    const next = source[i + 1];
-    if (/\s/.test(char)) {
-      i++;
-    } else if (char === "/" && next === "/") {
-      const end = source.indexOf("\n", i);
-      i = end === -1 ? source.length : end;
-    } else if (char === "/" && next === "*") {
-      const end = source.indexOf("*/", i + 2);
-      i = end === -1 ? source.length : end + 2;
-    } else if (char === '"' || char === "'" || char === "`") {
-      i = readString(source, i).end;
-      advance(char);
-    } else if (char === "/" && startsRegex(previous)) {
-      i = skipRegex(source, i);
-      advance("/");
-    } else if (isIdentifierChar(char)) {
-      let end = i;
-      while (end < source.length && isIdentifierChar(source.charAt(end))) end++;
-      const word = source.slice(i, end);
+  while (at < source.length) {
+    if (take(blank)) continue;
+    let current = source.charAt(at);
+    const word = take(/[\w$]+/y);
+    if (word) {
       const isCall =
         (word === "it" && previous !== ".") ||
         (word === "test" && (previous !== "." || beforePrevious === "a"));
-      if (isCall) {
-        const title = calledWithString(source, end);
-        if (title !== undefined) titles.add(title);
-      }
-      i = end;
+      const title = isCall ? titleAt(source, at) : undefined;
+      if (title !== undefined) titles.add(title);
       // After a keyword such as `return`, a `/` opens a regex.
-      advance(regexKeywords.has(word) ? "(" : "a");
-    } else {
-      i++;
-      advance(char);
+      current = regexKeywords.has(word) ? "(" : "a";
+    } else if (
+      !take(stringLiteral) &&
+      !(beforeRegex.includes(previous) && take(regexLiteral))
+    ) {
+      at++;
     }
+    beforePrevious = previous;
+    previous = current;
   }
   return titles;
 }
+
+/** Whitespace and comments. */
+const blank = /(?:\s|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))+/y;
+
+/** A string or template literal; one left open ends with its line or the file. */
+const stringLiteral =
+  /"(?:\\[\s\S]|[^\\\n"])*"?|'(?:\\[\s\S]|[^\\\n'])*'?|`(?:\\[\s\S]|[^\\`])*`?/y;
+
+/** A regular expression without its flags, in which a class may hold a `/`. */
+const regexLiteral =
+  /\/(?:\\[\s\S]|\[(?:\\[\s\S]|[^\\\n\]])*\]?|[^\\\n/[])*\/?/y;
+
+/**
+ * The characters a regular expression can follow. It can also start the file,
+ * where the previous character is "", which every string includes.
+ */
+const beforeRegex = "(,=:[!&|?{};+-*%<>~^";
 
 /** Keywords a regular expression can follow. */
 const regexKeywords = new Set([
@@ -74,45 +81,20 @@ const regexKeywords = new Set([
   "await",
 ]);
 
+/** `(` and a string literal, or a template literal with no substitution. */
+const titleArgument =
+  /\s*\(\s*(?:"((?:\\[\s\S]|[^\\\n"])*)"|'((?:\\[\s\S]|[^\\\n'])*)'|`((?:\\[\s\S]|\$(?!\{)|[^\\`$])*)`)/y;
+
 /** The title when `(` and a static string literal follow `start`. */
-function calledWithString(source: string, start: number): string | undefined {
-  const match = /^\s*\(\s*/.exec(source.slice(start));
-  if (match === null) return undefined;
-  const quote = start + match[0].length;
-  if (!['"', "'", "`"].includes(source.charAt(quote))) return undefined;
-  return readString(source, quote).value;
+function titleAt(source: string, start: number): string | undefined {
+  titleArgument.lastIndex = start;
+  const match = titleArgument.exec(source);
+  const written = match?.slice(1).find((text) => text !== undefined);
+  return written?.replace(escapes, decodeEscape);
 }
 
-/**
- * Reads the string literal opening at `start`. `value` is its text, unset for
- * a template literal with a substitution, whose value isn't static.
- */
-function readString(
-  source: string,
-  start: number,
-): { end: number; value: string | undefined } {
-  const quote = source[start];
-  let value = "";
-  let isStatic = true;
-  let i = start + 1;
-  while (i < source.length) {
-    const char = source.charAt(i);
-    if (char === quote)
-      return { end: i + 1, value: isStatic ? value : undefined };
-    if (char === "\\") {
-      const [text, length] = readEscape(source, i + 1);
-      value += text;
-      i += 1 + length;
-      continue;
-    }
-    if (quote !== "`" && char === "\n") break;
-    if (quote === "`" && char === "$" && source[i + 1] === "{")
-      isStatic = false;
-    value += char;
-    i++;
-  }
-  return { end: i, value: undefined };
-}
+const escapes =
+  /\\(?:u\{([\da-fA-F]+)\}|u([\da-fA-F]{4})|x([\da-fA-F]{2})|[\s\S])/g;
 
 const simpleEscapes: Record<string, string> = {
   n: "\n",
@@ -125,48 +107,15 @@ const simpleEscapes: Record<string, string> = {
   "\n": "",
 };
 
-/** The text an escape after a backslash stands for, and its length. */
-function readEscape(source: string, at: number): [string, number] {
-  const char = source[at] ?? "";
-  const simple = simpleEscapes[char];
-  if (simple !== undefined) return [simple, 1];
-  const unicode = /^u(?:\{([0-9a-fA-F]+)\}|([0-9a-fA-F]{4}))/.exec(
-    source.slice(at),
-  );
-  if (unicode !== null) {
-    const code = Number.parseInt(unicode[1] ?? unicode[2] ?? "", 16);
-    return [String.fromCodePoint(code), unicode[0].length];
-  }
-  const hex = /^x([0-9a-fA-F]{2})/.exec(source.slice(at));
-  if (hex !== null) {
-    return [String.fromCharCode(Number.parseInt(hex[1] ?? "", 16)), 3];
-  }
-  return [char, 1];
-}
-
-/** Whether a `/` after this character opens a regular expression. */
-function startsRegex(previous: string): boolean {
-  return previous === "" || "(,=:[!&|?{};+-*%<>~^".includes(previous);
-}
-
-/** The index just past the regular expression opening at `start`. */
-function skipRegex(source: string, start: number): number {
-  let inClass = false;
-  let i = start + 1;
-  while (i < source.length) {
-    const char = source[i];
-    if (char === "\\") i += 2;
-    else if (char === "\n") return i;
-    else {
-      if (char === "[") inClass = true;
-      else if (char === "]") inClass = false;
-      else if (char === "/" && !inClass) return i + 1;
-      i++;
-    }
-  }
-  return i;
-}
-
-function isIdentifierChar(char: string): boolean {
-  return /[\w$]/.test(char);
+/** The text an escape stands for, given its code point in hex if it has one. */
+function decodeEscape(
+  written: string,
+  braced?: string,
+  four?: string,
+  two?: string,
+): string {
+  const hex = braced ?? four ?? two;
+  if (hex !== undefined) return String.fromCodePoint(Number.parseInt(hex, 16));
+  const char = written.slice(1);
+  return simpleEscapes[char] ?? char;
 }

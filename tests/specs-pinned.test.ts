@@ -148,7 +148,10 @@ describe("specs pinned: what it finds", () => {
     assert.deepEqual(result.brief, [
       ["mutation-uncaught", ledgerPath, "rows.0.mutation.1"],
     ]);
-    assert.match(result.findings[0]?.message ?? "", /Story 4b\b/);
+    assert.equal(
+      result.findings[0]?.message,
+      "Story 4b has a mutation of src/thing.js that none of its named tests catches",
+    );
   });
 
   test("a named test that catches none of the row's mutations is a finding", async () => {
@@ -170,12 +173,17 @@ describe("specs pinned: what it finds", () => {
     assert.deepEqual(result.brief, [
       ["test-fails", ledgerPath, "rows.0.tests.0"],
     ]);
+    assert.equal(
+      result.findings[0]?.message,
+      'Story 1 names the test "fails anyway" in tests/thing.test.js, which fails with nothing mutated',
+    );
   });
 
   test("a named test that doesn't run is a finding: missing, skipped, todo, or in a file that doesn't load", async () => {
     const cwd = await makeRepo(
       [
-        row(["add", "skipped", "todo"], [breakAdd]),
+        // "greeting" is a suite.
+        row(["add", "skipped", "todo", "greeting"], [breakAdd]),
         row([], [breakAdd], {
           tests: [
             { file: "tests/broken.test.js", name: "never loads" },
@@ -194,9 +202,14 @@ describe("specs pinned: what it finds", () => {
       ["test-not-run", ledgerPath, "rows.0.tests.0"],
       ["test-not-run", ledgerPath, "rows.0.tests.1"],
       ["test-not-run", ledgerPath, "rows.0.tests.2"],
+      ["test-not-run", ledgerPath, "rows.0.tests.3"],
       ["test-not-run", ledgerPath, "rows.1.tests.0"],
       ["test-not-run", ledgerPath, "rows.1.tests.1"],
     ]);
+    assert.match(
+      result.findings.at(-1)?.message ?? "",
+      /^Story 1 names the test "gone" in tests\/gone\.test\.js, which doesn't run: /,
+    );
   });
 
   test("a mutation that only stops the test file loading is not caught", async () => {
@@ -256,6 +269,25 @@ describe("suite", () => {
       ["mutation-uncaught", ledgerPath, "rows.1.mutation.0"],
       ["test-catches-nothing", ledgerPath, "rows.1.tests.0"],
     ]);
+  });
+
+  test("another test in the file that hangs doesn't hold up the named one", async () => {
+    // Node takes a pattern, in which these characters must be escaped.
+    const name = "adds (1 + 2)";
+    const file = "tests/hangs.test.js";
+    const cwd = await makeRepo(
+      [row([], [breakAdd], { tests: [{ file, name }] })],
+      {
+        [file]: `import assert from "node:assert/strict";
+import { test } from "node:test";
+import { add } from "../src/thing.js";
+test("hangs", () => { for (;;); });
+test("${name}", () => assert.equal(add(1, 2), 3));
+`,
+      },
+    );
+    const result = await pinned(cwd, [], { testTimeout: 10_000 });
+    assert.deepEqual(result.findings, []);
   });
 
   test("a subtest can be a named test", async () => {
@@ -343,6 +375,14 @@ describe("specs pinned: the ledgers it runs on", () => {
       one.findings.map((f) => f.file),
       [otherPath],
     );
+  });
+
+  test("runs with only its arguments and folder, as the command line does", async () => {
+    const cwd = await makeRepo([row(["adds"], [breakAdd])]);
+    const result = await runSpecs({ args: ["pinned"], cwd });
+    assert.deepEqual(JSON.parse(result.stdout), { findings: [] });
+    assert.equal(result.stderr, "");
+    assert.equal(result.exitCode, 0);
   });
 
   test("a ledger that breaks the schema is a finding", async () => {

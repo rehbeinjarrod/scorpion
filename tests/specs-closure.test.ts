@@ -96,6 +96,10 @@ describe("specs closure", () => {
         ["closure-path", "src/thing.ts"],
       ],
     );
+    assert.equal(
+      result.findings[3]?.message,
+      "A closure may change only docs/specs/ and docs/architecture/decisions/; this branch changes src/thing.ts since its merge base with main.",
+    );
   });
 
   test("diffs against the merge base, so changes main made since are not the branch's", async () => {

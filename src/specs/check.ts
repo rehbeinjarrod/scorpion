@@ -133,7 +133,10 @@ function checkLanded(
     });
   }
   /** Each story's rows, with their indexes, in ledger order. */
-  const rowsByStory = new Map<number, { index: number; part?: string }[]>();
+  const rowsByStory = new Map<
+    number,
+    { index: number; part: string | undefined }[]
+  >();
   for (const [index, row] of ledger.rows.entries()) {
     if (!spec.stories.has(row.story)) {
       findings.push({
@@ -144,12 +147,12 @@ function checkLanded(
       });
     }
     const rows = rowsByStory.get(row.story) ?? [];
-    rows.push(row.part === undefined ? { index } : { index, part: row.part });
+    rows.push({ index, part: row.part });
     rowsByStory.set(row.story, rows);
   }
   for (const [story, rows] of rowsByStory) {
     if (rows.length < 2) continue;
-    const seen = new Set<string>();
+    const seen = new Set<string | undefined>();
     for (const { index, part } of rows) {
       if (part === undefined) {
         findings.push({
@@ -166,7 +169,7 @@ function checkLanded(
           message: `Story ${story} has more than one row labelled part "${part}"`,
         });
       }
-      if (part !== undefined) seen.add(part);
+      seen.add(part);
     }
   }
   for (const story of [...spec.stories].sort((a, b) => a - b)) {
@@ -197,14 +200,12 @@ async function checkLedger(
   for (const [r, row] of ledger.rows.entries()) {
     for (const [t, named] of row.tests.entries()) {
       const property = `rows.${r}.tests.${t}`;
-      if (!titlesByFile.has(named.file)) {
-        titlesByFile.set(
-          named.file,
-          await readTitles(resolve(cwd, named.file)),
-        );
+      let titles = titlesByFile.get(named.file);
+      if (titles === undefined) {
+        titles = await readTitles(resolve(cwd, named.file));
+        titlesByFile.set(named.file, titles);
       }
-      const titles = titlesByFile.get(named.file);
-      if (titles === null || titles === undefined) {
+      if (titles === null) {
         findings.push({
           rule: "test-file",
           file,
