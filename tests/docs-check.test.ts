@@ -136,6 +136,17 @@ describe("docs check: links", () => {
     ]);
   });
 
+  test("checks images and link reference definitions too", async () => {
+    const cwd = await docsRepo({
+      "AGENTS.md":
+        "# Rules\n\n![A picture](gone.png)\n\nSee [the guide][guide].\n\n[guide]: gone.md\n",
+    });
+    assert.deepEqual(brief((await check(cwd)).findings), [
+      "relative-link AGENTS.md:3 gone.png",
+      "relative-link AGENTS.md:7 gone.md",
+    ]);
+  });
+
   test("checks links in root files and SKILL.md files", async () => {
     const cwd = await docsRepo({
       "CONTEXT.md": "# Context\n\n[Gone](docs/gone.md)\n",
@@ -265,11 +276,16 @@ describe("docs check: front matter", () => {
           "docs/guide.md": guide.replace(line, broken),
         });
         const { findings } = await check(cwd);
-        assert.deepEqual(brief(findings), ["front-matter docs/guide.md"]);
+        const message = broken || `no ${property}`;
+        assert.deepEqual(
+          brief(findings),
+          ["front-matter docs/guide.md"],
+          message,
+        );
         assert.match(
           findings[0]?.message ?? "",
           new RegExp(`^${property}\\b[^;]*$`),
-          broken,
+          message,
         );
       }
     }

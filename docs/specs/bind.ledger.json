@@ -13,6 +13,14 @@
         {
           "file": "tests/check.test.ts",
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "typecheck, lint and test are single commands"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "run the TypeScript entry points with node directly"
         }
       ],
       "deletion": "check no longer running one of typecheck, lint, test, check:generated, check:plugin, specs check or docs check, or npm run check no longer running checkSteps",
@@ -66,6 +74,16 @@
           "file": "package.json",
           "text": "\"check\": \"node scripts/check.ts\"",
           "replacement": "\"check\": \"npm test\""
+        },
+        {
+          "file": "package.json",
+          "text": "\"typecheck\": \"tsc --noEmit\"",
+          "replacement": "\"typecheck\": \"true\""
+        },
+        {
+          "file": "package.json",
+          "text": "\"specs\": \"node scripts/specs.ts\"",
+          "replacement": "\"specs\": \"true\""
         }
       ],
       "evalCase": null
@@ -116,6 +134,10 @@
         {
           "file": "tests/check.test.ts",
           "name": "runs every step after a failure, names each failed step and exits 1"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "fails a step killed by a signal"
         }
       ],
       "deletion": "check exiting 0 with a failed step, or non-zero when all passed",
@@ -134,6 +156,11 @@
           "file": "src/check/cli.ts",
           "text": "results.every((r) => r.passed) ? 0 : 1",
           "replacement": "1"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "passed: code === 0,",
+          "replacement": "passed: !code,"
         }
       ],
       "evalCase": null
@@ -180,6 +207,10 @@
         {
           "file": "tests/check.test.ts",
           "name": "leave out wiki lint and build, so check gives the same answer everywhere and changes no file"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "typecheck, lint and test are single commands"
         }
       ],
       "deletion": "check running wiki lint",
@@ -188,6 +219,11 @@
           "file": "src/check/cli.ts",
           "text": "export const checkSteps: readonly Step[] = [\n",
           "replacement": "export const checkSteps: readonly Step[] = [\n  {\n    name: \"wiki lint\",\n    command: \"npm\",\n    args: [\"run\", \"wiki\", \"--\", \"lint\"],\n  },\n"
+        },
+        {
+          "file": "package.json",
+          "text": "biome check . --error-on-warnings",
+          "replacement": "biome check . --error-on-warnings && npm run wiki -- lint"
         }
       ],
       "evalCase": null
@@ -200,6 +236,14 @@
         {
           "file": "tests/check.test.ts",
           "name": "leave out wiki lint and build, so check gives the same answer everywhere and changes no file"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "typecheck, lint and test are single commands"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "run the TypeScript entry points with node directly"
         }
       ],
       "deletion": "check running build",
@@ -208,6 +252,16 @@
           "file": "src/check/cli.ts",
           "text": "export const checkSteps: readonly Step[] = [\n",
           "replacement": "export const checkSteps: readonly Step[] = [\n  { name: \"build\", command: \"npm\", args: [\"run\", \"build\"] },\n"
+        },
+        {
+          "file": "package.json",
+          "text": "\"typecheck\": \"tsc",
+          "replacement": "\"typecheck\": \"npm run build && tsc"
+        },
+        {
+          "file": "package.json",
+          "text": "node scripts/check-generated.ts",
+          "replacement": "npm run build && node scripts/check-generated.ts"
         }
       ],
       "evalCase": null
@@ -335,6 +389,11 @@
           "file": "src/check/cli.ts",
           "text": "[\"status\", \"--porcelain\"]",
           "replacement": "[\"ls-files\", \"--others\", \"--exclude-standard\"]"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "git(cwd, [\"status\", \"--porcelain\"]);",
+          "replacement": "[\n    git(cwd, [\"diff\", \"--name-only\"]),\n    git(cwd, [\"ls-files\", \"--others\", \"--exclude-standard\"]),\n  ].join(\"\");"
         }
       ],
       "evalCase": null
@@ -528,6 +587,10 @@
         {
           "file": "tests/check-stop-hook.test.ts",
           "name": "the check command reads no environment variable, so none can skip the hook"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "the repo's settings run hook stop on Stop, with a timeout above check's runtime"
         }
       ],
       "deletion": "A flag or environment variable that skips hook stop",
@@ -551,6 +614,21 @@
           "file": "scripts/check.ts",
           "text": "import { text } from \"node:stream/consumers\";\n",
           "replacement": "import { env } from \"node:process\";\nimport { text } from \"node:stream/consumers\";\n\nif (env.SKIP_CHECK) process.exit(0);\n"
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "const args = process.argv.slice(2);\n",
+          "replacement": "const args = process.argv.slice(2);\nconst { env } = process;\nif (env.SKIP_CHECK) process.exit(0);\n"
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "const args = process.argv.slice(2);\n",
+          "replacement": "const args = process.argv.slice(2);\nif (args.includes(\"--skip\")) process.exit(0);\n"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "node scripts/check.ts hook stop",
+          "replacement": "test -n \\\"$SKIP_CHECK\\\" || node scripts/check.ts hook stop"
         }
       ],
       "evalCase": null
@@ -847,6 +925,11 @@
           "file": "src/specs/cli.ts",
           "text": "stdout: `${JSON.stringify({ findings }, null, 2)}\\n`,",
           "replacement": "stdout: findings.map((f) => `${f.file}: ${f.message}\\n`).join(\"\"),"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[\"docs/specs/\", \"docs/architecture/decisions/\"]",
+          "replacement": "[\"docs/specs/\", \"docs/architecture/\"]"
         }
       ],
       "evalCase": null
@@ -945,6 +1028,10 @@
         {
           "file": "tests/check-push-hook.test.ts",
           "name": "sees a push after text that could hide it"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "reads words as the shell does, through quotes and line continuations"
         }
       ],
       "deletion": "The push guard no longer refusing an agent's push that skips pre-push, or the repo's settings no longer running it on every Bash command",
@@ -1013,6 +1100,16 @@
           "file": ".claude/settings.json",
           "text": "\"matcher\": \"Bash\"",
           "replacement": "\"matcher\": \"Bash(git push)\""
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "word += this.#readDoubleQuoted();",
+          "replacement": "this.#readDoubleQuoted();"
+        },
+        {
+          "file": "src/check/shell-words.ts",
+          "text": "return escaped === \"\\\\\\n\" ? \"\" : escaped.slice(1);",
+          "replacement": "return escaped.slice(1);"
         }
       ],
       "evalCase": null

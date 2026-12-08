@@ -72,15 +72,36 @@ async function commit(cwd: string, file: string): Promise<void> {
 /** A red step that leaves a file beside the checkout, and whether it ran. */
 function tracedStep(cwd: string): { traced: Step; ran: () => boolean } {
   const marker = join(cwd, "..", "ran");
-  const traced: Step = {
-    name: "traced",
-    command: process.execPath,
-    args: [
-      "-e",
-      `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "");process.exitCode = 1;`,
-    ],
-  };
+  const traced = step(
+    "traced",
+    1,
+    `(require("node:fs").writeFileSync(${JSON.stringify(marker)}, ""), "")`,
+  );
   return { traced, ran: () => existsSync(marker) };
+}
+
+/**
+ * Runs the real CLI, as Claude Code does, with the Stop input on stdin. The
+ * repo's check files are copied into a checkout with no package.json, so every
+ * npm step fails and the check is red.
+ */
+async function runCli(args: string[], stopHookActive: boolean) {
+  const cwd = await pushedCheckout();
+  for (const path of checkFiles) {
+    await mkdir(join(cwd, path, ".."), { recursive: true });
+    await copyFile(join(repoRoot, path), join(cwd, path));
+  }
+  const result = spawnSync(process.execPath, ["scripts/check.ts", ...args], {
+    cwd,
+    env: cleanEnv(),
+    encoding: "utf8",
+    input: `${JSON.stringify({
+      session_id: "test",
+      hook_event_name: "Stop",
+      stop_hook_active: stopHookActive,
+    })}\n`,
+  });
+  return { ...result, exitCode: result.status ?? -1 };
 }
 
 async function stop(cwd: string, steps: readonly Step[]) {
@@ -130,6 +151,8 @@ describe("check hook stop", () => {
   test("blocks a red check on a tree with an uncommitted change", async () => {
     const cwd = await pushedCheckout();
     await writeFile(join(cwd, ".gitignore"), "node_modules/\nmore/\n");
+    block(await stop(cwd, red));
+    git(cwd, "add", ".gitignore");
     block(await stop(cwd, red));
   });
 
@@ -206,43 +229,12 @@ describe("check hook stop", () => {
   });
 
   test("blocks a red check when Claude Code's input says stop_hook_active is true", async () => {
-    // Drives the real CLI, as Claude Code runs it, with the Stop input on
-    // stdin. The repo's check files are copied into a checkout with no
-    // package.json, so every npm step fails and the check is red.
-    const cwd = await pushedCheckout();
-    for (const path of checkFiles) {
-      await mkdir(join(cwd, path, ".."), { recursive: true });
-      await copyFile(join(repoRoot, path), join(cwd, path));
-    }
-    const result = spawnSync(
-      process.execPath,
-      ["scripts/check.ts", "hook", "stop"],
-      {
-        cwd,
-        env: cleanEnv(),
-        encoding: "utf8",
-        input: `${JSON.stringify({
-          session_id: "test",
-          hook_event_name: "Stop",
-          stop_hook_active: true,
-        })}\n`,
-      },
-    );
-    const reason = block({
-      exitCode: result.status ?? -1,
-      stdout: result.stdout,
-    });
+    const reason = block(await runCli(["hook", "stop"], true));
     assert.match(reason, /npm run check failed/);
   });
 
   test("rejects anything after hook stop, so no flag can skip it", async () => {
-    const cwd = await pushedCheckout();
-    await writeFile(join(cwd, "new.txt"), "new\n");
-    const result = await runCheck({
-      args: ["hook", "stop", "--skip"],
-      cwd,
-      steps: red,
-    });
+    const result = await runCli(["hook", "stop", "--skip"], false);
     assert.equal(result.exitCode, 2);
     assert.match(result.stderr, /Usage: check/);
   });
@@ -299,10 +291,12 @@ describe("check hook stop's wiring", () => {
   });
 
   test("the check command reads no environment variable, so none can skip the hook", async () => {
+    // However it is reached: process.env, a destructured env or an import. The
+    // lookbehind passes git's --config-env, which the push guard names.
     for (const path of checkFiles)
       assert.doesNotMatch(
         await readFile(join(repoRoot, path), "utf8"),
-        /process\.env|node:process/,
+        /(?<!-)\benv\b/,
         path,
       );
   });

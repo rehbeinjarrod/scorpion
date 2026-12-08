@@ -110,6 +110,21 @@ describe("check", () => {
     assert.deepEqual(summary(result.stdout), ["FAIL  missing", "pass  after"]);
   });
 
+  test("fails a step killed by a signal", async () => {
+    const killed: Step = {
+      name: "killed",
+      command: process.execPath,
+      args: ["-e", 'process.kill(process.pid, "SIGKILL")'],
+    };
+    const result = await runCheck({
+      args: [],
+      cwd: await workingFolder(),
+      steps: [killed],
+    });
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(summary(result.stdout), ["FAIL  killed"]);
+  });
+
   test("rejects an unknown command with usage and exit 2", async () => {
     const result = await runCheck({
       args: ["nonsense"],

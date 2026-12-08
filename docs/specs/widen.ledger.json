@@ -325,6 +325,10 @@
         {
           "file": "tests/check.test.ts",
           "name": "are typecheck, lint, test, check:generated, check:plugin, specs check and docs check, in that order"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "checks images and link reference definitions too"
         }
       ],
       "deletion": "check no longer running docs check, or docs check no longer reporting a relative link in a tracked Markdown file, the research rules file included, whose target is missing or isn't tracked by git",
@@ -358,6 +362,21 @@
           "file": "src/docs/files.ts",
           "text": " || path === researchRulesFile",
           "replacement": ""
+        },
+        {
+          "file": "src/docs/files.ts",
+          "text": "const targets = new Set(tracked);",
+          "replacement": "const targets = new Set([\n    ...tracked,\n    ...(await listGitPaths(root, env, \"ls-files\", \"-z\", \"--others\")),\n  ]);"
+        },
+        {
+          "file": "src/markdown/parse.ts",
+          "text": "      node.type === \"image\" ||\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/markdown/parse.ts",
+          "text": " ||\n      node.type === \"definition\"\n    ) {",
+          "replacement": "\n    ) {"
         }
       ],
       "evalCase": null
@@ -486,10 +505,6 @@
         {
           "file": "tests/docs-check.test.ts",
           "name": "reports a doc with no front matter"
-        },
-        {
-          "file": "tests/toolchain.test.ts",
-          "name": "passes when the committed schemas and bundles match a fresh build"
         },
         {
           "file": "tests/docs-check.test.ts",
