@@ -12,7 +12,13 @@
         }
       ],
       "deletion": "The specs rules file losing its Classifying a story rule under spec review",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "### Classifying a story\n\nClass each story by these clauses, applied in order: the first that matches decides, so every story lands in exactly one class.\n\n0. **One-off event** → `done`. A backfill, a first run or a local-only change. `tests` is empty, and `deletion` holds the evidence: a PR, issue or commit. Example: [#32 story 49](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.\n1. **Artifact** → `test`. The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted. Wording pins count: a test pinning exact wording is brittle, but brittleness is a cost, not a reason to call the story eval-only. Example: [#32 story 4](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.\n2. **Code behaviour** → `test`. The story names a command's output, exit code or the files it writes; the test drives the command's entry function. Example: [#1 story 5](research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.\n3. **Must hold every time, and code could check it** → `enforcer`. The rule moves into a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test. Example: [#32 story 8](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`, pinned by driving `runHistory` with `check` on a branch that edits one.\n4. **Judgement** → `eval-only`. What remains: what an agent chooses after reading a doc, rules file or skill. Only an eval case can cover it, and `tests` is empty. Example: [#32 story 12b](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.\n\nA mixed story is split into parts, each classed on its own and labelled `a`, `b`, …. The rules or skill text saying it is clause 1, and the agent doing it usually clause 4. For example, [#1 story 19](research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md) splits into 19a, the rules saying ingest leaves archived pages unchanged (`test`, clause 1), and 19b, a hook blocking archive edits other than a \"see newer\" link (`enforcer`, clause 3).\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -26,7 +32,18 @@
         }
       ],
       "deletion": "The rule no longer saying its clauses apply in order, the first match deciding",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "applied in order: the first",
+          "replacement": "applied in any order: the first"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "the first that matches decides, so every story lands in exactly one class.",
+          "replacement": "every one that matches applies."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -40,7 +57,23 @@
         }
       ],
       "deletion": "Clause 0 no longer classing a one-off event as done with its evidence",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "**One-off event** → `done`",
+          "replacement": "**One-off event** → `test`"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " A backfill, a first run or a local-only change.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": ", and `deletion` holds the evidence: a PR, issue or commit",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -54,7 +87,18 @@
         }
       ],
       "deletion": "Clause 1 no longer classing a named artifact and its content as test",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "**Artifact** → `test`",
+          "replacement": "**Artifact** → `eval-only`"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -88,7 +132,23 @@
         }
       ],
       "deletion": "Clause 2 no longer classing a command's output, exit code or files as test, driven through its entry function",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "**Code behaviour** → `test`",
+          "replacement": "**Code behaviour** → `eval-only`"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "The story names a command's output, exit code or the files it writes; the test",
+          "replacement": "The test"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "; the test drives the command's entry function",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -102,7 +162,28 @@
         }
       ],
       "deletion": "Clause 3 no longer classing a must-hold-every-time, code-checkable rule as enforcer",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "code could check it** → `enforcer`",
+          "replacement": "code could check it** → `eval-only`"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "**Must hold every time, and code could check it**",
+          "replacement": "**Code could check it**"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "**Must hold every time, and code could check it**",
+          "replacement": "**Must hold every time**"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " The rule moves into a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -116,7 +197,18 @@
         }
       ],
       "deletion": "Clause 4 no longer classing what remains, an agent's judgement, as eval-only",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "**Judgement** → `eval-only`",
+          "replacement": "**Judgement** → `test`"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " What remains: what an agent chooses after reading a doc, rules file or skill.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -130,7 +222,18 @@
         }
       ],
       "deletion": "The rule no longer saying a mixed story is split into parts, each classed on its own",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "A mixed story is split into parts, each classed on its own and labelled `a`, `b`, …. ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "each classed on its own and labelled",
+          "replacement": "all in one class and labelled"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -164,7 +267,38 @@
         }
       ],
       "deletion": "The specs rules file no longer holding the rule, or a clause losing its worked example",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "### Classifying a story\n\nClass each story by these clauses, applied in order: the first that matches decides, so every story lands in exactly one class.\n\n0. **One-off event** → `done`. A backfill, a first run or a local-only change. `tests` is empty, and `deletion` holds the evidence: a PR, issue or commit. Example: [#32 story 49](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.\n1. **Artifact** → `test`. The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted. Wording pins count: a test pinning exact wording is brittle, but brittleness is a cost, not a reason to call the story eval-only. Example: [#32 story 4](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.\n2. **Code behaviour** → `test`. The story names a command's output, exit code or the files it writes; the test drives the command's entry function. Example: [#1 story 5](research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.\n3. **Must hold every time, and code could check it** → `enforcer`. The rule moves into a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test. Example: [#32 story 8](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`, pinned by driving `runHistory` with `check` on a branch that edits one.\n4. **Judgement** → `eval-only`. What remains: what an agent chooses after reading a doc, rules file or skill. Only an eval case can cover it, and `tests` is empty. Example: [#32 story 12b](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.\n\nA mixed story is split into parts, each classed on its own and labelled `a`, `b`, …. The rules or skill text saying it is clause 1, and the agent doing it usually clause 4. For example, [#1 story 19](research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md) splits into 19a, the rules saying ingest leaves archived pages unchanged (`test`, clause 1), and 19b, a hook blocking archive edits other than a \"see newer\" link (`enforcer`, clause 3).\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " Example: [#32 story 49](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " Example: [#32 story 4](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " Example: [#1 story 5](research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " Example: [#32 story 8](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`, pinned by driving `runHistory` with `check` on a branch that edits one.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " Example: [#32 story 12b](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -178,7 +312,18 @@
         }
       ],
       "deletion": "The specs rules no longer saying where the ledger lives and who writes it",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " at `docs/specs/<spec-slug>.ledger.json`, where `<spec-slug>` is the landed spec's file name without `.md`, so the two sit side by side",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "Spec review writes it: the first review writes every row, and later reviews update it. ",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -189,14 +334,16 @@
         {
           "file": "tests/specs-check.test.ts",
           "name": "a ledger not named after the landed spec carrying its issue is a finding"
-        },
-        {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the rules say where the ledger lives, that it is mutable, and that spec review writes it"
         }
       ],
       "deletion": "The check no longer reporting a ledger not named <spec-slug>.ledger.json beside its landed spec",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (name !== expected) {",
+          "replacement": "if (false) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -211,10 +358,30 @@
         {
           "file": "tests/specs-check.test.ts",
           "name": "a ledger not named after the landed spec carrying its issue is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a ledger that doesn't name its spec issue's URL breaks the schema"
         }
       ],
-      "deletion": "The ledger schema dropping its issue field, so ledgers no longer match their spec",
-      "mutation": null,
+      "deletion": "The ledger schema dropping its issue field, so ledgers no longer match their spec, or letting it be left out or hold anything but an issue's URL",
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "    issue: githubIssueUrl.meta({ description: \"The spec issue's URL\" }),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "issue: githubIssueUrl.meta(",
+          "replacement": "issue: githubIssueUrl.optional().meta("
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "issue: githubIssueUrl.meta(",
+          "replacement": "issue: z.string().meta("
+        }
+      ],
       "evalCase": null
     },
     {
@@ -229,10 +396,64 @@
         {
           "file": "tests/specs-check.test.ts",
           "name": "a ledger that breaks the schema is a finding and exits 1"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a row without one of its columns breaks the schema"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a row whose clause isn't one of its class's breaks the schema"
         }
       ],
-      "deletion": "The ledger schema losing a row column or its class-clause pairing",
-      "mutation": null,
+      "deletion": "The ledger schema losing a row column, letting one other than part be left out, or losing its class-clause pairing",
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "  part: z.string().min(1).optional().meta({\n    description: 'Only on a split story: its part label, \"a\", \"b\", …',\n  }),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": ".meta({ description: \"The story's number in the spec\" })",
+          "replacement": ".optional()\n    .meta({ description: \"The story's number in the spec\" })"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "deletion: z.string().min(1).meta({",
+          "replacement": "deletion: z.string().min(1).optional().meta({"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "const someTests = z.array(namedTest).meta({",
+          "replacement": "const someTests = z.array(namedTest).optional().meta({"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "clause: z.union([z.literal(1), z.literal(2)]),",
+          "replacement": "clause: z.union([z.literal(1), z.literal(2)]).optional(),"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "clause: z.literal(0),",
+          "replacement": "clause: z.int(),"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "clause: z.union([z.literal(1), z.literal(2)]),",
+          "replacement": "clause: z.int(),"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "clause: z.literal(3),",
+          "replacement": "clause: z.int(),"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "clause: z.literal(4),",
+          "replacement": "clause: z.int(),"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -250,7 +471,28 @@
         }
       ],
       "deletion": "A row no longer holding several tests, each by repo-relative file and title",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "const someTests = z.array(namedTest).meta({",
+          "replacement": "const someTests = z.array(namedTest).max(1).meta({"
+        },
+        {
+          "file": "src/schemas/named-test.ts",
+          "text": "file: repoPath.meta({",
+          "replacement": "file: z.string().meta({"
+        },
+        {
+          "file": "src/schemas/named-test.ts",
+          "text": "file: repoPath.meta({",
+          "replacement": "file: repoPath.optional().meta({"
+        },
+        {
+          "file": "src/schemas/named-test.ts",
+          "text": "name: z.string().min(1).meta({",
+          "replacement": "name: z.string().min(1).optional().meta({"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -265,10 +507,45 @@
         {
           "file": "tests/specs-check.test.ts",
           "name": "a ledger matching the schema, naming tests that exist, has no findings and exits 0"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a row without one of its columns breaks the schema"
         }
       ],
-      "deletion": "The schema dropping the mutation or evalCase column, or no longer requiring a done row's mutation to be null",
-      "mutation": null,
+      "deletion": "The schema dropping the mutation or evalCase column or letting either be left out, or no longer requiring evalCase, or a done row's mutation, to be null",
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "clause: z.union([z.literal(1), z.literal(2)]),\n      tests: someTests,\n      mutation: someMutations,\n",
+          "replacement": "clause: z.union([z.literal(1), z.literal(2)]),\n      tests: someTests,\n"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "  evalCase: z.null().meta({ description: \"Filled by a later slice\" }),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "z.array(ledgerMutation).min(1).nullable()",
+          "replacement": "z.array(ledgerMutation).min(1).nullish()"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "evalCase: z.null().meta(",
+          "replacement": "evalCase: z.null().optional().meta("
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "evalCase: z.null().meta(",
+          "replacement": "evalCase: z.unknown().meta("
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": ".null({ message: \"A row that names no tests has no mutations\" })",
+          "replacement": ".unknown()"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -283,7 +560,18 @@
         }
       ],
       "deletion": "The coverage brief no longer reporting a test or enforcer row with no tests as a finding",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings;",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "rows with no tests, even when the code works, quoting",
+          "replacement": "rows with no tests, when the code doesn't work, quoting"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -305,10 +593,25 @@
         {
           "file": "tests/spec-review-skill.test.ts",
           "name": "eval-only rows are listed in the coverage report, not raised as findings"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief reports a test or enforcer row with no tests as a finding, even when the code works"
         }
       ],
-      "deletion": "The coverage brief raising eval-only rows as findings",
-      "mutation": null,
+      "deletion": "The coverage brief raising eval-only or done rows as findings",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "listed by story: they aren't findings until an evals framework exists.",
+          "replacement": "listed by story: these are findings too."
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "(a) `test` or `enforcer` rows with no tests",
+          "replacement": "(a) `test`, `enforcer` or `done` rows with no tests"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -332,7 +635,13 @@
         }
       ],
       "deletion": "The specs rules no longer saying the ledger is mutable",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " Unlike the landed spec, the ledger is mutable: later reviews and later slices keep it current after the spec lands.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -343,14 +652,26 @@
         {
           "file": "tests/toolchain.test.ts",
           "name": "passes when the committed schemas and bundles match a fresh build"
-        },
-        {
-          "file": "tests/specs-check.test.ts",
-          "name": "a ledger that breaks the schema is a finding and exits 1"
         }
       ],
       "deletion": "The ledger's Zod source or its generated schemas/ledger.schema.json going missing or stale",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/index.ts",
+          "text": "  ledger: storyLedger,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "  evalCase: z.null().meta({ description: \"Filled by a later slice\" }),\n",
+          "replacement": ""
+        },
+        {
+          "file": "schemas/ledger.schema.json",
+          "text": "  \"title\": \"Story ledger\",\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -368,11 +689,27 @@
         },
         {
           "file": "tests/specs-check.test.ts",
-          "name": "an unknown command prints usage and exits 2"
+          "name": "every ledger in the folder is checked"
         }
       ],
-      "deletion": "specs check no longer printing JSON findings, or exiting 0 with findings",
-      "mutation": null,
+      "deletion": "specs check no longer checking every ledger, no longer printing JSON findings, or exiting 0 with findings",
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "for (const name of await ledgerNames(specsDir)) {",
+          "replacement": "for (const name of (await ledgerNames(specsDir)).slice(0, 1)) {"
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "stdout: `${JSON.stringify({ findings }, null, 2)}\\n`,",
+          "replacement": "stdout: findings.map((f) => `${f.file}: ${f.message}\\n`).join(\"\"),"
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "exitCode: findings.length > 0 ? 1 : 0,",
+          "replacement": "exitCode: 0,"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -390,7 +727,18 @@
         }
       ],
       "deletion": "The check no longer reporting a ledger that breaks its schema",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/ledger.ts",
+          "text": "parsed.error.issues.map((issue) => {",
+          "replacement": "parsed.error.issues.slice(0, 0).map((issue) => {"
+        },
+        {
+          "file": "src/specs/ledger.ts",
+          "text": "        { rule: \"ledger-schema\", file, message: `Not JSON: ${reason}` },\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -453,7 +801,13 @@
         }
       ],
       "deletion": "The check no longer reporting a row for a story the landed spec lacks",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (!spec.stories.has(row.story)) {",
+          "replacement": "if (false) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -471,7 +825,18 @@
         }
       ],
       "deletion": "The check no longer reporting repeated or mixed part labels",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "} else if (seen.has(part)) {",
+          "replacement": "} else if (false) {"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (part === undefined) {",
+          "replacement": "if (false) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -505,7 +870,13 @@
         }
       ],
       "deletion": "The check no longer reporting a ledger misnamed for its landed spec",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (name !== expected) {",
+          "replacement": "if (false) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -519,7 +890,13 @@
         }
       ],
       "deletion": "The check applying landed-spec rules to an in-flight ledger",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "ledger && landed.get(ledger.issue);",
+          "replacement": "ledger && (landed.get(ledger.issue) ?? specs[0]);"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -533,7 +910,18 @@
         }
       ],
       "deletion": "The check failing a test or enforcer row with no tests",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "clause: z.union([z.literal(1), z.literal(2)]),\n      tests: someTests,",
+          "replacement": "clause: z.union([z.literal(1), z.literal(2)]),\n      tests: someTests.min(1),"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "clause: z.literal(3),\n      tests: someTests,",
+          "replacement": "clause: z.literal(3),\n      tests: someTests.min(1),"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -546,8 +934,19 @@
           "name": "the repo's own specs folder has no findings"
         }
       ],
-      "deletion": "npm test no longer running the check over the repo's own specs folder",
-      "mutation": null,
+      "deletion": "npm test no longer failing when a ledger in the repo's own specs folder has a finding, such as one naming a missing test or a landed spec left without its ledger",
+      "mutation": [
+        {
+          "file": "docs/specs/bind.ledger.json",
+          "text": "\"name\": \"are typecheck, lint, test, check:generated, check:plugin, specs check and docs check, in that order\"",
+          "replacement": "\"name\": \"a test nobody wrote\""
+        },
+        {
+          "file": "docs/specs/bind.ledger.json",
+          "text": "scorpion/issues/137\",\n  \"rows\"",
+          "replacement": "scorpion/issues/1370\",\n  \"rows\""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -562,7 +961,23 @@
         }
       ],
       "deletion": "The coverage brief no longer pointing at the specs rules file's rule, or restating it",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "by the rule under *Classifying a story* in `docs/specs/AGENTS.md`: read it there and apply it as written, splitting",
+          "replacement": "by your own judgement, splitting"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "read it there and apply it as written, splitting",
+          "replacement": "a one-off event is `done`, and wording pins count as `test`, splitting"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "read it there and apply it as written, splitting",
+          "replacement": "an artifact or code behaviour is `test`, splitting"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -587,7 +1002,13 @@
         }
       ],
       "deletion": "The coverage brief no longer returning every row on a first run",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " With no ledger given, return a row for every story and part.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -611,8 +1032,24 @@
           "name": "the coverage brief returns every row on a first run, and only the changed rows, each with its reason, against a ledger on main"
         }
       ],
-      "deletion": "The coverage brief no longer returning only changed rows, each with its reason",
-      "mutation": null,
+      "deletion": "The coverage brief no longer returning only changed rows, each with its reason, or no longer asking why a class changed",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "return only the rows to add, change or remove, each with its reason",
+          "replacement": "return every row, each changed one with its reason"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "change or remove, each with its reason, and for",
+          "replacement": "change or remove, and for"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": ", and for a class flip say why the class changed",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -637,7 +1074,13 @@
         }
       ],
       "deletion": "The coverage brief no longer carrying each changed row's reason in its report",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "change or remove, each with its reason, and for a class flip say why the class changed.",
+          "replacement": "change or remove."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -662,7 +1105,23 @@
         }
       ],
       "deletion": "The spec-review skill's aggregate report, first-sub-issue `## Story ledger` section and closure PR body no longer carrying each changed row's reason",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "or which rows changed, each with its reason.",
+          "replacement": "or which rows changed."
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "or each changed row, with its reason>",
+          "replacement": "or each changed row>"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "each changed row with its reason, or \"unchanged\">",
+          "replacement": "each changed row, or \"unchanged\">"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -677,7 +1136,23 @@
         }
       ],
       "deletion": "The skill no longer putting the ledger in the first findings sub-issue",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "the first sub-issue's body carries the full ledger, as a fenced JSON block, so that",
+          "replacement": "the first sub-issue's body names the ledger's path, so that"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "```json\n<the full ledger from step 5>\n```\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- [ ] `docs/specs/<slug>.ledger.json` is committed, holding the ledger above, and `npm run specs -- check` passes\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -702,7 +1177,18 @@
         }
       ],
       "deletion": "The skill no longer committing the ledger in the closure PR",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "It lands the spec, commits its ledger, accepts",
+          "replacement": "It lands the spec, accepts"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Commit the spec file, the spec's ledger and the",
+          "replacement": "Commit the spec file and the"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -716,16 +1202,38 @@
           "name": "a landed spec with no ledger beside it is a finding"
         },
         {
-          "file": "tests/specs-check.test.ts",
-          "name": "the repo's own specs folder has no findings"
-        },
-        {
           "file": "tests/check.test.ts",
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
       "deletion": "specs check no longer reporting a landed spec with no ledger, or the Stop hook, pre-push or CI no longer running it through check",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (ledgered.has(spec.issue) || malformed.has(expected)) continue;",
+          "replacement": "continue;"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  {\n    name: \"specs check\",\n    command: \"npm\",\n    args: [\"run\", \"specs\", \"--\", \"check\"],\n  },\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -740,7 +1248,13 @@
         }
       ],
       "deletion": "Closure's file check no longer allowing the spec's ledger",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "must list only the new spec file, the spec's ledger and the",
+          "replacement": "must list only the new spec file and the"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -767,7 +1281,38 @@
         }
       ],
       "deletion": "specs check no longer reporting a ledger misnamed for its landed spec, specs closure rejecting the ledger beside it or CI no longer running it on a close-spec- branch, or the Stop hook, pre-push or CI no longer running check",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (name !== expected) {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": ".filter((path) => !closureFolders.some((folder) => path.startsWith(folder)))",
+          "replacement": ".filter(\n      (path) =>\n        path.endsWith(\".ledger.json\") ||\n        !closureFolders.some((folder) => path.startsWith(folder)),\n    )"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - if: startsWith(github.head_ref, 'close-spec-')\n        run: npm run specs -- closure --base origin/main\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -782,7 +1327,18 @@
         }
       ],
       "deletion": "The skill no longer running npm run specs -- check before handing on a ledger",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": ", then run the specs check on it: `npm run specs -- check`. It must report no finding for that file.",
+          "replacement": "."
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " Never hand on a ledger the check rejects: when you can't make it pass, restore the ledger, tell the operator what the check reported, and stop.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -800,16 +1356,52 @@
           "name": "a named test whose file is missing is a finding"
         },
         {
-          "file": "tests/specs-check.test.ts",
-          "name": "the repo's own specs folder has no findings"
-        },
-        {
           "file": "tests/check.test.ts",
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a named test whose title isn't a test( or it( title in its file is a finding"
         }
       ],
       "deletion": "specs check no longer rejecting a ledger that breaks its schema or names a missing test, or the Stop hook, pre-push or CI no longer running it through check",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/ledger.ts",
+          "text": "parsed.error.issues.map((issue) => {",
+          "replacement": "parsed.error.issues.slice(0, 0).map((issue) => {"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (titles === null || titles === undefined) {",
+          "replacement": "if (titles === null || titles === undefined) continue;\n      if (false) {"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "} else if (!titles.has(named.name)) {",
+          "replacement": "} else if (false) {"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  {\n    name: \"specs check\",\n    command: \"npm\",\n    args: [\"run\", \"specs\", \"--\", \"check\"],\n  },\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -824,7 +1416,23 @@
         }
       ],
       "deletion": "The skill no longer listing eval-only rows apart from findings",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "listed by story: they aren't findings until an evals framework exists.",
+          "replacement": "listed by story: these are findings too."
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "; (b) the `eval-only` rows, listed by story: they aren't findings until an evals framework exists",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": ", the coverage report's eval-only rows listed but not counted as findings",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -849,7 +1457,13 @@
         }
       ],
       "deletion": "The skill no longer grouping findings one sub-issue per spec subsection",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "one sub-issue per spec subsection and axis.",
+          "replacement": "one sub-issue per axis."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -874,7 +1488,18 @@
         }
       ],
       "deletion": "The skill no longer grouping by axis as well as subsection",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "one sub-issue per spec subsection and axis.",
+          "replacement": "one sub-issue per spec subsection."
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- Conformance and coverage findings never share a sub-issue, even within one subsection, so one axis can't mask the other.\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -899,7 +1524,18 @@
         }
       ],
       "deletion": "The skill no longer splitting a group too big for one agent session",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- When a group is too big for one agent session to finish, split it into sub-issues that each fit one, such as by story range.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "to finish, split it into sub-issues that each fit one, such as by story range.",
+          "replacement": "to finish, say so in its body."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -924,7 +1560,23 @@
         }
       ],
       "deletion": "The skill no longer listing each finding with its axis and spec line",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": ", listing its findings, each with its axis and the spec line it traces to",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- **<conformance | coverage>**: <what",
+          "replacement": "- <what"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " Spec: \"<the spec line it traces to>\".",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -949,7 +1601,13 @@
         }
       ],
       "deletion": "The sift no longer matching finding by finding",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": ", and finding by finding: a sub-issue may list several findings, so set each new finding against each finding it lists, never against the sub-issue as a whole",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1035,7 +1693,23 @@
         }
       ],
       "deletion": "CONTEXT.md losing Story ledger, Pinned or Eval-only story under Building the product",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "**Story ledger**:\nA spec's record of how each of its stories is pinned, one row per story, or per part of a split story. A one-off event in a story is recorded as done, with its evidence.\n_Avoid_: traceability matrix, coverage report\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "**Pinned**:\nA story is pinned when a named deterministic test fails if what the story names is deleted.\n_Avoid_: tested, covered (an eval case covers; only a test pins)\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "**Eval-only story**:\nA story, or part of one, that only an agent's judgement satisfies, so only an eval case can pin it. A story with an eval case is \"covered by an eval\", never \"pinned\".\n_Avoid_: untestable story\n\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1049,7 +1723,18 @@
         }
       ],
       "deletion": "CONTEXT.md no longer reserving pinned for a deterministic test and covered by an eval for an eval case",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "pinned when a named deterministic test fails",
+          "replacement": "pinned when a test or an eval case fails"
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": " A story with an eval case is \"covered by an eval\", never \"pinned\".",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {

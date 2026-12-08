@@ -117,6 +117,9 @@ describe("specs check: every ledger", () => {
         row({ story: 3, class: "done", clause: 0, tests: [], mutation: "x" }),
         row({ story: 4, tests: [{ file: "../outside.test.ts", name: "x" }] }),
         row({ story: 5, tests: [{ file: "/abs/x.test.ts", name: "x" }] }),
+        row({ story: 6, tests: [{ file: "tests/thing.test.ts" }] }),
+        row({ story: 7, tests: [{ name: "the thing works" }] }),
+        row({ story: 8, evalCase: "x" }),
       ]),
     });
     const result = await check(cwd);
@@ -131,6 +134,87 @@ describe("specs check: every ledger", () => {
     assert.ok(properties.includes("rows.2.mutation"), properties.join());
     assert.ok(properties.includes("rows.3.tests.0.file"), properties.join());
     assert.ok(properties.includes("rows.4.tests.0.file"), properties.join());
+    assert.ok(properties.includes("rows.5.tests.0.name"), properties.join());
+    assert.ok(properties.includes("rows.6.tests.0.file"), properties.join());
+    assert.ok(properties.includes("rows.7.evalCase"), properties.join());
+  });
+
+  test("a ledger that doesn't name its spec issue's URL breaks the schema", async () => {
+    const cwd = await makeRepo({
+      "docs/specs/no-issue.ledger.json": JSON.stringify({ rows: [] }),
+      "docs/specs/number.ledger.json": JSON.stringify({
+        issue: "#99",
+        rows: [],
+      }),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file, f.property]),
+      [
+        ["ledger-schema", "docs/specs/no-issue.ledger.json", "issue"],
+        ["ledger-schema", "docs/specs/number.ledger.json", "issue"],
+      ],
+    );
+  });
+
+  test("a row without one of its columns breaks the schema", async () => {
+    // Every column but `part`, which only a split story's rows carry.
+    const columns = Object.keys(row());
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [ledgerPath]: ledger(
+        columns.map((column) => {
+          const { [column]: _, ...rest } = row();
+          return rest;
+        }),
+      ),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property]),
+      columns.map((column, r) => ["ledger-schema", `rows.${r}.${column}`]),
+    );
+  });
+
+  test("a row whose clause isn't one of its class's breaks the schema", async () => {
+    const clauses = {
+      done: [0],
+      test: [1, 2],
+      enforcer: [3],
+      "eval-only": [4],
+    };
+    const rows = Object.entries(clauses).flatMap(([cls, own]) =>
+      [0, 1, 2, 3, 4].map((clause) => ({
+        row: row({ class: cls, clause, tests: [] }),
+        allowed: own.includes(clause),
+      })),
+    );
+    const cwd = await makeRepo({
+      [ledgerPath]: ledger(rows.map((r) => r.row)),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property]),
+      rows.flatMap(({ allowed }, r) =>
+        allowed ? [] : [["ledger-schema", `rows.${r}.clause`]],
+      ),
+    );
+  });
+
+  test("every ledger in the folder is checked", async () => {
+    const names = ["a", "b", "c"].map((n) => `docs/specs/${n}.ledger.json`);
+    const cwd = await makeRepo(
+      Object.fromEntries(names.map((name) => [name, "{ not json"])),
+    );
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => f.file),
+      names,
+    );
   });
 
   test("a ledger that isn't JSON is a schema finding", async () => {
