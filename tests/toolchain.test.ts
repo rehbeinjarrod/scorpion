@@ -206,6 +206,16 @@ describe("test coverage", () => {
   });
 });
 
+describe("stryker.config.json", () => {
+  // The number itself, so the floor can't be lowered or dropped unnoticed.
+  test("holds the mutation floor that a full mutate run must reach", async () => {
+    const config = JSON.parse(
+      await readFile(join(repoRoot, "stryker.config.json"), "utf8"),
+    );
+    assert.equal(config.thresholds?.break, 92);
+  });
+});
+
 describe("check:plugin", () => {
   // The whole script, so neither a skip path nor `--profile directory`, whose
   // findings matter only once the repo is public, can be added to it.

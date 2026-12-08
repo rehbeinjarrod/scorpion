@@ -995,9 +995,25 @@
       "part": "b",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "holds the mutation floor that a full mutate run must reach"
+        }
+      ],
       "deletion": "`stryker.config.json` losing its floor, `thresholds.break`, or having it lowered, so that a full run no longer exits 1 at the score it is meant to hold",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "stryker.config.json",
+          "text": "\"thresholds\": { \"break\": 92 }",
+          "replacement": "\"thresholds\": {}"
+        },
+        {
+          "file": "stryker.config.json",
+          "text": "\"break\": 92",
+          "replacement": "\"break\": 91"
+        }
+      ],
       "evalCase": null
     },
     {
