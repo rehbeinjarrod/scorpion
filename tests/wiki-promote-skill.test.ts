@@ -10,7 +10,7 @@ const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
 // Spec #1, stories 47a and 49a: what the promote skill and the wiki rules say
 // about where a finding goes and how a promoted ADR is drafted, pinned in
-// place. An agent following them (47b, 49b) needs an eval.
+// place. An agent following them (47b, 49c) needs an eval.
 describe("the wiki-promote skill's destinations and the rules' Promote section", () => {
   const skill = () => read(".claude/skills/wiki-promote/SKILL.md");
   const rules = () => read("docs/research/AGENTS.md");

@@ -1877,6 +1877,46 @@
     {
       "story": 49,
       "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "only the moves in the spec's table pass, of every pair of statuses, new and deleted included"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "runs history check against origin/main on pull requests only, with full history"
+        }
+      ],
+      "deletion": "A promoted ADR starting as anything but `proposed`",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"new\", to: \"proposed\", mayChange: \"anything\" },",
+          "replacement": "{ from: \"new\", to: \"proposed\", mayChange: \"anything\" },\n  { from: \"new\", to: \"accepted\", mayChange: \"anything\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"new\", to: \"proposed\", mayChange: \"anything\" },",
+          "replacement": "{ from: \"new\", to: \"proposed\", mayChange: \"anything\" },\n  { from: \"new\", to: \"rejected\", mayChange: \"anything\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"new\", to: \"proposed\", mayChange: \"anything\" },",
+          "replacement": "{ from: \"new\", to: \"proposed\", mayChange: \"anything\" },\n  { from: \"new\", to: \"superseded\", mayChange: \"anything\" },"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "run: npm run history -- check --base origin/main",
+          "replacement": "run: npm run history"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 49,
+      "part": "c",
       "class": "eval-only",
       "clause": 4,
       "tests": [],
