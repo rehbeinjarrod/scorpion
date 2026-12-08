@@ -1,0 +1,2202 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/212",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "mutations on a row that names no tests, or malformed ones, break the schema"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a replacement is used as written, and may be empty"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a row whose tests catch its mutations has no findings and exits 0"
+        }
+      ],
+      "deletion": "The ledger schema no longer holding a row's mutations as a list of a file in the repo, the exact text to change and a replacement that differs from it and may be empty, or `specs pinned` not applying the replacement as written",
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "file: repoPath.meta(",
+          "replacement": "file: z.string().meta("
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "text: z.string().min(1).meta(",
+          "replacement": "text: z.string().meta("
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "(mutation) => mutation.text !== mutation.replacement",
+          "replacement": "() => true"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "replacement: z.string().meta(",
+          "replacement": "replacement: z.string().min(1).meta("
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "z.array(ledgerMutation).min(1)",
+          "replacement": "z.array(ledgerMutation).length(1)"
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "return (\n    source.slice(0, start) +\n    mutation.replacement +\n    source.slice(start + mutation.text.length)\n  );",
+          "replacement": "return source.replace(mutation.text, mutation.replacement);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a row whose tests catch its mutations has no findings and exits 0"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "each mutation is applied on its own, with the file put back after it"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "another test in the file that hangs doesn't hold up the named one"
+        }
+      ],
+      "deletion": "`specs pinned` no longer applying a row's mutations, leaving one applied when the next runs, or running more than the row's named tests",
+      "mutation": [
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "await writeFile(target.path, target.mutated);",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "await writeFile(target.path, target.source);",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/run-tests.ts",
+          "text": "const filters = options.wholeFile\n    ? []",
+          "replacement": "const filters = true\n    ? []"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a mutation none of the row's named tests catches is a finding"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a mutation that only stops the test file loading is not caught"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a mutation that makes the test file hang is not caught, and the run still ends"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a test whose hook fails before it runs catches nothing"
+        }
+      ],
+      "deletion": "`specs pinned` no longer reporting a mutation none of the row's named tests catches, or taking a test that didn't run for one that caught it",
+      "mutation": [
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "if (outcomes.includes(\"failed\")) continue;",
+          "replacement": "continue;"
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "if (outcomes.includes(\"failed\")) continue;",
+          "replacement": "if (outcomes.some((o) => o !== \"passed\")) continue;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a named test that catches none of the row's mutations is a finding"
+        }
+      ],
+      "deletion": "`specs pinned` no longer reporting a named test that catches none of the row's mutations",
+      "mutation": [
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "if (catchers.has(t)) continue;",
+          "replacement": "continue;"
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "if (outcome === \"failed\") catchers.add(t);",
+          "replacement": "catchers.add(t);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a named test that fails with nothing mutated is a finding, not a catch"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a named test that doesn't run is a finding: missing, skipped, todo, or in a file that doesn't load"
+        }
+      ],
+      "deletion": "`specs pinned` no longer reporting a named test that fails with nothing mutated, or one that doesn't run",
+      "mutation": [
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "if (outcome === \"passed\") continue;",
+          "replacement": "if (outcome !== \"not-run\") continue;"
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "if (outcome === \"passed\") continue;",
+          "replacement": "if (outcome !== \"failed\") continue;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "runs on every ledger, or only on the one named"
+        }
+      ],
+      "deletion": "`specs pinned` running on every ledger when one is named, or not on every ledger when none is",
+      "mutation": [
+        {
+          "file": "src/specs/cli.ts",
+          "text": "paths = [path];",
+          "replacement": "paths = (await ledgerNames(resolve(cwd, defaultSpecsPath))).map((name) =>\n      join(cwd, defaultSpecsPath, name),\n    );"
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "(await ledgerNames(specs)).map(",
+          "replacement": "(await ledgerNames(specs)).slice(0, 1).map("
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a mutation none of the row's named tests catches is a finding"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a named test that catches none of the row's mutations is a finding"
+        }
+      ],
+      "deletion": "`specs pinned` no longer printing its findings as JSON, a finding no longer naming its ledger, row and mutation or test, or exiting 0 when there are any",
+      "mutation": [
+        {
+          "file": "src/specs/cli.ts",
+          "text": "exitCode: findings.length > 0 ? 1 : 0,",
+          "replacement": "exitCode: 0,"
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "stdout: `${JSON.stringify({ findings }, null, 2)}\\n`",
+          "replacement": "stdout: `${findings.map((f) => f.message).join(\"\\n\")}\\n`"
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "const file = displayPath(cwd, path);",
+          "replacement": "const file = \"\";"
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "property: `rows.${index}`",
+          "replacement": "property: \"rows\""
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "rule: \"mutation-uncaught\",\n      file,\n      property: `${property}.mutation.${m}`,",
+          "replacement": "rule: \"mutation-uncaught\",\n      file,\n      property,"
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "rule: \"test-catches-nothing\",\n      file,\n      property: `${property}.tests.${t}`,",
+          "replacement": "rule: \"test-catches-nothing\",\n      file,\n      property,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a mutation whose text doesn't appear exactly once in its file is a finding"
+        }
+      ],
+      "deletion": "`specs check` no longer reporting a mutation whose text is missing from its file or appears there more than once, or whose file is gone",
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (stale) findings.push(stale);",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/ledger.ts",
+          "text": "if (first !== -1 && source.indexOf(mutation.text, first + 1) === -1) return;",
+          "replacement": "if (first !== -1) return;"
+        },
+        {
+          "file": "src/specs/ledger.ts",
+          "text": "if (first !== -1 && source.indexOf(mutation.text, first + 1) === -1) return;",
+          "replacement": "if (source.indexOf(mutation.text, first + 1) === -1) return;"
+        },
+        {
+          "file": "src/specs/ledger.ts",
+          "text": "if (source === null) {\n    return {",
+          "replacement": "if (source === null) {\n    return;\n    return {"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a row that names tests and has no mutations breaks the schema"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "mutations on a row that names no tests, or malformed ones, break the schema"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "the JSON Schema also requires mutations on rows that name tests, and allows them on no other"
+        }
+      ],
+      "deletion": "The ledger schema letting a row that names tests have no mutations, or any other row have some, in Zod or in the generated JSON Schema",
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "if (namesTests === (mutation !== null)) return;",
+          "replacement": "if (namesTests || mutation === null) return;"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "if (namesTests === (mutation !== null)) return;",
+          "replacement": "if (!namesTests || mutation !== null) return;"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "z.array(ledgerMutation).min(1)",
+          "replacement": "z.array(ledgerMutation)"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "const noMutation = z\n  .null({ message: \"A row that names no tests has no mutations\" })",
+          "replacement": "const noMutation = z\n  .array(ledgerMutation)\n  .nullable()"
+        },
+        {
+          "file": "schemas/ledger.schema.json",
+          "text": "\"type\": \"null\",\n                \"description\": \"Null: a row that names no tests has no mutations\"\n              }\n            },\n            \"required\": [\n              \"story\",\n              \"deletion\",\n              \"evalCase\",\n              \"class\",\n              \"clause\",\n              \"tests\",\n              \"mutation\"\n            ],\n            \"additionalProperties\": false\n          }\n        ]",
+          "replacement": "\"type\": \"array\",\n                \"description\": \"Null: a row that names no tests has no mutations\"\n              }\n            },\n            \"required\": [\n              \"story\",\n              \"deletion\",\n              \"evalCase\",\n              \"class\",\n              \"clause\",\n              \"tests\",\n              \"mutation\"\n            ],\n            \"additionalProperties\": false\n          }\n        ]"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief asks for the mutations with each row that names tests"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill runs specs pinned on the ledger before it sorts the run as findings or clean"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the specs rules say the coverage reviewer writes the mutations and the review runs specs pinned"
+        }
+      ],
+      "deletion": "The coverage brief or the specs rules no longer having the coverage reviewer write the mutations with each row, or the skill or the rules no longer running `specs pinned` on the ledger before the run ends as findings or clean",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Write the mutations with each row that names tests: in `mutation`, one or more runnable versions of its `deletion`, as *The story ledger* in `docs/specs/AGENTS.md` describes them, so that its tests catch every mutation between them and each test at least one. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Then prove its rows: `npm run specs -- pinned docs/specs/<slug>.ledger.json`. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "from both reports, including those step 4 added,",
+          "replacement": "from both reports,"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " The coverage reviewer writes the mutations with each row, and the review runs `specs pinned` on the ledger before it ends as findings or clean.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A coverage reviewer writing the mutations with each row, and the review running `specs pinned` on the ledger",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill and the specs rules say a mutation removes what deletion describes and no more, and one that doesn't is corrected"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief asks for the mutations with each row that names tests"
+        }
+      ],
+      "deletion": "The specs rules or the spec-review skill no longer saying that a mutation removes what `deletion` describes and no more, or that one that doesn't is corrected",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": ": a fair one removes what `deletion` describes and no more.",
+          "replacement": "."
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " Correct one that doesn't, whether or not the tests catch it, so that no row passes by breaking something else, such as the file's syntax.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " A mutation removes what `deletion` describes and no more.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "A **fair** mutation removes what `deletion` describes and no more. ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "Correct one that isn't, even when the tests catch it, so that no row passes by breaking something else, such as the file's syntax. ",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A reviewer judging whether a mutation is fair, and correcting one that isn't",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill and the specs rules make a fair mutation the named tests miss a coverage finding"
+        }
+      ],
+      "deletion": "The spec-review skill or the specs rules no longer making a fair mutation that the named tests miss a coverage finding, for the test to be fixed",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "When it is fair, it is a **coverage finding**: the tests miss the break, so a test needs fixing. ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "A fair mutation that the named tests miss is a coverage finding: fix the test, not the mutation. ",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A review raising a fair mutation that the named tests miss as a coverage finding, rather than changing the mutation",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "never changes the checkout, even when a git hook's variables name it"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "never writes through a link out of the clone"
+        }
+      ],
+      "deletion": "`specs pinned` changing the checkout, through a git hook's variables or a link out of the clone, or by working in the checkout itself",
+      "mutation": [
+        {
+          "file": "src/git/clone.ts",
+          "text": "return await use({ root, temp, env: cloneEnv });",
+          "replacement": "return await use({ root: checkout, temp, env: cloneEnv });"
+        },
+        {
+          "file": "src/git/clone.ts",
+          "text": "!key.startsWith(\"GIT_\") && ",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "return path.startsWith(clone.root + sep) ? path : null;",
+          "replacement": "return path;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "b",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
+        },
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "covers the whole scope, and exits 1 when the score is below the floor"
+        }
+      ],
+      "deletion": "`mutate` changing files in the checkout while it runs, instead of only in the throwaway clone",
+      "mutation": [
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "await mutateChanged(clone, changed)",
+          "replacement": "await mutateChanged({ ...clone, root: cwd }, changed)"
+        },
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "await runStryker(clone, wholeScope)",
+          "replacement": "await runStryker({ ...clone, root: cwd }, wholeScope)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "holds the checkout's files as they stand, but not ignored ones"
+        },
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
+        }
+      ],
+      "deletion": "The clone holding a file as last committed, leaving out an untracked one, or holding an ignored one",
+      "mutation": [
+        {
+          "file": "src/git/clone.ts",
+          "text": "await ifExists(() => copyEntry(join(checkout, path), join(root, path)));",
+          "replacement": "await runGit(root, env, \"checkout\", \"HEAD\", \"--\", path).catch(() =>\n      ifExists(() => copyEntry(join(checkout, path), join(root, path))),\n    );"
+        },
+        {
+          "file": "src/git/clone.ts",
+          "text": "    \"--others\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/git/clone.ts",
+          "text": "    \"--exclude-standard\",\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "keeps the tests' temporary files beside the clone, and leaves nothing behind"
+        },
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
+        }
+      ],
+      "deletion": "A run keeping its temporary files outside the folder that holds its clone, or leaving the clone or those files behind",
+      "mutation": [
+        {
+          "file": "src/git/clone.ts",
+          "text": "{ ...withoutCaller(env), TMPDIR: temp }",
+          "replacement": "{ ...withoutCaller(env) }"
+        },
+        {
+          "file": "src/git/clone.ts",
+          "text": "await rm(folder, { recursive: true, force: true, maxRetries: 3 });",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a clone a killed run leaves is one temp sweep removes"
+        }
+      ],
+      "deletion": "A clone left by a killed run no longer being named so that `temp sweep` removes it",
+      "mutation": [
+        {
+          "file": "src/git/clone.ts",
+          "text": "`${tempPrefix}clone-`",
+          "replacement": "\"clone-\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
+        },
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "mutates an expression of several lines when the branch changed its first or last, but not one around the change"
+        },
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "compares with the merge base, so lines main changed since aren't mutated"
+        }
+      ],
+      "deletion": "`mutate --base` mutating lines the branch didn't change, files outside the scope, or lines the base changed since the merge base",
+      "mutation": [
+        {
+          "file": "src/mutate/changed.ts",
+          "text": "isChanged(start.line) || isChanged(end.line)",
+          "replacement": "true"
+        },
+        {
+          "file": "src/mutate/scope.ts",
+          "text": "        !path.startsWith(excluded) &&\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "await mergeBaseOf(cwd, base, env)",
+          "replacement": "base"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "says there is nothing to mutate, and exits 0, when no line in scope changed"
+        }
+      ],
+      "deletion": "`mutate --base` no longer saying there is nothing to mutate, or not exiting 0, when no line in scope changed",
+      "mutation": [
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "return output({ message, survivors: [] }, 0);",
+          "replacement": "return output({ survivors: [] }, 0);"
+        },
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "return output({ message, survivors: [] }, 0);",
+          "replacement": "return output({ message, survivors: [] }, 1);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
+        }
+      ],
+      "deletion": "`mutate` leaving out a survivor, a mutant no test reaches, or a listed one's file, line, original or replacement",
+      "mutation": [
+        {
+          "file": "src/mutate/survivors.ts",
+          "text": "if (status === \"Survived\") return \"survived\";",
+          "replacement": ""
+        },
+        {
+          "file": "src/mutate/survivors.ts",
+          "text": "if (status === \"NoCoverage\") return \"no-coverage\";",
+          "replacement": ""
+        },
+        {
+          "file": "src/mutate/survivors.ts",
+          "text": "return { file, line, status: named, original, replacement };",
+          "replacement": "return { file: \"\", line, status: named, original, replacement };"
+        },
+        {
+          "file": "src/mutate/survivors.ts",
+          "text": "return { file, line, status: named, original, replacement };",
+          "replacement": "return { file, line: 0, status: named, original, replacement };"
+        },
+        {
+          "file": "src/mutate/survivors.ts",
+          "text": "return { file, line, status: named, original, replacement };",
+          "replacement": "return { file, line, status: named, original: \"\", replacement };"
+        },
+        {
+          "file": "src/mutate/survivors.ts",
+          "text": "return { file, line, status: named, original, replacement };",
+          "replacement": "return { file, line, status: named, original, replacement: \"\" };"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
+        },
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "mutates an expression of several lines when the branch changed its first or last, but not one around the change"
+        }
+      ],
+      "deletion": "`mutate --base` exiting other than 0 because it lists survivors",
+      "mutation": [
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "return output({ survivors: listSurvivors(report) }, 0);",
+          "replacement": "const survivors = listSurvivors(report);\n      return output({ survivors }, survivors.length > 0 ? 1 : 0);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md tells an agent whose ticket changed code in scope to run mutate once, after acting on the code review"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer telling an agent whose ticket changed `src/` outside `src/schemas/` to run `mutate`, after acting on the code review and before finishing",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before finishing. ",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "When your ticket changed `src/` outside `src/schemas/`, run",
+          "replacement": "Run"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " once, after acting on the code review and before finishing.",
+          "replacement": " once."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent running `mutate` after acting on the code review, before finishing",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says to kill, simplify or give a reason for each survivor, with no suppression comments"
+        }
+      ],
+      "deletion": "The rule no longer saying to kill each survivor, simplify the code or give a reason in the final message, or no longer forbidding suppression comments",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message.",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " Never add a comment that suppresses one.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent answering each survivor with a test, simpler code or a good reason, and adding no suppression comment",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "the PR body lists the remaining survivors and their reasons, or says mutate was needed but not run"
+        }
+      ],
+      "deletion": "The `pr` skill's PR body losing its `## Survivors` section, the remaining survivors with their reasons, or the line saying `mutate` was needed but not run",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "\n## Survivors\n\n<The survivors that remain, each with its reason, and those killed or simplified away.>\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "list each survivor that remains, with its file, line, original and replacement, and the reason the thread gives for it, or say that none remain. Then say",
+          "replacement": "say"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": ": say that `mutate` was needed but not run.",
+          "replacement": ": leave the section out."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent raising a PR that lists the remaining survivors and their reasons, or says `mutate` was needed but not run",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it never runs mutate itself"
+        }
+      ],
+      "deletion": "The `pr` skill no longer saying never to run `mutate`, or running it in a step",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": " Never run `mutate` here either: the implement did, or the PR says it didn't.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Run `git push -u origin HEAD`,",
+          "replacement": "Run `npm run mutate -- --base origin/main`, then `git push -u origin HEAD`,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent raising a PR without running `mutate`",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say a survivor is never a spec-review finding"
+        }
+      ],
+      "deletion": "The specs rules no longer saying that a survivor is never a spec-review finding",
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "A survivor that `npm run mutate` lists is never a finding, on either axis: it is a question about the tests, answered while its ticket is built, and each review could raise new ones without end.\n\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A reviewer raising no survivor as a finding",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "covers the whole scope, and exits 1 when the score is below the floor"
+        },
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "exits 0 when the score is at the floor, though there are survivors"
+        }
+      ],
+      "deletion": "`mutate` with no base leaving out part of `src/`, mutating `src/schemas/`, or exiting other than 1 below the floor or 0 at it",
+      "mutation": [
+        {
+          "file": "src/mutate/scope.ts",
+          "text": "[`${root}**/*.ts`, `!${excluded}**`]",
+          "replacement": "[`${root}thing.ts`]"
+        },
+        {
+          "file": "src/mutate/scope.ts",
+          "text": "[`${root}**/*.ts`, `!${excluded}**`]",
+          "replacement": "[`${root}**/*.ts`]"
+        },
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "score < floor ? 1 : 0",
+          "replacement": "0"
+        },
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "score < floor ? 1 : 0",
+          "replacement": "score <= floor ? 1 : 0"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "b",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "`stryker.config.json` losing its floor, `thresholds.break`, or having it lowered, so that a full run no longer exits 1 at the score it is meant to hold",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/weekly-workflow.test.ts",
+          "name": "runs once a week and by hand, and on no pull request or push"
+        },
+        {
+          "file": "tests/weekly-workflow.test.ts",
+          "name": "the mutate job covers the whole scope on Node 24, and uploads its report even when it fails"
+        }
+      ],
+      "deletion": "The weekly workflow no longer running on a weekly schedule, or no longer running `mutate` over the whole scope",
+      "mutation": [
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "cron: \"23 17 * * 0\"",
+          "replacement": "cron: \"23 17 1 * *\""
+        },
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "npm run --silent mutate > mutate-report.json",
+          "replacement": "npm run --silent mutate -- --base origin/main > mutate-report.json"
+        },
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "      - run: npm run --silent mutate > mutate-report.json\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/weekly-workflow.test.ts",
+          "name": "has one job for mutate and one for specs pinned, and neither waits for the other"
+        },
+        {
+          "file": "tests/weekly-workflow.test.ts",
+          "name": "the pinned job covers every ledger on Node 24, and uploads its report even when it fails"
+        }
+      ],
+      "deletion": "The weekly workflow losing its separate job for `specs pinned`, or that job running on one ledger or waiting for the other",
+      "mutation": [
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "  pinned:\n    runs-on",
+          "replacement": "  pinned:\n    needs: mutate\n    runs-on"
+        },
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "specs -- pinned > pinned-report.json",
+          "replacement": "specs -- pinned docs/specs/bind.ledger.json > pinned-report.json"
+        },
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "      - run: npm run --silent specs -- pinned > pinned-report.json\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/weekly-workflow.test.ts",
+          "name": "the mutate job covers the whole scope on Node 24, and uploads its report even when it fails"
+        },
+        {
+          "file": "tests/weekly-workflow.test.ts",
+          "name": "the pinned job covers every ledger on Node 24, and uploads its report even when it fails"
+        }
+      ],
+      "deletion": "A weekly job no longer uploading its report, or uploading it only when the job passes",
+      "mutation": [
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "mutate > mutate-report.json\n      - if: always()\n        uses:",
+          "replacement": "mutate > mutate-report.json\n      - uses:"
+        },
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "pinned > pinned-report.json\n      - if: always()\n        uses:",
+          "replacement": "pinned > pinned-report.json\n      - uses:"
+        },
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "          path: mutate-report.json\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "          path: pinned-report.json\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/weekly-workflow.test.ts",
+          "name": "runs once a week and by hand, and on no pull request or push"
+        }
+      ],
+      "deletion": "The weekly workflow no longer starting by hand",
+      "mutation": [
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "  workflow_dispatch:\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/weekly-workflow.test.ts",
+          "name": "runs once a week and by hand, and on no pull request or push"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says how the mutation floor is set, that it is raised only by hand, and that a red weekly run blocks no PR"
+        }
+      ],
+      "deletion": "The weekly workflow running on pull requests, or the root AGENTS.md no longer saying that a red weekly run blocks no PR",
+      "mutation": [
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "  workflow_dispatch:\n",
+          "replacement": "  workflow_dispatch:\n  pull_request:\n"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " A red weekly run blocks no PR.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says how the mutation floor is set, that it is raised only by hand, and that a red weekly run blocks no PR"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer saying that the floor is the lower score of two full runs on one commit, rounded down, or that it is raised only by hand",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " Set it from two full runs on one commit, taking the lower score rounded down.",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " Raise it only by hand.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "part": "b",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #256 (#235, 56c5865): the floor set to 92 from two full runs on 26096f7, both 92.53%",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "part": "c",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "Whoever sets a new floor measuring it as the rule says, and raising it only by hand",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-properties.test.ts",
+          "name": "changing quote style or whitespace never changes grounding findings, and changing a digit produces one"
+        },
+        {
+          "file": "tests/wiki-grounding.test.ts",
+          "name": "a quotation may match its source across emphasis, a footnote mark and nested quotation marks"
+        }
+      ],
+      "deletion": "Grounding findings changing when only quote style or whitespace does",
+      "mutation": [
+        {
+          "file": "src/wiki/grounding.ts",
+          "text": "|“(?!\\s)[^”]+(?<!\\s)”/g",
+          "replacement": "/g"
+        },
+        {
+          "file": "src/wiki/grounding.ts",
+          "text": "    .replace(/[‘’]/g, \"'\")\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/grounding.ts",
+          "text": "    .replace(/[“”]/g, '\"')\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/grounding.ts",
+          "text": "    .replace(/\\s+/g, \" \")",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-properties.test.ts",
+          "name": "changing quote style or whitespace never changes grounding findings, and changing a digit produces one"
+        }
+      ],
+      "deletion": "Changing a digit on a page producing no grounding finding",
+      "mutation": [
+        {
+          "file": "src/wiki/grounding.ts",
+          "text": "if (texts.some((text) => grounds(text, claim))) continue;",
+          "replacement": "continue;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-properties.test.ts",
+          "name": "lint --fix twice gives the same files as once, and the fixable findings are gone"
+        }
+      ],
+      "deletion": "A second `lint --fix` changing files that the first left",
+      "mutation": [
+        {
+          "file": "src/wiki/fix.ts",
+          "text": "for (const finding of unlisted) {",
+          "replacement": "for (const finding of unlisted.slice(0, 1)) {"
+        },
+        {
+          "file": "src/wiki/fix.ts",
+          "text": "  if (unlisted.length > 0 && (await kindOf(index)) === undefined) {\n    await writeFile(index, \"# Research index\\n\");\n  }\n  const byName = await filesByName(root);",
+          "replacement": "  const byName = await filesByName(root);\n  if (unlisted.length > 0 && (await kindOf(index)) === undefined) {\n    await writeFile(index, \"# Research index\\n\");\n  }"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-properties.test.ts",
+          "name": "lint --fix twice gives the same files as once, and the fixable findings are gone"
+        }
+      ],
+      "deletion": "`lint --fix` leaving the findings it can fix",
+      "mutation": [
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "const fixed = await fixWiki(wiki, findings);",
+          "replacement": "const fixed: Finding[] = [];"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-properties.test.ts",
+          "name": "moving a page there and back restores it and the links to it, and it really moves in between"
+        }
+      ],
+      "deletion": "Moving a page there and back leaving the page, or a link to it, other than it was, or a link to it broken in between",
+      "mutation": [
+        {
+          "file": "src/wiki/move.ts",
+          "text": "const shortens = file !== future && inFolder && path.startsWith(\"../\");",
+          "replacement": "const shortens = false;"
+        },
+        {
+          "file": "src/wiki/move.ts",
+          "text": "edits.push({ start: offset + start, end: offset + end, text: \"\" });",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/move.ts",
+          "text": "    writes.set(other, applyEdits(text, edits));\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-properties.test.ts",
+          "name": "moving a page there and back restores it and the links to it, and it really moves in between"
+        }
+      ],
+      "deletion": "`move --apply` leaving the page where it was",
+      "mutation": [
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "if (apply) await applyMove(plan);",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [],
+      "deletion": "A property in `tests/wiki-properties.test.ts` losing its fixed seed or its 20 runs, so that a failure may not repeat or `npm test` slows down",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "a file without the three sections fails"
+        }
+      ],
+      "deletion": "A feature's file losing its section on what the user gets, how they use it or what they should see, or the map's test no longer noticing",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/ask-the-research-wiki.md",
+          "text": "## What you get\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/ask-the-research-wiki.md",
+          "text": "## How to use it\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/ask-the-research-wiki.md",
+          "text": "## What you should see\n",
+          "replacement": ""
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "text": "if (found.map(({ text }) => text).join() !== headings.join())",
+          "replacement": "if (false)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A feature's file telling a reader, in each section, what they need from the user's side",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "passes a valid feature file, and reports one that breaks the feature schema"
+        }
+      ],
+      "deletion": "The feature schema no longer requiring a file's entry points and the tests that pin it, or `docs check` no longer holding feature files to that schema",
+      "mutation": [
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "  if (file.startsWith(featuresFolder)) return feature;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/schemas/feature.ts",
+          "text": "\"entry-points\": z.array(z.string().min(1)).min(1).meta({",
+          "replacement": "\"entry-points\": z.array(z.string().min(1)).min(1).optional().meta({"
+        },
+        {
+          "file": "src/schemas/feature.ts",
+          "text": ".array(namedTest)\n      .min(1)",
+          "replacement": ".array(namedTest)\n      .min(1)\n      .optional()"
+        },
+        {
+          "file": "src/schemas/feature.ts",
+          "text": ".array(namedTest)\n      .min(1)",
+          "replacement": ".array(namedTest)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "an entry point in no feature fails, whatever its kind"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "a new subcommand fails until a feature lists it"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "an entry point in two features, or twice in one, fails"
+        }
+      ],
+      "deletion": "The map's test passing an entry point in no feature or in two, or the map itself leaving one out",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": "  - npm run mutate\n",
+          "replacement": ""
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "text": "if (files.length === 0) problems.push(`${entryPoint}: in no feature`);",
+          "replacement": ""
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "text": "if (files.length > 1)",
+          "replacement": "if (false)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "a file naming an entry point that doesn't exist fails"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "a file naming a test that doesn't exist fails"
+        }
+      ],
+      "deletion": "The map's test passing a file that names an entry point or a test that doesn't exist, or the map itself naming one",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": "  - npm run mutate\n",
+          "replacement": "  - npm run mutate\n  - npm run mutants\n"
+        },
+        {
+          "file": "docs/guides/reference/features/build-the-plugin.md",
+          "text": "  - npm run build\n",
+          "replacement": "  - npm run build\n  - npm run bundle\n"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "text": "else problems.push(`${file}: no entry point \"${entryPoint}\"`);",
+          "replacement": ""
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "text": "problems.push(`${file}: no test \"${name}\" in ${testFile}`);",
+          "replacement": "continue;"
+        },
+        {
+          "file": "docs/guides/reference/features/ask-the-research-wiki.md",
+          "text": "\"every answer links the pages it used\"",
+          "replacement": "\"every answer links its pages\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 44,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "a file naming another feature's entry point fails until it links that feature"
+        }
+      ],
+      "deletion": "A feature's file naming another feature's entry point without a link to that feature, or the map's test no longer noticing",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/ask-the-research-wiki.md",
+          "text": "[Keep the wiki sound](keep-the-wiki-sound.md)",
+          "replacement": "Keep the wiki sound"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "text": "problems.push(`${file}: names ${name} without a link to ${home}`);",
+          "replacement": "continue;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 44,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent choosing the main feature of an entry point that serves several",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 45,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "an entry point in no feature fails, whatever its kind"
+        }
+      ],
+      "deletion": "The map leaving out the repo's own tooling, or its test no longer counting npm scripts, git hooks, the repo's hooks or its skills as entry points",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/raise-a-pr-and-clean-up.md",
+          "text": "  - .claude/skills/pr/SKILL.md\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": "  - .githooks/pre-push\n",
+          "replacement": ""
+        },
+        {
+          "file": "tests/helpers/entry-points.ts",
+          "text": "\".githooks/*\", ",
+          "replacement": ""
+        },
+        {
+          "file": "tests/helpers/entry-points.ts",
+          "text": "\".claude/skills/*/SKILL.md\", ",
+          "replacement": ""
+        },
+        {
+          "file": "tests/helpers/entry-points.ts",
+          "text": "  \".claude/settings.json\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "tests/helpers/entry-points.ts",
+          "text": "if (name === \"prepare\") continue;",
+          "replacement": "continue;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 46,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "compares with the merge base, so changes main made since aren't the branch's"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "says in a finding what the branch may not do"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "editing a landed spec is a finding"
+        }
+      ],
+      "deletion": "`history check` no longer comparing with the merge base, no longer printing its findings as JSON, or exiting 0 when there are any",
+      "mutation": [
+        {
+          "file": "src/git/changes.ts",
+          "text": "const mergeBase = await mergeBaseOf(cwd, base, env);",
+          "replacement": "const mergeBase = base;"
+        },
+        {
+          "file": "src/history/cli.ts",
+          "text": "exitCode: findings.length > 0 ? 1 : 0,",
+          "replacement": "exitCode: 0,"
+        },
+        {
+          "file": "src/history/cli.ts",
+          "text": "stdout: `${JSON.stringify({ findings }, null, 2)}\\n`",
+          "replacement": "stdout: `${findings.map((f) => f.message).join(\"\\n\")}\\n`"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 47,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "only the moves in the spec's table pass, of every pair of statuses, new and deleted included"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a proposed ADR may be edited, as it stays proposed or is rejected"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "accepting an ADR may change its status and spec lines"
+        }
+      ],
+      "deletion": "`history check` passing an ADR move the spec's table doesn't list, or failing one it does",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"new\", to: \"proposed\", mayChange: \"anything\" },",
+          "replacement": "{ from: \"new\", to: \"proposed\", mayChange: \"anything\" },\n  { from: \"new\", to: \"accepted\", mayChange: \"anything\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"rejected\", to: \"rejected\", mayChange: \"link targets\" },",
+          "replacement": "{ from: \"rejected\", to: \"rejected\", mayChange: \"link targets\" },\n  { from: \"rejected\", to: \"proposed\", mayChange: \"anything\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"proposed\", to: \"deleted\", mayChange: \"anything\" },",
+          "replacement": ""
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"proposed\", to: \"rejected\", mayChange: \"anything\" },",
+          "replacement": "{ from: \"proposed\", to: \"rejected\", mayChange: \"link targets\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"proposed\", to: \"proposed\", mayChange: \"anything\" },",
+          "replacement": "{ from: \"proposed\", to: \"proposed\", mayChange: \"link targets\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "mayChange: { lines: [\"status\", \"spec\"] }",
+          "replacement": "mayChange: { lines: [\"status\"] }"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 48,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "accepting an ADR may change nothing but its status and spec lines"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a status line in an ADR's body isn't its status line"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "runs history check against origin/main on pull requests only, with full history"
+        }
+      ],
+      "deletion": "A PR that accepts an ADR changing more than its `status` and `spec` lines",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "mayChange: { lines: [\"status\", \"spec\"] }",
+          "replacement": "mayChange: \"anything\""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "run: npm run history -- check --base origin/main",
+          "replacement": "run: npm run history"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 49,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "superseding an ADR may change nothing but its status line"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "runs history check against origin/main on pull requests only, with full history"
+        }
+      ],
+      "deletion": "A PR that supersedes an ADR changing more than its `status` line",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "mayChange: { lines: [\"status\"] }",
+          "replacement": "mayChange: \"anything\""
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "mayChange: { lines: [\"status\"] }",
+          "replacement": "mayChange: { lines: [\"status\", \"spec\"] }"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "run: npm run history -- check --base origin/main",
+          "replacement": "run: npm run history"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 50,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a settled ADR can't be edited, but for a link's target"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a superseded ADR can't name another ADR instead"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a settled ADR can't be renamed, but a proposed one can"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "only the moves in the spec's table pass, of every pair of statuses, new and deleted included"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "runs history check against origin/main on pull requests only, with full history"
+        }
+      ],
+      "deletion": "A PR deleting, renaming or otherwise editing an accepted, rejected or superseded ADR",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"accepted\", to: \"accepted\", mayChange: \"link targets\" },",
+          "replacement": "{ from: \"accepted\", to: \"accepted\", mayChange: \"anything\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"accepted\", to: \"accepted\", mayChange: \"link targets\" },",
+          "replacement": "{ from: \"accepted\", to: \"accepted\", mayChange: \"link targets\" },\n  { from: \"accepted\", to: \"deleted\", mayChange: \"anything\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"rejected\", to: \"rejected\", mayChange: \"link targets\" },",
+          "replacement": "{ from: \"rejected\", to: \"rejected\", mayChange: \"anything\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"rejected\", to: \"rejected\", mayChange: \"link targets\" },",
+          "replacement": "{ from: \"rejected\", to: \"rejected\", mayChange: \"link targets\" },\n  { from: \"rejected\", to: \"deleted\", mayChange: \"anything\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"superseded\", to: \"superseded\", mayChange: \"link targets\" },",
+          "replacement": "{ from: \"superseded\", to: \"superseded\", mayChange: \"anything\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"superseded\", to: \"superseded\", mayChange: \"link targets\" },",
+          "replacement": "{ from: \"superseded\", to: \"superseded\", mayChange: \"link targets\" },\n  { from: \"superseded\", to: \"deleted\", mayChange: \"anything\" },"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "run: npm run history -- check --base origin/main",
+          "replacement": "run: npm run history"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 51,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "editing a landed spec is a finding"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "deleting or renaming a landed spec is a finding"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "runs history check against origin/main on pull requests only, with full history"
+        }
+      ],
+      "deletion": "A PR deleting, renaming or editing a landed spec",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"landed\", to: \"landed\", mayChange: \"link targets\" },",
+          "replacement": "{ from: \"landed\", to: \"landed\", mayChange: \"anything\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"landed\", to: \"landed\", mayChange: \"link targets\" },",
+          "replacement": "{ from: \"landed\", to: \"landed\", mayChange: \"link targets\" },\n  { from: \"landed\", to: \"deleted\", mayChange: \"anything\" },"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "run: npm run history -- check --base origin/main",
+          "replacement": "run: npm run history"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 52,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "changing a link's target in a landed spec passes"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a settled ADR can't be edited, but for a link's target"
+        }
+      ],
+      "deletion": "`history check` reporting a changed link target in a landed spec or a settled ADR",
+      "mutation": [
+        {
+          "file": "src/history/edits.ts",
+          "text": "pieces.push(text.slice(from, start));",
+          "replacement": "pieces.push(text.slice(from, end));"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 53,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "changing, adding or deleting shipped content without raising the version is a finding"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "lowering the version, or leaving one that can't be read, is a finding"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "runs history check against origin/main on pull requests only, with full history"
+        }
+      ],
+      "deletion": "A PR changing shipped content under `plugin/` without raising `version`",
+      "mutation": [
+        {
+          "file": "src/history/check.ts",
+          "text": "if (paths.some(isShipped))",
+          "replacement": "if (false)"
+        },
+        {
+          "file": "src/history/plugin-version.ts",
+          "text": "return path.startsWith(\"plugin/\") &&",
+          "replacement": "return path.startsWith(\"plugin/skills/\") &&"
+        },
+        {
+          "file": "src/history/plugin-version.ts",
+          "text": "isHigher(to, from)",
+          "replacement": "to !== from"
+        },
+        {
+          "file": "src/history/plugin-version.ts",
+          "text": "  return false;\n",
+          "replacement": "  return true;\n"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "run: npm run history -- check --base origin/main",
+          "replacement": "run: npm run history"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 54,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a change only in plugin/evals/ or outside the plugin needs no new version"
+        }
+      ],
+      "deletion": "A change only under `plugin/evals/` needing a version bump",
+      "mutation": [
+        {
+          "file": "src/history/plugin-version.ts",
+          "text": " && !path.startsWith(\"plugin/evals/\")",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 55,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "runs history check against origin/main on pull requests only, with full history"
+        }
+      ],
+      "deletion": "CI no longer running `history check` against `origin/main` on every pull request, with the history it needs",
+      "mutation": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - if: github.event_name == 'pull_request'\n        run: npm run history -- check --base origin/main\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "history -- check --base origin/main",
+          "replacement": "history -- check --base HEAD~1"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "if: github.event_name == 'pull_request'",
+          "replacement": "if: github.event_name == 'push'"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "          fetch-depth: 0\n",
+          "replacement": "          fetch-depth: 1\n"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "  pull_request:\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 56,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the ADR rules say an ADR is rejected only while proposed, and an accepted one dropped only by superseding it"
+        }
+      ],
+      "deletion": "The architecture rules no longer saying that an ADR can be rejected only while it is proposed, or that an accepted one is dropped only by superseding it",
+      "mutation": [
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": "An ADR can be rejected only while it is proposed, and only the operator",
+          "replacement": "Only the operator"
+        },
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": " An accepted ADR is dropped only by superseding it.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 57,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says a lifecycle gets a transition table only when all three conditions hold"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer saying that a lifecycle gets a transition table only when all three conditions hold",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": ", only when all three hold:",
+          "replacement": ":"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "- Its status is recorded in a file as one of a fixed set of values.\n",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "- Some change between two valid statuses is forbidden.\n",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "- A check can see the status before and after, and judge the move without knowing who approved it.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 57,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent deciding by those conditions whether a new lifecycle gets a table",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 58,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #243 to #248 (#222 to #227): every `test` and `enforcer` row in the seven landed ledgers given mutations that `specs pinned` passes; PR #249 (#228, 94dc77a) then made the schema require them",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 59,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #243 to #248: each lists the rows whose tests missed their mutations, and the tests fixed or added for them",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 60,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #250 to #255 (#229 to #234): the survivors in every `src/` folder outside `src/schemas/` triaged, with the counts before and after; PR #256 set the floor that holds the rest",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 61,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #239 (#218, ad19c93): #32 story 8 and Widen 4b name the history check's tests",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 62,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #239 (#218, ad19c93): #32 story 38b became `enforcer`, with picking the right ADRs split out as 38c, `eval-only`",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 63,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #257 (#236, c94b65e): all 102 `eval-only` rows classed again; five split, the other 97 unchanged",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 64,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "every row names judgement, or an enforcer and tests that exist"
+        }
+      ],
+      "deletion": "A row for one of this slice's rules in the conventions table no longer naming its enforcer, or a test that exists",
+      "mutation": [
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| Accepting an ADR changes only its `status` and `spec` lines | `npm run history -- check` |",
+          "replacement": "| Accepting an ADR changes only its `status` and `spec` lines | |"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| List every entry point under exactly one feature | `npm test` |",
+          "replacement": "| List every entry point under exactly one feature | judgement |"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| A mutation's text appears exactly once in its file | `npm run specs -- check` | `tests/specs-check.test.ts` `a mutation whose text doesn't appear exactly once in its file is a finding` |",
+          "replacement": "| A mutation's text appears exactly once in its file | `npm run specs -- check` | |"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 64,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The table leaving out one of this slice's rules: what counts as a rule is a judgement, as in story 25 of Conventions as lint rules",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 65,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Spec review of #212 at c94b65e, which writes this ledger and its mutations",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
