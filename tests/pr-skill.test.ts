@@ -42,6 +42,10 @@ describe("starting the pr skill", () => {
       text.slice(0, ticket),
       /Steps 1 and 2 only check: a stop in either leaves every file, commit and branch as it was/,
     );
+    assert.match(
+      text.slice(0, ticket),
+      /To \*\*stop\*\* is to tell the operator why and end there\./,
+    );
     for (const command of [
       /git add/,
       /git commit/,
@@ -59,7 +63,10 @@ describe("the pr skill's ticket checks", () => {
   test("it takes the ticket from the thread, including a number passed to it", () => {
     const ticket = section("## 1. Find the ticket");
 
-    assert.match(ticket, /normally the number the implement was started with/);
+    assert.match(
+      ticket,
+      /The ticket is the issue this thread built, normally the number the implement was started with\./,
+    );
     assert.match(
       ticket,
       /A number passed to this skill names the ticket outright/,
@@ -78,6 +85,10 @@ describe("the pr skill's ticket checks", () => {
   });
 
   test("it stops when the ticket is closed", () => {
+    assert.match(
+      section("## 1. Find the ticket"),
+      /gh api repos\/\{owner\}\/\{repo\}\/issues\/N --jq '\{state, /,
+    );
     assert.match(ticketRule("Closed"), /`state` is `closed`, so stop\./);
   });
 
