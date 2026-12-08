@@ -1,0 +1,73 @@
+---
+type: feature
+status: current
+date: 2026-12-08
+tags: [feature, tooling]
+entry-points:
+  - npm run check
+  - npm run check -- hook
+  - npm run typecheck
+  - npm run lint
+  - npm run format
+  - npm test
+  - npm run docs -- check
+  - npm run history -- check
+  - npm run mutate
+  - .claude/settings.json PreToolUse node scripts/check.ts hook push
+  - .claude/settings.json Stop node scripts/check.ts hook stop
+  - .githooks/pre-push
+tests:
+  - file: tests/check.test.ts
+    name: "runs every step in order and exits 0 when all pass"
+  - file: tests/check.test.ts
+    name: "runs every step after a failure, names each failed step and exits 1"
+  - file: tests/check-stop-hook.test.ts
+    name: "blocks a red check on a tree with an uncommitted change"
+  - file: tests/check-push-hook.test.ts
+    name: "refuses a push with --no-verify in any position"
+  - file: tests/pre-push.test.ts
+    name: "aborts the push while npm run check fails"
+  - file: tests/code-conventions.test.ts
+    name: "passes code that keeps every convention"
+  - file: tests/code-conventions.test.ts
+    name: "fails on a Biome warning"
+  - file: tests/code-conventions.test.ts
+    name: "fails on an enum, which lint leaves to it"
+  - file: tests/toolchain.test.ts
+    name: "below a floor makes npm test exit 1, though every test passes"
+  - file: tests/docs-check.test.ts
+    name: "reports a missing file and a missing heading anchor as JSON findings, and exits 1"
+  - file: tests/history-check.test.ts
+    name: "editing a landed spec is a finding"
+  - file: tests/mutate.test.ts
+    name: "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
+---
+
+# Keep the repo green
+
+## What you get
+
+Broken work stopped before it reaches `main`. One command checks the code, tests, generated files, plugin and docs, and hooks run it when an agent ends its turn or anyone pushes.
+
+## How to use it
+
+Run `npm run check`. `npm install` sets up the `pre-push` hook, and Claude Code loads the others from the repo's settings.
+
+While you work, run one part at a time:
+
+- `npm run typecheck`, `npm run lint` and `npm test` check the code. `npm run format` fixes what lint can fix.
+- `npm run docs -- check` checks the links, names and front matter of the docs.
+
+The other steps have homes of their own: `npm run specs -- check` is in [Review and close a spec](review-and-close-a-spec.md), and `npm run check:generated` and `npm run check:plugin` are in [Build the plugin](build-the-plugin.md).
+
+Two checks compare a branch with its base, and aren't steps of `npm run check`:
+
+- `npm run history -- check --base origin/main` reports forbidden changes to ADRs and landed specs, and a missing plugin version bump. CI runs it on every PR.
+- `npm run mutate -- --base origin/main` lists changes to your new code that no test notices. Run it once, before finishing. Without a base it covers the whole scope, which takes about an hour.
+
+## What you should see
+
+- **From `npm run check`**: each step's output, then a `pass` or `FAIL` line per step, and exit 1 when any failed.
+- **From the hooks**: an agent can't end its turn while the check is red and its work is uncommitted or unpushed. A red push is aborted, and an agent's `git push --no-verify` is refused. Hooks reach the check through `npm run check -- hook`.
+- **From `docs` and `history`**: JSON `findings`, and exit 1 when there are any.
+- **From `npm run mutate`**: JSON `survivors`, each with its file, line, original and replacement. With a base it exits 0 whatever it lists; without one, it exits 1 when the score is below the floor.

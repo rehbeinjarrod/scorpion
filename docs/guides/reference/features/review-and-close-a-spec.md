@@ -1,0 +1,52 @@
+---
+type: feature
+status: current
+date: 2026-12-08
+tags: [feature, specs]
+entry-points:
+  - .claude/skills/spec-review/SKILL.md
+  - npm run specs -- check
+  - npm run specs -- pinned
+  - npm run specs -- closure
+tests:
+  - file: tests/spec-review-skill.test.ts
+    name: "the skill takes a spec issue number as its argument"
+  - file: tests/spec-review-skill.test.ts
+    name: "the skill and the specs rules end each run in exactly one outcome, findings or a closure PR"
+  - file: tests/spec-review-skill.test.ts
+    name: "the closure PR body carries Closes #N for the spec issue"
+  - file: tests/specs-check.test.ts
+    name: "a ledger matching the schema, naming tests that exist, has no findings and exits 0"
+  - file: tests/specs-check.test.ts
+    name: "a landed spec story with no row is a finding"
+  - file: tests/specs-pinned.test.ts
+    name: "a row whose tests catch its mutations has no findings and exits 0"
+  - file: tests/specs-pinned.test.ts
+    name: "a mutation none of the row's named tests catches is a finding"
+  - file: tests/specs-closure.test.ts
+    name: "passes a closure branch changing only specs and ADRs"
+  - file: tests/specs-closure.test.ts
+    name: "reports a changed requirement, a research-wiki file and a source file"
+---
+
+# Review and close a spec
+
+## What you get
+
+Proof that a built spec does what it asked and that tests pin its stories, then one PR that closes it. A story ledger records how each story is pinned.
+
+## How to use it
+
+On a clean, up-to-date `main`, run `/spec-review <issue number>`. Only the operator can start it. Fix or waive what it finds and run it again, until it opens a closure PR for you to merge. The [specs rules](../../../specs/AGENTS.md) define the review and its outcomes.
+
+The checks behind it also run alone:
+
+- `npm run specs -- check` checks every ledger against its spec and the tests it names. [Keep the repo green](keep-the-repo-green.md) runs it too.
+- `npm run specs -- pinned [<ledger>]` breaks the code as each row describes, in a throwaway clone, and checks that the row's tests notice.
+- `npm run specs -- closure --base <ref>` checks that a closure branch changes only specs and ADRs. CI runs it on closure PRs.
+
+## What you should see
+
+- **From the review**: a conformance and a coverage report, then either sub-issues labelled `ready-for-agent` or one closure PR, never both.
+- **After you merge the closure PR**: the spec and its ledger in `docs/specs/`, its ADRs accepted and its issue closed.
+- **From each command**: JSON `findings`, and exit 1 when there are any.

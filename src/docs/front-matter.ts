@@ -4,6 +4,7 @@ import type * as z from "zod";
 import { readFrontMatter } from "../markdown/front-matter.ts";
 import { adr } from "../schemas/adr.ts";
 import { doc } from "../schemas/doc.ts";
+import { feature } from "../schemas/feature.ts";
 import { landedSpec } from "../schemas/spec.ts";
 import type { RepoFiles } from "./files.ts";
 
@@ -20,12 +21,13 @@ const templatesFolder = "docs/templates/";
 
 const decisionsFolder = "docs/architecture/decisions/";
 const specsFolder = "docs/specs/";
+const featuresFolder = "docs/guides/reference/features/";
 
 /**
  * Checks the front matter of every committed doc under `docs/`, leaving out
- * `AGENTS.md` rules files and templates. ADRs
- * and landed specs have schemas of their own; every other doc meets the
- * common one. An ADR's `spec`, when a path, must reach a landed spec git
+ * `AGENTS.md` rules files and templates. ADRs,
+ * landed specs and feature files have schemas of their own; every other doc
+ * meets the common one. An ADR's `spec`, when a path, must reach a landed spec git
  * tracks. An invalid file is one finding, however much is wrong with it.
  */
 export async function checkDocFrontMatter(
@@ -63,9 +65,15 @@ async function problemWith(
     if (!result.success) return describeIssues(result.error);
     return missingSpec(file, result.data.spec, files);
   }
-  const schema = file.startsWith(specsFolder) ? landedSpec : doc;
-  const result = schema.safeParse(data);
+  const result = schemaFor(file).safeParse(data);
   return result.success ? undefined : describeIssues(result.error);
+}
+
+/** The schema of a doc that isn't an ADR. */
+function schemaFor(file: string): z.ZodType {
+  if (file.startsWith(specsFolder)) return landedSpec;
+  if (file.startsWith(featuresFolder)) return feature;
+  return doc;
 }
 
 /**

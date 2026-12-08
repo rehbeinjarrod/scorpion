@@ -42,7 +42,8 @@ Each file's own name, but not its folders', must be kebab-case, or AGENTS.md,
 CLAUDE.md, CONTEXT.md, README.md or SKILL.md in exactly that case.
 Also checks the front matter of every Markdown file git tracks under docs/,
 leaving out AGENTS.md files, docs/templates/ and docs/research/: an ADR against
-the ADR schema, a landed spec against the spec schema, any other doc against
+the ADR schema, a landed spec against the spec schema, a feature's file in
+docs/guides/reference/features/ against the feature schema, any other doc against
 the common doc schema. An ADR's spec, when a path, must reach a landed spec
 git tracks.
 Prints JSON findings and exits 1 when there are any; exits 2 when git fails.

@@ -71,6 +71,12 @@ From the root [AGENTS.md](../../AGENTS.md).
 | Name docs in kebab-case | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a doc whose file name isn't kebab-case, and exits 1` |
 | Write `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`, `README.md` and `SKILL.md` in exactly that case | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a fixed name in any other case, naming the right one` |
 | Open every doc with front matter carrying `type`, `status`, `date` and `tags` | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a doc that breaks the common schema once, naming each property at fault, and exits 1`<br>`tests/docs-check.test.ts` `reports a doc with no front matter` |
+| Open a feature's file with the feature front matter: its entry points and the tests that pin it | `npm run docs -- check` | `tests/docs-check.test.ts` `passes a valid feature file, and reports one that breaks the feature schema` |
+| List every entry point under exactly one feature | `npm test` | `tests/feature-map.test.ts` `an entry point in no feature fails, whatever its kind`<br>`tests/feature-map.test.ts` `a new subcommand fails until a feature lists it`<br>`tests/feature-map.test.ts` `an entry point in two features, or twice in one, fails`<br>`tests/feature-map.test.ts` `a command whose subcommands can't be read fails, so none can hide` |
+| A feature's file names only entry points and tests that exist | `npm test` | `tests/feature-map.test.ts` `a file naming an entry point that doesn't exist fails`<br>`tests/feature-map.test.ts` `a file naming a test that doesn't exist fails` |
+| A feature's file that names another feature's entry point links to that feature | `npm test` | `tests/feature-map.test.ts` `a file naming another feature's entry point fails until it links that feature` |
+| A feature's file says what the user gets, how they use it and what they should see, under those headings | `npm test` | `tests/feature-map.test.ts` `a file without the three sections fails` |
+| List an entry point that serves several features under its main one | judgement | |
 | Keep research out of git, apart from the wiki's rules file and dashboard: never force past `.gitignore` | judgement | |
 | Carry on from the committed docs when the research wiki is missing | judgement | |
 | Search the research wiki by naming its path | judgement | |
