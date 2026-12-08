@@ -17,7 +17,18 @@
         }
       ],
       "deletion": "Lint stops validating source front matter, or stops reporting a source capture never completed",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/lint.ts",
+          "text": "    sources.push({ path, validFrontMatter: checked.findings.length === 0 });\n    findings.push(...checked.findings);\n",
+          "replacement": "    sources.push({ path, validFrontMatter: checked.findings.length === 0 });\n"
+        },
+        {
+          "file": "src/wiki/structure.ts",
+          "text": "if (missing.length > 0) {",
+          "replacement": "if (false) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -42,7 +53,18 @@
         }
       ],
       "deletion": "Dropping the report source type or breaking the research report template",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/wiki-source.ts",
+          "text": ".discriminatedUnion(\"type\", [report, clipping])",
+          "replacement": ".discriminatedUnion(\"type\", [clipping])"
+        },
+        {
+          "file": "docs/templates/docs/research-report.md",
+          "text": "agent: research\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -74,7 +96,28 @@
         }
       ],
       "deletion": "Changing the Web Clipper template's folder, file name or source properties",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/templates/docs/research-clipping-clipper.json",
+          "text": "\"path\": \"research/raw\"",
+          "replacement": "\"path\": \"research\""
+        },
+        {
+          "file": "docs/templates/docs/research-clipping-clipper.json",
+          "text": "\"noteNameFormat\": \"{{date|date:\\\"YYYY-MM-DD\\\"}}-",
+          "replacement": "\"noteNameFormat\": \""
+        },
+        {
+          "file": "docs/templates/docs/research-clipping-clipper.json",
+          "text": "    { \"name\": \"url\", \"value\": \"{{url}}\", \"type\": \"text\" },\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/templates/docs/research-clipping-clipper.json",
+          "text": "    { \"name\": \"author\", \"value\": \"{{author}}\", \"type\": \"text\" },\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -101,7 +144,28 @@
         }
       ],
       "deletion": "Deleting the capture skill's steps for pasted text and URLs, or the skill's or the wiki rules' step leaving an unfetchable URL as a gap to clip",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": "- **Pasted text**: written as given. Ask where it came from when the conversation doesn't say: text from the web is a clipping with its `url`, and a research agent's output is a report.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": " Fetch the page in a way that returns its text unprocessed and write it as `type: clipping` with `url` set to the address; `published` is the publication date, not a later update.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": " Otherwise, as when an agent researcher captures alone, put nothing in `raw/`: skip step 3, and in step 4 log the URL as waiting to be clipped.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " When nobody can clip it now, as when an agent researcher captures alone, capture writes nothing to `raw/` and appends a `source` log entry titled after the URL, whose body is the one line \"Not captured: waiting for the operator to clip it with Web Clipper.\".",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -125,7 +189,13 @@
         }
       ],
       "deletion": "Lint stops reporting a source in raw/ that was never captured",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/structure.ts",
+          "text": "if (missing.length > 0) {",
+          "replacement": "if (false) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -144,7 +214,18 @@
         }
       ],
       "deletion": "Deleting the capture skill's or the wiki rules' step appending a `source` log entry",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": "Append a `source` entry to `docs/research/log.md`:\n\n```markdown\n## [YYYY-MM-DD] source | Title\n\n- **Source**: [Title](raw/YYYY-MM-DD-kebab-title.md)\n```\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": ", a line under \"Sources awaiting ingest\" in the index, and a `source` log entry. Capture",
+          "replacement": " and a line under \"Sources awaiting ingest\" in the index. Capture"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -176,7 +257,18 @@
         }
       ],
       "deletion": "The source guard hook allowing edits to an existing source, or blocking a new one",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "  return deny(\n    `${displayPath(wiki, file)} is a captured source or attachment, and those never change. Capture a new source instead (see docs/research/AGENTS.md).`,\n  );\n",
+          "replacement": "  return {};\n"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "  if (!(await exists(file))) return {};\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -191,7 +283,18 @@
         }
       ],
       "deletion": "Deleting the ingest skill's start on a named source, or its queue when given no argument",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "- **No source given**: list the queue, the links under \"Sources awaiting ingest\" in `docs/research/index.md`, each with the date in its file name, then stop. Ingest starts again when one is named.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "- **A source given**: find it in `docs/research/raw/`. Run `npm run wiki -- lint`. Ingest only a source that counts as captured and not yet ingested: when lint names it `uncaptured-source`, capture comes first; when no `uningested-source` finding names it, it is already ingested, so say which page lists it or which log entry skipped it and stop.\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -220,7 +323,18 @@
         }
       ],
       "deletion": "Deleting the ingest skill's or the wiki rules' step discussing takeaways with the operator before writing, when asked to watch",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "Watched, discuss the takeaways with the operator now: the sort, the findings you would keep or skip, the pages you would write and change, and where each new page would be filed. Write nothing until they agree. ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " When the ingest is watched, discuss the takeaways with the operator, and write nothing until they agree.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -245,7 +359,13 @@
         }
       ],
       "deletion": "Deleting \"then ingest it\" from the root AGENTS.md rule, so research no longer sets ingest as its follow-up",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": ", then ingest it",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -274,7 +394,23 @@
         }
       ],
       "deletion": "Deleting the wiki rules' or ingest skill's rule that an unwatched ingest marks every page it writes or changes as a draft",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": " Every page it writes or changes gets `status: draft`.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "an unwatched ingest sets `status: draft` on every page it writes or changes. A watched",
+          "replacement": "a watched"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "is unwatched: it writes drafts, never waits",
+          "replacement": "is unwatched: it never waits"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -299,7 +435,23 @@
         }
       ],
       "deletion": "Deleting or reordering the ingest skill's sort of each source as no new material, disputed, an update or new, or deleting the wiki rules' sort",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "Sort the source as the first of these that applies:\n\n- **no new material**: every finding is already on a page. Skip to step 6 and log the source's path under Skipped.\n- **disputed**: contradicts a finding on a page;\n- **update**: confirms or extends pages;\n- **new**: covers only subjects no page covers yet.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "- **disputed**: contradicts a finding on a page;\n- **update**: confirms or extends pages;\n",
+          "replacement": "- **update**: confirms or extends pages;\n- **disputed**: contradicts a finding on a page;\n"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "Sort the source as **new**, an **update**, **disputed** or **no new material**. ",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -328,7 +480,33 @@
         }
       ],
       "deletion": "Deleting or reordering the wiki rules' or the ingest skill's PARA filing order (project, then area, then resource), or the rules' Ingest step filing pages in PARA order",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "1. **Project**: does it serve a live build goal? Then file it in `projects/` and link the goal in `goal` (see \"Goals\").\n2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n3. **Resource**: is it reference research worth keeping? Then `resources/`.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n3. **Resource**: is it reference research worth keeping? Then `resources/`.\n",
+          "replacement": "2. **Resource**: is it reference research worth keeping? Then `resources/`.\n3. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n"
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "1. **Project**: does it serve a live build goal? File it in `projects/` with that goal in `goal`, as one fixed link: the spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' \"Goals\"). Never progress prose. Unwatched, file a page here only when a goal already exists in the repo or on another project page.\n2. **Area**: a standing domain of research with no end date? `areas/`.\n3. **Resource**: reference research worth keeping? `resources/`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "2. **Area**: a standing domain of research with no end date? `areas/`.\n3. **Resource**: reference research worth keeping? `resources/`.\n",
+          "replacement": "2. **Resource**: reference research worth keeping? `resources/`.\n3. **Area**: a standing domain of research with no end date? `areas/`.\n"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "File and write pages in PARA order. ",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -348,15 +526,17 @@
       "tests": [
         {
           "file": "tests/wiki-structure.test.ts",
-          "name": "a project with a goal and an archived page with an archive date pass"
-        },
-        {
-          "file": "tests/wiki-structure.test.ts",
           "name": "a project with no goal and an archived page with no archive date are reported"
         }
       ],
       "deletion": "Lint stops reporting a project with no goal",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/structure.ts",
+          "text": "  projects: {\n    property: \"goal\",\n    message:\n      \"A page in projects needs a goal: one fixed link to the build outcome it serves\",\n  },\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -371,7 +551,18 @@
         }
       ],
       "deletion": "Deleting the ingest skill's or the wiki rules' step updating related pages with links in both directions",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "**Links in both directions.** Each page this ingest writes links, under Related, every page the source confirms, contradicts or extends, and each of those links back, apart from archived pages. ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "Update every related page the source confirms, contradicts or extends, with links in both directions. ",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -400,7 +591,18 @@
         }
       ],
       "deletion": "The page schema no longer requiring primary-source URLs in `sources` or a `raw` source on every page but an answer",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/wiki-page.ts",
+          "text": ".array(z.url())",
+          "replacement": ".array(z.string())"
+        },
+        {
+          "file": "src/schemas/wiki-page.ts",
+          "text": "if (page.kind !== \"answer\" && page.raw.length === 0) {",
+          "replacement": "if (false) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -425,7 +627,23 @@
         }
       ],
       "deletion": "Deleting the wiki rules' or the ingest skill's disputed marker, a dated line naming the newer source, or the rules' Ingest step never overwriting a finding silently",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": ", add a dated line beneath it naming the newer source, and set the page to `disputed`:\n\n  ```markdown\n  > Disputed YYYY-MM-DD: [newer source](https://…) says …\n  ```\n\n",
+          "replacement": ", and set the page to `disputed`.\n\n"
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "- neither plainly wins: `> Disputed YYYY-MM-DD: [newer source](https://…) says …`, and the page's status becomes `disputed` (`draft` when unwatched).\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "; never overwrite a finding silently",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -450,7 +668,18 @@
         }
       ],
       "deletion": "Deleting the wiki rules' or the ingest skill's \"Superseded by …\" marker",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "- **Superseded finding**: when a newer source plainly replaces a finding, keep it and add a dated line beneath it:\n\n  ```markdown\n  > Superseded by [newer source](https://…) on YYYY-MM-DD: …\n  ```\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "- the newer source plainly replaces it, because it says the old finding is out of date or is a later version from the same author: `> Superseded by [newer source](https://…) on YYYY-MM-DD: …`;\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -475,7 +704,23 @@
         }
       ],
       "deletion": "Deleting the wiki rules' or ingest skill's rule leaving archived pages unchanged apart from a \"see newer\" link",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "**Archived pages** the source overtakes stay as they are apart from one line beneath their title, linking the live page that now carries their subject: `See newer: [Title](../folder/page.md)`. Their front matter, status and findings stay untouched.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "Archived pages are point-in-time records. Nothing changes them except a \"See newer\" line linking the page that replaces them, and a move repointing a link to the page that moved.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " Leave archived pages alone apart from a \"See newer\" line.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -513,8 +758,34 @@
           "name": "the guard runs before Edit and Write on an archived page"
         }
       ],
-      "deletion": "The guard stops blocking an edit to an archived page other than a \"see newer\" link, or stops running on archived pages",
-      "mutation": null,
+      "deletion": "The guard stops blocking an edit to an archived page other than a \"see newer\" link, starts blocking that link, or stops running on archived pages",
+      "mutation": [
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "if (file !== undefined && inside(join(wiki, archivesFolder), file)) {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "/^See newer: \\[[^\\]]+\\]\\([^)\\s]+\\)$/",
+          "replacement": "/^See newer: /"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "withoutSeeNewer(after) === withoutSeeNewer(before)",
+          "replacement": "after === before"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "Edit(docs/research/archives/**)",
+          "replacement": "Edit(docs/research/raw/**)"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "Write(docs/research/archives/**)",
+          "replacement": "Write(docs/research/raw/**)"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -533,7 +804,18 @@
         }
       ],
       "deletion": "Lint stops reporting a page missing from the index, or a log heading off the agreed format; no lint checks a log entry's Source, Pages and Skipped bullets",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/structure.ts",
+          "text": "if (indexed.has(page.path)) continue;",
+          "replacement": "if (indexed.has(page.path) || linkedFromPages.has(page.path)) continue;"
+        },
+        {
+          "file": "src/wiki/structure.ts",
+          "text": "    ...checkLogHeadings(wiki, log),\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -558,7 +840,18 @@
         }
       ],
       "deletion": "Deleting the ingest skill's or the wiki rules' step linting the pages it touched before finishing",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "Run `npm run wiki -- lint`. Fix every finding that names a file this ingest wrote or changed, the index and log included, and run it again. ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "6. Run `npm run wiki -- lint` and fix what it finds on the pages this ingest touched.\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -570,14 +863,16 @@
         {
           "file": "tests/wiki-hook.test.ts",
           "name": "returns the edited page's findings to Claude"
-        },
-        {
-          "file": "tests/wiki-hook.test.ts",
-          "name": "ignores files outside the wiki's pages, index and log"
         }
       ],
       "deletion": "The page-lint hook no longer returning an edited page's findings",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "if (findings.length === 0) return {};",
+          "replacement": "return {};"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -592,7 +887,23 @@
         }
       ],
       "deletion": "Deleting the wiki rules' or the ingest skill's one-ingest-at-a-time rule, or the wiki rules' line that background research agents only capture",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " Run one ingest at a time, because the index and log are shared.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " A research agent running in the background only captures; the session that started it ingests each report as it lands.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": " Run one ingest at a time: the index and log are shared.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -621,7 +932,48 @@
         }
       ],
       "deletion": "Deleting the query skill's or the wiki rules' order: index first, then search naming the folder, then pages",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": "## 2. Read the index\n\nRead `docs/research/index.md`. Done when you have listed every page whose summary bears on the question, or found none.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": " with its path named explicitly, as the rules' Query section shows,",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": "Read every page from steps 2 and 3, and follow their links to related pages that bear on the question. ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "1. Read `index.md`.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " with its path named explicitly, as in `grep -rn term docs/research`",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "3. Read the pages, then answer",
+          "replacement": "3. Answer"
+        },
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": "## 2. Read the index\n\nRead `docs/research/index.md`. Done when you have listed every page whose summary bears on the question, or found none.\n\n## 3. Search\n\nSearch the wiki with its path named explicitly, as the rules' Query section shows, for each key term of the question and its likely synonyms. `AGENTS.md` is the rules file, not a page, so its hits don't count. Done when every term has been searched and every hit sorted:\n\n- a **page** that bears on the question: read it in step 4;\n- a **source** in `raw/` alone: a source holds it but no page does yet;\n- a hit that doesn't bear on the question: drop it.\n\n",
+          "replacement": "## 2. Search\n\nSearch the wiki with its path named explicitly, as the rules' Query section shows, for each key term of the question and its likely synonyms. `AGENTS.md` is the rules file, not a page, so its hits don't count. Done when every term has been searched and every hit sorted:\n\n- a **page** that bears on the question: read it in step 4;\n- a **source** in `raw/` alone: a source holds it but no page does yet;\n- a hit that doesn't bear on the question: drop it.\n\n## 3. Read the index\n\nRead `docs/research/index.md`. Done when you have listed every page whose summary bears on the question, or found none.\n\n"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "1. Read `index.md`.\n2. Search the wiki with its path named explicitly, as in `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders; Claude Code's Grep tool honours the root `.ignore` re-include.\n",
+          "replacement": "1. Search the wiki with its path named explicitly, as in `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders; Claude Code's Grep tool honours the root `.ignore` re-include.\n2. Read `index.md`.\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -646,7 +998,18 @@
         }
       ],
       "deletion": "Deleting the query skill's or the wiki rules' rule that every answer links the pages it used",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": ", linking every page used by its path from the repo root, such as `[LLM wiki](docs/research/areas/llm-wiki.md)`",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " with links to every page used",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -675,7 +1038,18 @@
         }
       ],
       "deletion": "Deleting the query skill's or the wiki rules' rule filing a combining answer as an `answer` page only with the operator's agreement",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": ", and file it only when the operator agrees. Only the operator answers this offer. An agent that receives it, such as an orchestrator that started the query, says it isn't the operator and doesn't answer; when you already know an agent directs this query, don't offer. Without the operator's yes, file nothing: the answer stays in the conversation, and step 6 still applies. With it:",
+          "replacement": ", then file it:"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " File it only if the operator agrees; otherwise the answer stays in the conversation.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -704,7 +1078,18 @@
         }
       ],
       "deletion": "Deleting the query skill's or the wiki rules' rule logging a query only when it files a page or finds nothing",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": " Otherwise a query that filed nothing logs nothing.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "Log a query only when it files a page, or when the index and the search both came up empty. ",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -724,15 +1109,17 @@
       "tests": [
         {
           "file": "tests/wiki-lint.test.ts",
-          "name": "a wiki whose pages and sources all match their schemas has no findings"
-        },
-        {
-          "file": "tests/wiki-lint.test.ts",
           "name": "a page with invalid front matter is reported and the exit is non-zero"
         }
       ],
       "deletion": "Lint stops validating page front matter against the schema",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/lint.ts",
+          "text": "      pages.push({ path, folder, frontMatter: checked.mapping });\n      findings.push(...checked.findings);\n",
+          "replacement": "      pages.push({ path, folder, frontMatter: checked.mapping });\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -746,7 +1133,18 @@
         }
       ],
       "deletion": "Lint stops enforcing a project's goal or an archived page's archive date",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/structure.ts",
+          "text": "  projects: {\n    property: \"goal\",\n    message:\n      \"A page in projects needs a goal: one fixed link to the build outcome it serves\",\n  },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/structure.ts",
+          "text": "  archives: {\n    property: \"archived\",\n    message: \"A page in archives needs the date it was archived\",\n  },\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -768,7 +1166,23 @@
         }
       ],
       "deletion": "Lint stops checking relative links, anchors, or anchors Obsidian resolves differently",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/markdown/links.ts",
+          "text": "if (kind === undefined) return { kind: \"missing\", target: link.target };",
+          "replacement": "if (kind === undefined) return;"
+        },
+        {
+          "file": "src/markdown/links.ts",
+          "text": "return { kind: \"anchor\", target: link.target, anchor: link.anchor };",
+          "replacement": "return;"
+        },
+        {
+          "file": "src/markdown/links.ts",
+          "text": "if (obsidianHeading(headings, link.obsidianAnchor) !== heading) {",
+          "replacement": "if (false) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -782,7 +1196,13 @@
         }
       ],
       "deletion": "Lint stops reporting orphan pages",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/structure.ts",
+          "text": "if (indexed.has(page.path)) continue;",
+          "replacement": "if (indexed.has(page.path) || !linkedFromPages.has(page.path)) continue;"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -796,7 +1216,13 @@
         }
       ],
       "deletion": "Lint stops reporting index lines to missing pages",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/lint.ts",
+          "text": "findings.push(...(await checkLinks(root, index, outlines, \"index-line\")));",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -810,7 +1236,13 @@
         }
       ],
       "deletion": "Lint stops reporting sources not yet ingested",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/structure.ts",
+          "text": "} else if (!ingested) {",
+          "replacement": "} else if (false) {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -832,7 +1264,23 @@
         }
       ],
       "deletion": "Lint stops checking a page's numbers, dates or quotations against its sources",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/grounding.ts",
+          "text": "return source.numbers.has(claim.text);",
+          "replacement": "return true;"
+        },
+        {
+          "file": "src/wiki/grounding.ts",
+          "text": "return containsWhole(source.plain, claim.text);",
+          "replacement": "return true;"
+        },
+        {
+          "file": "src/wiki/grounding.ts",
+          "text": "return source.plain.includes(claim.text);",
+          "replacement": "return true;"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -846,7 +1294,13 @@
         }
       ],
       "deletion": "Lint stops checking log headings' format and operation",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/structure.ts",
+          "text": "    ...checkLogHeadings(wiki, log),\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -860,7 +1314,13 @@
         }
       ],
       "deletion": "Lint stops reporting committed docs that link into the wiki",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/lint.ts",
+          "text": "findings.push(...(await checkCommittedLinks(root, file, outlines)));",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -878,7 +1338,28 @@
         }
       ],
       "deletion": "`lint --fix` stops applying the safe fixes, or starts touching the log or archives",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/fix.ts",
+          "text": "text = insertInSection(text, indexSections[folder], line);",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/fix.ts",
+          "text": "text = text.slice(0, edit.start) + edit.url + text.slice(edit.end);",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/fix.ts",
+          "text": "file !== logFile && !file",
+          "replacement": "!file"
+        },
+        {
+          "file": "src/wiki/fix.ts",
+          "text": " && !file.startsWith(\"archives/\")",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -909,7 +1390,43 @@
         }
       ],
       "deletion": "Deleting the lint skill's or the wiki rules' judgement pass, or their rule changing pages only as the operator agrees and logging the rest as open",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-lint/SKILL.md",
+          "text": "## 3. Judgement pass\n\nRead `docs/research/index.md`, then every page it lists and every page the script reported as missing from the index. Read the sources a page lists in `raw` wherever a check below needs them. Look for:\n\n- **Contradictions**: two pages state findings that can't both be true, or a page states something the rules contradict. Name both pages and both findings.\n- **Unsupported claims**: a finding the sources its page lists don't say. Grounding checks only numbers, dates and quotations, so prose claims get past the script.\n- **Superseded claims**: a finding a newer source has overtaken, where the page carries no Superseded or Disputed line beneath it. Compare the dates of the sources a page cites with the dates of the sources other pages cite on the same subject. Name the page, the finding and the newer source.\n- **Missing pages**: a concept or entity that findings on two or more pages rest on, with no page of its own. A name mentioned in passing doesn't count. Name it and the pages that rest on it.\n- **Gaps**: data a page needs but no source gives, open questions the pages raise, and gaps logged by earlier `query` entries that no page has filled since. Phrase each as a question worth researching next.\n\nPages that are `draft` count like any other; say a finding involves a draft. Archived pages count only as evidence: they are not expected to keep up.\n\nDone when every page has been read and every judgement finding names the pages it rests on.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-lint/SKILL.md",
+          "text": "Act only on what the operator agrees to, by the rules, and run",
+          "replacement": "Act by the rules, and run"
+        },
+        {
+          "file": ".claude/skills/wiki-lint/SKILL.md",
+          "text": "Only the operator agrees to a fix by hand. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-lint/SKILL.md",
+          "text": "- **Open** lists every finding still open, one sub-bullet each: the script's by rule and file, then the judgement findings. Name a link that is broken, or a file that is missing, in code rather than as a link, because lint checks the log's links too. Leave it out when nothing is.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "2. Judgement checks: contradictions between pages, findings that newer sources have overtaken, claims the cited sources don't make, concepts with no page, and gaps or questions worth researching next. These change pages only as the operator agrees: an overtaken or contradicted finding gets the markers in \"Drafts and disputes\", an unsupported claim is reworded to what its sources say, and a missing page or a gap stays open until a source fills it.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "These change pages only as the operator agrees: an",
+          "replacement": "These change pages: an"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": ", and lists every other finding, judgement findings included, as open",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -937,7 +1454,18 @@
         }
       ],
       "deletion": "Lint's findings no longer returned as JSON, or its exit code no longer non-zero on findings",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "exitCode: findings.length > 0 ? 1 : 0",
+          "replacement": "exitCode: 0"
+        },
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "    exitCode: findings.length > 0 ? 1 : 0,\n    stdout: `${JSON.stringify(report, null, 2)}\\n`,\n",
+          "replacement": "    exitCode: findings.length > 0 ? 1 : 0,\n    stdout: findings.map((f) => `${f.file}: ${f.message}\\n`).join(\"\"),\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -956,7 +1484,18 @@
         }
       ],
       "deletion": "`wiki review` stops listing drafts or disputed pages",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/review.ts",
+          "text": "if (status === \"draft\") {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": "src/wiki/review.ts",
+          "text": "report.disputed.push({ page: show(page) });",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -980,7 +1519,13 @@
         }
       ],
       "deletion": "Dropping `current` from the page status enum, so a draft accepted in Obsidian's properties panel no longer validates",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/wiki-page.ts",
+          "text": "  \"current\",\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1007,7 +1552,33 @@
         }
       ],
       "deletion": "Deleting the review skill's or the wiki rules' steps restoring a rejected draft from the log and logging the source as skipped",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-review/SKILL.md",
+          "text": "  Undo each chosen ingest by the rules' \"Drafts and disputes\", working from its log entry:\n\n  - Read the source the entry names, and every page it lists.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-review/SKILL.md",
+          "text": "  - A page listed `(new)`: first take its index line and every link to it out of other pages, and in earlier log entries replace each link to it with its path in code, such as `` `areas/page.md` ``, changing nothing else there. Then delete the page, last, so no edit along the way leaves a broken link. When a later ingest that isn't being undone also lists the page, keep it and treat it as `(updated)`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-review/SKILL.md",
+          "text": "  - A page listed `(updated)`: take out everything the ingest added and nothing else. That means the findings that came from this source, the Disputed and Superseded lines it added, the Related links it added, the source in `raw`, the URLs in `sources` that only its findings used, and a \"See newer\" line it gave an archived page. Restore the lead and any finding it reworded to how the source's other pages and the log show it was. When the page was a draft before this ingest, from an ingest that still stands, it stays a draft; otherwise set it to `current`, or to `disputed` when a Disputed line remains. Set `updated` to today.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-review/SKILL.md",
+          "text": " each source whose ingest a rejection undid, with the reason `rejected in review`, and",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped: a page the ingest created is removed, with its index line and the links to it, and a page it changed loses what it added (its findings, Disputed and Superseded lines, links, and the source in `raw`) and gets back its earlier status.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1032,7 +1603,18 @@
         }
       ],
       "deletion": "`wiki review` stops listing each project with its goal",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/review.ts",
+          "text": "if (page.folder === \"projects\") {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": "src/wiki/review.ts",
+          "text": "goal: typeof goal === \"string\" ? goal : null,",
+          "replacement": "goal: null,"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1061,7 +1643,18 @@
         }
       ],
       "deletion": "`wiki review` stops dating areas or naming stale ones",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/review.ts",
+          "text": "touch?.date ?? (typeof created === \"string\" ? created : null);",
+          "replacement": "null;"
+        },
+        {
+          "file": "src/wiki/review.ts",
+          "text": "stale: days === null || days >= staleAreaDays,",
+          "replacement": "stale: false,"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1085,7 +1678,18 @@
         }
       ],
       "deletion": "`wiki move` changing files without `--apply`, or not listing the changes",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "if (apply) await applyMove(plan);",
+          "replacement": "await applyMove(plan);"
+        },
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "      files: plan.files,\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1099,7 +1703,28 @@
         }
       ],
       "deletion": "`wiki move --apply` no longer rewriting links, updating the index, setting the archive date or logging",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/move.ts",
+          "text": "edits.push({ ...link.destination, text: url });",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/move.ts",
+          "text": "writes.set(index, updated);",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/move.ts",
+          "text": "  if (archiving) {\n    if (archived?.value",
+          "replacement": "  if (false) {\n    if (archived?.value"
+        },
+        {
+          "file": "src/wiki/move.ts",
+          "text": "    updated = `${updated}${updated.endsWith(\"\\n\") ? \"\" : nl}${nl}${entry}`;\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1113,7 +1738,13 @@
         }
       ],
       "deletion": "`wiki move` no longer moving a page out of the archive",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/move.ts",
+          "text": "if (fromFolder === folder) {",
+          "replacement": "if (fromFolder === folder || fromFolder === \"archives\") {"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1140,7 +1771,23 @@
         }
       ],
       "deletion": "Deleting the promote skill's or the wiki rules' steps promoting a finding into a requirement or a new ADR",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-promote/SKILL.md",
+          "text": "## 3. Choose where it goes\n\nAsk the operator: a requirement, or a new ADR? Recommend one:\n\n- **Requirement**: the finding says what the product must do or must not do. It can go in a new requirement or extend one already in `docs/requirements/`; list the existing ones and ask.\n- **ADR**: the finding settles a decision about how the product or repo is built. Read `docs/architecture/AGENTS.md`, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of the three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or what the architecture rules give a failed decision (one line in the nearest `AGENTS.md`, or nothing when a config file already shows it). That isn't a promote; it gets no `promoted-to` and no log entry. A promote never edits an existing ADR: once accepted, an ADR only changes status, so a decision that replaces one is a new ADR. Name the ADR it would supersede and leave that status change to the operator.\n\nDone when the operator has chosen the kind and, for a requirement, new or which existing one.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-promote/SKILL.md",
+          "text": "- **New requirement**: start from `docs/templates/docs/requirement.md`, at `docs/requirements/<kebab-title>.md`, with `status: draft`, today in `date`, and tags.\n- **Existing requirement**: change only what the finding adds, and leave its `status` for the operator.\n- **New ADR**: start from `docs/templates/docs/adr.md`, at `docs/architecture/decisions/NNNN-kebab-title.md` with the next unused number, `status: proposed` and today in `date`. Keep only the sections with something non-obvious to say, and list a rejected option only with its reason.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " Restates a finding as a committed requirement in `docs/requirements/` or a new ADR.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1169,7 +1816,13 @@
         }
       ],
       "deletion": "Lint stops reporting a committed doc that links into the wiki",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/lint.ts",
+          "text": "findings.push(...(await checkCommittedLinks(root, file, outlines)));",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1194,10 +1847,6 @@
         },
         {
           "file": "tests/wiki-promote-skill.test.ts",
-          "name": "a promote never edits an existing ADR, and leaves superseding one to the operator"
-        },
-        {
-          "file": "tests/wiki-promote-skill.test.ts",
           "name": "a promoted ADR starts as proposed"
         },
         {
@@ -1206,7 +1855,23 @@
         }
       ],
       "deletion": "Deleting the promote skill's or the wiki rules' rule that a promoted ADR passes the three ADR tests and starts as proposed",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-promote/SKILL.md",
+          "text": " Read `docs/architecture/AGENTS.md`, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of the three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or what the architecture rules give a failed decision (one line in the nearest `AGENTS.md`, or nothing when a config file already shows it).",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-promote/SKILL.md",
+          "text": ", `status: proposed` and today in `date`",
+          "replacement": ", and today in `date`"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " An ADR must pass the three tests in [docs/architecture/AGENTS.md](../architecture/AGENTS.md) and starts as `proposed`.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1235,7 +1900,13 @@
         }
       ],
       "deletion": "Dropping `promoted-to` from the page schema",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/wiki-page.ts",
+          "text": "    \"promoted-to\": z\n      .array(z.string().min(1))\n      .optional()\n      .meta({ description: \"Committed docs this page's findings became\" }),\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1259,7 +1930,28 @@
         }
       ],
       "deletion": "The session-start summary no longer reporting the queue, counts or last five log entries",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "    ...listing(\"Sources awaiting ingest\", awaitingIngest),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "    `Drafts: ${count(\"draft\")}`,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "    `Disputed: ${count(\"disputed\")}`,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "    ...listing(\"Latest log entries\", headings),\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1282,7 +1974,23 @@
         }
       ],
       "deletion": "A wiki command or hook failing, rather than doing nothing, when the wiki folder is missing",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "exitCode: 0,\n      stdout: \"\",\n      stderr: `No research wiki at ${wiki}; nothing to lint.\\n`",
+          "replacement": "exitCode: 1,\n      stdout: \"\",\n      stderr: `No research wiki at ${wiki}; nothing to lint.\\n`"
+        },
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "exitCode: 0,\n      stdout: \"\",\n      stderr: `No research wiki at ${wiki}; nothing to review.\\n`",
+          "replacement": "exitCode: 1,\n      stdout: \"\",\n      stderr: `No research wiki at ${wiki}; nothing to review.\\n`"
+        },
+        {
+          "file": "plugin/dist/wiki.mjs",
+          "text": "!==\"summary\"?{}:{",
+          "replacement": "!==\"summary\"?process.exit(1):{"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1297,7 +2005,38 @@
         }
       ],
       "deletion": "Deleting each wiki skill's first step, checking the wiki folder exists and stopping when it doesn't",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so and stop.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so and stop.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-lint/SKILL.md",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so and stop.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so and stop.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-promote/SKILL.md",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so and stop.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-review/SKILL.md",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so and stop.\n\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1321,7 +2060,13 @@
         }
       ],
       "deletion": "Deleting the root AGENTS.md rule that research output is a report to capture, then ingest",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "Research output is a report: capture it, then ingest it, following [the wiki's rules](docs/research/AGENTS.md).\n\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1335,7 +2080,13 @@
         }
       ],
       "deletion": "Git-ignoring the wiki's rules file; the glossary, CONTEXT.md, is read only by a parametric test the ledger can't name",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".gitignore",
+          "text": "!docs/research/AGENTS.md\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1361,7 +2112,48 @@
         }
       ],
       "deletion": "Lengthening a model-startable wiki skill's description or dropping its \"Research wiki\" opening",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": "description: Research wiki capture,",
+          "replacement": "description: Capture,"
+        },
+        {
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": "description: Research wiki capture, registering a report, a clipping, pasted text or a URL as a source, or completing a source that sits in raw/ uncaptured.\n",
+          "replacement": "description: Research wiki capture, registering a report, a clipping, pasted text or a URL as a source, or completing a source that sits in raw/ uncaptured. Any researcher may start it.\n"
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "description: Research wiki ingest,",
+          "replacement": "description: Ingest,"
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "description: Research wiki ingest, compiling one captured source into pages, or listing the sources awaiting ingest.\n",
+          "replacement": "description: Research wiki ingest, compiling one captured source into pages, or listing the sources awaiting ingest. Any researcher may start it.\n"
+        },
+        {
+          "file": ".claude/skills/wiki-lint/SKILL.md",
+          "text": "description: Research wiki lint,",
+          "replacement": "description: Lint,"
+        },
+        {
+          "file": ".claude/skills/wiki-lint/SKILL.md",
+          "text": "description: Research wiki lint, health-checking the whole wiki with the deterministic script and then judgement checks, and logging what is still open.\n",
+          "replacement": "description: Research wiki lint, health-checking the whole wiki with the deterministic script and then judgement checks, and logging what is still open. Any researcher may start it.\n"
+        },
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": "description: Research wiki query,",
+          "replacement": "description: Query,"
+        },
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": "description: Research wiki query, answering a question from the wiki's compiled pages with a link to every page used.\n",
+          "replacement": "description: Research wiki query, answering a question from the wiki's compiled pages with a link to every page used. Any researcher may start it.\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1384,7 +2176,28 @@
         }
       ],
       "deletion": "Dropping `disable-model-invocation` from the review or promote skill, or the rules' lines that only the operator starts them and settles every judgement",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-review/SKILL.md",
+          "text": "disable-model-invocation: true\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-promote/SKILL.md",
+          "text": "disable-model-invocation: true\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " Only the operator starts review and promote.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "These steps are the **operator's** alone: watching an ingest, accepting or rejecting drafts, settling disputes, approving moves, agreeing to file an answer page, agreeing to fix a lint finding by hand, and promoting. Only the operator answers a question about one. ",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1412,7 +2225,18 @@
         }
       ],
       "deletion": "Lint stops resolving relative Markdown links",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/markdown/links.ts",
+          "text": "if (kind === undefined) return { kind: \"missing\", target: link.target };",
+          "replacement": "if (kind === undefined) return;"
+        },
+        {
+          "file": "src/markdown/links.ts",
+          "text": "resolve(dirname(file), decodeURIComponent(path))",
+          "replacement": "resolve(decodeURIComponent(path))"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1430,7 +2254,23 @@
         }
       ],
       "deletion": "Removing the dashboard's filter to wiki pages or its PARA-folder grouping; its drafts and disputed views are read only by a parametric test the ledger can't name",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/research/dashboard.base",
+          "text": "    - file.inFolder(\"research\")\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/dashboard.base",
+          "text": "    - 'type == \"wiki\"'\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/dashboard.base",
+          "text": "    groupBy:\n      property: file.folder\n      direction: ASC\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1448,7 +2288,18 @@
         }
       ],
       "deletion": "Deleting or breaking the research report or wiki page template",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/templates/docs/research-report.md",
+          "text": "agent: research\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/templates/docs/wiki-page.md",
+          "text": "kind: concept\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1462,7 +2313,13 @@
         }
       ],
       "deletion": "Turning Obsidian Sync on in the committed core-plugins config",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/.obsidian/core-plugins.json",
+          "text": "\"sync\": false",
+          "replacement": "\"sync\": true"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1484,7 +2341,23 @@
         }
       ],
       "deletion": "Deleting `check:generated`'s comparison of the committed schemas with a fresh build from Zod",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "scripts/generated.ts",
+          "text": "if (committed !== content)",
+          "replacement": "if (!path.startsWith(\"schemas/\") && committed !== content)"
+        },
+        {
+          "file": "scripts/generated.ts",
+          "text": "problems.push(`${path} is missing`);",
+          "replacement": "if (!path.startsWith(\"schemas/\")) problems.push(`${path} is missing`);"
+        },
+        {
+          "file": "scripts/generated.ts",
+          "text": "    ...(await committedIn(\"schemas/\", \".json\")),\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1498,7 +2371,58 @@
         }
       ],
       "deletion": "Deleting the package scripts running the TypeScript entry points with `node` directly",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "package.json",
+          "text": "    \"build\": \"node scripts/build.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"check:generated\": \"node scripts/check-generated.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"wiki\": \"node scripts/wiki.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"specs\": \"node scripts/specs.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"docs\": \"node scripts/docs.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"history\": \"node scripts/history.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"mutate\": \"node scripts/mutate.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"temp\": \"node scripts/temp.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"check\": \"node scripts/check.ts\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "\"wiki\": \"node scripts/wiki.ts\"",
+          "replacement": "\"wiki\": \"tsx scripts/wiki.ts\""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1520,7 +2444,23 @@
         }
       ],
       "deletion": "The committed bundle needing installed dependencies, a second bundle appearing, or check:plugin no longer refusing a top-level bin/ in the plugin",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "plugin/dist/wiki.mjs",
+          "text": "const require = createRequire(import.meta.url);",
+          "replacement": "const require = createRequire(import.meta.url); import \"zod\";"
+        },
+        {
+          "file": "scripts/bundles.ts",
+          "text": "  [`${bundleDir}wiki.mjs`]: \"scripts/wiki.ts\",\n",
+          "replacement": "  [`${bundleDir}wiki.mjs`]: \"scripts/wiki.ts\",\n  [`${bundleDir}specs.mjs`]: \"scripts/specs.ts\",\n"
+        },
+        {
+          "file": "package.json",
+          "text": "claude plugin validate --strict plugin",
+          "replacement": "claude plugin validate plugin"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1538,7 +2478,18 @@
         }
       ],
       "deletion": "The plugin's SessionStart check no longer explaining a missing or old node",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "plugin/hooks/check-node.sh",
+          "text": "  problem=\"no node command on PATH\"",
+          "replacement": "  exit 0"
+        },
+        {
+          "file": "plugin/hooks/check-node.sh",
+          "text": "  problem=\"node v$major.$minor\"",
+          "replacement": "  exit 0"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1546,10 +2497,6 @@
       "class": "test",
       "clause": 2,
       "tests": [
-        {
-          "file": "tests/toolchain.test.ts",
-          "name": "passes when the committed schemas and bundles match a fresh build"
-        },
         {
           "file": "tests/toolchain.test.ts",
           "name": "fails when a committed schema differs from the one generated from Zod"
@@ -1568,7 +2515,23 @@
         }
       ],
       "deletion": "Deleting `check:generated`'s failure when the committed schemas or bundles differ from a fresh build",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "scripts/generated.ts",
+          "text": "    if (committed !== content) problems.push(`${path} is out of date`);\n",
+          "replacement": ""
+        },
+        {
+          "file": "scripts/generated.ts",
+          "text": "      problems.push(`${path} is missing`);\n",
+          "replacement": ""
+        },
+        {
+          "file": "scripts/generated.ts",
+          "text": "    if (!expected.has(path)) problems.push(`${path} has no source`);\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1582,7 +2545,23 @@
         }
       ],
       "deletion": "Deleting the `typecheck`, `lint` and `test` package scripts",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "package.json",
+          "text": "    \"typecheck\": \"tsc --noEmit\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"lint\": \"biome check . --error-on-warnings\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "    \"test\": \"node --test --experimental-test-coverage --test-coverage-include=\\\"src/**\\\" --test-coverage-include=\\\"scripts/**\\\" --test-coverage-exclude=\\\"tests/**\\\" --test-coverage-lines=97 --test-coverage-branches=89 --test-coverage-functions=98 \\\"tests/**/*.test.ts\\\"\",\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     }
   ]

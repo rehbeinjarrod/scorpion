@@ -104,7 +104,17 @@ describe("check:generated", () => {
 describe("package scripts", () => {
   test("run the TypeScript entry points with node directly", async () => {
     const scripts = await packageScripts();
-    for (const name of ["build", "check:generated", "wiki", "specs", "check"]) {
+    for (const name of [
+      "build",
+      "check:generated",
+      "wiki",
+      "specs",
+      "docs",
+      "history",
+      "mutate",
+      "temp",
+      "check",
+    ]) {
       const script = scripts[name];
       assert.ok(script !== undefined, `${name} is missing`);
       const match = /^node (scripts\/[\w-]+\.ts)$/.exec(script);

@@ -12,6 +12,7 @@ import {
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { runCheckGenerated } from "../scripts/generated.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 import { makeTestWiki } from "./helpers/test-wiki.ts";
 
@@ -112,6 +113,9 @@ describe("plugin bundle", () => {
   // A new bundle needs its own run test below, beside the wiki bundle's.
   test("the wiki bundle is the only committed bundle", async () => {
     assert.deepEqual(await readdir(join(pluginRoot, "dist")), ["wiki.mjs"]);
+    // Nor does the build make one that isn't committed yet.
+    const { stderr } = await runCheckGenerated({ root: repoRoot });
+    assert.doesNotMatch(stderr, /plugin\/dist\/\S+ is missing/);
   });
 
   test("the committed wiki bundle runs on its own", async () => {
