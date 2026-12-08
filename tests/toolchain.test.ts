@@ -216,6 +216,22 @@ describe("stryker.config.json", () => {
   });
 });
 
+describe("the wiki properties", () => {
+  // fast-check picks a new seed and makes 100 runs unless told otherwise, and
+  // the properties pass either way, so only their source shows it.
+  test("each use a fixed seed and 20 runs", async () => {
+    const source = await readFile(
+      join(repoRoot, "tests", "wiki-properties.test.ts"),
+      "utf8",
+    );
+    assert.match(source, /^const repeatable = \{ seed: \d+, numRuns: 20 \};$/m);
+    const [, ...properties] = source.split("fc.assert(");
+    assert.ok(properties.length > 0);
+    for (const property of properties)
+      assert.match(property, /^ +\),\n +repeatable,\n +\);$/m);
+  });
+});
+
 describe("check:plugin", () => {
   // The whole script, so neither a skip path nor `--profile directory`, whose
   // findings matter only once the repo is public, can be added to it.
