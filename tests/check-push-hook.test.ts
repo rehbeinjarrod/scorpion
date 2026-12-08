@@ -90,6 +90,7 @@ describe("check hook push", () => {
       "git -c core.hookspath= push origin HEAD",
       "git -c CORE.HOOKSPATH=/tmp push",
       "git -c user.name=x -c 'core.hooksPath=/dev/null' push",
+      "git -c core.hooksPath=/dev/null -c user.name=x push",
     ])
       await refused(command);
   });
@@ -98,6 +99,9 @@ describe("check hook push", () => {
     for (const command of [
       "git -C . push --no-verify",
       "git --git-dir .git --work-tree=. --no-pager push --no-verify",
+      "git --work-tree . --namespace a push --no-verify",
+      "git --attr-source HEAD --config-env a.b=C push --no-verify",
+      "git --super-prefix a/ push --no-verify",
       "timeout 30 git push --no-verify",
       "GIT_TRACE=1 nice -n 5 git push --no-verify",
       "sudo -u git git push --no-verify",
@@ -294,6 +298,14 @@ describe("check hook push's wiring", () => {
 
   test("the shipped plugin doesn't run hook push", async () => {
     assert.deepEqual(await guardHooks("plugin/hooks/hooks.json"), []);
+    // A plugin's manifest can hold hooks too.
+    assert.doesNotMatch(
+      await readFile(
+        join(repoRoot, "plugin/.claude-plugin/plugin.json"),
+        "utf8",
+      ),
+      /\bhook push\b/,
+    );
   });
 
   test("the settings' command refuses the push in a checkout with no node_modules", async () => {

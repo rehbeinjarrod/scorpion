@@ -447,21 +447,25 @@ describe("docs check: front matter", () => {
 
 describe("docs check: doc names", () => {
   test("reports a doc whose file name isn't kebab-case, and exits 1", async () => {
-    const names = [
-      "Guide.md",
-      "a--b.md",
-      "camelCase.md",
-      "guide.MD",
-      "snake_case.md",
-      "two words.md",
+    const paths = [
+      ".claude/skills/thing/My_Steps.md",
+      "docs/-guide.md",
+      "docs/Guide.md",
+      "docs/a--b.md",
+      "docs/camelCase.md",
+      "docs/guide-.md",
+      "docs/guide.MD",
+      "docs/my.guide.md",
+      "docs/snake_case.md",
+      "docs/two words.md",
     ];
     const cwd = await docsRepo(
-      Object.fromEntries(names.map((name) => [`docs/${name}`, guide])),
+      Object.fromEntries(paths.map((path) => [path, guide])),
     );
     const result = await check(cwd);
     assert.deepEqual(
       brief(result.findings),
-      names.map((name) => `doc-name docs/${name}`),
+      paths.map((path) => `doc-name ${path}`),
     );
     assert.match(result.findings[0]?.message ?? "", /kebab-case/);
     assert.equal(result.exitCode, 1);
@@ -565,6 +569,7 @@ describe("docs check: wikilinks", () => {
   test("matches the target by file name or path, with or without .md, in any case", async () => {
     const links = [
       "[[guide.md]]",
+      "[[ guide ]]",
       "[[Guide]]",
       "[[guides/guide]]",
       "[[docs/guides/guide.md]]",
