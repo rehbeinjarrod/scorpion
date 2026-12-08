@@ -1376,9 +1376,40 @@
       "story": 39,
       "class": "enforcer",
       "clause": 3,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "each use a fixed seed and 20 runs"
+        }
+      ],
       "deletion": "A property in `tests/wiki-properties.test.ts` losing its fixed seed or its 20 runs, so that a failure may not repeat or `npm test` slows down",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "tests/wiki-properties.test.ts",
+          "text": "seed: 220, ",
+          "replacement": ""
+        },
+        {
+          "file": "tests/wiki-properties.test.ts",
+          "text": ", numRuns: 20",
+          "replacement": ""
+        },
+        {
+          "file": "tests/wiki-properties.test.ts",
+          "text": "      repeatable,\n    );\n  });\n\n  test(\"lint --fix twice",
+          "replacement": "    );\n  });\n\n  test(\"lint --fix twice"
+        },
+        {
+          "file": "tests/wiki-properties.test.ts",
+          "text": "      repeatable,\n    );\n  });\n\n  test(\"moving a page there and back",
+          "replacement": "    );\n  });\n\n  test(\"moving a page there and back"
+        },
+        {
+          "file": "tests/wiki-properties.test.ts",
+          "text": "      repeatable,\n    );\n  });\n});\n",
+          "replacement": "    );\n  });\n});\n"
+        }
+      ],
       "evalCase": null
     },
     {
