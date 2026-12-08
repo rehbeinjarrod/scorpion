@@ -59,6 +59,10 @@ _Avoid_: surviving bug, test failure
 Something a user can get done, made up of one or more commands, hooks and skills. A command is a way into a feature, not a feature itself.
 _Avoid_: command, capability, story
 
+**Entry point**:
+A way into a feature: an npm script other than `prepare`, or each of its subcommands when it has them; a Claude Code hook in the repo's settings or the plugin; a git hook; or a skill. Each belongs to one feature, its main one, however many use it.
+_Avoid_: entry function, which is the code a command runs
+
 **Committed doc**:
 A Markdown file git tracks, outside the local-only research wiki. Every clone has the same committed docs, so they may link only to each other and to external URLs.
 _Avoid_: repo doc, tracked doc

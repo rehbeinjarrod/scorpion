@@ -1,0 +1,47 @@
+---
+type: feature
+status: current
+date: 2026-12-08
+tags: [feature, tooling]
+entry-points:
+  - .claude/skills/pr/SKILL.md
+  - .claude/skills/clean-up/SKILL.md
+  - npm run temp -- sweep
+tests:
+  - file: tests/pr-skill.test.ts
+    name: "the PR body carries Closes #N"
+  - file: tests/pr-skill.test.ts
+    name: "it pushes through the pre-push hook, never with --no-verify"
+  - file: tests/pr-skill.test.ts
+    name: "it binds the session to the PR when it isn't, then turns Auto-fix on"
+  - file: tests/clean-up-skill.test.ts
+    name: "the local branch goes once no worktree has it and step 2 showed it merged"
+  - file: tests/clean-up-skill.test.ts
+    name: "a ticket still open is closed with a link to the PR"
+  - file: tests/clean-up-skill.test.ts
+    name: "it ends by reporting what it updated, deleted, closed, left and couldn't do"
+  - file: tests/temp-sweep.test.ts
+    name: "removes scorpion-* folders an hour old, with what they hold, and reports them"
+---
+
+# Raise a PR and clean up
+
+## What you get
+
+A finished ticket taken to an open PR, and everything it left behind tidied up once you have merged it.
+
+## How to use it
+
+1. When a ticket is built, run `/pr`. Add the ticket's number if the conversation doesn't make it clear.
+2. Review the PR, and merge it once CI is green.
+3. Run `/clean-up`. Add the PR's number if you are in another conversation.
+
+Only the operator can start either skill. `/pr` pushes through the checks in [Keep the repo green](keep-the-repo-green.md).
+
+To remove only the temporary folders that killed runs left behind, run `npm run temp -- sweep`.
+
+## What you should see
+
+- **From `/pr`**: the URL of a PR that closes the ticket, and whether Auto-fix is on. If it stops first, it says why, such as a blocked ticket or unrelated edits.
+- **From `/clean-up`**: `main` up to date, the merged branch deleted and the ticket closed, then a report that also lists anything it left. It deletes nothing that holds unmerged work.
+- **From the sweep**: JSON lists of the folders it removed and those it couldn't, and exit 1 when there are any of those.

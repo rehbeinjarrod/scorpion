@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "feature"
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "tags": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "entry-points": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "The commands, hooks and skills whose main feature this is: `npm run <script>`, with `-- <subcommand>` when it has them, or `npm test`; `<settings file> <event> <command>` for a Claude Code hook; the path of a git hook or a SKILL.md"
+    },
+    "tests": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^(?!\\/)(?![A-Za-z]:)(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$)).+$",
+            "description": "The test file's path from the repo root"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The innermost test title: the string literal passed to `test(` or `it(`"
+          }
+        },
+        "required": [
+          "file",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The tests that pin the feature"
+    }
+  },
+  "required": [
+    "type",
+    "status",
+    "date",
+    "tags",
+    "entry-points",
+    "tests"
+  ],
+  "additionalProperties": {},
+  "title": "Feature",
+  "description": "Front matter of a feature's file: something a user can get done, with its entry points and the tests that pin it."
+}

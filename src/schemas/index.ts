@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { adr } from "./adr.ts";
 import { doc } from "./doc.ts";
+import { feature } from "./feature.ts";
 import { storyLedger } from "./ledger.ts";
 import { landedSpec } from "./spec.ts";
 import { wikiPage } from "./wiki-page.ts";
@@ -13,6 +14,7 @@ import { wikiSource } from "./wiki-source.ts";
 export const schemas = {
   adr,
   doc,
+  feature,
   ledger: storyLedger,
   spec: landedSpec,
   "wiki-page": wikiPage,

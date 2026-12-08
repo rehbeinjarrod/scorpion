@@ -1,23 +1,6 @@
 import * as z from "zod";
 import { githubIssueUrl } from "./github.ts";
-
-/** A path that stays inside the repo. */
-const repoPath = z
-  .string()
-  .regex(/^(?!\/)(?![A-Za-z]:)(?!.*(?:^|[/\\])\.\.(?:[/\\]|$)).+$/, {
-    message: "Must be a path from the repo root, inside the repo",
-  });
-
-/** A deterministic test, named by its file and its innermost title. */
-const namedTest = z.strictObject({
-  file: repoPath.meta({
-    description: "The test file's path from the repo root",
-  }),
-  name: z.string().min(1).meta({
-    description:
-      "The innermost test title: the string literal passed to `test(` or `it(`",
-  }),
-});
+import { namedTest, repoPath } from "./named-test.ts";
 
 /** One runnable version of a row's `deletion`. */
 const ledgerMutation = z

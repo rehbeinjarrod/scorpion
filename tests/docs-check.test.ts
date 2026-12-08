@@ -306,6 +306,50 @@ describe("docs check: front matter", () => {
     assert.equal(result.exitCode, 1);
   });
 
+  test("passes a valid feature file, and reports one that breaks the feature schema", async () => {
+    const entryPoints = "entry-points: [npm test]";
+    const tests = "tests: [{ file: tests/a.test.ts, name: it works }]";
+    const feature = (...lines: string[]) =>
+      `${[
+        "---",
+        "type: feature",
+        "status: current",
+        "date: 2026-12-08",
+        "tags: [feature]",
+        ...lines,
+        "---",
+      ].join("\n")}\n# A feature\n`;
+    const folder = "docs/guides/reference/features";
+    const cwd = await docsRepo({
+      [`${folder}/a-valid.md`]: feature(entryPoints, tests),
+      [`${folder}/b-none.md`]: feature(),
+      [`${folder}/c-empty.md`]: feature("entry-points: []", "tests: []"),
+      [`${folder}/d-type.md`]: feature(entryPoints, tests).replace(
+        "type: feature",
+        "type: reference",
+      ),
+      [`${folder}/e-outside.md`]: feature(
+        entryPoints,
+        tests.replace("tests/a.test.ts", "../a.test.ts"),
+      ),
+      "docs/guides/reference/other.md": common,
+    });
+    const result = await check(cwd);
+    assert.deepEqual(
+      result.findings.map((f) => [
+        f.file.slice(folder.length + 1),
+        [...f.message.matchAll(/(?:^|; )([\w.-]+): /g)].map((m) => m[1]),
+      ]),
+      [
+        ["b-none.md", ["entry-points", "tests"]],
+        ["c-empty.md", ["entry-points", "tests"]],
+        ["d-type.md", ["type"]],
+        ["e-outside.md", ["tests.0.file"]],
+      ],
+    );
+    assert.equal(result.exitCode, 1);
+  });
+
   test("reports an ADR naming a landed spec that doesn't exist", async () => {
     const cwd = await docsRepo({
       [adrPath]: adr("../../specs/gone.md"),

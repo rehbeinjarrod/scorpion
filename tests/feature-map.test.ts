@@ -1,0 +1,370 @@
+import assert from "node:assert/strict";
+import { existsSync, globSync, readFileSync } from "node:fs";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import type { Nodes } from "mdast";
+import { readFrontMatter } from "../src/markdown/front-matter.ts";
+import { parseMarkdown, readOutline } from "../src/markdown/parse.ts";
+import { feature } from "../src/schemas/feature.ts";
+import { testTitles } from "../src/specs/test-titles.ts";
+import { findEntryPoints } from "./helpers/entry-points.ts";
+import { makeTempFolder } from "./helpers/temp-folder.ts";
+
+const repoRoot = fileURLToPath(new URL("../", import.meta.url));
+
+const featuresFolder = "docs/guides/reference/features";
+
+/** What each file tells the reader, in this order. */
+const headings = ["What you get", "How to use it", "What you should see"];
+
+/** Each node under `node`, itself included. */
+function nodesIn(node: Nodes): Nodes[] {
+  return [node, ...("children" in node ? node.children.flatMap(nodesIn) : [])];
+}
+
+/** How prose names an entry point: a skill by its name, with or without a slash, others as listed. */
+function proseName(entryPoint: string): string {
+  return entryPoint.endsWith("/SKILL.md")
+    ? basename(dirname(entryPoint))
+    : entryPoint;
+}
+
+/** What is wrong with the feature map of the repo at `root`. */
+function checkFeatureMap(root: string): string[] {
+  const problems: string[] = [];
+  const entryPoints = findEntryPoints(root);
+  /** The files that list each entry point, once per listing. */
+  const homes = new Map<string, string[]>(entryPoints.map((e) => [e, []]));
+  const bodies = new Map<string, string>();
+
+  for (const file of globSync("*.md", {
+    cwd: join(root, featuresFolder),
+  }).sort()) {
+    const read = readFrontMatter(
+      readFileSync(join(root, featuresFolder, file), "utf8"),
+    );
+    assert.ok(read.ok, file);
+    const { "entry-points": listed, tests } = feature.parse(read.data);
+    bodies.set(file, read.body);
+    for (const entryPoint of listed) {
+      const home = homes.get(entryPoint);
+      if (home) home.push(file);
+      else problems.push(`${file}: no entry point "${entryPoint}"`);
+    }
+    for (const { file: testFile, name } of tests) {
+      const path = join(root, testFile);
+      if (
+        !existsSync(path) ||
+        !testTitles(readFileSync(path, "utf8")).has(name)
+      )
+        problems.push(`${file}: no test "${name}" in ${testFile}`);
+    }
+  }
+
+  for (const [entryPoint, files] of homes) {
+    if (files.length === 0) problems.push(`${entryPoint}: in no feature`);
+    if (files.length > 1)
+      problems.push(`${entryPoint}: listed in ${files.join(" and ")}`);
+  }
+
+  for (const [file, body] of bodies) {
+    const outline = readOutline(body);
+    const found = outline.headings.filter(({ depth }) => depth === 2);
+    if (found.map(({ text }) => text).join() !== headings.join())
+      problems.push(`${file}: its sections aren't ${headings.join(", ")}`);
+    const links = new Set(outline.links.map(({ url }) => url));
+    const named = nodesIn(parseMarkdown(body)).flatMap((node) =>
+      node.type === "inlineCode" || node.type === "code"
+        ? [node.value.replace(/^\//, "")]
+        : [],
+    );
+    for (const [entryPoint, [home]] of homes) {
+      if (home === undefined || home === file || links.has(home)) continue;
+      const name = proseName(entryPoint);
+      if (named.some((text) => text === name || text.startsWith(`${name} `)))
+        problems.push(`${file}: names ${name} without a link to ${home}`);
+    }
+  }
+  return problems;
+}
+
+/** A feature's file, listing `entryPoints` and the fixture's one test. */
+function featureFile(
+  entryPoints: string[],
+  { test: name = "it works", file = "tests/a.test.ts", prose = "Text." } = {},
+): string {
+  const data = {
+    type: "feature",
+    status: "current",
+    date: "2026-12-08",
+    tags: ["feature"],
+    "entry-points": entryPoints,
+    tests: [{ file, name }],
+  };
+  return [
+    `---\n${JSON.stringify(data)}\n---\n# A feature`,
+    ...headings.map((heading) => `## ${heading}\n\n${prose}`),
+  ].join("\n\n");
+}
+
+const script = (command: string) =>
+  `import { run } from "../src/${command}/cli.ts";\n`;
+
+/** An entry function whose body is `lines`. */
+const cli = (...lines: string[]) =>
+  `export async function runIt(input) {\n  ${lines.join("\n  ")}\n}\n`;
+
+const hook = (command: string) => ({ hooks: [{ type: "command", command }] });
+
+/** A small repo with entry points of every kind. */
+const definitions: Record<string, string> = {
+  "package.json": JSON.stringify({
+    scripts: {
+      prepare: "true",
+      test: "node --test",
+      lint: "biome check .",
+      build: "node scripts/build.ts",
+      wiki: "node --no-warnings scripts/wiki.ts",
+      check: "node scripts/check.ts",
+      temp: "node scripts/temp.ts",
+      mutate: "node scripts/mutate.ts",
+    },
+  }),
+  "scripts/build.ts": "build();\n",
+  "scripts/wiki.ts": script("wiki"),
+  "scripts/check.ts": script("check"),
+  "scripts/temp.ts": script("temp"),
+  "scripts/mutate.ts": script("mutate"),
+  "src/wiki/cli.ts": cli(
+    "const [command, ...rest] = input.args;",
+    'switch (command) { case "lint": return lint(rest);',
+    'case "move": return move(rest); }',
+  ),
+  "src/check/cli.ts": cli(
+    "const [first, second, ...rest] = input.args;",
+    "if (first === undefined) return check();",
+    'if (first === "hook" && second === "stop") return stop();',
+  ),
+  "src/temp/cli.ts": cli('if (input.args[0] !== "sweep") return usage;'),
+  "src/mutate/cli.ts": cli("parseArgs({ args: [...input.args] });"),
+  ".claude/settings.json": JSON.stringify({
+    hooks: {
+      Stop: [
+        hook('cd "$CLAUDE_PROJECT_DIR" && node scripts/check.ts hook stop'),
+        hook('cd "$CLAUDE_PROJECT_DIR" && node scripts/check.ts hook stop'),
+      ],
+    },
+  }),
+  "plugin/hooks/hooks.json": JSON.stringify({
+    hooks: { SessionStart: [hook("sh start.sh")] },
+  }),
+  "plugin/.claude-plugin/plugin.json": JSON.stringify({
+    name: "a-plugin",
+    hooks: { SessionEnd: [hook("sh end.sh")] },
+  }),
+  ".githooks/pre-push": "#!/bin/sh\n",
+  ".claude/skills/pr/SKILL.md": "# PR\n",
+  "plugin/skills/ask/SKILL.md": "# Ask\n",
+  "tests/a.test.ts": 'test("it works", () => {});\n',
+};
+
+const checkEntryPoints = [
+  ".claude/settings.json Stop node scripts/check.ts hook stop",
+  ".githooks/pre-push",
+  "npm run check",
+  "npm run check -- hook",
+  "npm run lint",
+  "npm run mutate",
+  "npm test",
+];
+
+const otherEntryPoints = [
+  ".claude/skills/pr/SKILL.md",
+  "npm run build",
+  "npm run temp -- sweep",
+  "npm run wiki -- lint",
+  "npm run wiki -- move",
+  "plugin/.claude-plugin/plugin.json SessionEnd sh end.sh",
+  "plugin/hooks/hooks.json SessionStart sh start.sh",
+  "plugin/skills/ask/SKILL.md",
+];
+
+/** The small repo with a complete map of two features, then `changes`. */
+async function problemsWith(
+  changes: Record<string, string | null> = {},
+): Promise<string[]> {
+  const root = await makeTempFolder("feature-map");
+  const files = {
+    ...definitions,
+    [`${featuresFolder}/check.md`]: featureFile(checkEntryPoints),
+    [`${featuresFolder}/other.md`]: featureFile(otherEntryPoints),
+    ...changes,
+  };
+  for (const [path, content] of Object.entries(files)) {
+    const target = join(root, path);
+    if (content === null) {
+      await rm(target, { force: true });
+      continue;
+    }
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, content);
+  }
+  return checkFeatureMap(root);
+}
+
+describe("the feature map", () => {
+  test("every entry point belongs to exactly one feature, and every name in the map exists", () => {
+    assert.deepEqual(checkFeatureMap(repoRoot), []);
+  });
+
+  test("has a file for each of the features the repo started with", () => {
+    for (const name of [
+      "capture-and-ingest-research",
+      "ask-the-research-wiki",
+      "keep-the-wiki-sound",
+      "review-and-refile-the-wiki",
+      "promote-a-finding",
+      "review-and-close-a-spec",
+      "keep-the-repo-green",
+      "raise-a-pr-and-clean-up",
+      "build-the-plugin",
+    ])
+      assert.ok(existsSync(join(repoRoot, featuresFolder, `${name}.md`)), name);
+  });
+
+  test("a complete map of every kind of entry point passes", async () => {
+    assert.deepEqual(await problemsWith(), []);
+  });
+
+  test("an entry point in no feature fails, whatever its kind", async () => {
+    const all = [...checkEntryPoints, ...otherEntryPoints];
+    assert.deepEqual(
+      (
+        await problemsWith({
+          [`${featuresFolder}/check.md`]: null,
+          [`${featuresFolder}/other.md`]: null,
+        })
+      ).sort(),
+      all.map((entryPoint) => `${entryPoint}: in no feature`).sort(),
+    );
+  });
+
+  test("a new subcommand fails until a feature lists it", async () => {
+    assert.deepEqual(
+      await problemsWith({
+        "src/temp/cli.ts": cli(
+          'if (input.args[0] === "list") return list();',
+          'if (input.args[0] !== "sweep") return usage;',
+        ),
+      }),
+      ["npm run temp -- list: in no feature"],
+    );
+  });
+
+  test("an entry point in two features, or twice in one, fails", async () => {
+    assert.deepEqual(
+      await problemsWith({
+        [`${featuresFolder}/other.md`]: featureFile([
+          ...otherEntryPoints,
+          "npm test",
+          "npm run build",
+        ]),
+      }),
+      [
+        "npm run build: listed in other.md and other.md",
+        "npm test: listed in check.md and other.md",
+      ],
+    );
+  });
+
+  test("a file naming an entry point that doesn't exist fails", async () => {
+    assert.deepEqual(
+      await problemsWith({
+        [`${featuresFolder}/other.md`]: featureFile([
+          ...otherEntryPoints,
+          "npm run wiki",
+          "npm run prepare",
+        ]),
+      }),
+      [
+        'other.md: no entry point "npm run wiki"',
+        'other.md: no entry point "npm run prepare"',
+      ],
+    );
+  });
+
+  test("a file naming a test that doesn't exist fails", async () => {
+    assert.deepEqual(
+      await problemsWith({
+        [`${featuresFolder}/check.md`]: featureFile(checkEntryPoints, {
+          test: "gone",
+        }),
+        [`${featuresFolder}/other.md`]: featureFile(otherEntryPoints, {
+          file: "tests/gone.test.ts",
+        }),
+      }),
+      [
+        'check.md: no test "gone" in tests/a.test.ts',
+        'other.md: no test "it works" in tests/gone.test.ts',
+      ],
+    );
+  });
+
+  test("a file naming another feature's entry point fails until it links that feature", async () => {
+    const withProse = (prose: string) =>
+      problemsWith({
+        [`${featuresFolder}/check.md`]: featureFile(checkEntryPoints, {
+          prose,
+        }),
+      });
+    assert.deepEqual(await withProse("Run `npm run wiki -- lint --fix`."), [
+      "check.md: names npm run wiki -- lint without a link to other.md",
+    ]);
+    for (const name of ["pr", "/pr", "/pr 12"]) {
+      assert.deepEqual(await withProse(`Use \`${name}\`.`), [
+        "check.md: names pr without a link to other.md",
+      ]);
+    }
+    assert.deepEqual(
+      await withProse("Use the `pr` skill: see [Other](other.md)."),
+      [],
+    );
+  });
+
+  test("a file without the three sections fails", async () => {
+    const text = featureFile(checkEntryPoints);
+    assert.deepEqual(
+      await problemsWith({
+        [`${featuresFolder}/check.md`]: text.replace("## How to use it", ""),
+      }),
+      [
+        "check.md: its sections aren't What you get, How to use it, What you should see",
+      ],
+    );
+  });
+
+  test("a command whose subcommands can't be read fails, so none can hide", async () => {
+    for (const lines of [
+      ["const [command] = input.args;", "return commands[command]();"],
+      [
+        "const [command] = input.args;",
+        'if (command === "lint") return lint();',
+        'if (["move", "hook"].includes(command)) return other();',
+      ],
+      ["const { args } = input;", "const [command] = args;"],
+      ["parseArgs({ args: [...input.args], allowPositionals: true });"],
+    ]) {
+      await assert.rejects(
+        problemsWith({ "src/wiki/cli.ts": cli(...lines) }),
+        /Can't read the subcommands in src\/wiki\/cli\.ts/,
+        lines.join(" "),
+      );
+    }
+    await assert.rejects(
+      problemsWith({ "scripts/build.ts": "build(process.argv[2]);\n" }),
+      /scripts\/build\.ts reads its arguments/,
+    );
+  });
+});
