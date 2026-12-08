@@ -372,15 +372,24 @@ function frontMatterEdits(
     (pair) => isScalar(pair.key) && pair.key.value === "archived",
   );
   const value =
-    archived && isScalar(archived.value) ? String(archived.value.value) : null;
+    archived && isScalar(archived.value) && archived.value.value !== null
+      ? String(archived.value.value)
+      : null;
   if (archiving) {
     if (archived?.value && isNode(archived.value) && archived.value.range) {
       const [start, end] = archived.value.range;
-      edits.push({
-        start: offset + start,
-        end: offset + end,
-        text: folders.date,
-      });
+      if (start === end) {
+        // Left empty: the date goes straight after the colon, before any blanks
+        // or comment.
+        const at = offset + yaml.slice(0, start).trimEnd().length;
+        edits.push({ start: at, end: at, text: ` ${folders.date}` });
+      } else {
+        edits.push({
+          start: offset + start,
+          end: offset + end,
+          text: folders.date,
+        });
+      }
     } else {
       const newline = block[1]?.endsWith("\r\n") ? "\r\n" : "\n";
       const at = offset + yaml.length;

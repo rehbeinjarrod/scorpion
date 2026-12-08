@@ -676,6 +676,28 @@ tags: [para]
     ]);
   });
 
+  test("fills in an archive date left empty", async () => {
+    for (const [empty, filled] of [
+      ["archived:", `archived: ${moveDate}`],
+      ["archived: ", `archived: ${moveDate} `],
+      ["archived: # when", `archived: ${moveDate} # when`],
+      ["archived: null", `archived: ${moveDate}`],
+    ]) {
+      for (const after of ["", "\ntags: []"]) {
+        const { text, changes } = await moved(
+          "areas/a.md",
+          "archives",
+          `---\ntype: wiki\n${empty}${after}\n---\n`,
+        );
+
+        assert.equal(text, `---\ntype: wiki\n${filled}${after}\n---\n`);
+        assert.deepEqual(changes, [
+          { change: "archived", from: null, to: moveDate },
+        ]);
+      }
+    }
+  });
+
   test("clears an archive date written on the line below its property", async () => {
     const { text, changes } = await moved(
       "archives/a.md",
