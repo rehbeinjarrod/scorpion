@@ -16,7 +16,7 @@ Every rule in the root [AGENTS.md](../../AGENTS.md) and in the rules files for [
 
 ## Repo and code
 
-From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `npm run check`, and holds its floor only without a base: run it yourself.
+From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `npm run check`, and holds its floor only without a base: the weekly workflow runs it that way, and you run it with a base.
 
 | Rule | Enforcer | Test |
 |---|---|---|
@@ -45,7 +45,9 @@ From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `n
 | Bump the plugin's `version` by a patch for fixes, and a minor for new or changed skills | judgement | |
 | When a ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before finishing, and not again to check the answers to its survivors | judgement | |
 | Kill each survivor, simplify the code or give a reason in the final message, with no suppression comments | judgement | |
-| Keep the mutation score of the whole scope at or above its floor | `npm run mutate` | `tests/mutate.test.ts` `covers the whole scope, and exits 1 when the score is below the floor` |
+| Keep the mutation score of the whole scope at or above its floor | `npm run mutate` | `tests/mutate.test.ts` `covers the whole scope, and exits 1 when the score is below the floor`<br>`tests/weekly-workflow.test.ts` `the mutate job covers the whole scope on Node 24, and uploads its report even when it fails` |
+| Set the mutation floor from two full runs on one commit, taking the lower score rounded down, and raise it only by hand | judgement | |
+| The weekly workflow runs `mutate` in full and `specs pinned` on every ledger, and runs on no pull request or push | `npm test` | `tests/weekly-workflow.test.ts` `runs once a week and by hand, and on no pull request or push`<br>`tests/weekly-workflow.test.ts` `has one job for mutate and one for specs pinned, and neither waits for the other`<br>`tests/weekly-workflow.test.ts` `the pinned job covers every ledger on Node 24, and uploads its report even when it fails` |
 | Don't end a turn with `npm run check` red while the tree is dirty or unpushed | `check hook stop`, a `Stop` hook | `tests/check-stop-hook.test.ts` `blocks a red check on a tree with an uncommitted change`<br>`tests/check-stop-hook.test.ts` `blocks a red check on a clean tree with commits ahead of its upstream` |
 | Don't push with `npm run check` red | `.githooks/pre-push` | `tests/pre-push.test.ts` `aborts the push while npm run check fails` |
 | Never push with `--no-verify` or `-c core.hooksPath=…` | `check hook push`, a `PreToolUse` hook | `tests/check-push-hook.test.ts` `refuses a push with --no-verify in any position`<br>`tests/check-push-hook.test.ts` `refuses git -c core.hooksPath=… push, whatever the case of the setting's name` |

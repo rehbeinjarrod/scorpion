@@ -56,6 +56,8 @@ A test makes a temporary folder only with `makeTempFolder` in `tests/helpers/tem
 
 When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before finishing. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Never add a comment that suppresses one. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.
 
+The mutation floor is `thresholds.break` in `stryker.config.json`. Set it from two full runs on one commit, taking the lower score rounded down. Raise it only by hand. `.github/workflows/weekly.yml` runs `npm run mutate` in full and `npm run specs -- pinned` on every ledger each week, or when started by hand, and uploads each report. A red weekly run blocks no PR.
+
 Merge a PR only when CI is green on its head commit, and never push with `--no-verify`. This private repo can't have required status checks, so this rule is what makes CI bind at merge. Going public with required checks retires this rule.
 
 ## Conventions

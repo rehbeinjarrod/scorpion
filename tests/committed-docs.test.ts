@@ -140,6 +140,20 @@ describe("committed docs", () => {
     });
   });
 
+  test("the root AGENTS.md says how the mutation floor is set, that it is raised only by hand, and that a red weekly run blocks no PR", () => {
+    const rule = codeSection()
+      .split("\n\n")
+      .find((p) => p.startsWith("The mutation floor is "));
+    assert.ok(rule, "AGENTS.md's Code section has no mutation floor paragraph");
+    assert.match(rule, /`thresholds\.break` in `stryker\.config\.json`/);
+    assert.match(
+      rule,
+      /two full runs on one commit, taking the lower score rounded down/,
+    );
+    assert.match(rule, /Raise it only by hand\./);
+    assert.match(rule, /A red weekly run blocks no PR\./);
+  });
+
   test("the root AGENTS.md says a lifecycle gets a transition table only when all three conditions hold", () => {
     const rule = markdownSection(
       readFileSync(join(repoRoot, "AGENTS.md"), "utf8"),

@@ -42,7 +42,7 @@ On a clean, up-to-date `main`, run `/spec-review <issue number>`. Only the opera
 The checks behind it also run alone:
 
 - `npm run specs -- check` checks every ledger against its spec and the tests it names. [Keep the repo green](keep-the-repo-green.md) runs it too.
-- `npm run specs -- pinned [<ledger>]` breaks the code as each row describes, in a throwaway clone, and checks that the row's tests notice.
+- `npm run specs -- pinned [<ledger>]` breaks the code as each row describes, in a throwaway clone, and checks that the row's tests notice. The weekly workflow in GitHub Actions runs it on every ledger.
 - `npm run specs -- closure --base <ref>` checks that a closure branch changes only specs and ADRs. CI runs it on closure PRs.
 
 ## What you should see
