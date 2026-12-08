@@ -165,7 +165,7 @@ export function indexLine(text: string, file: string): string {
   return [
     `- [${escapeText(title)}](${url})`,
     summary ? `: ${escapeText(summary)}` : "",
-    kind && typeof kind === "string" ? ` (${kind})` : "",
+    typeof kind === "string" && kind ? ` (${kind})` : "",
   ].join("");
 }
 

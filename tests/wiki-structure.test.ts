@@ -604,7 +604,7 @@ describe("wiki lint --fix", () => {
     assert.equal(await wiki(cwd, "../requirements/r.md"), doc);
   });
 
-  test("lists a page by its file name when it has no title, and without a kind when it names none", async () => {
+  test("lists a page by its file name when it has no title, and without a kind when it has none that is text", async () => {
     const cwd = await makeTestWiki({
       "areas/bare.md": "## A section\n\nNo full stop\n",
       "areas/list-kind.md": markdown("kind: [concept]", "# List kind\n"),

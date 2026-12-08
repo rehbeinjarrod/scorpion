@@ -59,6 +59,10 @@ const notesBody = `# Notes
 Notes link in *twice*: [the wiki](../areas/llm-wiki.md) and ![a picture](../areas/llm-wiki.md "Title").
 `;
 
+function crlf(text: string): string {
+  return text.replaceAll("\n", "\r\n");
+}
+
 function index(sections: Record<string, string[]>): string {
   const names = ["Projects", "Areas", "Resources", "Archives"];
   const lines = ["# Research index", ""];
@@ -503,7 +507,6 @@ describe("wiki move: review fixes", () => {
   });
 
   test("keeps CRLF line endings when clearing the archive date and logging", async () => {
-    const crlf = (text: string) => text.replaceAll("\n", "\r\n");
     const wiki = areaWiki();
     wiki["archives/old.md"] = crlf(
       page("# Old\n\nAn old page.\n", `archived: ${date}`),
@@ -536,7 +539,6 @@ Moved \`archives/old.md\` to \`areas/old.md\`.
   });
 
   test("keeps CRLF line endings when archiving a page and moving its index line", async () => {
-    const crlf = (text: string) => text.replaceAll("\n", "\r\n");
     const indexWith = (areas: string[], archives: string[]) =>
       crlf(index({ Areas: areas, Archives: archives }));
     const cwd = await makeTestWiki({
@@ -646,6 +648,18 @@ tags: [para]
     assert.deepEqual(changes, []);
   });
 
+  test("archives a page whose front matter ends with spaces or ends the file", async () => {
+    for (const end of ["---  \n\n# A\n", "---"]) {
+      const { text } = await moved(
+        "areas/a.md",
+        "archives",
+        `---\ntype: wiki\n${end}`,
+      );
+
+      assert.equal(text, `---\ntype: wiki\narchived: ${moveDate}\n${end}`);
+    }
+  });
+
   test("replaces an archive date the page already has", async () => {
     const text = (archived: string) =>
       markdown(`type: wiki\narchived: ${archived} # when it went\ntags: []`);
@@ -689,7 +703,7 @@ tags: [para]
   test("a page with no front matter, or none that is a mapping, moves between folders but can't be archived", async () => {
     for (const [text, reason] of [
       [
-        // Between thematic breaks, not at the top, so not front matter.
+        // Between `---` lines, but not at the top, so not front matter.
         "# A\n\n---\nnot: front matter\n---\n",
         "a.md has no front matter to record its archive date in\n",
       ],

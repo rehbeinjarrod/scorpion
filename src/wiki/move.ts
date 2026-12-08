@@ -169,7 +169,7 @@ export async function planMove(
       const all = updated.split("\n");
       const moving = listed.map((line) => ({
         line,
-        text: all[line - 1] ?? "",
+        item: all[line - 1] ?? "",
       }));
       for (const { line } of moving.toReversed()) {
         all.splice(line - 1, 1);
@@ -179,7 +179,7 @@ export async function planMove(
         }
       }
       updated = all.join("\n");
-      for (const { line, text } of moving) {
+      for (const { line, item } of moving) {
         const current = sectionAt(outline, line) ?? "";
         if (current.toLowerCase() !== section.toLowerCase()) {
           changes.push({
@@ -189,7 +189,7 @@ export async function planMove(
             to: section,
           });
         }
-        updated = insertInSection(updated, section, text);
+        updated = insertInSection(updated, section, item);
       }
     }
     files.push({ file: indexFile, changes });
