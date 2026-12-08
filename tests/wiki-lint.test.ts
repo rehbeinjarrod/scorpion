@@ -339,30 +339,6 @@ describe("wiki lint: a single file", () => {
       [["committed-link", "../specs/s.md"]],
     );
   });
-
-  test("a file that doesn't exist is a usage error", async () => {
-    const cwd = await wikiWithOneBrokenPage();
-
-    const result = await runWiki({
-      args: ["lint", "areas/missing.md"],
-      cwd,
-    });
-
-    assert.equal(result.exitCode, 2);
-    assert.match(result.stderr, /areas\/missing\.md/);
-  });
-
-  test("takes at most one file", async () => {
-    const cwd = await wikiWithOneBrokenPage();
-
-    const result = await runWiki({
-      args: ["lint", "areas/bare.md", "areas/llm-wiki.md"],
-      cwd,
-    });
-
-    assert.equal(result.exitCode, 2);
-    assert.match(result.stderr, /usage/i);
-  });
 });
 
 describe("wiki command", () => {
@@ -372,6 +348,31 @@ describe("wiki command", () => {
     const result = await runWiki({ args: ["frobnicate"], cwd });
 
     assert.equal(result.exitCode, 2);
-    assert.match(result.stderr, /usage/i);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^Usage: wiki /);
+  });
+
+  test("bad arguments are a usage error that gives the reason", async () => {
+    const cwd = await makeTestWiki({});
+    const page = "areas/llm-wiki.md";
+    const badDate = "--date must be a date written YYYY-MM-DD";
+    for (const [args, reason] of [
+      [["lint", "a.md", "b.md"], "lint takes at most one file"],
+      [["lint", "missing.md"], "No file at missing.md"],
+      [["move"], "move takes a page and a folder"],
+      [["move", page], "move takes a page and a folder"],
+      [["move", page, "areas", "x"], "move takes a page and a folder"],
+      [["move", page, "archives", "--date", "4 Dec 2026"], badDate],
+      [["review", "--date", "4 Dec 2026"], badDate],
+    ] as const) {
+      const result = await runWiki({ args, cwd });
+
+      assert.equal(result.exitCode, 2, args.join(" "));
+      assert.equal(result.stdout, "");
+      assert.ok(
+        result.stderr.startsWith(`${reason}\n\nUsage: wiki `),
+        result.stderr,
+      );
+    }
   });
 });

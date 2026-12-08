@@ -99,6 +99,20 @@ describe("wiki hook guard", () => {
     assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
   });
 
+  // An error would let the write through: only a denial stops it.
+  test("denies a write over an attachment even when the wiki can't be linted", async () => {
+    const cwd = await makeTestWiki({
+      areas: "A file where a folder should be.\n",
+      "raw/assets/figure.png": "png",
+    });
+    const result = await hook(
+      cwd,
+      "guard",
+      toolInput(cwd, "Write", "docs/research/raw/assets/figure.png"),
+    );
+    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+  });
+
   test("denies an edit to a captured source its log entry names by path", async () => {
     const cwd = await makeTestWiki({
       "raw/2026-12-04-one.md": source,
@@ -172,6 +186,39 @@ describe("wiki hook guard", () => {
     );
     assert.deepEqual(result.json, {});
   });
+
+  test("denies an edit to a captured source while another is uncaptured", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-one.md": source,
+      "raw/2026-12-05-two.md": "# Clipped without front matter\n",
+      "index.md": queued,
+      "log.md": sourceLog,
+    });
+    const result = await hook(
+      cwd,
+      "guard",
+      toolInput(cwd, "Edit", "docs/research/raw/2026-12-04-one.md"),
+    );
+    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+  });
+
+  test("resolves a relative path from the hook's cwd, or from the repo without one", async () => {
+    const repo = await makeTestWiki({ "raw/assets/figure.png": "png" });
+    for (const [cwd, file_path] of [
+      [join(repo, "docs/research"), "raw/assets/figure.png"],
+      [undefined, "docs/research/raw/assets/figure.png"],
+    ]) {
+      const result = await hook(repo, "guard", {
+        cwd,
+        tool_input: { file_path },
+      });
+      assert.equal(
+        result.json.hookSpecificOutput?.permissionDecision,
+        "deny",
+        file_path,
+      );
+    }
+  });
 });
 
 /** An archived page, with `extra` lines beneath its title. */
@@ -239,6 +286,49 @@ describe("wiki hook guard on archived pages", () => {
     assert.deepEqual(result.json, {});
   });
 
+  test("allows a See newer line whatever surrounds the title", async () => {
+    for (const text of [
+      "# Old\nA finding straight under the title.\n",
+      "# Old\n\nNo front matter, but a rule.\n\n---\n\n# Later\n\nMore.\n",
+      "---\n# A comment\nstatus: current\n---\n# Old\n\nA finding.\n",
+    ]) {
+      const cwd = await makeTestWiki({ "archives/old.md": text });
+      const result = await hook(
+        cwd,
+        "guard",
+        editInput(cwd, path, "# Old\n", `# Old\n${seeNewer}\n`),
+      );
+      assert.deepEqual(result.json, {}, text);
+    }
+  });
+
+  test("denies a See newer line on a page with no title or unclosed front matter", async () => {
+    for (const [text, after] of [
+      ["A finding.\n", `${seeNewer}\nA finding.\n`],
+      ["---\n# Old\n\nA finding.\n", `---\n# Old\n${seeNewer}\nA finding.\n`],
+    ] as const) {
+      const cwd = await makeTestWiki({ "archives/old.md": text });
+      const result = await hook(cwd, "guard", writeInput(cwd, path, after));
+      assert.equal(
+        result.json.hookSpecificOutput?.permissionDecision,
+        "deny",
+        text,
+      );
+    }
+  });
+
+  test("denies an Edit with replace_all that also changes a finding", async () => {
+    const cwd = await makeTestWiki({
+      "archives/old.md": `${archived(seeNewer)}\nSee [New](../areas/new.md).\n`,
+    });
+    const input = editInput(cwd, path, "areas/new.md", "areas/newer.md");
+    const result = await hook(cwd, "guard", {
+      ...input,
+      tool_input: { ...input.tool_input, replace_all: true },
+    });
+    assert.equal(result.json.hookSpecificOutput?.permissionDecision, "deny");
+  });
+
   test("denies an Edit to an archived page's findings", async () => {
     const cwd = await makeTestWiki({ "archives/old.md": archived() });
     const result = await hook(
@@ -298,6 +388,7 @@ describe("wiki hook guard on archived pages", () => {
     const cwd = await makeTestWiki({ "archives/old.md": archived() });
     for (const content of [
       archived().replace("from then", "from\n\nthen"),
+      `${archived()}\n`,
       archived().replaceAll("\n", "\r\n"),
     ]) {
       const result = await hook(cwd, "guard", writeInput(cwd, path, content));
@@ -318,12 +409,22 @@ describe("wiki hook guard on archived pages", () => {
 
   test("denies a line that only looks like a See newer line", async () => {
     const cwd = await makeTestWiki({ "archives/old.md": archived() });
-    const result = await hook(
-      cwd,
-      "guard",
-      editInput(cwd, path, "# Old\n", "# Old\n\nSee newer: it was wrong.\n"),
-    );
-    assert.equal(result.json.hookSpecificOutput.permissionDecision, "deny");
+    for (const line of [
+      "See newer: it was wrong.",
+      "See newer: [New](../areas/new.md), as this was wrong.",
+      "This was wrong. See newer: [New](../areas/new.md)",
+    ]) {
+      const result = await hook(
+        cwd,
+        "guard",
+        editInput(cwd, path, "# Old\n", `# Old\n\n${line}\n`),
+      );
+      assert.equal(
+        result.json.hookSpecificOutput?.permissionDecision,
+        "deny",
+        line,
+      );
+    }
   });
 
   test("allows writing a new page into the archive", async () => {
@@ -364,6 +465,63 @@ describe("wiki hook lint", () => {
       /relative-link \(line 14\): No file at areas\/missing\.md/,
     );
     assert.match(result.json.reason, /orphan/);
+  });
+
+  test("lists one finding, or several, one to a line", async () => {
+    const cwd = await makeTestWiki({
+      "areas/one.md": page(),
+      "areas/two.md": page("current", "# Two\n\n[Gone](missing.md)\n"),
+      "raw/2026-12-04-one.md": source,
+    });
+    const orphan =
+      "- orphan: Nothing links to this page and the index doesn't list it, so nothing reaches it";
+    for (const [path, reason] of [
+      [
+        "areas/one.md",
+        `Wiki lint found 1 problem in areas/one.md; fix it:\n${orphan}`,
+      ],
+      [
+        "areas/two.md",
+        `Wiki lint found 2 problems in areas/two.md; fix them:\n- relative-link (line 14): No file at areas/missing.md\n${orphan}`,
+      ],
+    ] as const) {
+      const result = await hook(
+        cwd,
+        "lint",
+        postToolUse(cwd, `docs/research/${path}`),
+      );
+      assert.deepEqual(result.json, { decision: "block", reason });
+    }
+  });
+
+  test("returns the findings in the index and the log", async () => {
+    const cwd = await makeTestWiki({
+      "index.md": "# Index\n\n[Gone](areas/gone.md)\n",
+      "log.md": "# Log\n\n## Not an entry\n",
+    });
+    for (const [file, rule] of [
+      ["index.md", /\n- index-line \(line 3\): /],
+      ["log.md", /\n- log-heading \(line 3\): /],
+    ] as const) {
+      const result = await hook(
+        cwd,
+        "lint",
+        postToolUse(cwd, `docs/research/${file}`),
+      );
+      assert.equal(result.json.decision, "block", file);
+      assert.match(result.json.reason, rule);
+    }
+  });
+
+  test("ignores a committed doc outside the wiki that has a finding", async () => {
+    const cwd = await makeTestWiki({
+      "areas/page.md": page(),
+      "../guide.md": "[Page](research/areas/page.md)\n",
+    });
+    const lint = await runWiki({ args: ["lint", "docs/guide.md"], cwd });
+    assert.equal(lint.exitCode, 1, "lint itself reports the doc");
+    const result = await hook(cwd, "lint", postToolUse(cwd, "docs/guide.md"));
+    assert.deepEqual(result.json, {});
   });
 
   test("returns nothing for a page with no findings", async () => {
@@ -510,9 +668,43 @@ describe("wiki hook summary", () => {
       hook_event_name: "SessionStart",
       source: "compact",
     });
-    const text: string = result.json.hookSpecificOutput.additionalContext;
-    assert.match(text, /awaiting ingest: none/i);
-    assert.match(text, /Drafts: 0/);
+    assert.equal(
+      result.json.hookSpecificOutput.additionalContext,
+      [
+        "Research wiki at docs/research:",
+        "Sources awaiting ingest: none",
+        "Drafts: 0",
+        "Disputed: 0",
+        "Latest log entries: none",
+      ].join("\n"),
+    );
+  });
+
+  test("lists sources awaiting capture, and reads past files without front matter", async () => {
+    const cwd = await makeTestWiki({
+      "areas/bare.md": "# No front matter\n",
+      "areas/draft.md": page("draft"),
+      "raw/2026-12-04-one.md": "# Clipped without front matter\n",
+      "raw/assets/notes.md": "# An attachment\n",
+      "log.md": `# Log\n\n## [${date}] lint | Pass\n`,
+    });
+    const result = await hook(cwd, "summary", {
+      hook_event_name: "SessionStart",
+      source: "startup",
+    });
+    assert.equal(
+      result.json.hookSpecificOutput.additionalContext,
+      [
+        "Research wiki at docs/research:",
+        "Sources awaiting ingest: none",
+        "Sources awaiting capture: 1",
+        "- raw/2026-12-04-one.md",
+        "Drafts: 1",
+        "Disputed: 0",
+        "Latest log entries: 1",
+        `- ## [${date}] lint | Pass`,
+      ].join("\n"),
+    );
   });
 });
 
@@ -584,10 +776,32 @@ describe("wiki hook script without a research wiki", () => {
 });
 
 describe("wiki hook input", () => {
-  test("rejects an unknown mode", async () => {
+  test("rejects anything but one known mode", async () => {
     const cwd = await makeTestWiki({});
-    const result = await runWiki({ args: ["hook", "nope"], cwd, stdin: "{}" });
-    assert.equal(result.exitCode, 1);
+    for (const modes of [[], ["nope"], ["guard", "lint"]]) {
+      const result = await runWiki({
+        args: ["hook", ...modes],
+        cwd,
+        stdin: "{}",
+      });
+      assert.equal(result.exitCode, 1);
+      assert.equal(result.stdout, "");
+      assert.match(
+        result.stderr,
+        /^hook takes one mode: guard, lint, summary\n\nUsage: wiki /,
+      );
+    }
+  });
+
+  test("guard and lint change nothing when the input names no file", async () => {
+    const cwd = await makeTestWiki({ "index.md": "# Index\n" });
+    for (const mode of ["guard", "lint"]) {
+      for (const input of [{}, { tool_input: {} }]) {
+        const result = await hook(cwd, mode, input);
+        assert.equal(result.exitCode, 0);
+        assert.deepEqual(result.json, {});
+      }
+    }
   });
 
   test("rejects stdin that isn't JSON", async () => {
@@ -598,6 +812,7 @@ describe("wiki hook input", () => {
       stdin: "not json",
     });
     assert.equal(result.exitCode, 1);
+    assert.equal(result.stdout, "");
     assert.match(result.stderr, /JSON/);
   });
 

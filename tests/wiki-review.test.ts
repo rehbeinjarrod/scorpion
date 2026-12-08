@@ -401,21 +401,19 @@ Sorted as update. Watched by the operator.
     });
   });
 
+  test("reviews as of today without --date", async (t) => {
+    const now = new Date(2026, 0, 5, 12);
+    t.mock.timers.enable({ apis: ["Date"], now });
+    const cwd = await makeTestWiki({});
+    const result = await runWiki({ args: ["review"], cwd });
+    assert.equal(JSON.parse(result.stdout).date, "2026-01-05");
+  });
+
   test("does nothing and says so when there is no wiki", async () => {
     const cwd = await makeTempFolder("no-wiki");
     const result = await runWiki({ args: ["review"], cwd });
     assert.equal(result.exitCode, 0);
     assert.equal(result.stdout, "");
     assert.match(result.stderr, /No research wiki/);
-  });
-
-  test("refuses a date that isn't YYYY-MM-DD", async () => {
-    const cwd = await makeTestWiki({});
-    const result = await runWiki({
-      args: ["review", "--date", "4 Dec 2026"],
-      cwd,
-    });
-    assert.equal(result.exitCode, 2);
-    assert.match(result.stderr, /--date/);
   });
 });
