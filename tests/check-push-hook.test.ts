@@ -92,6 +92,7 @@ describe("check hook push", () => {
       "git -c CORE.HOOKSPATH=/tmp push",
       "git -c user.name=x -c 'core.hooksPath=/dev/null' push",
       "git -c core.hooksPath=/dev/null -c user.name=x push",
+      `git -c "core.hooksPath=\${dir}" push`,
     ])
       await refused(command);
   });
@@ -100,6 +101,7 @@ describe("check hook push", () => {
     for (const command of [
       "git -C . push --no-verify",
       "git --no-pager push --no-verify",
+      `git "--git-dir=\${dir}" push --no-verify`,
       "git --git-dir .git --work-tree=. --no-pager push --no-verify",
       "git --work-tree . --namespace a push --no-verify",
       "git --attr-source HEAD --config-env a.b=C push --no-verify",

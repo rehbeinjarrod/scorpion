@@ -9,18 +9,19 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
+/** A fake step: node runs `script`. */
+function nodeStep(name: string, script: string): Step {
+  return { name, command: process.execPath, args: ["-e", script] };
+}
+
 /** A fake step: node prints a line to stdout and one to stderr, then exits. */
 function step(name: string, exitCode: number): Step {
-  return {
+  return nodeStep(
     name,
-    command: process.execPath,
-    args: [
-      "-e",
-      `console.log(${JSON.stringify(`${name} output`)});` +
-        `console.error(${JSON.stringify(`${name} errors`)});` +
-        `process.exit(${exitCode});`,
-    ],
-  };
+    `console.log(${JSON.stringify(`${name} output`)});` +
+      `console.error(${JSON.stringify(`${name} errors`)});` +
+      `process.exit(${exitCode});`,
+  );
 }
 
 async function workingFolder(): Promise<string> {
@@ -95,11 +96,8 @@ describe("check", () => {
   });
 
   test("prints a heading, the output and a blank line for each step, then the summary", async () => {
-    const prints = (name: string, text: string): Step => ({
-      name,
-      command: process.execPath,
-      args: ["-e", `process.stdout.write(${JSON.stringify(text)})`],
-    });
+    const prints = (name: string, text: string) =>
+      nodeStep(name, `process.stdout.write(${JSON.stringify(text)})`);
     const result = await runCheck({
       args: [],
       cwd: await workingFolder(),
@@ -116,29 +114,21 @@ describe("check", () => {
   test("runs each step in the working folder", async () => {
     const cwd = await workingFolder();
     await writeFile(join(cwd, "here.txt"), "found here\n");
-    const reads: Step = {
-      name: "reads",
-      command: process.execPath,
-      args: [
-        "-e",
-        'process.stdout.write(require("node:fs").readFileSync("here.txt"))',
-      ],
-    };
+    const reads = nodeStep(
+      "reads",
+      'process.stdout.write(require("node:fs").readFileSync("here.txt"))',
+    );
     const result = await runCheck({ args: [], cwd, steps: [reads] });
     assert.equal(result.exitCode, 0);
     assert.match(result.stdout, /found here/);
   });
 
   test("gives a step no input to wait for", async () => {
-    const waits: Step = {
-      name: "waits",
-      command: process.execPath,
-      args: [
-        "-e",
-        'process.stdin.resume().on("end", () => process.exit(0));' +
-          "setTimeout(() => process.exit(1), 5000);",
-      ],
-    };
+    const waits = nodeStep(
+      "waits",
+      'process.stdin.resume().on("end", () => process.exit(0));' +
+        "setTimeout(() => process.exit(1), 5000);",
+    );
     const result = await runCheck({
       args: [],
       cwd: await workingFolder(),
@@ -165,11 +155,7 @@ describe("check", () => {
   });
 
   test("fails a step killed by a signal", async () => {
-    const killed: Step = {
-      name: "killed",
-      command: process.execPath,
-      args: ["-e", 'process.kill(process.pid, "SIGKILL")'],
-    };
+    const killed = nodeStep("killed", 'process.kill(process.pid, "SIGKILL")');
     const result = await runCheck({
       args: [],
       cwd: await workingFolder(),

@@ -2,7 +2,8 @@
  * Splits a Bash command into its simple commands, each a list of words with
  * their quotes removed. Commands in subshells and substitutions are listed
  * too. Comments, redirections and heredoc bodies are left out, and nothing is
- * expanded: a variable stays as written, and a substitution adds no text.
+ * expanded: a variable, with all a `${…}` holds, stays as written, and a
+ * substitution outside one adds no text.
  *
  * It reads enough of the shell's grammar to find words, not to validate it, so
  * broken syntax still gives a result.
@@ -37,7 +38,7 @@ class Reader {
 
   /**
    * Moves past the pattern, which must be sticky, and returns its match, or ""
-   * when it isn't next.
+   * when it isn't next. So a pattern used as a condition must not match "".
    */
   #take(pattern: RegExp): string {
     pattern.lastIndex = this.#at;
