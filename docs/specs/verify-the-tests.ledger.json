@@ -814,19 +814,14 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md says to kill, simplify or give a reason for each survivor, with no suppression comments"
+          "name": "the root AGENTS.md says to kill, simplify or give a reason for each survivor"
         }
       ],
-      "deletion": "The rule no longer saying to kill each survivor, simplify the code or give a reason in the final message, or no longer forbidding suppression comments",
+      "deletion": "The rule no longer saying to kill each survivor, simplify the code or give a reason in the final message",
       "mutation": [
         {
           "file": "AGENTS.md",
           "text": " For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message.",
-          "replacement": ""
-        },
-        {
-          "file": "AGENTS.md",
-          "text": " Never add a comment that suppresses one.",
           "replacement": ""
         }
       ],
@@ -838,8 +833,43 @@
       "class": "eval-only",
       "clause": 4,
       "tests": [],
-      "deletion": "An agent answering each survivor with a test, simpler code or a good reason, and adding no suppression comment",
+      "deletion": "An agent answering each survivor with a test, simpler code or a good reason",
       "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "part": "c",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "name": "no file in src, scripts or tests has a suppression comment"
+        },
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "name": "a suppression comment fails in line and block form, naming its file and line and saying to fix the cause"
+        }
+      ],
+      "deletion": "A comment in `src/` suppressing a StrykerJS survivor, or the check no longer matching one",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "type StepResult = {",
+          "replacement": "// Stryker disable all\ntype StepResult = {"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "type StepResult = {",
+          "replacement": "/* Stryker disable next-line all: equivalent */\ntype StepResult = {"
+        },
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "text": "|Stryker\\s+disable)/gim",
+          "replacement": ")/gim"
+        }
+      ],
       "evalCase": null
     },
     {
