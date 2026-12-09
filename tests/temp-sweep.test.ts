@@ -45,9 +45,9 @@ async function assertLeaves(
   assert.deepEqual((await readdir(temp)).sort(), names);
 }
 
-async function untilRemovedBy(
-  sweeping: Promise<unknown>,
+async function untilGoneOrSettled(
   path: string,
+  sweeping: Promise<unknown>,
 ): Promise<void> {
   let done = false;
   const finish = () => {
@@ -147,7 +147,7 @@ describe("temp sweep", () => {
     assert.ok(firstByName && lastByName);
 
     const sweeping = sweep(temp);
-    await untilRemovedBy(sweeping, firstByName);
+    await untilGoneOrSettled(firstByName, sweeping);
     rmSync(lastByName, { recursive: true });
 
     const result = await sweeping;

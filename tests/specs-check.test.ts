@@ -330,7 +330,6 @@ describe("specs check: every ledger", () => {
     assert.match(result.findings[0]?.message ?? "", /"the thing"/);
   });
 
-  /** The sources in which `check` doesn't find a test titled `title`. */
   async function withoutTitle(sources: string[], title = "found") {
     const files = sources.map((_, index) => `tests/${index}.test.ts`);
     const cwd = await makeRepo({

@@ -310,10 +310,7 @@ test("asserts nothing", () => {
 });
 
 describe("mutate with no base", () => {
-  /**
-   * A repo with 12 mutants. The tests kill all but three: two survive, and
-   * counting down instead of up never ends, which counts as detected.
-   */
+  // StrykerJS counts a mutant that never ends as detected.
   const score = (100 * 10) / 12;
   const scoredRepo = async (
     floor: number,
@@ -447,7 +444,7 @@ describe("the repo's StrykerJS configuration", () => {
         "tests/specs-check.test.ts",
         "the repo's own specs folder has no findings",
       ],
-      // It reads each command's subcommands from source that StrykerJS rewrites.
+      // StrykerJS rewrites the source this test reads subcommands from.
       [
         "tests/feature-map.test.ts",
         "every entry point belongs to exactly one feature, and every name in the map exists",

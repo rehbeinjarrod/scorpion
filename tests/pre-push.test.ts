@@ -26,7 +26,7 @@ async function prepareScript(): Promise<string> {
   return script;
 }
 
-/** Runs `prepare` in `cwd` through `sh`, as npm does on POSIX. */
+// npm runs a script through `sh` on POSIX.
 async function runPrepare(cwd: string) {
   return spawnSync("sh", ["-c", await prepareScript()], {
     cwd,
