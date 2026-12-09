@@ -134,6 +134,67 @@ describe("committed docs", () => {
     });
   });
 
+  describe("the root AGENTS.md's comment rule", () => {
+    const rule = () => {
+      const found = codeSection()
+        .split("\n\n")
+        .find((p) => p.includes("`pstack:comment-sicko`"));
+      assert.ok(
+        found,
+        "AGENTS.md's Code section has no comment rule paragraph",
+      );
+      return found;
+    };
+
+    test("the root AGENTS.md tells an agent whose ticket changed code to spawn comment-sicko on its diff, after the code review and before mutate", () => {
+      assert.match(
+        rule(),
+        /^When your ticket changed code in `src\/`, `scripts\/` or `tests\/`, spawn `pstack:comment-sicko` on your diff, after acting on the code review and before `mutate`\./,
+      );
+    });
+
+    test("the root AGENTS.md says no comment in this repo defines a public API contract", () => {
+      assert.match(
+        rule(),
+        /No comment in this repo defines a public API contract\./,
+      );
+    });
+
+    test("the root AGENTS.md says how to check comment-sicko's result", () => {
+      assert.match(
+        rule(),
+        /Undo any change it makes that isn't to a comment, restore a comment only with proof that one of `comment-sicko`'s own exceptions applies, and reject a flag only when it is factually wrong, with the reason in your final message\./,
+      );
+    });
+
+    test("the root AGENTS.md says to fix what comment-sicko flags within the diff, and to hold with a test or type what only a deleted comment stated", () => {
+      assert.match(
+        rule(),
+        /Fix what it flags within your diff, and add a test or type for behaviour that only a deleted comment stated\./,
+      );
+    });
+
+    test("the root AGENTS.md says to note a missing pstack in the final message and carry on", () => {
+      assert.match(
+        rule(),
+        /When pstack isn't installed, say so in your final message and carry on\.$/,
+      );
+    });
+
+    test("nothing in check or CI needs pstack", () => {
+      const files = [
+        "package.json",
+        ".claude/settings.json",
+        ...["ci.yml", "weekly.yml"].map((f) => `.github/workflows/${f}`),
+        ...git("ls-files", ".githooks").stdout.split("\n").filter(Boolean),
+      ];
+      for (const file of files) {
+        const text = readFileSync(join(repoRoot, file), "utf8");
+        assert.doesNotMatch(text, /pstack|comment-sicko/, file);
+      }
+    });
+  });
+
   test("the root AGENTS.md says how the mutation floor is set, that it is raised only by hand, and that a red weekly run blocks no PR", () => {
     const rule = codeSection()
       .split("\n\n")
