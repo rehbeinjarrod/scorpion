@@ -41,6 +41,7 @@ From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `n
 | No `console` in `src/` | Biome `noConsole` | `tests/code-conventions.test.ts` `fails on console in src` |
 | Keep line, branch and function coverage above their floors | `npm test` | `tests/toolchain.test.ts` `below a floor makes npm test exit 1, though every test passes` |
 | Raise the coverage floors by hand | judgement | |
+| Every command prints its usage and does nothing else when given `--help`, alone or after a subcommand | `npm test` | `tests/help.test.ts` `every command prints its usage and exits 0, alone and after a subcommand`<br>`tests/help.test.ts` `--help runs no step, makes no clone and changes no file` |
 | Tests drive a command's entry function against a temporary folder, and assert only on its output, exit code and the resulting files | judgement | |
 | A test makes a temporary folder only with `makeTempFolder` | `npm test` | `tests/temp-folder.test.ts` `no test file but the helper makes a temporary folder directly` |
 | The plugin validates with no errors or warnings | `npm run check:plugin` | `tests/toolchain.test.ts` `fails on a plugin with only a warning` |

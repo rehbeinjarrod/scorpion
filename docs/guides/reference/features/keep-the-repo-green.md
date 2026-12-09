@@ -28,6 +28,8 @@ tests:
     name: "refuses a push with --no-verify in any position"
   - file: tests/check-generated-hook.test.ts
     name: "refuses an Edit or Write in schemas/ or plugin/dist/, by absolute or relative path"
+  - file: tests/help.test.ts
+    name: "every command prints its usage and exits 0, alone and after a subcommand"
   - file: tests/pre-push.test.ts
     name: "aborts the push while npm run check fails"
   - file: tests/code-conventions.test.ts
@@ -61,6 +63,8 @@ Broken work stopped before it reaches `main`. One command checks the code, tests
 ## How to use it
 
 Run `npm run check`. `npm install` sets up the `pre-push` hook, and Claude Code loads the others from the repo's settings.
+
+Add `--help` to any command, alone or after a subcommand, such as `npm run docs -- check --help`, for its usage. It prints the usage, exits 0 and does nothing else.
 
 While you work, run one part at a time:
 

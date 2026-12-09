@@ -103,6 +103,18 @@ describe("committed docs", () => {
     assert.match(row, /Not a step of `npm run check`/);
   });
 
+  test("the root AGENTS.md says that --help gives a command's detail", () => {
+    const rule = codeSection()
+      .split("\n\n")
+      .find((p) => p.startsWith("For a command's detail, "));
+    assert.ok(rule, "AGENTS.md's Code section has no --help paragraph");
+    assert.match(
+      rule,
+      /^For a command's detail, run it with `--help`, alone or after a subcommand, such as `npm run wiki -- lint --help`: it prints the usage and does nothing else\./,
+    );
+    assert.match(rule, /Give every new command the same\.$/);
+  });
+
   describe("the root AGENTS.md's comment rule", () => {
     const rule = () => {
       const found = codeSection()

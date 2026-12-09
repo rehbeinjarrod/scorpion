@@ -66,6 +66,8 @@ Commands:
 `;
 
 export async function runSpecs(input: SpecsInput): Promise<SpecsOutput> {
+  if (input.args.includes("--help"))
+    return { exitCode: 0, stdout: usage, stderr: "" };
   const [command, ...rest] = input.args;
   switch (command) {
     case "check":

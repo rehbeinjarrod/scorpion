@@ -28,6 +28,8 @@ e.g. on an unknown ref.
 `;
 
 export async function runHistory(input: HistoryInput): Promise<HistoryOutput> {
+  if (input.args.includes("--help"))
+    return { exitCode: 0, stdout: usage, stderr: "" };
   const [command, ...args] = input.args;
   if (command !== "check") return { exitCode: 2, stdout: "", stderr: usage };
   let base: string | undefined;

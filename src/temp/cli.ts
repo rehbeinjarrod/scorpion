@@ -25,6 +25,8 @@ gone isn't one. Exits 2 when the temp folder can't be read.
 `;
 
 export async function runTemp(input: TempInput): Promise<TempOutput> {
+  if (input.args.includes("--help"))
+    return { exitCode: 0, stdout: usage, stderr: "" };
   if (input.args.length !== 1 || input.args[0] !== "sweep") {
     return { exitCode: 2, stdout: "", stderr: usage };
   }
