@@ -8,17 +8,12 @@ import { bullet, section } from "./helpers/markdown.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
-// Spec #1, stories 4a and 6a: what the capture skill and the wiki rules say
-// about capturing, pinned in place. An agent following them (4b, 6b) needs an
-// eval.
 describe("the wiki-capture skill and the rules' Capture section", () => {
   const skill = () => read(".claude/skills/wiki-capture/SKILL.md");
   const rules = () => read("docs/research/AGENTS.md");
-  // Step 2's bullet for one kind of source.
   const sourceBullet = (label: string) =>
     bullet(skill(), "## 2. Put the source in raw/", label);
 
-  // Story 4a.
   test("a URL is captured as a clipping of the page's own text, with its url", () => {
     const url = sourceBullet("URL");
 
@@ -31,7 +26,6 @@ describe("the wiki-capture skill and the rules' Capture section", () => {
     assert.match(url, /`type: clipping` with `url` set to the address/);
   });
 
-  // Story 4a.
   test("a URL whose full text can't be fetched is left as a gap for the operator to clip", () => {
     const url = sourceBullet("URL");
     const log = section(skill(), "## 4. Log it, last");
@@ -49,7 +43,6 @@ describe("the wiki-capture skill and the rules' Capture section", () => {
     );
   });
 
-  // Story 4a: the rules are the authority the skill defers to.
   test("the wiki rules leave a URL whose full text can't be fetched as a gap for the operator to clip", () => {
     const capture = section(rules(), "### Capture");
 
@@ -67,7 +60,6 @@ describe("the wiki-capture skill and the rules' Capture section", () => {
     );
   });
 
-  // Story 4a.
   test("pasted text is written as given, asking where it came from when nobody said", () => {
     const pasted = sourceBullet("Pasted text");
 
@@ -77,7 +69,6 @@ describe("the wiki-capture skill and the rules' Capture section", () => {
     assert.match(pasted, /a clipping with its `url`/);
   });
 
-  // Story 6a.
   test("capture appends a source entry linking the source to the log", () => {
     const log = section(skill(), "## 4. Log it, last");
 
@@ -90,7 +81,6 @@ describe("the wiki-capture skill and the rules' Capture section", () => {
     );
   });
 
-  // Story 6a.
   test("the wiki rules say capture appends a source log entry", () => {
     const capture = section(rules(), "### Capture");
 

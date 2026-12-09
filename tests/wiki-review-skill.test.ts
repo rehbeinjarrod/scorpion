@@ -8,16 +8,11 @@ import { bullet, section } from "./helpers/markdown.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
-// Spec #1, story 41a: what the review skill and the wiki rules say about
-// rejecting a draft, pinned in place. An agent following them (41b) needs an
-// eval.
 describe("the wiki-review skill's rejection and the rules' Drafts and disputes", () => {
   const skill = () => read(".claude/skills/wiki-review/SKILL.md");
   const rules = () => read("docs/research/AGENTS.md");
   const reject = () => bullet(skill(), "## 3. Drafts", "Reject");
 
-  // Story 41a: the restore works from the ingest's log entry, across every
-  // page that entry lists.
   test("rejecting a draft undoes its ingest from the log entry, on every page the entry lists", () => {
     const text = reject();
 
@@ -39,7 +34,6 @@ describe("the wiki-review skill's rejection and the rules' Drafts and disputes",
     );
   });
 
-  // Story 41a: rejected work leaves no trace in the pages.
   test("a rejection removes the pages the ingest created and takes out what it added to the rest", () => {
     const text = reject();
 
@@ -65,8 +59,6 @@ describe("the wiki-review skill's rejection and the rules' Drafts and disputes",
     );
   });
 
-  // Story 41a: the rejected source is logged as skipped, so it neither
-  // returns to the queue nor counts as touching an area.
   test("the review's log entry names a rejected source under Skipped", () => {
     const log = section(skill(), "## 6. Log");
 
@@ -88,7 +80,6 @@ describe("the wiki-review skill's rejection and the rules' Drafts and disputes",
     );
   });
 
-  // Story 41a: the rules are the authority the skill defers to.
   test("the wiki rules say rejecting a draft restores its pages from the log and logs the source as skipped", () => {
     assert.match(
       bullet(rules(), "## Drafts and disputes", "Draft"),

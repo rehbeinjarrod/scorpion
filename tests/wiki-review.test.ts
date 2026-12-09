@@ -27,7 +27,6 @@ ${extra}
   );
 }
 
-/** Runs `wiki review` in `cwd` and parses its JSON. */
 async function review(cwd: string, ...args: string[]) {
   const result = await runWiki({
     args: ["review", "--date", today, ...args],

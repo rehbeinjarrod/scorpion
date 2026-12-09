@@ -14,7 +14,6 @@ type PageOptions = {
   body?: string;
 };
 
-/** A page with valid front matter, compiled from the given sources. */
 function page({
   kind = "concept",
   raw = ["../raw/2026-12-04-llm-wiki.md"],
@@ -52,17 +51,12 @@ agent: research
 tags: []
 `);
 
-/** A log entry recording the capture of the named source. */
 function captureEntry(name: string, title = "A source"): string {
   return `## [2026-12-04] source | ${title}\n\n- **Source**: [${title}](raw/${name})\n`;
 }
 
 const sourceName = "2026-12-04-llm-wiki.md";
 
-/**
- * A wiki where every rule passes: one area page compiled from one captured
- * source, listed in the index, with the source's capture in the log.
- */
 function consistentWiki() {
   return {
     [`raw/${sourceName}`]: source,
@@ -96,7 +90,6 @@ async function lint(cwd: string, ...args: string[]) {
   return { ...result, json };
 }
 
-/** The findings of the named rule, as `[file, message]` pairs. */
 async function found(cwd: string, rule: string) {
   const { json } = await lint(cwd);
   return json.findings.filter((f) => f.rule === rule);
@@ -572,14 +565,12 @@ describe("wiki lint --fix", () => {
 
     const { exitCode, json } = await lint(cwd, "--fix");
 
-    // `fixed` lists the findings the fixes resolved, as lint found them first.
     assert.deepEqual(
       json.fixed?.map((f) => [f.rule, f.file, f.line]),
       [
         ["relative-link", "areas/llm-wiki.md", 16],
         ["relative-link", "areas/llm-wiki.md", 17],
         ["index-line", "index.md", 7],
-        // Resolved by repairing its index line, so no second line is added.
         ["orphan", "areas/llm-wiki.md", undefined],
         ["orphan", "resources/dup.md", undefined],
         ["orphan", "resources/para.md", undefined],

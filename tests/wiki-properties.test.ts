@@ -7,13 +7,11 @@ import { type ParaFolder, paraFolders } from "../src/wiki/structure.ts";
 import type { PrintedFinding } from "./helpers/printed-finding.ts";
 import { makeTestWiki, markdown, readTree } from "./helpers/test-wiki.ts";
 
-/** A fixed seed, so a failure repeats, and few runs, so `npm test` is quick. */
 const repeatable = { seed: 220, numRuns: 20 };
 
 const date = "2026-12-04";
 const sourceFile = `raw/${date}-source.md`;
 
-/** A page with valid front matter for any PARA folder but the archive. */
 function page(body: string, extra = ""): string {
   return markdown(
     `
@@ -33,7 +31,6 @@ ${extra}
   );
 }
 
-/** A source whose body is `body`. */
 function source(body: string): string {
   return markdown(
     `
@@ -46,10 +43,8 @@ tags: []
   );
 }
 
-/** Lower-case words that mean nothing to Markdown or to the wiki. */
 const word = fc.constantFrom("notes", "sort", "into", "folders", "readers");
 
-/** Written with straight quotes and single spaces, which `restyle` varies. */
 const claim = fc.oneof(
   fc.integer({ min: 0, max: 99 }).map(String),
   fc.constantFrom("1,500", "62.5", "2017"),
@@ -78,10 +73,8 @@ const claim = fc.oneof(
     ),
 );
 
-/** Ways to write one space inside a paragraph, hard breaks included. */
 const space = fc.constantFrom(" ", "  ", "\t", " ", "\n", "\n  ", "  \n");
 
-/** How to write each space and quotation mark of a text, used in turn. */
 const style = fc.record({
   spaces: fc.array(space, { minLength: 1, maxLength: 20 }),
   curly: fc.array(fc.boolean(), { minLength: 1, maxLength: 10 }),
@@ -89,7 +82,6 @@ const style = fc.record({
 
 type Style = { spaces: string[]; curly: boolean[] };
 
-/** Rewrites the spaces and quotation marks of `text`, and nothing else. */
 function restyle(text: string, { spaces, curly }: Style): string {
   let marks = 0;
   let gaps = 0;
@@ -102,17 +94,12 @@ function restyle(text: string, { spaces, curly }: Style): string {
     .replace(/ /g, (gap) => spaces[gaps++ % spaces.length] ?? gap);
 }
 
-/**
- * What opens the page's prose: nothing, or a marker line's own date. Only the
- * start of a line makes a marker, so none is put where a wrap could make one.
- */
 const opening = fc.constantFrom(
   "",
   "Disputed 2026-12-30: ",
   "Superseded by [newer](https://example.com/newer) on 2026-12-30: ",
 );
 
-/** The grounding findings on a page with this prose, citing this source. */
 async function grounding(
   pageProse: string,
   sourceProse: string,
@@ -126,7 +113,6 @@ async function grounding(
   return findings.filter((f) => f.rule === "grounding");
 }
 
-/** Every file in the test wiki, by path from its root, with its text. */
 function tree(cwd: string): Promise<Record<string, string>> {
   return readTree(join(cwd, "docs", "research"));
 }
@@ -138,7 +124,6 @@ async function lintFix(
   return JSON.parse(stdout);
 }
 
-/** Markdown for a title or a sentence, some of it about Markdown itself. */
 const phrase = fc
   .array(
     fc.constantFrom(
@@ -157,7 +142,6 @@ const phrase = fc
 
 const folder = fc.constantFrom(...paraFolders);
 
-/** A link's target by its place in the list of pages, or a file by name. */
 const linkTo = fc.oneof(
   fc.nat(),
   fc.constantFrom("index.md" as const, "gone.md" as const),
@@ -167,14 +151,12 @@ const fixablePage = fc.record({
   folder,
   title: phrase,
   lead: phrase,
-  /** Whether the index lists the page, under its folder or a stale one. */
   listed: fc.constantFrom("right", "stale", "no"),
   links: fc.array(fc.record({ to: linkTo, right: fc.boolean() }), {
     maxLength: 3,
   }),
 });
 
-/** Ways to write a link to `url`, as a paragraph or a definition. */
 const linkForm = fc.constantFrom(
   (url: string) => `See [the page](${url}).`,
   (url: string) => `See [the page](${url} "Its title") and ![it](${url}).`,
@@ -204,7 +186,6 @@ describe("wiki properties", () => {
           const sourceProse = `${prose(others.filter((c) => c.grounded))}and ${changing} end`;
           const pageProse = (text: string) =>
             `${opening}${prose(others)}and ${text} end`;
-          // A finding's line moves when a line break does.
           const withoutLines = (findings: PrintedFinding[]) =>
             findings.map(({ line, ...finding }) => finding);
 
@@ -223,7 +204,6 @@ describe("wiki properties", () => {
             ((Number(digit[0]) + add) % 10) +
             changing.slice(digit.index + 1);
           const text = changed.replaceAll('"', "");
-          // Another claim in the source may happen to hold the changed one.
           fc.pre(!sourceProse.includes(text));
           const after = await grounding(
             restyle(pageProse(changed), pageStyle),
@@ -246,8 +226,6 @@ describe("wiki properties", () => {
         folder,
         fc.boolean(),
         async (others, unlistedFolder, hasIndex) => {
-          // Always something to fix: an unlisted page and a link to a file
-          // that is in another folder.
           const pages = [
             {
               folder: unlistedFolder,
@@ -269,7 +247,6 @@ describe("wiki properties", () => {
             right === "areas" ? "resources" : "areas";
 
           const files: Record<string, string> = {};
-          /** The broken links no fix may or can repair. */
           const unfixable: string[] = [];
           let fixableLinks = 0;
           for (const p of pages) {
@@ -347,10 +324,6 @@ describe("wiki properties", () => {
         async ([home = "areas", away = "archives"], name, others) => {
           const from = `${home}/${name}`;
           const to = `${away}/${name}`;
-          /**
-           * The shortest link to `path`, as move writes it. A longer one, such
-           * as `./x.md`, comes back as the shortest.
-           */
           const url = (folder: ParaFolder, path: string) =>
             encodeURI(posix.relative(folder, path));
           const archived = (folder: ParaFolder) =>
@@ -378,7 +351,6 @@ describe("wiki properties", () => {
             );
           }
           const cwd = await makeTestWiki(files);
-          /** Moves the page and returns every file but the index and log. */
           const move = async (path: string, folder: ParaFolder) => {
             const args = ["move", path, folder, "--apply", "--date", date];
             const { stderr } = await runWiki({ args, cwd });

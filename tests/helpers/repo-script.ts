@@ -7,7 +7,6 @@ import { makeTempFolder } from "./temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 
-/** What the repo's tools read: the npm scripts, and each tool's config. */
 const configFiles = [
   "package.json",
   "biome.json",
@@ -15,11 +14,6 @@ const configFiles = [
   ".gitignore",
 ];
 
-/**
- * Runs one of the repo's own npm scripts, such as `lint`, in a throwaway
- * project that holds only `files`, with the repo's own config and installed
- * tools. Returns the exit code, and stdout and stderr together.
- */
 export async function runRepoScript(
   script: string,
   files: Record<string, string>,
@@ -34,7 +28,6 @@ export async function runRepoScript(
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, content);
   }
-  // Without the variables of the test run the calling test is itself part of.
   const { NODE_TEST_CONTEXT, NODE_V8_COVERAGE, ...env } = cleanEnv({
     NO_COLOR: "1",
   });

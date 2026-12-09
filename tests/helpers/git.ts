@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 /**
  * The environment without any `GIT_*` variable a calling git hook exported,
  * such as `pre-push` running `npm run check`, so git reaches the folder it
- * runs in rather than the repo the hook belongs to. `extra` is added on top.
+ * runs in rather than the repo the hook belongs to.
  */
 export function cleanEnv(
   extra: Record<string, string> = {},
@@ -16,7 +16,6 @@ export function cleanEnv(
   };
 }
 
-/** Runs git in `cwd` with `cleanEnv()`, returning its stdout. */
 export function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, {
     cwd,

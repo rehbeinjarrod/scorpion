@@ -35,7 +35,6 @@ agent: research
 tags: []
 `);
 
-/** Runs a hook mode in `cwd`, as Claude Code would, and parses its JSON. */
 async function hook(cwd: string, mode: string, input: object) {
   const result = await runWiki({
     args: ["hook", mode],
@@ -53,7 +52,6 @@ function toolInput(cwd: string, tool: string, path: string) {
   };
 }
 
-/** The index and log that make `raw/2026-12-04-one.md` captured. */
 const queued = `# Research index\n\n## Sources awaiting ingest\n\n- [One](raw/2026-12-04-one.md)\n`;
 const sourceLog = `# Research log\n\n## [${date}] source | One\n\n- **Source**: [One](raw/2026-12-04-one.md)\n`;
 
@@ -223,7 +221,6 @@ describe("wiki hook guard", () => {
   });
 });
 
-/** An archived page, with `extra` lines beneath its title. */
 function archived(extra = "") {
   return markdown(
     `
@@ -243,7 +240,6 @@ tags: []
 
 const seeNewer = "\nSee newer: [New](../areas/new.md)\n";
 
-/** An Edit's tool input, replacing `from` with `to` in `path`. */
 function editInput(cwd: string, path: string, from: string, to: string) {
   const input = toolInput(cwd, "Edit", path);
   return {
@@ -252,7 +248,6 @@ function editInput(cwd: string, path: string, from: string, to: string) {
   };
 }
 
-/** A Write's tool input, writing `content` to `path`. */
 function writeInput(cwd: string, path: string, content: string) {
   const input = toolInput(cwd, "Write", path);
   return { ...input, tool_input: { ...input.tool_input, content } };
@@ -742,13 +737,11 @@ describe("wiki hook summary", () => {
   });
 });
 
-/** What a clone's wiki folder holds: only the files git tracks there. */
 const committedOnly = {
   "AGENTS.md": "# Rules\n",
   "dashboard.base": "views: []\n",
 };
 
-/** Asserts a hook's output for a folder with no wiki in it. */
 function assertNoWiki(mode: string, result: Awaited<ReturnType<typeof hook>>) {
   assert.equal(result.exitCode, 0);
   if (mode === "summary") {
@@ -935,7 +928,6 @@ describe("wiki hook input", () => {
   });
 });
 
-/** One hook as `.claude/settings.json` registers it, flattened. */
 interface Registration {
   event: string;
   matcher: string;
@@ -944,7 +936,6 @@ interface Registration {
   command: string;
 }
 
-/** Every hook the repo's `.claude/settings.json` registers. */
 async function registrations(): Promise<Registration[]> {
   const settings = JSON.parse(
     await readFile(
@@ -973,16 +964,13 @@ async function registrations(): Promise<Registration[]> {
   );
 }
 
-/** The command that runs a wiki hook mode from the project root. */
 const modeCommand = (mode: string) =>
   `cd "$CLAUDE_PROJECT_DIR" && node scripts/wiki.ts hook ${mode}`;
 
-/** Whether a hook matcher, a regex Claude Code matches whole, matches `value`. */
 function matches(matcher: string, value: string): boolean {
   return matcher === "" || new RegExp(`^(?:${matcher})$`).test(value);
 }
 
-/** The `if` conditions of the command hooks running `mode` for `value` on `event`. */
 async function conditionsRunning(
   event: string,
   value: string,

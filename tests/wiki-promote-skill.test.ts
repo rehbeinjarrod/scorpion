@@ -8,20 +8,15 @@ import { bullet, section } from "./helpers/markdown.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
-// Spec #1, stories 47a and 49a: what the promote skill and the wiki rules say
-// about where a finding goes and how a promoted ADR is drafted, pinned in
-// place. An agent following them (47b, 49c) needs an eval.
 describe("the wiki-promote skill's destinations and the rules' Promote section", () => {
   const skill = () => read(".claude/skills/wiki-promote/SKILL.md");
   const rules = () => read("docs/research/AGENTS.md");
   const promote = () => section(rules(), "### Promote");
   const choose = "## 3. Choose where it goes";
   const draft = "## 4. Draft the committed doc";
-  // The titles of the skill's numbered steps, in order.
   const headings = () =>
     [...skill().matchAll(/^## \d\. (.+)$/gm)].map(([, title]) => title);
 
-  // Story 47a: the destination is chosen before the doc is drafted.
   test("choosing where a finding goes comes before drafting the committed doc", () => {
     const steps = headings();
     const positions = [
@@ -42,8 +37,6 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
   });
 
-  // Story 47a: the operator picks a requirement or a new ADR, with a
-  // recommendation for each kind.
   test("the operator chooses between a requirement and a new ADR", () => {
     const text = section(skill(), choose);
 
@@ -62,8 +55,6 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
   });
 
-  // Story 47a: each destination is drafted in its own place and form, shown
-  // first, and written only on the operator's agreement.
   test("a promote drafts a new requirement, an existing requirement or a new ADR in its committed place", () => {
     const text = section(skill(), draft);
 
@@ -86,7 +77,6 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
   });
 
-  // Story 47a: the rules are the authority the skill defers to.
   test("the wiki rules say a promote restates a finding as a requirement or a new ADR", () => {
     assert.match(
       promote(),
@@ -94,8 +84,6 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
   });
 
-  // Story 49a: a promoted ADR is held to the three ADR tests, and a fail
-  // means no ADR.
   test("a promoted ADR must pass the three ADR tests, and any fail means no ADR", () => {
     const text = bullet(skill(), choose, "ADR");
 
@@ -117,7 +105,6 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
   });
 
-  // Beyond story 49a: promotion never rewrites an accepted ADR.
   test("a promote never edits an existing ADR, and leaves superseding one to the operator", () => {
     assert.match(
       bullet(skill(), choose, "ADR"),
@@ -125,7 +112,6 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
   });
 
-  // Story 49a: a promoted ADR starts as proposed, like any other.
   test("a promoted ADR starts as proposed", () => {
     assert.match(
       bullet(skill(), draft, "New ADR"),
@@ -134,7 +120,6 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     assert.match(read("docs/templates/docs/adr.md"), /^status: proposed$/m);
   });
 
-  // Story 49a: the rules hold a promoted ADR to the same discipline.
   test("the wiki rules say a promoted ADR passes the three ADR tests and starts as proposed", () => {
     assert.match(
       promote(),
