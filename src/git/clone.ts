@@ -13,28 +13,14 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { listGitPaths, runGit } from "./run.ts";
 
-/**
- * What the name of every temporary folder the repo makes starts with, so that
- * `temp sweep` finds those a killed run leaves.
- */
 export const tempPrefix = "scorpion-";
 
 export type ThrowawayClone = {
-  /** The clone's root, with every symbolic link in its path resolved. */
   root: string;
-  /** An empty folder beside the clone, for a run's temporary files. */
   temp: string;
-  /** The environment to run commands in the clone with. */
   env: NodeJS.ProcessEnv;
 };
 
-/**
- * Calls `use` with a throwaway clone of the git repo whose root is
- * `checkout`, and removes it when `use` ends. The clone holds the checkout's
- * files and index as they stand: uncommitted and untracked files included,
- * ignored ones not, except `node_modules`, which is linked. The clone and its
- * temp folder sit in one folder in `tempFolder`.
- */
 export async function withClone<T>(
   checkout: string,
   env: NodeJS.ProcessEnv,
@@ -73,6 +59,18 @@ async function makeClone(
   root: string,
   env: NodeJS.ProcessEnv,
 ): Promise<void> {
+  await cloneWithoutFiles(checkout, root, env);
+  await preventPushesToCheckout(root, env);
+  await copyIndex(checkout, root, env);
+  await copyFilesNotIgnored(checkout, root, env);
+  await linkNodeModules(checkout, root);
+}
+
+async function cloneWithoutFiles(
+  checkout: string,
+  root: string,
+  env: NodeJS.ProcessEnv,
+): Promise<void> {
   await runGit(
     checkout,
     env,
@@ -85,9 +83,20 @@ async function makeClone(
     checkout,
     root,
   );
-  // So that nothing run in the clone can push to the checkout.
-  await runGit(root, env, "remote", "remove", "origin");
+}
 
+async function preventPushesToCheckout(
+  root: string,
+  env: NodeJS.ProcessEnv,
+): Promise<void> {
+  await runGit(root, env, "remote", "remove", "origin");
+}
+
+async function copyIndex(
+  checkout: string,
+  root: string,
+  env: NodeJS.ProcessEnv,
+): Promise<void> {
   const index = await runGit(checkout, env, "rev-parse", "--git-path", "index");
   await ifExists(() =>
     copyFile(
@@ -95,6 +104,13 @@ async function makeClone(
       join(root, ".git", "index"),
     ),
   );
+}
+
+async function copyFilesNotIgnored(
+  checkout: string,
+  root: string,
+  env: NodeJS.ProcessEnv,
+): Promise<void> {
   const paths = await listGitPaths(
     checkout,
     env,
@@ -105,32 +121,32 @@ async function makeClone(
     "--exclude-standard",
   );
   for (const path of new Set(paths)) {
-    // Listed when the checkout's is itself a link; it is linked below.
+    // Listed when the checkout's is itself a link.
     if (path === "node_modules") continue;
     // A tracked file deleted from the checkout is still listed.
     await ifExists(() => copyEntry(join(checkout, path), join(root, path)));
   }
-
-  const modules = join(checkout, "node_modules");
-  if (await ifExists(() => stat(modules))) {
-    await symlink(modules, join(root, "node_modules"));
-    // A `node_modules/` ignore rule matches only a folder, not a link.
-    const exclude = join(root, ".git", "info", "exclude");
-    await mkdir(dirname(exclude), { recursive: true });
-    await appendFile(exclude, "\n/node_modules\n");
-  }
 }
 
-/** Copies a file or symbolic link; a folder is a nested repo, left out. */
+async function linkNodeModules(checkout: string, root: string): Promise<void> {
+  const modules = join(checkout, "node_modules");
+  if (!(await ifExists(() => stat(modules)))) return;
+  await symlink(modules, join(root, "node_modules"));
+  // A `node_modules/` ignore rule matches only a folder, not a link.
+  const exclude = join(root, ".git", "info", "exclude");
+  await mkdir(dirname(exclude), { recursive: true });
+  await appendFile(exclude, "\n/node_modules\n");
+}
+
 async function copyEntry(from: string, to: string): Promise<void> {
   const stats = await lstat(from);
+  // Git lists a nested repo as a folder.
   if (stats.isDirectory()) return;
   await mkdir(dirname(to), { recursive: true });
   if (stats.isSymbolicLink()) await symlink(await readlink(from), to);
   else await copyFile(from, to);
 }
 
-/** What `read` returns, or undefined when the path it reads is missing. */
 async function ifExists<T>(read: () => Promise<T>): Promise<T | undefined> {
   try {
     return await read();

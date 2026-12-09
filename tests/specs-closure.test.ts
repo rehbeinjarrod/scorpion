@@ -141,6 +141,17 @@ describe("specs closure", () => {
     assert.equal(result.exitCode, 2);
     assert.match(result.stderr, /origin\/nope/);
   });
+
+  test("exits 2 saying why when git can't be started", async () => {
+    const cwd = await closureRepo(landing);
+    const result = await runSpecs({
+      args: ["closure", "--base", "main"],
+      cwd,
+      env: { PATH: await makeTempFolder("no-git") },
+    });
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /ENOENT/);
+  });
 });
 
 describe("CI closure step", () => {

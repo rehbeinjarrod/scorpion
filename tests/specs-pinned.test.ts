@@ -416,7 +416,7 @@ describe("specs pinned: the throwaway clone", () => {
   /** A test file whose one test asserts `body`, with helpers in scope. */
   const probe = (body: string) => `import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
@@ -455,6 +455,31 @@ test("probe", () => {
     });
     git(cwd, "add", "staged.txt");
     await rm(join(cwd, "deleted.txt"));
+    assert.deepEqual((await pinned(cwd)).findings, []);
+  });
+
+  test("leaves out a repo nested in the checkout", async () => {
+    const cwd = await probeRepo(`assert.ok(!existsSync("nested"));`);
+    await writeFiles(cwd, { "nested/file.txt": "" });
+    git(join(cwd, "nested"), "init", "--quiet");
+    const result = await pinned(cwd);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(result.findings, []);
+  });
+
+  test("works when the temp folder is reached through a link", async () => {
+    const cwd = await probeRepo("");
+    const tempFolder = join(await makeTempFolder("linked"), "temp");
+    await symlink(await makeTempFolder("linked-to"), tempFolder);
+    const env = cleanEnv();
+    const result = await runSpecs({ args: ["pinned"], cwd, env, tempFolder });
+    assert.equal(result.exitCode, 0, result.stdout + result.stderr);
+  });
+
+  test("has no node_modules when the checkout has none", async () => {
+    const cwd = await probeRepo(
+      `assert.ok(!readdirSync(".").includes("node_modules"));`,
+    );
     assert.deepEqual((await pinned(cwd)).findings, []);
   });
 
