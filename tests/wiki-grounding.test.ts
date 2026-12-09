@@ -54,7 +54,6 @@ async function grounding(cwd: string): Promise<GroundingFinding[]> {
   return findings.filter((f) => f.rule === "grounding");
 }
 
-/** The grounding findings in `cwd`, failing on any that isn't about a claim. */
 async function claims(
   cwd: string,
 ): Promise<Extract<GroundingFinding, { text: string }>[]> {
