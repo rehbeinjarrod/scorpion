@@ -62,6 +62,8 @@ When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- -
 
 The mutation floor is `thresholds.break` in `stryker.config.json`. Set it from two full runs on one commit, taking the lower score rounded down. Raise it only by hand. `.github/workflows/weekly.yml` runs `npm run mutate` in full and `npm run specs -- pinned` on every ledger each week, or when started by hand, and uploads each report. A red weekly run blocks no PR.
 
+Pin every action a workflow uses to a full 40-character commit SHA, with its tag in a trailing comment, e.g. `actions/checkout@<sha> # v7.0.1`, so a moved tag can't change what runs. `npm test` fails on any other pin.
+
 Merge a PR only when CI is green on its head commit, and never push with `--no-verify`. This private repo can't have required status checks, so this rule is what makes CI bind at merge. Going public with required checks retires this rule.
 
 ## Conventions
