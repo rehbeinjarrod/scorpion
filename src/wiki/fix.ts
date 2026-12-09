@@ -48,11 +48,11 @@ export async function fixWiki(
       (l) =>
         l.line === finding.line &&
         l.url === finding.link &&
-        l.destination !== undefined &&
-        !pending.some((edit) => edit.start === l.destination?.start),
+        l.verbatimDestination !== undefined &&
+        !pending.some((edit) => edit.start === l.verbatimDestination?.start),
     );
-    if (link?.destination === undefined) continue;
-    pending.push({ ...link.destination, url });
+    if (link?.verbatimDestination === undefined) continue;
+    pending.push({ ...link.verbatimDestination, url });
     edits.set(file, pending);
     if (finding.rule === "index-line") reachedByIndex.add(target);
     fixed.push(finding);
@@ -96,7 +96,7 @@ async function repairedLink(
   byName: Map<string, string[]>,
 ): Promise<{ url: string; target: string } | undefined> {
   const link = resolveLink(file, url);
-  if (typeof link !== "object" || (await kindOf(link.target)) !== undefined) {
+  if (link.kind !== "relative" || (await kindOf(link.target)) !== undefined) {
     return undefined;
   }
   const [target, ...others] = byName.get(basename(link.target)) ?? [];
@@ -140,7 +140,7 @@ export function indexLine(text: string, file: string): string {
     frontMatter.ok && isMapping(frontMatter.data)
       ? frontMatter.data.kind
       : undefined;
-  const summary = outline.lead?.split(/(?<=[.!?])\s/)[0];
+  const summary = outline.firstParagraph?.split(/(?<=[.!?])\s/)[0];
   const url = file.split("/").map(encodeURIComponent).join("/");
   return [
     `- [${escapeText(title)}](${url})`,

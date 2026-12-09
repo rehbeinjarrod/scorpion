@@ -28,9 +28,7 @@ function changeable(limit: ChangeLimit): string {
 
 function aroundLinkTargets(text: string): string[] {
   const targets = readOutline(text)
-    .links.flatMap((link) =>
-      link.kind === "autolink" ? [] : (link.destination ?? []),
-    )
+    .links.flatMap((link) => link.verbatimDestination ?? [])
     .sort((a, b) => a.start - b.start);
   const pieces: string[] = [];
   let from = 0;

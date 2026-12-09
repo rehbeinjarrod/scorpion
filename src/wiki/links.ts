@@ -66,7 +66,7 @@ export async function checkCommittedLinks(
   const findings: Finding[] = [];
   for (const { url, line } of (await outlines.get(file)).links) {
     const link = resolveLink(file, url);
-    if (link === undefined || link === "malformed") continue;
+    if (link.kind !== "relative") continue;
     const inside = relative(root, link.target);
     if (
       inside === "" ||

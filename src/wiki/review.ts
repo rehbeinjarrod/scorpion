@@ -189,8 +189,8 @@ async function readLogEntries(logPath: string): Promise<LoggedEntry[]> {
     const files = new Set<string>();
     for (const link of links) {
       if (!numbers.has(link.line)) continue;
-      const target = resolveLink(logPath, link.url);
-      if (typeof target === "object") files.add(target.target);
+      const resolved = resolveLink(logPath, link.url);
+      if (resolved.kind === "relative") files.add(resolved.target);
     }
     return files;
   };

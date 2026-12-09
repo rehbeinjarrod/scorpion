@@ -26,8 +26,7 @@ export async function checkDocLinks(
     for (const { url, line } of (await outlines.get(file)).links) {
       const at = { file: doc, line, link: url };
       const link = resolveLink(file, url);
-      if (link === undefined) continue;
-      if (link !== "malformed") {
+      if (link.kind === "relative") {
         const target = displayPath(root, link.target);
         if (!trackedFilesAndFolders.has(target)) {
           findings.push({
