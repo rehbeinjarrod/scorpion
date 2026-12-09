@@ -43,6 +43,10 @@ tests:
     name: "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
   - file: tests/weekly-workflow.test.ts
     name: "the mutate job covers the whole scope on Node 24, and uploads its report even when it fails"
+  - file: tests/workflow-pins.test.ts
+    name: "every uses: in the repo's workflows is pinned to a full commit SHA, with its tag in a trailing comment"
+  - file: tests/workflow-pins.test.ts
+    name: "names the file and line of each uses: pinned to a tag or a short SHA, or with no tag in a trailing comment"
 ---
 
 # Keep the repo green
@@ -69,6 +73,7 @@ Two checks compare a branch with its base, and aren't steps of `npm run check`:
 
 ## What you should see
 
+- **From `npm test`**: a failure naming the file and line of each workflow action not pinned to a full commit SHA, with its tag in a trailing comment.
 - **From `npm run check`**: each step's output, then a `pass` or `FAIL` line per step, and exit 1 when any failed.
 - **From the hooks**: an agent can't end its turn while the check is red and its work is uncommitted or unpushed. A red push is aborted, and an agent's `git push --no-verify` is refused. The two Claude Code hooks are the modes of `npm run check -- hook`: `stop` and `push`.
 - **From `docs` and `history`**: JSON `findings`, and exit 1 when there are any.
