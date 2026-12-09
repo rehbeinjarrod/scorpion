@@ -311,10 +311,6 @@ describe("committed docs", () => {
     );
   });
 
-  test("the Code section forbids git push --no-verify", () => {
-    assert.match(codeSection(), /^Never push with `--no-verify`\./m);
-  });
-
   test("the wiki's rules say no build step starts a wiki operation", () => {
     const rules = readFileSync(
       join(repoRoot, "docs/research/AGENTS.md"),

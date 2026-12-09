@@ -32,7 +32,7 @@ export async function checkDocLinks(
           findings.push({
             rule: "relative-link",
             ...at,
-            message: `No file at ${target} that git tracks`,
+            message: `No file at ${target} that git tracks, so a clone wouldn't have it: link a committed file or an external URL`,
           });
           continue;
         }

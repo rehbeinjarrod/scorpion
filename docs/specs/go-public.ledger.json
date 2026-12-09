@@ -500,20 +500,43 @@
     {
       "story": 30,
       "part": "b",
-      "class": "test",
-      "clause": 1,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the Code section forbids git push --no-verify"
+          "file": "tests/check-push-hook.test.ts",
+          "name": "refuses a push with --no-verify in any position"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "refuses the abbreviations git accepts, --no-verif and --no-veri"
+        },
+        {
+          "file": "tests/check-push-hook.test.ts",
+          "name": "the repo's settings run hook push before every Bash command, with no if and no onFailure"
         }
       ],
-      "deletion": "The root AGENTS.md's Code section no longer forbidding git push --no-verify",
+      "deletion": "The push guard no longer refusing a push with --no-verify or the abbreviations git accepts for it, or the repo's settings no longer running it on every Bash command",
       "mutation": [
         {
-          "file": "AGENTS.md",
-          "text": "Never push with `--no-verify`.",
-          "replacement": "Avoid pushing with `--no-verify`."
+          "file": "src/check/push-guard.ts",
+          "text": "new Set([\"--no-verify\", \"--no-verif\", \"--no-veri\"])",
+          "replacement": "new Set([\"--no-verif\", \"--no-veri\"])"
+        },
+        {
+          "file": "src/check/push-guard.ts",
+          "text": "new Set([\"--no-verify\", \"--no-verif\", \"--no-veri\"])",
+          "replacement": "new Set([\"--no-verify\"])"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook push || exit 1",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"matcher\": \"Bash\"",
+          "replacement": "\"matcher\": \"Bash(git push)\""
         }
       ],
       "evalCase": null

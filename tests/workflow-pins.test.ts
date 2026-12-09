@@ -8,6 +8,8 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const workflowsPath = join(".github", "workflows");
 const fixtureSha = "3d3c42e5aac5ba805825da76410c181273ba90b1";
+const pinExample =
+  "Pin it as uses: actions/checkout@<sha> # v7.0.1, with the tag the SHA was taken from.";
 
 async function unpinnedUses(root: string): Promise<string[]> {
   const findings: string[] = [];
@@ -25,9 +27,13 @@ async function unpinnedUses(root: string): Promise<string[]> {
       const action = pin?.[1] ?? line.trim();
       const where = `${workflowsPath}/${name}:${index + 1}`;
       if (!/@[0-9a-f]{40}$/.test(action)) {
-        findings.push(`${where}: ${action} is not pinned to a full commit SHA`);
+        findings.push(
+          `${where}: ${action} is not pinned to a full 40-character commit SHA, so a moved tag could change what runs. ${pinExample}`,
+        );
       } else if (!/^#\s*v\d\S*\s*$/.test(pin?.[2] ?? "")) {
-        findings.push(`${where}: ${action} has no tag in a trailing comment`);
+        findings.push(
+          `${where}: ${action} has no tag in a trailing comment. ${pinExample}`,
+        );
       }
     });
   }
@@ -60,11 +66,11 @@ describe("workflow pins", () => {
       ].join("\n"),
     );
     assert.deepEqual(await unpinnedUses(root), [
-      ".github/workflows/ci.yml:5: actions/setup-node@v7 is not pinned to a full commit SHA",
-      ".github/workflows/ci.yml:8: actions/upload-artifact@3d3c42e is not pinned to a full commit SHA",
-      `.github/workflows/ci.yml:9: actions/cache@${fixtureSha} has no tag in a trailing comment`,
-      `.github/workflows/ci.yml:10: actions/labeler@${fixtureSha} has no tag in a trailing comment`,
-      ".github/workflows/ci.yml:11: - { uses: actions/stale@v9 } is not pinned to a full commit SHA",
+      `.github/workflows/ci.yml:5: actions/setup-node@v7 is not pinned to a full 40-character commit SHA, so a moved tag could change what runs. ${pinExample}`,
+      `.github/workflows/ci.yml:8: actions/upload-artifact@3d3c42e is not pinned to a full 40-character commit SHA, so a moved tag could change what runs. ${pinExample}`,
+      `.github/workflows/ci.yml:9: actions/cache@${fixtureSha} has no tag in a trailing comment. ${pinExample}`,
+      `.github/workflows/ci.yml:10: actions/labeler@${fixtureSha} has no tag in a trailing comment. ${pinExample}`,
+      `.github/workflows/ci.yml:11: - { uses: actions/stale@v9 } is not pinned to a full 40-character commit SHA, so a moved tag could change what runs. ${pinExample}`,
     ]);
   });
 });

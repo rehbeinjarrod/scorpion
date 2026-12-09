@@ -139,7 +139,8 @@ describe("docs check: links", () => {
         file: "AGENTS.md",
         line: 5,
         link: "docs/gone:part.md",
-        message: "No file at docs/gone:part.md that git tracks",
+        message:
+          "No file at docs/gone:part.md that git tracks, so a clone wouldn't have it: link a committed file or an external URL",
       },
     ]);
   });
@@ -158,7 +159,7 @@ describe("docs check: links", () => {
     assert.deepEqual(
       result.findings.map((f) => f.message),
       [
-        "No file at docs/gone.md that git tracks",
+        "No file at docs/gone.md that git tracks, so a clone wouldn't have it: link a committed file or an external URL",
         'No heading in docs/guide.md has the GitHub anchor "#setup"',
         'No heading in docs/index.md has the GitHub anchor "#gone"',
       ],
@@ -279,7 +280,7 @@ describe("docs check: links", () => {
     ]);
     assert.equal(
       result.findings[0]?.message,
-      "No file at docs/guide.md that git tracks",
+      "No file at docs/guide.md that git tracks, so a clone wouldn't have it: link a committed file or an external URL",
     );
     assert.equal(result.exitCode, 1);
 

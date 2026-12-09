@@ -1,13 +1,34 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { cleanEnv } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const helper = new URL("./helpers/temp-folder.ts", import.meta.url).href;
+const namesSplitSoThisFileDoesNotMatch = ["mkd" + "temp", "tmp" + "dir"];
+const [fsCall = "", osCall = ""] = namesSplitSoThisFileDoesNotMatch;
+const useTheHelper =
+  "Use makeTempFolder from tests/helpers/temp-folder.ts, which removes the folder when the test ends.";
+
+async function foldersMadeDirectly(tests: string): Promise<string[]> {
+  const tempFolderCall = new RegExp(`\\b(${fsCall}|${osCall})`);
+  const findings: string[] = [];
+  const files = (await readdir(tests, { recursive: true }))
+    .filter((file) => file.endsWith(".ts"))
+    .map((file) => file.split(sep).join("/"))
+    .sort();
+  for (const file of files) {
+    if (file === "helpers/temp-folder.ts") continue;
+    if (tempFolderCall.test(await readFile(join(tests, file), "utf8")))
+      findings.push(
+        `tests/${file} makes a temporary folder directly. ${useTheHelper}`,
+      );
+  }
+  return findings;
+}
 
 async function runTestFile(body: string) {
   const root = await makeTempFolder("helper");
@@ -104,19 +125,25 @@ test("last", () => assert.ok(existsSync(folder)));
 
 describe("the tests' temp folders", () => {
   test("no test file but the helper makes a temporary folder directly", async () => {
-    const tests = fileURLToPath(new URL(".", import.meta.url));
-    const files = (await readdir(tests, { recursive: true })).filter((file) =>
-      file.endsWith(".ts"),
+    assert.deepEqual(
+      await foldersMadeDirectly(fileURLToPath(new URL(".", import.meta.url))),
+      [],
     );
-    const namesSplitSoThisFileDoesNotMatch = ["mkd" + "temp", "tmp" + "dir"];
-    const tempFolderCall = new RegExp(
-      `\\b(${namesSplitSoThisFileDoesNotMatch.join("|")})`,
-    );
-    const direct: string[] = [];
-    for (const file of files) {
-      if (tempFolderCall.test(await readFile(join(tests, file), "utf8")))
-        direct.push(file);
-    }
-    assert.deepEqual(direct, [join("helpers", "temp-folder.ts")]);
+  });
+
+  test("names each test file that makes a temporary folder directly, and says to use the helper", async () => {
+    const tests = await makeTempFolder("direct");
+    await mkdir(join(tests, "helpers"));
+    await mkdir(join(tests, "nested"));
+    const call = (name: string) => `await ${name}("x");\n`;
+    await writeFile(join(tests, "helpers", "temp-folder.ts"), call(fsCall));
+    await writeFile(join(tests, "a.test.ts"), call(fsCall));
+    await writeFile(join(tests, "nested", "b.test.ts"), call(osCall));
+    await writeFile(join(tests, "c.test.ts"), call("makeTempFolder"));
+
+    assert.deepEqual(await foldersMadeDirectly(tests), [
+      `tests/a.test.ts makes a temporary folder directly. ${useTheHelper}`,
+      `tests/nested/b.test.ts makes a temporary folder directly. ${useTheHelper}`,
+    ]);
   });
 });
