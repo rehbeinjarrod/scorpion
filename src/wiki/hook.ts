@@ -216,7 +216,7 @@ function isLintedFile(wiki: string, file: string): boolean {
 }
 
 function describe(finding: Finding): string {
-  const at = finding.line === undefined ? "" : ` (line ${finding.line})`;
+  const at = "line" in finding ? ` (line ${finding.line})` : "";
   return `${finding.rule}${at}: ${finding.message}`;
 }
 

@@ -11,15 +11,23 @@ export const staleAreaDays = 90;
 
 type EntryRef = { line: number; heading: string };
 
+export type AreaTouch =
+  | { by: "entry"; heading: string; date: string }
+  | { by: "page-date"; date: string }
+  | { by: "nothing" };
+
 export type ReviewReport = {
   date: string;
-  drafts: { page: string; disputedLine: boolean; ingests: EntryRef[] }[];
+  drafts: {
+    page: string;
+    disputedLine: boolean;
+    undoableIngests: EntryRef[];
+  }[];
   disputed: { page: string }[];
   projects: { page: string; goal: string | null }[];
   areas: {
     page: string;
-    lastTouched: string | null;
-    touchedBy: string | null;
+    touch: AreaTouch;
     days: number | null;
     stale: boolean;
   }[];
@@ -66,7 +74,7 @@ export async function reviewWiki(
       report.drafts.push({
         page: show(page),
         disputedLine: disputedMarker.test(page.body),
-        ingests: ingestsSinceReview(entries),
+        undoableIngests: undoableIngests(entries),
       });
     } else if (status === "disputed") {
       report.disputed.push({ page: show(page) });
@@ -87,7 +95,7 @@ export async function reviewWiki(
   return report;
 }
 
-function ingestsSinceReview(entries: LogEntry[]): EntryRef[] {
+function undoableIngests(entries: LogEntry[]): EntryRef[] {
   const lastReview = entries.findLastIndex((e) => e.operation === "review");
   return entries
     .slice(lastReview + 1)
@@ -101,7 +109,7 @@ function lastTouch(
   rejected: Set<LogEntry>,
   date: string,
 ): Omit<ReviewReport["areas"][number], "page"> {
-  const touch = latestDated(
+  const entry = latestDated(
     entries.filter(
       (e) =>
         (e.operation === "ingest" || e.operation === "query") &&
@@ -109,12 +117,15 @@ function lastTouch(
     ),
   );
   const created = page.frontMatter.date;
-  const lastTouched =
-    touch?.date ?? (typeof created === "string" ? created : null);
-  const days = lastTouched === null ? null : daysBetween(lastTouched, date);
+  const touch: AreaTouch =
+    entry?.date !== undefined
+      ? { by: "entry", heading: entry.heading, date: entry.date }
+      : typeof created === "string"
+        ? { by: "page-date", date: created }
+        : { by: "nothing" };
+  const days = touch.by === "nothing" ? null : daysBetween(touch.date, date);
   return {
-    lastTouched,
-    touchedBy: touch?.heading ?? null,
+    touch,
     days,
     stale: days === null || days >= staleAreaDays,
   };

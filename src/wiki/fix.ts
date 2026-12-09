@@ -38,7 +38,7 @@ export async function fixWiki(
     if (finding.rule !== "relative-link" && finding.rule !== "index-line") {
       continue;
     }
-    if (finding.link === undefined || !mayRewrite(finding.file)) continue;
+    if (!mayRewrite(finding.file)) continue;
     const file = join(root, finding.file);
     const repair = await repairedLink(file, finding.link, byName);
     if (repair === undefined) continue;

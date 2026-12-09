@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { runWiki } from "../src/wiki/cli.ts";
+import type { AreaTouch } from "../src/wiki/review.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
 
@@ -33,6 +34,10 @@ async function review(cwd: string, ...args: string[]) {
     cwd,
   });
   return { ...result, json: JSON.parse(result.stdout || "null") };
+}
+
+function touchLabel(touch: AreaTouch): string {
+  return touch.by === "entry" ? touch.heading : touch.by;
 }
 
 describe("wiki review", () => {
@@ -90,12 +95,14 @@ Sorted as disputed. Started by the model, so its pages are drafts.
       {
         page: "areas/a.md",
         disputedLine: false,
-        ingests: [{ line: 14, heading: "## [2026-11-20] ingest | Two" }],
+        undoableIngests: [
+          { line: 14, heading: "## [2026-11-20] ingest | Two" },
+        ],
       },
       {
         page: "areas/b.md",
         disputedLine: true,
-        ingests: [
+        undoableIngests: [
           { line: 14, heading: "## [2026-11-20] ingest | Two" },
           { line: 32, heading: "## [2026-12-02] ingest | Four" },
         ],
@@ -135,7 +142,7 @@ Sorted as update. Started by the model, so its pages are drafts.
       {
         page: "areas/a.md",
         disputedLine: false,
-        ingests: [
+        undoableIngests: [
           { line: 3, heading: "## [2026-11-20] ingest | Unwatched" },
           { line: 17, heading: "## [2026-11-22] ingest | Older wording" },
         ],
@@ -219,43 +226,53 @@ Sorted as update. Started by the model, so its pages are drafts.
     assert.deepEqual(json.areas, [
       {
         page: "areas/edge.md",
-        lastTouched: "2026-09-05",
-        touchedBy: "## [2026-09-05] ingest | Edge",
+        touch: {
+          by: "entry",
+          heading: "## [2026-09-05] ingest | Edge",
+          date: "2026-09-05",
+        },
         days: 90,
         stale: true,
       },
       {
         page: "areas/fresh.md",
-        lastTouched: "2026-09-06",
-        touchedBy: "## [2026-09-06] ingest | Recent",
+        touch: {
+          by: "entry",
+          heading: "## [2026-09-06] ingest | Recent",
+          date: "2026-09-06",
+        },
         days: 89,
         stale: false,
       },
       {
         page: "areas/old-unlogged.md",
-        lastTouched: "2026-01-01",
-        touchedBy: null,
+        touch: { by: "page-date", date: "2026-01-01" },
         days: 337,
         stale: true,
       },
       {
         page: "areas/queried.md",
-        lastTouched: "2026-10-01",
-        touchedBy: "## [2026-10-01] query | Filed answer",
+        touch: {
+          by: "entry",
+          heading: "## [2026-10-01] query | Filed answer",
+          date: "2026-10-01",
+        },
         days: 64,
         stale: false,
       },
       {
         page: "areas/stale.md",
-        lastTouched: "2026-06-01",
-        touchedBy: "## [2026-06-01] ingest | Old",
+        touch: {
+          by: "entry",
+          heading: "## [2026-06-01] ingest | Old",
+          date: "2026-06-01",
+        },
         days: 186,
         stale: true,
       },
       {
         page: "areas/unlogged.md",
-        lastTouched: "2026-10-01",
-        touchedBy: null,
+        touch: { by: "page-date", date: "2026-10-01" },
         days: 64,
         stale: false,
       },
@@ -311,22 +328,31 @@ Accepted 0, rejected 1, disputes settled 0 of 0, moved 0.
     assert.deepEqual(json.areas, [
       {
         page: "areas/a.md",
-        lastTouched: "2026-06-01",
-        touchedBy: "## [2026-06-01] ingest | Old",
+        touch: {
+          by: "entry",
+          heading: "## [2026-06-01] ingest | Old",
+          date: "2026-06-01",
+        },
         days: 186,
         stale: true,
       },
       {
         page: "areas/b.md",
-        lastTouched: "2026-11-12",
-        touchedBy: "## [2026-11-12] ingest | Disputing",
+        touch: {
+          by: "entry",
+          heading: "## [2026-11-12] ingest | Disputing",
+          date: "2026-11-12",
+        },
         days: 22,
         stale: false,
       },
       {
         page: "areas/c.md",
-        lastTouched: "2026-11-10",
-        touchedBy: "## [2026-11-10] ingest | Rejected, first read",
+        touch: {
+          by: "entry",
+          heading: "## [2026-11-10] ingest | Rejected, first read",
+          date: "2026-11-10",
+        },
         days: 24,
         stale: false,
       },
@@ -362,12 +388,12 @@ Sorted as update. Watched by the operator.
     });
     const { json } = await review(cwd);
     assert.deepEqual(
-      json.areas.map((a: { page: string; touchedBy: string | null }) => [
+      json.areas.map((a: { page: string; touch: AreaTouch }) => [
         a.page,
-        a.touchedBy,
+        touchLabel(a.touch),
       ]),
       [
-        ["areas/a.md", null],
+        ["areas/a.md", "page-date"],
         ["areas/b.md", "## [2026-11-21] ingest | Watched"],
       ],
     );
@@ -381,8 +407,7 @@ Sorted as update. Watched by the operator.
     assert.deepEqual(json.areas, [
       {
         page: "areas/a.md",
-        lastTouched: null,
-        touchedBy: null,
+        touch: { by: "nothing" },
         days: null,
         stale: true,
       },
@@ -470,7 +495,7 @@ Sorted as update. Watched by the operator.
       ].join("\n"),
     });
     const { json } = await review(cwd);
-    assert.deepEqual(json.drafts[0].ingests, [
+    assert.deepEqual(json.drafts[0].undoableIngests, [
       { line: 1, heading: "## [2026-11-20] ingest | One" },
     ]);
   });
@@ -494,10 +519,11 @@ Sorted as update. Watched by the operator.
 `,
     });
     const { json } = await review(cwd);
-    assert.equal(
-      json.areas[0].touchedBy,
-      "## [2026-11-20] query | Last that day",
-    );
+    assert.deepEqual(json.areas[0].touch, {
+      by: "entry",
+      heading: "## [2026-11-20] query | Last that day",
+      date: "2026-11-20",
+    });
   });
 
   test("an ingest is rejected only by a later review that names one of its sources", async () => {
@@ -531,13 +557,13 @@ ${sources.map((s) => `- **Source**: [${s}](raw/${s}.md)\n`).join("")}- **Pages**
     });
     const { json } = await review(cwd);
     assert.deepEqual(
-      json.areas.map((a: { page: string; touchedBy: string | null }) => [
+      json.areas.map((a: { page: string; touch: AreaTouch }) => [
         a.page,
-        a.touchedBy,
+        touchLabel(a.touch),
       ]),
       [
         ["areas/again.md", "## [2026-11-20] ingest | again"],
-        ["areas/both.md", null],
+        ["areas/both.md", "page-date"],
         ["areas/compared.md", "## [2026-11-20] ingest | compared"],
         ["areas/unsourced.md", "## [2026-11-20] ingest | unsourced"],
       ],

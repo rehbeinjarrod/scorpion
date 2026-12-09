@@ -45,11 +45,22 @@ and a project is "a series of tasks linked to a goal, with a **deadline**".
 About 1,500 readers answered the 2023-01-10 survey, and 62.5% of them used it.
 `);
 
+type GroundingFinding = Extract<Finding, { rule: "grounding" }>;
+
 /** Lints the wiki in `cwd` and returns its grounding findings. */
-async function grounding(cwd: string): Promise<Finding[]> {
+async function grounding(cwd: string): Promise<GroundingFinding[]> {
   const result = await runWiki({ args: ["lint"], cwd });
   const { findings } = JSON.parse(result.stdout) as { findings: Finding[] };
   return findings.filter((f) => f.rule === "grounding");
+}
+
+async function claims(
+  cwd: string,
+): Promise<Extract<GroundingFinding, { text: string }>[]> {
+  return (await grounding(cwd)).map((f) => {
+    assert.ok("text" in f, `Not a claim: ${f.message}`);
+    return f;
+  });
 }
 
 describe("wiki lint: grounding", () => {
@@ -95,7 +106,7 @@ describe("wiki lint: grounding", () => {
       "areas/para.md": page("# PARA\n\nAbout 500 readers answered.\n"),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => f.text),
+      (await claims(cwd)).map((f) => f.text),
       ["500"],
     );
   });
@@ -107,7 +118,7 @@ describe("wiki lint: grounding", () => {
         "# PARA\n\nPublished on 3 June 2017, surveyed on 2023-01-11.\n",
       ),
     });
-    const findings = await grounding(cwd);
+    const findings = await claims(cwd);
     assert.deepEqual(
       findings.map((f) => [f.text, f.line, f.message]),
       [
@@ -163,7 +174,7 @@ describe("wiki lint: grounding", () => {
         raw: ["../raw/2026-12-04-para.md", "../raw/2026-12-04-basb.md"],
       }),
     });
-    const findings = await grounding(cwd);
+    const findings = await claims(cwd);
     assert.deepEqual(
       findings.map((f) => [f.text, f.sources]),
       [["7", ["raw/2026-12-04-para.md", "raw/2026-12-04-basb.md"]]],
@@ -208,7 +219,7 @@ describe("wiki lint: grounding", () => {
       ),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => f.text),
+      (await claims(cwd)).map((f) => f.text),
       ["2019"],
     );
   });
@@ -242,7 +253,7 @@ describe("wiki lint: grounding", () => {
       ),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => f.text),
+      (await claims(cwd)).map((f) => f.text),
       ["2026-12-04", "99", "1", "77"],
     );
   });
@@ -253,7 +264,7 @@ describe("wiki lint: grounding", () => {
       "areas/para.md": page("# PARA\n\nPublished 06/02/2017.\n"),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => [f.text, f.message]),
+      (await claims(cwd)).map((f) => [f.text, f.message]),
       [
         [
           "06/02/2017",
@@ -277,7 +288,7 @@ describe("wiki lint: grounding", () => {
       ),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => f.text),
+      (await claims(cwd)).map((f) => f.text),
       ["June 2017", "May 2017", "July 2017"],
     );
   });
@@ -298,7 +309,7 @@ describe("wiki lint: grounding", () => {
       ),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => f.text),
+      (await claims(cwd)).map((f) => f.text),
       ["2019"],
     );
   });
@@ -335,7 +346,7 @@ describe("wiki lint: grounding", () => {
       ),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => [f.text, f.line]),
+      (await claims(cwd)).map((f) => [f.text, f.line]),
       [["linked to nothing", 15]],
     );
   });
@@ -357,7 +368,7 @@ describe("wiki lint: grounding", () => {
       ),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => f.text),
+      (await claims(cwd)).map((f) => f.text),
       ["5"],
     );
   });
@@ -403,7 +414,7 @@ describe("wiki lint: grounding", () => {
       ),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => f.text),
+      (await claims(cwd)).map((f) => f.text),
       ["2020-01-01"],
     );
   });
@@ -416,7 +427,7 @@ describe("wiki lint: grounding", () => {
       ),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => f.text),
+      (await claims(cwd)).map((f) => f.text),
       ["2026-12-10"],
     );
   });
@@ -429,7 +440,7 @@ describe("wiki lint: grounding", () => {
       "areas/para.md": page("# PARA\n\n1 May 2024, 1/5/20 and 2 June 2024.\n"),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => f.text),
+      (await claims(cwd)).map((f) => f.text),
       ["1 May 2024", "1/5/20"],
     );
   });
@@ -451,7 +462,7 @@ describe("wiki lint: grounding", () => {
       ),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => [f.text, f.line]),
+      (await claims(cwd)).map((f) => [f.text, f.line]),
       [
         ["7", 13],
         ["5", 15],
@@ -472,7 +483,7 @@ describe("wiki lint: grounding", () => {
       "areas/para.md": page(table("12", "1234")),
     });
     assert.deepEqual(
-      (await grounding(cwd)).map((f) => [f.text, f.line]),
+      (await claims(cwd)).map((f) => [f.text, f.line]),
       [["1234", 17]],
     );
   });

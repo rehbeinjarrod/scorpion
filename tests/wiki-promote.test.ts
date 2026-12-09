@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { runWiki } from "../src/wiki/cli.ts";
-import type { Finding } from "../src/wiki/findings.ts";
+import type { PrintedFinding } from "./helpers/printed-finding.ts";
 import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
 
 const sourceName = "2026-12-04-obsidian-anchors.md";
@@ -110,7 +110,7 @@ function promotedWiki(requirementSources: string) {
 
 async function lint(cwd: string) {
   const result = await runWiki({ args: ["lint"], cwd });
-  const report: { findings: Finding[] } = JSON.parse(result.stdout);
+  const report: { findings: PrintedFinding[] } = JSON.parse(result.stdout);
   return { exitCode: result.exitCode, findings: report.findings };
 }
 

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { runWiki } from "../src/wiki/cli.ts";
-import type { Finding } from "../src/wiki/findings.ts";
+import type { PrintedFinding } from "./helpers/printed-finding.ts";
 import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
 
 type PageOptions = {
@@ -90,7 +90,7 @@ function consistentWiki() {
 async function lint(cwd: string, ...args: string[]) {
   const result = await runWiki({ args: ["lint", ...args], cwd });
   const json = JSON.parse(result.stdout) as {
-    findings: Finding[];
+    findings: PrintedFinding[];
     fixed?: { rule: string; file: string; line?: number; message: string }[];
   };
   return { ...result, json };

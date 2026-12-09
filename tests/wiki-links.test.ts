@@ -4,7 +4,7 @@ import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { runWiki } from "../src/wiki/cli.ts";
-import type { Finding } from "../src/wiki/findings.ts";
+import type { PrintedFinding } from "./helpers/printed-finding.ts";
 import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
 
 /** A page with valid front matter and the given body. */
@@ -36,7 +36,7 @@ tags: []
 /** Lints the wiki in `cwd` and returns the findings of the named rule. */
 async function findings(cwd: string, rule: string) {
   const result = await runWiki({ args: ["lint"], cwd });
-  const all: Finding[] = JSON.parse(result.stdout).findings;
+  const all: PrintedFinding[] = JSON.parse(result.stdout).findings;
   return {
     exitCode: result.exitCode,
     found: all.filter((f) => f.rule === rule),
@@ -54,12 +54,12 @@ const linkRules = new Set<string>([
 /** Lints the wiki in `cwd` and returns the rules of its link findings. */
 async function linkRulesFound(cwd: string): Promise<string[]> {
   const result = await runWiki({ args: ["lint"], cwd });
-  const all: Finding[] = JSON.parse(result.stdout).findings;
+  const all: PrintedFinding[] = JSON.parse(result.stdout).findings;
   return all.map((f) => f.rule).filter((rule) => linkRules.has(rule));
 }
 
 /** Each finding as `[file, line, link]`, for compact assertions. */
-function where(found: Finding[]) {
+function where(found: PrintedFinding[]) {
   return found.map((f) => [f.file, f.line, f.link]);
 }
 
