@@ -37,6 +37,7 @@ async function findings(cwd: string, rule: string) {
   const all: PrintedFinding[] = JSON.parse(result.stdout).findings;
   return {
     exitCode: result.exitCode,
+    all,
     found: all.filter((f) => f.rule === rule),
   };
 }
@@ -92,7 +93,6 @@ describe("wiki lint: relative links", () => {
       "areas/a.md": page(
         "# A\n\nSee [gone](gone.md).\n\n[ref]: ../raw/nope.md\n",
       ),
-      "index.md": "# Index\n\n- [Missing](projects/missing.md)\n",
     });
 
     const { exitCode, found } = await findings(cwd, "relative-link");
@@ -109,14 +109,11 @@ describe("wiki lint: relative links", () => {
       "index.md": "# Index\n\n- [Missing](projects/missing.md)\n",
     });
 
-    const { found: relative } = await findings(cwd, "relative-link");
-    const { found: indexLines } = await findings(cwd, "index-line");
+    const { exitCode, all, found } = await findings(cwd, "index-line");
 
-    assert.deepEqual(relative, []);
-    assert.deepEqual(
-      indexLines.map((f) => [f.file, f.line]),
-      [["index.md", 3]],
-    );
+    assert.equal(exitCode, 1);
+    assert.deepEqual(where(found), [["index.md", 3, "projects/missing.md"]]);
+    assert.ok(!all.some((f) => f.rule === "relative-link"));
   });
 
   test("percent-encoded paths are decoded before they are resolved", async () => {

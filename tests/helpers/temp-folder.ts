@@ -5,7 +5,7 @@ import { after } from "node:test";
 import { tempPrefix } from "../../src/git/clone.ts";
 
 /**
- * To share one between tests, call this at the top level of the test file: it
+ * To share a folder between tests, call this at the top level of the test file: it
  * then goes after the file's last test. Don't call it in a `before` hook, which
  * would remove the folder as soon as the hook ends.
  */

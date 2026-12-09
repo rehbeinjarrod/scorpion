@@ -38,10 +38,10 @@ tags: [para]
 async function lint(cwd: string, ...args: string[]) {
   const result = await runWiki({ args: ["lint", ...args], cwd });
   const all = JSON.parse(result.stdout).findings;
-  const frontMatter = all.filter(
+  const frontMatterFindings = all.filter(
     (f: { rule: string }) => f.rule === "front-matter",
   );
-  return { ...result, all, frontMatter };
+  return { ...result, all, frontMatterFindings };
 }
 
 describe("wiki lint: front matter", () => {
@@ -99,16 +99,20 @@ tags: []
 `),
     });
 
-    const { exitCode, frontMatter } = await lint(cwd);
+    const { exitCode, frontMatterFindings } = await lint(cwd);
 
     assert.equal(exitCode, 1);
-    const files = new Set(frontMatter.map((f: { file: string }) => f.file));
+    const files = new Set(
+      frontMatterFindings.map((f: { file: string }) => f.file),
+    );
     assert.deepEqual([...files], ["projects/broken.md"]);
-    const properties = frontMatter.map((f: { property: string }) => f.property);
+    const properties = frontMatterFindings.map(
+      (f: { property: string }) => f.property,
+    );
     assert.ok(properties.includes("kind"), "flags the unknown kind");
     assert.ok(properties.includes("status"), "flags the missing status");
     assert.ok(properties.includes("sources.0"), "flags the non-URL source");
-    for (const finding of frontMatter) {
+    for (const finding of frontMatterFindings) {
       assert.equal(finding.rule, "front-matter");
       assert.equal(typeof finding.message, "string");
     }
@@ -125,10 +129,10 @@ tags: []
       ),
     });
 
-    const { frontMatter } = await lint(cwd);
+    const { frontMatterFindings } = await lint(cwd);
 
     assert.deepEqual(
-      frontMatter.map((f: { file: string; property: string }) => [
+      frontMatterFindings.map((f: { file: string; property: string }) => [
         f.file,
         f.property,
       ]),
@@ -141,10 +145,10 @@ tags: []
       "archives/bare.md": "# Just a heading\n",
     });
 
-    const { exitCode, frontMatter } = await lint(cwd);
+    const { exitCode, frontMatterFindings } = await lint(cwd);
 
     assert.equal(exitCode, 1);
-    assert.deepEqual(frontMatter, [
+    assert.deepEqual(frontMatterFindings, [
       {
         rule: "front-matter",
         file: "archives/bare.md",
@@ -161,9 +165,9 @@ tags: []
       ),
     });
 
-    const { frontMatter } = await lint(cwd);
+    const { frontMatterFindings } = await lint(cwd);
 
-    assert.deepEqual(frontMatter, [
+    assert.deepEqual(frontMatterFindings, [
       {
         rule: "front-matter",
         file: "areas/extra.md",
@@ -212,11 +216,11 @@ tags: []
       "areas/figure.svg": "<svg/>\n",
     });
 
-    const { exitCode, frontMatter } = await lint(cwd);
+    const { exitCode, frontMatterFindings } = await lint(cwd);
 
     assert.equal(exitCode, 1);
     assert.deepEqual(
-      frontMatter.map((f: { file: string }) => f.file),
+      frontMatterFindings.map((f: { file: string }) => f.file),
       ["areas/bare.md"],
     );
   });
@@ -251,11 +255,11 @@ tags: [para]
 `),
     });
 
-    const { exitCode, frontMatter } = await lint(cwd);
+    const { exitCode, frontMatterFindings } = await lint(cwd);
 
     assert.equal(exitCode, 1);
     assert.deepEqual(
-      frontMatter
+      frontMatterFindings
         .map((f: { file: string; property: string }) => [f.file, f.property])
         .sort(),
       [
@@ -274,11 +278,11 @@ tags: []
 `),
     });
 
-    const { exitCode, frontMatter } = await lint(cwd);
+    const { exitCode, frontMatterFindings } = await lint(cwd);
 
     assert.equal(exitCode, 1);
     assert.deepEqual(
-      frontMatter.map((f: { file: string; property: string }) => [
+      frontMatterFindings.map((f: { file: string; property: string }) => [
         f.file,
         f.property,
       ]),
@@ -294,9 +298,9 @@ tags: []
       "AGENTS.md": "# Rules\n",
     });
 
-    const { frontMatter } = await lint(cwd);
+    const { frontMatterFindings } = await lint(cwd);
 
-    assert.deepEqual(frontMatter, []);
+    assert.deepEqual(frontMatterFindings, []);
   });
 
   test("lints the wiki folder named with --wiki", async () => {
@@ -305,14 +309,14 @@ tags: []
       "areas/bare.md": "# No front matter\n",
     });
 
-    const { exitCode, frontMatter } = await lint(
+    const { exitCode, frontMatterFindings } = await lint(
       cwd,
       "--wiki",
       join(other, "docs", "research"),
     );
 
     assert.equal(exitCode, 1);
-    assert.equal(frontMatter[0].file, "areas/bare.md");
+    assert.equal(frontMatterFindings[0].file, "areas/bare.md");
   });
 
   test("does nothing and says so when the wiki folder is missing", async () => {
