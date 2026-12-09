@@ -11,7 +11,7 @@ export type Step = {
 
 export type CheckInput = {
   args: readonly string[];
-  cwd: string;
+  repoRoot: string;
   steps: readonly Step[];
   stdin?: string;
 };
@@ -88,7 +88,7 @@ async function runSteps(
 }
 
 async function check(input: CheckInput): Promise<CheckOutput> {
-  const results = await runSteps(input.steps, input.cwd);
+  const results = await runSteps(input.steps, input.repoRoot);
   let stdout = "";
   for (const { name, output } of results) {
     stdout += `== ${name} ==\n${output}`;
@@ -112,12 +112,12 @@ async function check(input: CheckInput): Promise<CheckOutput> {
  */
 async function hookStop(input: CheckInput): Promise<CheckOutput> {
   const silent = { exitCode: 0, stdout: "", stderr: "" };
-  if (gitConfirmsCleanAndPushed(input.cwd)) return silent;
-  if (!existsSync(join(input.cwd, "node_modules")))
+  if (gitConfirmsCleanAndPushed(input.repoRoot)) return silent;
+  if (!existsSync(join(input.repoRoot, "node_modules")))
     return blockWith(
       "node_modules is missing, so npm run check can't run. Run `npm ci`, then finish your turn again.",
     );
-  const failed = (await runSteps(input.steps, input.cwd)).filter(
+  const failed = (await runSteps(input.steps, input.repoRoot)).filter(
     (r) => !r.passed,
   );
   if (failed.length === 0) return silent;

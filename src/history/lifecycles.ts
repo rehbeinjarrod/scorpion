@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import type { RepoPath } from "../git/repo-path.ts";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { adr } from "../schemas/adr.ts";
 import type { Lifecycle } from "./judge-move.ts";
@@ -36,7 +37,7 @@ function adrStateOf(status: string): AdrState | undefined {
 
 const rulesFileName = "AGENTS.md";
 
-function isNonRulesDocIn(folder: string, path: string): boolean {
+function isNonRulesDocIn(folder: string, path: RepoPath): boolean {
   return (
     path.startsWith(folder) &&
     /\.md$/i.test(path) &&

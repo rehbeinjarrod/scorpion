@@ -16,8 +16,8 @@ export type Finding =
 
 export type DocsInput = {
   args: readonly string[];
-  cwd: string;
-  env?: NodeJS.ProcessEnv;
+  repoRoot: string;
+  childEnv?: NodeJS.ProcessEnv;
 };
 
 export type DocsOutput = {
@@ -51,12 +51,15 @@ export async function runDocs(input: DocsInput): Promise<DocsOutput> {
     return { exitCode: 2, stdout: "", stderr: usage };
   }
   try {
-    const files = await listFiles(input.cwd, input.env ?? process.env);
+    const files = await listFiles(
+      input.repoRoot,
+      input.childEnv ?? process.env,
+    );
     const findings: Finding[] = [
-      ...(await checkDocLinks(input.cwd, files)),
-      ...(await checkWikilinks(input.cwd, files)),
+      ...(await checkDocLinks(input.repoRoot, files)),
+      ...(await checkWikilinks(input.repoRoot, files)),
       ...checkDocNames(files),
-      ...(await checkDocFrontMatter(input.cwd, files)),
+      ...(await checkDocFrontMatter(input.repoRoot, files)),
     ];
     return {
       exitCode: findings.length > 0 ? 1 : 0,

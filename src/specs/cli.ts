@@ -11,8 +11,8 @@ import { checkPinned } from "./pinned.ts";
 
 export type SpecsInput = {
   args: readonly string[];
-  cwd: string;
-  env?: NodeJS.ProcessEnv;
+  repoRoot: string;
+  childEnv?: NodeJS.ProcessEnv;
   tempFolder?: string;
   testTimeout?: number;
 };
@@ -69,36 +69,36 @@ export async function runSpecs(input: SpecsInput): Promise<SpecsOutput> {
   const [command, ...rest] = input.args;
   switch (command) {
     case "check":
-      return check(rest, input.cwd);
+      return check(rest, input.repoRoot);
     case "pinned":
       return pinned(rest, input);
     case "closure":
-      return closure(rest, input.cwd, input.env ?? process.env);
+      return closure(rest, input.repoRoot, input.childEnv ?? process.env);
     default:
       return { exitCode: 2, stdout: "", stderr: usage };
   }
 }
 
-async function check(args: string[], cwd: string): Promise<SpecsOutput> {
+async function check(args: string[], repoRoot: string): Promise<SpecsOutput> {
   let specs: string;
   try {
     const { values } = parseArgs({
       args,
       options: { specs: { type: "string", default: defaultSpecsPath } },
     });
-    specs = resolve(cwd, values.specs);
+    specs = resolve(repoRoot, values.specs);
   } catch (error) {
     return usageError(error instanceof Error ? error.message : String(error));
   }
   if (!(await statIfExists(specs))?.isDirectory()) {
     return usageError(`No specs folder at ${specs}`);
   }
-  const findings = await checkSpecs(specs, cwd);
+  const findings = await checkSpecs(specs, repoRoot);
   return report(findings);
 }
 
 async function pinned(args: string[], input: SpecsInput): Promise<SpecsOutput> {
-  const { cwd } = input;
+  const { repoRoot } = input;
   let named: string[];
   try {
     named = parseArgs({ args, allowPositionals: true }).positionals;
@@ -109,19 +109,19 @@ async function pinned(args: string[], input: SpecsInput): Promise<SpecsOutput> {
     return usageError("pinned takes one ledger, or none for all");
   let paths: string[];
   if (named[0] !== undefined) {
-    const path = resolve(cwd, named[0]);
+    const path = resolve(repoRoot, named[0]);
     if (!(await statIfExists(path))?.isFile())
       return usageError(`No ledger at ${path}`);
     paths = [path];
   } else {
-    const specs = resolve(cwd, defaultSpecsPath);
+    const specs = resolve(repoRoot, defaultSpecsPath);
     if (!(await statIfExists(specs))?.isDirectory())
       return usageError(`No specs folder at ${specs}`);
     paths = (await ledgerNames(specs)).map((name) => join(specs, name));
   }
   try {
-    const findings = await checkPinned(paths, cwd, {
-      env: input.env ?? process.env,
+    const findings = await checkPinned(paths, repoRoot, {
+      env: input.childEnv ?? process.env,
       tempFolder: input.tempFolder ?? tmpdir(),
       timeout: input.testTimeout ?? defaultTestTimeout,
     });
@@ -133,8 +133,8 @@ async function pinned(args: string[], input: SpecsInput): Promise<SpecsOutput> {
 
 async function closure(
   args: string[],
-  cwd: string,
-  env: NodeJS.ProcessEnv,
+  repoRoot: string,
+  childEnv: NodeJS.ProcessEnv,
 ): Promise<SpecsOutput> {
   let base: string | undefined;
   try {
@@ -150,7 +150,7 @@ async function closure(
     return usageError("closure needs --base <ref>");
   }
   try {
-    const findings = await checkClosure(cwd, base, env);
+    const findings = await checkClosure(repoRoot, base, childEnv);
     return report(findings);
   } catch (error) {
     return gitFailure(error);

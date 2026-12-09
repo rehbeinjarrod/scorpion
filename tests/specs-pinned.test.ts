@@ -103,13 +103,13 @@ async function makeRepo(
 async function pinned(
   cwd: string,
   args: string[] = [],
-  options: { env?: NodeJS.ProcessEnv; testTimeout?: number } = {},
+  options: { childEnv?: NodeJS.ProcessEnv; testTimeout?: number } = {},
 ) {
   const tempFolder = await makeTempFolder("pinned-temp");
   const result = await runSpecs({
     args: ["pinned", ...args],
-    cwd,
-    env: cleanEnv(),
+    repoRoot: cwd,
+    childEnv: cleanEnv(),
     tempFolder,
     ...options,
   });
@@ -418,7 +418,7 @@ describe("specs pinned: the ledgers it runs on", () => {
 
   test("runs with only its arguments and folder, as the command line does", async () => {
     const cwd = await makeRepo([row(["adds"], [breakAdd])]);
-    const result = await runSpecs({ args: ["pinned"], cwd });
+    const result = await runSpecs({ args: ["pinned"], repoRoot: cwd });
     assert.deepEqual(JSON.parse(result.stdout), { findings: [] });
     assert.equal(result.stderr, "");
     assert.equal(result.exitCode, 0);
@@ -510,7 +510,12 @@ test("probe", () => {
     const tempFolder = join(await makeTempFolder("linked"), "temp");
     await symlink(await makeTempFolder("linked-to"), tempFolder);
     const env = cleanEnv();
-    const result = await runSpecs({ args: ["pinned"], cwd, env, tempFolder });
+    const result = await runSpecs({
+      args: ["pinned"],
+      repoRoot: cwd,
+      childEnv: env,
+      tempFolder,
+    });
     assert.equal(result.exitCode, 0, result.stdout + result.stderr);
   });
 
@@ -563,7 +568,7 @@ test("probe", () => {
       if (before === undefined) delete process.env.NODE_V8_COVERAGE;
     });
     const env = cleanEnv({ NODE_TEST_CONTEXT: "child-v8" });
-    const result = await pinned(cwd, [], { env });
+    const result = await pinned(cwd, [], { childEnv: env });
     assert.deepEqual(result.findings, []);
     assert.equal(result.exitCode, 0, result.stderr);
   });
@@ -585,7 +590,7 @@ test("probe", () => {
     git(cwd, "remote", "add", "origin", "https://example.com/thing.git");
     const before = await state();
     const result = await pinned(cwd, [], {
-      env: cleanEnv({
+      childEnv: cleanEnv({
         GIT_DIR: join(cwd, ".git"),
         GIT_INDEX_FILE: join(cwd, ".git", "index"),
       }),
@@ -621,7 +626,12 @@ test("probe", () => {
       `writeFileSync(${JSON.stringify(seen)}, dirname(process.cwd()));`,
     );
     const env = cleanEnv();
-    await runSpecs({ args: ["pinned"], cwd, env, tempFolder });
+    await runSpecs({
+      args: ["pinned"],
+      repoRoot: cwd,
+      childEnv: env,
+      tempFolder,
+    });
     const folder = await readFile(seen, "utf8");
     assert.equal(dirname(folder), tempFolder);
     await writeFiles(folder, { "repo/file": "" });

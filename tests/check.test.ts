@@ -47,7 +47,7 @@ describe("check", () => {
   test("runs every step in order and exits 0 when all pass", async () => {
     const cwd = await workingFolder();
     const steps = [step("first", 0), step("second", 0), step("third", 0)];
-    const result = await runCheck({ args: [], cwd, steps });
+    const result = await runCheck({ args: [], repoRoot: cwd, steps });
     assert.equal(result.exitCode, 0);
     assertRanInOrder(result.stdout, ["first", "second", "third"]);
     assert.deepEqual(summary(result.stdout), [
@@ -60,7 +60,7 @@ describe("check", () => {
   test("runs every step after a failure, names each failed step and exits 1", async () => {
     const cwd = await workingFolder();
     const steps = [step("first", 1), step("second", 0), step("third", 2)];
-    const result = await runCheck({ args: [], cwd, steps });
+    const result = await runCheck({ args: [], repoRoot: cwd, steps });
     assert.equal(result.exitCode, 1);
     assertRanInOrder(result.stdout, ["first", "second", "third"]);
     assert.deepEqual(summary(result.stdout), [
@@ -74,7 +74,7 @@ describe("check", () => {
     const cwd = await workingFolder();
     const result = await runCheck({
       args: [],
-      cwd,
+      repoRoot: cwd,
       steps: [step("first", 1), step("second", 0)],
     });
     const [body] = result.stdout.split(/^Summary\n/m);
@@ -94,7 +94,7 @@ describe("check", () => {
   test("prints a step's output and errors in the order they arrive", async () => {
     const result = await runCheck({
       args: [],
-      cwd: await workingFolder(),
+      repoRoot: await workingFolder(),
       steps: [
         nodeStep(
           "mixed",
@@ -112,7 +112,7 @@ describe("check", () => {
       nodeStep(name, `process.stdout.write(${JSON.stringify(text)})`);
     const result = await runCheck({
       args: [],
-      cwd: await workingFolder(),
+      repoRoot: await workingFolder(),
       steps: [prints("ended", "a line\n"), prints("unended", "no newline")],
     });
     assert.deepEqual(result, {
@@ -130,7 +130,7 @@ describe("check", () => {
       "reads",
       'process.stdout.write(require("node:fs").readFileSync("here.txt"))',
     );
-    const result = await runCheck({ args: [], cwd, steps: [reads] });
+    const result = await runCheck({ args: [], repoRoot: cwd, steps: [reads] });
     assert.equal(result.exitCode, 0);
     assert.match(result.stdout, /found here/);
   });
@@ -143,7 +143,7 @@ describe("check", () => {
     );
     const result = await runCheck({
       args: [],
-      cwd: await workingFolder(),
+      repoRoot: await workingFolder(),
       steps: [waits],
     });
     assert.equal(result.exitCode, 0);
@@ -158,7 +158,7 @@ describe("check", () => {
     };
     const result = await runCheck({
       args: [],
-      cwd,
+      repoRoot: cwd,
       steps: [missing, step("after", 0)],
     });
     assert.equal(result.exitCode, 1);
@@ -170,7 +170,7 @@ describe("check", () => {
     const killed = nodeStep("killed", 'process.kill(process.pid, "SIGKILL")');
     const result = await runCheck({
       args: [],
-      cwd: await workingFolder(),
+      repoRoot: await workingFolder(),
       steps: [killed],
     });
     assert.equal(result.exitCode, 1);
@@ -187,7 +187,7 @@ describe("check", () => {
       ["hook", "nonsense"],
       ["hook", "push", "--skip"],
     ]) {
-      const result = await runCheck({ args, cwd, steps: [] });
+      const result = await runCheck({ args, repoRoot: cwd, steps: [] });
       assert.equal(result.exitCode, 2, args.join(" "));
       assert.equal(result.stdout, "");
       assert.match(result.stderr, /Usage: check/);

@@ -1,11 +1,12 @@
 import * as z from "zod";
+import { type RepoPath, repoPath } from "../git/repo-path.ts";
 import type { TextIfPresent } from "./judge-move.ts";
 
-export const pluginManifestPath = "plugin/.claude-plugin/plugin.json";
+export const pluginManifestPath = repoPath("plugin/.claude-plugin/plugin.json");
 
 const manifest = z.object({ version: z.string().regex(/^\d+\.\d+\.\d+$/) });
 
-export function isShipped(path: string): boolean {
+export function isShipped(path: RepoPath): boolean {
   return path.startsWith("plugin/") && !path.startsWith("plugin/evals/");
 }
 

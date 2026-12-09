@@ -338,13 +338,13 @@
       "mutation": [
         {
           "file": "src/check/cli.ts",
-          "text": "  if (gitConfirmsCleanAndPushed(input.cwd)) return silent;\n",
+          "text": "  if (gitConfirmsCleanAndPushed(input.repoRoot)) return silent;\n",
           "replacement": ""
         },
         {
           "file": "src/check/cli.ts",
-          "text": "  if (gitConfirmsCleanAndPushed(input.cwd)) return silent;\n",
-          "replacement": "  if (gitConfirmsCleanAndPushed(input.cwd)) {\n    await runSteps(input.steps, input.cwd);\n    return silent;\n  }\n"
+          "text": "  if (gitConfirmsCleanAndPushed(input.repoRoot)) return silent;\n",
+          "replacement": "  if (gitConfirmsCleanAndPushed(input.repoRoot)) {\n    await runSteps(input.steps, input.repoRoot);\n    return silent;\n  }\n"
         },
         {
           "file": "src/check/cli.ts",
@@ -519,8 +519,8 @@
         },
         {
           "file": "src/check/cli.ts",
-          "text": "(await runSteps(input.steps, input.cwd)).filter(\n    (r) => !r.passed,\n  );\n  if (failed.length === 0) return silent;",
-          "replacement": "await runSteps(input.steps, input.cwd);\n  if (failed.every((r) => r.passed)) return silent;"
+          "text": "(await runSteps(input.steps, input.repoRoot)).filter(\n    (r) => !r.passed,\n  );\n  if (failed.length === 0) return silent;",
+          "replacement": "await runSteps(input.steps, input.repoRoot);\n  if (failed.every((r) => r.passed)) return silent;"
         }
       ],
       "evalCase": null
@@ -559,13 +559,13 @@
       "mutation": [
         {
           "file": "src/check/cli.ts",
-          "text": "  if (!existsSync(join(input.cwd, \"node_modules\")))\n    return blockWith(\n      \"node_modules is missing, so npm run check can't run. Run `npm ci`, then finish your turn again.\",\n    );\n",
+          "text": "  if (!existsSync(join(input.repoRoot, \"node_modules\")))\n    return blockWith(\n      \"node_modules is missing, so npm run check can't run. Run `npm ci`, then finish your turn again.\",\n    );\n",
           "replacement": ""
         },
         {
           "file": "src/check/cli.ts",
-          "text": "  if (!existsSync(join(input.cwd, \"node_modules\")))\n",
-          "replacement": "  const results = await runSteps(input.steps, input.cwd);\n  if (results && !existsSync(join(input.cwd, \"node_modules\")))\n"
+          "text": "  if (!existsSync(join(input.repoRoot, \"node_modules\")))\n",
+          "replacement": "  const results = await runSteps(input.steps, input.repoRoot);\n  if (results && !existsSync(join(input.repoRoot, \"node_modules\")))\n"
         },
         {
           "file": "src/check/cli.ts",
@@ -602,8 +602,8 @@
         },
         {
           "file": "src/check/cli.ts",
-          "text": "  if (gitConfirmsCleanAndPushed(input.cwd)) return silent;\n",
-          "replacement": "  if (process.env.SKIP_CHECK) return silent;\n  if (gitConfirmsCleanAndPushed(input.cwd)) return silent;\n"
+          "text": "  if (gitConfirmsCleanAndPushed(input.repoRoot)) return silent;\n",
+          "replacement": "  if (process.env.SKIP_CHECK) return silent;\n  if (gitConfirmsCleanAndPushed(input.repoRoot)) return silent;\n"
         },
         {
           "file": "scripts/check.ts",

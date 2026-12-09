@@ -1,5 +1,12 @@
 import GithubSlugger from "github-slugger";
-import type { Heading as MdastHeading, Nodes, Root } from "mdast";
+import type {
+  Definition,
+  Image,
+  Link,
+  Heading as MdastHeading,
+  Nodes,
+  Root,
+} from "mdast";
 import {
   type CompileContext,
   type Extension,
@@ -14,11 +21,14 @@ import { gfm } from "micromark-extension-gfm";
 
 type Offsets = { start: number; end: number };
 
-export type MarkdownLink = {
-  url: string;
-  line: number;
-  destination?: Offsets;
-};
+export type MarkdownLink =
+  | { kind: "autolink"; url: string; line: number; destination?: undefined }
+  | {
+      kind: "inline" | "definition";
+      url: string;
+      line: number;
+      destination?: Offsets;
+    };
 
 export type Heading = {
   text: string;
@@ -45,11 +55,7 @@ export function readOutline(text: string): MarkdownOutline {
       node.type === "image" ||
       node.type === "definition"
     ) {
-      const link: MarkdownLink = { url: node.url, line };
-      const at = destinations.get(node);
-      const writtenAsUrl = at && text.slice(at.start, at.end) === node.url;
-      if (writtenAsUrl) link.destination = at;
-      outline.links.push(link);
+      outline.links.push(linkFrom(node, text, destinations.get(node), line));
     } else if (node.type === "heading") {
       const heading = textOf(node);
       outline.headings.push({
@@ -65,6 +71,23 @@ export function readOutline(text: string): MarkdownOutline {
   const lead = tree.children.find((node) => node.type === "paragraph");
   if (lead) outline.lead = textOf(lead).replace(/\s+/g, " ").trim();
   return outline;
+}
+
+function linkFrom(
+  node: Link | Image | Definition,
+  text: string,
+  at: Offsets | undefined,
+  line: number,
+): MarkdownLink {
+  const { url } = node;
+  const start = node.position?.start.offset ?? 0;
+  if (node.type === "link" && text[start] !== "[")
+    return { kind: "autolink", url, line };
+  const kind = node.type === "definition" ? "definition" : "inline";
+  const writtenAsUrl = at && text.slice(at.start, at.end) === url;
+  return writtenAsUrl
+    ? { kind, url, line, destination: at }
+    : { kind, url, line };
 }
 
 export function parseMarkdown(text: string): Root {

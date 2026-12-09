@@ -10,8 +10,8 @@ import { listSurvivors, mutationScore } from "./survivors.ts";
 
 export type MutateInput = {
   args: readonly string[];
-  cwd: string;
-  env?: NodeJS.ProcessEnv;
+  repoRoot: string;
+  childEnv?: NodeJS.ProcessEnv;
   tempFolder?: string;
 };
 
@@ -36,7 +36,7 @@ because a test fails with nothing mutated.
 `;
 
 export async function runMutate(input: MutateInput): Promise<MutateOutput> {
-  const { cwd, env = process.env, tempFolder = tmpdir() } = input;
+  const { repoRoot, childEnv = process.env, tempFolder = tmpdir() } = input;
   let base: string | undefined;
   try {
     const options = { base: { type: "string" } } as const;
@@ -47,8 +47,10 @@ export async function runMutate(input: MutateInput): Promise<MutateOutput> {
   }
   try {
     const mergeBase =
-      base === undefined ? undefined : await mergeBaseOf(cwd, base, env);
-    return await withClone(cwd, env, tempFolder, async (clone) => {
+      base === undefined
+        ? undefined
+        : await mergeBaseOf(repoRoot, base, childEnv);
+    return await withClone(repoRoot, childEnv, tempFolder, async (clone) => {
       if (mergeBase === undefined) {
         const floor = await readFloor(clone);
         const report = await runStryker(clone, wholeScope);

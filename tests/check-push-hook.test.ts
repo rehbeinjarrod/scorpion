@@ -15,7 +15,7 @@ const red: Step = { name: "red", command: "no-such-command", args: [] };
 async function hookPush(stdin?: string): Promise<CheckOutput> {
   return runCheck({
     args: ["hook", "push"],
-    cwd: process.cwd(),
+    repoRoot: process.cwd(),
     steps: [red],
     ...(stdin === undefined ? {} : { stdin }),
   });

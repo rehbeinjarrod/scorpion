@@ -41,7 +41,11 @@ async function branchRepo(before: Files, after: Files): Promise<string> {
 }
 
 async function history(cwd: string, ...args: string[]) {
-  const result = await runHistory({ args, cwd, env: cleanEnv() });
+  const result = await runHistory({
+    args,
+    repoRoot: cwd,
+    childEnv: cleanEnv(),
+  });
   const findings: Finding[] =
     result.stdout === "" ? [] : JSON.parse(result.stdout).findings;
   return { ...result, findings };
