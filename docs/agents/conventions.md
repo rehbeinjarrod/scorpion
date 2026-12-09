@@ -45,6 +45,10 @@ From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `n
 | The plugin's hooks and skills call its bundles through `${CLAUDE_PLUGIN_ROOT}` | judgement | |
 | Bump the plugin's `version` in any PR that changes shipped content | `npm run history -- check` | `tests/history-check.test.ts` `changing, adding or deleting shipped content without raising the version is a finding`<br>`tests/history-check.test.ts` `lowering the version, or leaving one that can't be read, is a finding`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
 | Bump the plugin's `version` by a patch for fixes, and a minor for new or changed skills | judgement | |
+| When a ticket changed code in `src/`, `scripts/` or `tests/`, spawn `pstack:comment-sicko` on its diff after acting on the code review and before `mutate`, and fix what it flags within the diff, with a test or type for behaviour only a deleted comment stated | judgement | |
+| No comment in this repo defines a public API contract. Undo `comment-sicko`'s changes that aren't to comments, restore a comment only with proof of one of its own exceptions, and reject a flag only when it is factually wrong, with the reason in the final message | judgement | |
+| Without pstack, say so in the final message and carry on | judgement | |
+| Nothing `check`, CI or the repo's hooks run needs pstack | `npm test` | `tests/committed-docs.test.ts` `nothing check, CI or the repo's hooks run needs pstack` |
 | When a ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before finishing, and not again to check the answers to its survivors | judgement | |
 | Kill each survivor, simplify the code or give a reason in the final message | judgement | |
 | Keep the mutation score of the whole scope at or above its floor | `npm run mutate` | `tests/mutate.test.ts` `covers the whole scope, and exits 1 when the score is below the floor`<br>`tests/weekly-workflow.test.ts` `the mutate job covers the whole scope on Node 24, and uploads its report even when it fails` |

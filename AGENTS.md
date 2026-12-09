@@ -54,6 +54,8 @@ Tests drive a command's entry function (e.g. `runWiki` in `src/wiki/cli.ts`) aga
 
 A test makes a temporary folder only with `makeTempFolder` in `tests/helpers/temp-folder.ts`, which removes it when the test ends; a test enforces this.
 
+When your ticket changed code in `src/`, `scripts/` or `tests/`, spawn `pstack:comment-sicko` on your diff, after acting on the code review and before `mutate`. No comment in this repo defines a public API contract. Undo any change it makes that isn't to a comment, restore a comment only with proof that one of `comment-sicko`'s own exceptions applies, and reject a flag only when it is factually wrong, with the reason in your final message. Fix what it flags within your diff, and add a test or type for behaviour that only a deleted comment stated. When pstack isn't installed, say so in your final message and carry on.
+
 When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before finishing. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.
 
 The mutation floor is `thresholds.break` in `stryker.config.json`. Set it from two full runs on one commit, taking the lower score rounded down. Raise it only by hand. `.github/workflows/weekly.yml` runs `npm run mutate` in full and `npm run specs -- pinned` on every ledger each week, or when started by hand, and uploads each report. A red weekly run blocks no PR.

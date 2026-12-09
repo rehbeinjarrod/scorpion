@@ -103,6 +103,74 @@ describe("committed docs", () => {
     assert.match(row, /Not a step of `npm run check`/);
   });
 
+  describe("the root AGENTS.md's comment rule", () => {
+    const rule = () => {
+      const found = codeSection()
+        .split("\n\n")
+        .find((p) => p.includes("`pstack:comment-sicko`"));
+      assert.ok(
+        found,
+        "AGENTS.md's Code section has no comment rule paragraph",
+      );
+      return found;
+    };
+
+    test("the root AGENTS.md tells an agent whose ticket changed code to spawn comment-sicko on its diff, after the code review and before mutate", () => {
+      assert.match(
+        rule(),
+        /^When your ticket changed code in `src\/`, `scripts\/` or `tests\/`, spawn `pstack:comment-sicko` on your diff, after acting on the code review and before `mutate`\./,
+      );
+    });
+
+    test("the root AGENTS.md says no comment in this repo defines a public API contract", () => {
+      assert.match(
+        rule(),
+        /No comment in this repo defines a public API contract\./,
+      );
+    });
+
+    test("the root AGENTS.md says how to check comment-sicko's result", () => {
+      assert.match(
+        rule(),
+        /Undo any change it makes that isn't to a comment, restore a comment only with proof that one of `comment-sicko`'s own exceptions applies, and reject a flag only when it is factually wrong, with the reason in your final message\./,
+      );
+    });
+
+    test("the root AGENTS.md says to fix what comment-sicko flags within the diff, and to hold with a test or type what only a deleted comment stated", () => {
+      assert.match(
+        rule(),
+        /Fix what it flags within your diff, and add a test or type for behaviour that only a deleted comment stated\./,
+      );
+    });
+
+    test("the root AGENTS.md says to note a missing pstack in the final message and carry on", () => {
+      assert.match(
+        rule(),
+        /When pstack isn't installed, say so in your final message and carry on\.$/,
+      );
+    });
+  });
+
+  test("nothing check, CI or the repo's hooks run needs pstack", () => {
+    const tracked = git(
+      "ls-files",
+      "package.json",
+      ".claude/settings.json",
+      ".github",
+      ".githooks",
+      "scripts",
+      "src",
+    )
+      .stdout.split("\n")
+      .filter(Boolean);
+    assert.ok(tracked.includes("scripts/check.ts"));
+    assert.ok(tracked.includes(".github/workflows/ci.yml"));
+    for (const file of tracked) {
+      const text = readFileSync(join(repoRoot, file), "utf8");
+      assert.doesNotMatch(text, /pstack|comment-sicko/, file);
+    }
+  });
+
   describe("the root AGENTS.md's mutate rule", () => {
     const rule = () => {
       const found = codeSection()
