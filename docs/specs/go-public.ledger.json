@@ -1,0 +1,574 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/321",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/licence.test.ts",
+          "name": "LICENSE is the Apache-2.0 text and there is no NOTICE"
+        }
+      ],
+      "deletion": "The root LICENSE no longer holding the full Apache-2.0 text",
+      "mutation": [
+        {
+          "file": "LICENSE",
+          "text": "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/licence.test.ts",
+          "name": "package.json is Apache-2.0 and private"
+        }
+      ],
+      "deletion": "package.json no longer declaring \"license\": \"Apache-2.0\", or no longer private",
+      "mutation": [
+        {
+          "file": "package.json",
+          "text": "  \"license\": \"Apache-2.0\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "  \"private\": true,\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/licence.test.ts",
+          "name": "plugin.json is Apache-2.0"
+        }
+      ],
+      "deletion": "plugin.json no longer declaring \"license\": \"Apache-2.0\"",
+      "mutation": [
+        {
+          "file": "plugin/.claude-plugin/plugin.json",
+          "text": "  \"license\": \"Apache-2.0\",\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/plugin.test.ts",
+          "name": "the plugin's licence is a copy of the root LICENSE"
+        }
+      ],
+      "deletion": "plugin/LICENSE no longer holding the licence",
+      "mutation": [
+        {
+          "file": "plugin/LICENSE",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/plugin.test.ts",
+          "name": "the notices name every third-party package the bundles include"
+        },
+        {
+          "file": "tests/notices.test.ts",
+          "name": "gives each package's own licence file, sorted by name"
+        }
+      ],
+      "deletion": "The notices file beside the bundles missing a bundled package's notice, or the notices generator leaving a package out",
+      "mutation": [
+        {
+          "file": "plugin/dist/third-party-notices.txt",
+          "text": "yaml@2.9.1 (ISC)",
+          "replacement": "yaml"
+        },
+        {
+          "file": "scripts/notices.ts",
+          "text": "for (const dir of packageDirs) notices.push",
+          "replacement": "for (const dir of packageDirs.slice(1)) notices.push"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when the plugin's licence copy differs from a fresh build"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when the plugin's licence copy is missing"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when the notices file differs from a fresh build"
+        }
+      ],
+      "deletion": "The plugin build no longer producing plugin/LICENSE or plugin/dist/third-party-notices.txt",
+      "mutation": [
+        {
+          "file": "scripts/bundles.ts",
+          "text": "  files.set(noticesPath, await thirdPartyNotices(dirs));\n",
+          "replacement": ""
+        },
+        {
+          "file": "scripts/bundles.ts",
+          "text": "  files.set(pluginLicencePath, await readFile(`${root}LICENSE`, \"utf8\"));\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when the plugin's licence copy differs from a fresh build"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when the plugin's licence copy is missing"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails when the notices file differs from a fresh build"
+        }
+      ],
+      "deletion": "check:generated no longer comparing the plugin's licence copy or notices file with a fresh build",
+      "mutation": [
+        {
+          "file": "scripts/generated.ts",
+          "text": "    expected.set(path, content);",
+          "replacement": "    if (path !== \"plugin/LICENSE\") expected.set(path, content);"
+        },
+        {
+          "file": "scripts/generated.ts",
+          "text": "    expected.set(path, content);",
+          "replacement": "    if (!path.endsWith(\".txt\")) expected.set(path, content);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/plugin.test.ts",
+          "name": "the plugin's licence is a copy of the root LICENSE"
+        },
+        {
+          "file": "tests/plugin.test.ts",
+          "name": "the notices name every third-party package the bundles include"
+        }
+      ],
+      "deletion": "npm test passing when plugin/LICENSE differs from the root LICENSE, or the notices file misses a bundled package",
+      "mutation": [
+        {
+          "file": "plugin/LICENSE",
+          "text": "END OF TERMS AND CONDITIONS",
+          "replacement": ""
+        },
+        {
+          "file": "plugin/dist/third-party-notices.txt",
+          "text": "zod@4.6.7 (MIT)",
+          "replacement": "zod"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #327 (#322, 14b0773): plugin.json's version raised from 0.1.15 to 0.1.16 with the licence",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/licence.test.ts",
+          "name": "LICENSE is the Apache-2.0 text and there is no NOTICE"
+        },
+        {
+          "file": "tests/licence.test.ts",
+          "name": "package.json is Apache-2.0 and private"
+        },
+        {
+          "file": "tests/licence.test.ts",
+          "name": "plugin.json is Apache-2.0"
+        }
+      ],
+      "deletion": "npm test passing when LICENSE isn't the Apache-2.0 text, or a licence field isn't Apache-2.0",
+      "mutation": [
+        {
+          "file": "LICENSE",
+          "text": "END OF TERMS AND CONDITIONS",
+          "replacement": "END OF TERMS"
+        },
+        {
+          "file": "package.json",
+          "text": "\"license\": \"Apache-2.0\"",
+          "replacement": "\"license\": \"MIT\""
+        },
+        {
+          "file": "plugin/.claude-plugin/plugin.json",
+          "text": "\"license\": \"Apache-2.0\"",
+          "replacement": "\"license\": \"MIT\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/workflow-pins.test.ts",
+          "name": "every uses: in the repo's workflows is pinned to a full commit SHA, with its tag in a trailing comment"
+        }
+      ],
+      "deletion": "A workflow action pinned by tag, or its SHA pin losing its trailing tag comment",
+      "mutation": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
+          "replacement": "actions/checkout@v7.0.1"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0",
+          "replacement": "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/workflow-pins.test.ts",
+          "name": "names the file and line of each uses: pinned to a tag or a short SHA, or with no tag in a trailing comment"
+        }
+      ],
+      "deletion": "npm test passing a uses: not pinned to a full SHA, or not naming its file and line",
+      "mutation": [
+        {
+          "file": "tests/workflow-pins.test.ts",
+          "text": "if (!/@[0-9a-f]{40}$/.test(action)) {",
+          "replacement": "if (!/@\\S+$/.test(action)) {"
+        },
+        {
+          "file": "tests/workflow-pins.test.ts",
+          "text": "const where = `${workflowsPath}/${name}:${index + 1}`;",
+          "replacement": "const where = `${workflowsPath}/${name}`;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/readme.test.ts",
+          "name": "states that the repo takes no outside contributions, and where to report a security problem"
+        }
+      ],
+      "deletion": "README.md no longer saying the repo takes no outside contributions, that issues and PRs are limited to collaborators, or to report security problems through private vulnerability reporting",
+      "mutation": [
+        {
+          "file": "README.md",
+          "text": "This repo doesn't take outside contributions: ",
+          "replacement": ""
+        },
+        {
+          "file": "README.md",
+          "text": " Report a security problem through GitHub's private vulnerability reporting.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/readme.test.ts",
+          "name": "states that the repo takes no outside contributions, and where to report a security problem"
+        }
+      ],
+      "deletion": "npm test passing when README.md's policy line changes or goes missing",
+      "mutation": [
+        {
+          "file": "README.md",
+          "text": "issues and pull requests are limited to collaborators",
+          "replacement": "issues and pull requests are welcome"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#326: history checked on main at 3d1879c over a --mirror clone, no secrets, home-folder paths or non-noreply emails, https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553478014",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#326: the operator confirmed \"Block command line pushes that expose my email\" is on, https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553478014",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#326: the operator made the repo public with gh repo edit --visibility public after PRs #327 and #328 merged, https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#266 closed at the switch on 2026-12-09, answered by going public in #326",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #329 (#324, 3d1879c) added scripts/go-public-settings.sh; its run on #326 after the switch, https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #329 (#324, 3d1879c) added scripts/go-public-settings.sh; its run on #326 after the switch, https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271: its closing summary lists every setting as read back",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "The wizard's run on #326, read back from GitHub: https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "The wizard's run on #326, read back from GitHub: https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "The wizard's run on #326, read back from GitHub: https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "The wizard's run on #326, read back from GitHub: https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "The wizard's run on #326, read back from GitHub: https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "The wizard's run on #326, read back from GitHub: https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "The wizard's run on #326, read back from GitHub: https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "The wizard's run on #326, read back from GitHub: https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "The wizard's run on #326, read back from GitHub: https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "part": "a",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #330 (#325, b667807): the merge rule dropped from the root AGENTS.md once the wizard's run on #326 set the ruleset",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "part": "b",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the Code section forbids git push --no-verify"
+        }
+      ],
+      "deletion": "The root AGENTS.md's Code section no longer forbidding git push --no-verify",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "Never push with `--no-verify`.",
+          "replacement": "Avoid pushing with `--no-verify`."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "every row names judgement, or an enforcer and tests that exist"
+        }
+      ],
+      "deletion": "The merge rule's row in the conventions table no longer naming the ruleset as its enforcer",
+      "mutation": [
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| Merge a PR only when CI is green on its head commit | `Default branch`, the ruleset requiring `check (22.18)` and `check (24)` |",
+          "replacement": "| Merge a PR only when CI is green on its head commit | |"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| Merge a PR only when CI is green on its head commit | `Default branch`, the ruleset requiring `check (22.18)` and `check (24)` |",
+          "replacement": "| Merge a PR only when CI is green on its head commit | judgement |"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #330 (#325, b667807): the merge-rule wording tests removed from tests/committed-docs.test.ts, the --no-verify test kept as \"the Code section forbids git push --no-verify\"",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #330 (#325, b667807): Bind's ledger rows 25a, 25b and 27 made done, citing https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Spec review of #321 at b667807, which writes this ledger and its mutations",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
