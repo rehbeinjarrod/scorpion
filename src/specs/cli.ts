@@ -54,17 +54,22 @@ Commands:
                         Reports a mutation none of them catches, and a test
                         that catches no mutation, doesn't run, or fails with
                         nothing mutated. Skips a row that names no tests.
-                        Works in a throwaway clone holding the checkout's
-                        files as they stand, so the checkout never changes.
-                        Prints JSON findings and exits 1 when there are any;
-                        exits 2 when git fails. Needs a ledger or --all, and
-                        takes only one.
+                        Works in a throwaway clone in the system temp
+                        folder, holding the checkout's files as they
+                        stand, uncommitted and untracked ones
+                        included, but not ignored ones, so the checkout
+                        never changes. Prints JSON findings and exits 1
+                        when there are any; exits 2 when git fails. Needs a
+                        ledger or --all, and takes only one. Not a step of
+                        check: the weekly workflow runs it with --all.
   closure --base <ref>  Check a closure branch: diff HEAD against its merge
                         base with <ref> and report each changed path
                         outside ${closureFolders.join(" and ")}. A file
                         moved in from outside is reported by its old path. Prints
                         JSON findings and exits 1 when there are any; exits
-                        2 when git fails, e.g. on an unknown ref.
+                        2 when git fails, e.g. on an unknown ref. CI runs it
+                        with --base origin/main on a PR from a close-spec-
+                        branch.
 `;
 
 export async function runSpecs(input: SpecsInput): Promise<SpecsOutput> {

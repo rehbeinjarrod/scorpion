@@ -17,14 +17,16 @@ export type HistoryOutput = {
 const usage = `Usage: history check --base <ref>
 
 check: compares HEAD with its merge base with <ref> and reports each forbidden
-change. An ADR may make only the moves its lifecycle allows: accepting one may
-change only its status and spec lines, and superseding one only its status line.
+change. An ADR may make only the moves its lifecycle allows, as its transition
+table in src/history/moves.ts lists them: accepting one may change only its
+status and spec lines, and superseding one only its status line.
 An accepted, rejected or superseded ADR, or a landed spec, may otherwise change
 only its links' targets, and may not be renamed or deleted. A change under
 plugin/, other than in plugin/evals/, needs a higher version in
 plugin/.claude-plugin/plugin.json.
 Prints JSON findings and exits 1 when there are any; exits 2 when git fails,
 e.g. on an unknown ref.
+Not a step of check: CI runs it with --base origin/main on every PR.
 `;
 
 export async function runHistory(input: HistoryInput): Promise<HistoryOutput> {

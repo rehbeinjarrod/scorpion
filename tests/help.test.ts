@@ -201,6 +201,35 @@ describe("--help", () => {
     );
   });
 
+  test("usage holds the detail the root AGENTS.md commands table leaves out", async () => {
+    const detail: Record<string, RegExp[]> = {
+      check: [
+        /CI runs it too, and so does \.githooks\/pre-push, which aborts a push while it fails\./,
+      ],
+      docs: [/a file git tracks, staged ones included,/],
+      history: [
+        /Not a step of check: CI runs it with --base origin\/main on every PR\./,
+      ],
+      mutate: [
+        /and says so when no such line is in scope\./,
+        /Not a step of check: the weekly workflow runs it with --all\./,
+      ],
+      specs: [
+        /uncommitted and untracked ones included, but not ignored ones,/,
+        /Not a step of check: the weekly workflow runs it with --all\./,
+        /CI runs it with --base origin\/main on a PR from a close-spec- branch\./,
+      ],
+    };
+    for (const [name, patterns] of Object.entries(detail)) {
+      const command = commands.find((c) => c.name === name);
+      assert.ok(command, name);
+      const sandbox = await makeSandbox(name);
+      const { stdout } = await command.run(["--help"], sandbox);
+      const usage = stdout.replace(/\s+/g, " ");
+      for (const pattern of patterns) assert.match(usage, pattern, name);
+    }
+  });
+
   test("check's script reads no stdin for a hook given --help", () => {
     for (const mode of ["push", "generated"])
       assert.equal(hookReadsStdin(["hook", mode, "--help"]), false, mode);

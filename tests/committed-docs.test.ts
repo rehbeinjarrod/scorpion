@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { readFrontMatter } from "../src/markdown/front-matter.ts";
+import { feature } from "../src/schemas/feature.ts";
 import { bullet, section as markdownSection } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -25,6 +27,12 @@ function commandRow(command: string) {
     .find((line) => line.startsWith(`| \`${command}\` |`));
   assert.ok(row, `AGENTS.md's commands table has no ${command} row`);
   return row;
+}
+
+function commandRows() {
+  return codeSection()
+    .split("\n")
+    .filter((line) => line.startsWith("| `"));
 }
 
 function git(...args: string[]) {
@@ -85,30 +93,38 @@ describe("committed docs", () => {
     assert.match(commandRow("npm run check"), /`check:plugin`/);
   });
 
-  test("the root AGENTS.md commands table lists the history check, and what it holds", () => {
-    const row = commandRow("npm run history -- check --base <ref>");
-    assert.match(row, /merge base with `<ref>`/);
-    assert.match(row, /ADR/);
-    assert.match(row, /landed spec/);
-    assert.match(row, /`version`/);
-    assert.match(row, /CI runs it with `--base origin\/main` on every PR/);
+  test("the root AGENTS.md commands table has a row for every npm command the feature map lists", () => {
+    const commands = globSync("docs/guides/reference/features/*.md", {
+      cwd: repoRoot,
+    }).flatMap((path) => {
+      const read = readFrontMatter(readFileSync(join(repoRoot, path), "utf8"));
+      assert.ok(read.ok, path);
+      return feature
+        .parse(read.data)
+        ["entry-points"].filter((entry) => entry.startsWith("npm "));
+    });
+    assert.ok(commands.length > 15, `only ${commands.length} npm commands`);
+    const firstCells = commandRows().map((row) =>
+      (row.split(" | ")[0] ?? "").replace(/^\| /, "").replaceAll("`", ""),
+    );
+    for (const command of commands) {
+      assert.ok(
+        firstCells.some(
+          (cell) => cell === command || cell.startsWith(`${command} `),
+        ),
+        `AGENTS.md's commands table has no ${command} row`,
+      );
+    }
   });
 
-  test("the root AGENTS.md commands table lists mutate, with a base or --all", () => {
-    const row = commandRow("npm run mutate -- --base <ref>` or `--all");
-    assert.match(row, /`src\/` outside `src\/schemas\/`/);
-    assert.match(row, /file, line, original and replacement/);
-    assert.match(row, /With a base, .* exits 0 whatever it finds/);
-    assert.match(row, /With `--all`, .* exits 1 when the score is below/);
-    assert.match(row, /With neither, or both, it prints its usage and exits 2/);
-    assert.match(row, /Not a step of `npm run check`/);
-  });
-
-  test("the root AGENTS.md commands table lists specs pinned, with a ledger or --all", () => {
-    const row = commandRow("npm run specs -- pinned <ledger>` or `--all");
-    assert.match(row, /one ledger, or with `--all` of every ledger/);
-    assert.match(row, /With neither, or both, it prints its usage and exits 2/);
-    assert.match(row, /the weekly workflow runs it with `--all`/);
+  test("each row of the root AGENTS.md commands table says what it does in at most 25 words", () => {
+    const rows = commandRows();
+    assert.ok(rows.length > 15, `only ${rows.length} rows`);
+    for (const row of rows) {
+      const does = row.split(" | ").slice(1).join(" | ").replace(/ \|$/, "");
+      const words = does.split(/\s+/).filter(Boolean).length;
+      assert.ok(words <= 25, `${words} words: ${row}`);
+    }
   });
 
   test("the root AGENTS.md says that a costly full run needs --all", () => {

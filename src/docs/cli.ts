@@ -30,9 +30,9 @@ const usage = `Usage: docs check
 
 check: checks every relative link in every Markdown file git tracks, leaving
 out research-wiki content but keeping docs/research/AGENTS.md. Each link must
-reach a file git tracks, or a folder holding one, and each heading anchor a
-heading in the file it names, by the GitHub slug, which Obsidian must resolve to
-the same heading. External URLs aren't fetched.
+reach a file git tracks, staged ones included, or a folder holding one, and
+each heading anchor a heading in the file it names, by the GitHub slug, which
+Obsidian must resolve to the same heading. External URLs aren't fetched.
 In the same files, reports a wikilink or embed whose target names one of them,
 by file name or path, with or without .md, outside code spans and code blocks.
 Each file's own name, but not its folders', must be kebab-case, or AGENTS.md,

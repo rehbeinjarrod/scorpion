@@ -2135,7 +2135,7 @@
       "mutation": [
         {
           "file": "AGENTS.md",
-          "text": "| `npm run temp -- sweep` | Removes the `scorpion-*` folders a killed run of the tests, `specs pinned` or `mutate` left in the system temp folder: only folders directly in it, owned by the current user and at least an hour old. JSON lists of what it removed and what it couldn't, exit 1 when it couldn't remove one |\n",
+          "text": "| `npm run temp -- sweep` | Removes the `scorpion-*` folders a killed run of the tests, `specs pinned` or `mutate` left in the system temp folder |\n",
           "replacement": ""
         }
       ],

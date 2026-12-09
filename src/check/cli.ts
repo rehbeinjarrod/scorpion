@@ -52,7 +52,8 @@ specs check and docs check.
 Prints each step's output, then a summary line per step. Exits 1 when any
 step failed, 0 when none did. Changes no file, so it leaves out build. Gives
 the same answer in every clone, so it leaves out wiki lint: the research wiki
-is local only.
+is local only. CI runs it too, and so does .githooks/pre-push, which aborts a
+push while it fails.
 
 check hook stop: the repo's Claude Code Stop hook. Silent when the tree is
 clean and not ahead of its upstream, or of origin/main with no upstream.
