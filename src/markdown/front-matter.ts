@@ -4,18 +4,13 @@ export type FrontMatter =
   | { ok: true; data: unknown; body: string }
   | { ok: false; message: string };
 
-/** Whether front matter's data is a mapping, rather than a list or a scalar. */
 export function isMapping(data: unknown): data is Record<string, unknown> {
   return typeof data === "object" && data !== null && !Array.isArray(data);
 }
 
 const block = /^---\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 
-/**
- * Reads the YAML front matter at the top of a Markdown file, and the body
- * after it. Uses YAML's core
- * schema, so a date such as `2026-12-04` stays a string.
- */
+/** YAML's core schema keeps a date such as `2026-12-04` a string. */
 export function readFrontMatter(text: string): FrontMatter {
   const unmarked = text.replace(/^﻿/, "");
   const match = block.exec(unmarked);

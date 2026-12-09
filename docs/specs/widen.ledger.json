@@ -430,8 +430,8 @@
         },
         {
           "file": "src/markdown/links.ts",
-          "text": "    link.anchor === undefined ||\n",
-          "replacement": "    link.anchor === undefined ||\n    link.target === file ||\n"
+          "text": "    link.githubAnchor === undefined ||\n",
+          "replacement": "    link.githubAnchor === undefined ||\n    link.target === file ||\n"
         }
       ],
       "evalCase": null
