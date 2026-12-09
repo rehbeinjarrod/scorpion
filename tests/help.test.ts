@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { globSync, readFileSync } from "node:fs";
 import { mkdir, readdir, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { hookReadsStdin, runCheck } from "../src/check/cli.ts";
+import { runCheck } from "../src/check/cli.ts";
 import { runDocs } from "../src/docs/cli.ts";
 import { runHistory } from "../src/history/cli.ts";
 import { runMutate } from "../src/mutate/cli.ts";
@@ -15,6 +16,8 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
+const noGit = { PATH: "/nonexistent" };
+
 type Output = { exitCode: number; stdout: string; stderr: string };
 
 type Sandbox = { root: string; temp: string };
@@ -22,8 +25,8 @@ type Sandbox = { root: string; temp: string };
 type Command = {
   name: string;
   run: (args: string[], sandbox: Sandbox) => Promise<Output>;
-  helps: string[][];
-  unknown: string[][];
+  helpArgs: string[][];
+  unknownArgs: string[][];
 };
 
 const commands: Command[] = [
@@ -42,61 +45,62 @@ const commands: Command[] = [
         ],
         stdin: '{"tool_name":"Bash","tool_input":{"command":"git push"}}',
       }),
-    helps: [
+    helpArgs: [
       ["--help"],
       ["hook", "stop", "--help"],
       ["hook", "push", "--help"],
       ["hook", "generated", "--help"],
     ],
-    unknown: [["nonsense"], ["--bogus"], ["hook", "stop", "--bogus"]],
+    unknownArgs: [["nonsense"], ["--bogus"], ["hook", "stop", "--bogus"]],
   },
   {
     name: "docs",
-    run: (args, { root }) => runDocs({ args, repoRoot: root }),
-    helps: [["--help"], ["check", "--help"]],
-    unknown: [["nonsense"], ["check", "--bogus"]],
+    run: (args, { root }) => runDocs({ args, repoRoot: root, childEnv: noGit }),
+    helpArgs: [["--help"], ["check", "--help"]],
+    unknownArgs: [["nonsense"], ["check", "--bogus"]],
   },
   {
     name: "history",
-    run: (args, { root }) => runHistory({ args, repoRoot: root }),
-    helps: [
+    run: (args, { root }) =>
+      runHistory({ args, repoRoot: root, childEnv: noGit }),
+    helpArgs: [
       ["--help"],
       ["check", "--help"],
       ["check", "--base", "x", "--help"],
     ],
-    unknown: [["nonsense"], ["check", "--base", "x", "--bogus"]],
+    unknownArgs: [["nonsense"], ["check", "--base", "x", "--bogus"]],
   },
   {
     name: "mutate",
     run: (args, { root, temp }) =>
-      runMutate({ args, repoRoot: root, tempFolder: temp }),
-    helps: [["--help"], ["--base", "origin/main", "--help"]],
-    unknown: [["--bogus"], ["nonsense"]],
+      runMutate({ args, repoRoot: root, tempFolder: temp, childEnv: noGit }),
+    helpArgs: [["--help"], ["--base", "origin/main", "--help"]],
+    unknownArgs: [["--bogus"], ["nonsense"]],
   },
   {
     name: "specs",
     run: (args, { root, temp }) =>
-      runSpecs({ args, repoRoot: root, tempFolder: temp }),
-    helps: [
+      runSpecs({ args, repoRoot: root, tempFolder: temp, childEnv: noGit }),
+    helpArgs: [
       ["--help"],
       ["check", "--help"],
       ["pinned", "--help"],
       ["closure", "--base", "x", "--help"],
     ],
-    unknown: [["nonsense"], ["check", "--bogus"], ["pinned", "--bogus"]],
+    unknownArgs: [["nonsense"], ["check", "--bogus"], ["pinned", "--bogus"]],
   },
   {
     name: "temp",
     run: (args, { temp }) =>
       runTemp({ args, tempFolder: temp, now: new Date("2100-01-01") }),
-    helps: [["--help"], ["sweep", "--help"]],
-    unknown: [["nonsense"], ["sweep", "--bogus"]],
+    helpArgs: [["--help"], ["sweep", "--help"]],
+    unknownArgs: [["nonsense"], ["sweep", "--bogus"]],
   },
   {
     name: "wiki",
     run: (args, { root }) =>
       runWiki({ args, cwd: root, stdin: '{"tool_name":"Edit"}' }),
-    helps: [
+    helpArgs: [
       ["--help"],
       ["lint", "--help"],
       ["lint", "--fix", "--help"],
@@ -104,7 +108,7 @@ const commands: Command[] = [
       ["review", "--help"],
       ["hook", "guard", "--help"],
     ],
-    unknown: [["nonsense"], ["lint", "--bogus"], ["review", "--bogus"]],
+    unknownArgs: [["nonsense"], ["lint", "--bogus"], ["review", "--bogus"]],
   },
 ];
 
@@ -152,7 +156,7 @@ describe("--help", () => {
       const refusal = (await command.run(["nonsense"], sandbox)).stderr;
       const usage = refusal.slice(refusal.indexOf("Usage: "));
       assert.match(usage, /^Usage: /, command.name);
-      for (const args of command.helps) {
+      for (const args of command.helpArgs) {
         assert.deepEqual(
           await command.run(args, sandbox),
           { exitCode: 0, stdout: usage, stderr: "" },
@@ -166,7 +170,7 @@ describe("--help", () => {
     for (const command of commands) {
       const sandbox = await makeSandbox(command.name);
       const before = await contents(sandbox);
-      for (const args of command.helps) await command.run(args, sandbox);
+      for (const args of command.helpArgs) await command.run(args, sandbox);
       assert.deepEqual(await contents(sandbox), before, command.name);
     }
   });
@@ -174,7 +178,7 @@ describe("--help", () => {
   test("an unknown command or option is still a usage error with exit 2", async () => {
     for (const command of commands) {
       const sandbox = await makeSandbox(command.name);
-      for (const args of command.unknown) {
+      for (const args of command.unknownArgs) {
         const result = await command.run(args, sandbox);
         const named = `${command.name} ${args.join(" ")}`;
         assert.equal(result.exitCode, 2, named);
@@ -184,9 +188,17 @@ describe("--help", () => {
     }
   });
 
-  test("check's script reads no stdin for a hook given --help", () => {
-    for (const mode of ["push", "generated"])
-      assert.equal(hookReadsStdin(["hook", mode, "--help"]), false, mode);
+  test("covers every command a script in scripts/ runs", () => {
+    const run = globSync("scripts/*.ts", { cwd: repoRoot }).flatMap((path) => {
+      const cli = /"\.\.\/src\/([\w-]+)\/cli\.ts"/.exec(
+        readFileSync(join(repoRoot, path), "utf8"),
+      );
+      return cli?.[1] === undefined ? [] : [cli[1]];
+    });
+    assert.deepEqual(
+      run.sort(),
+      commands.map((command) => command.name).sort(),
+    );
   });
 
   test("the hook scripts print their usage on --help without waiting for stdin or looking for a research wiki", {

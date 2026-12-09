@@ -9,8 +9,8 @@ import {
 
 const args = process.argv.slice(2);
 const cwd = process.cwd();
-const isHook = args[0] === "hook" && !args.includes("--help");
-const stdin = isHook ? await text(process.stdin) : undefined;
+const readsHookStdin = args[0] === "hook" && !args.includes("--help");
+const stdin = readsHookStdin ? await text(process.stdin) : undefined;
 
 async function exitWithoutTheLibraryWhenThereIsNoWiki(
   hookArgs: string[],
@@ -30,7 +30,8 @@ async function exitWithoutTheLibraryWhenThereIsNoWiki(
   process.exit(0);
 }
 
-if (isHook) await exitWithoutTheLibraryWhenThereIsNoWiki(args.slice(1), cwd);
+if (readsHookStdin)
+  await exitWithoutTheLibraryWhenThereIsNoWiki(args.slice(1), cwd);
 
 const { runWiki } = await import("../src/wiki/cli.ts");
 const result = await runWiki(
