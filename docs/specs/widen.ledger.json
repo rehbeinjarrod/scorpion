@@ -340,12 +340,12 @@
         },
         {
           "file": "src/docs/links.ts",
-          "text": "if (!targets.has(target)) {",
-          "replacement": "if (!targets.has(target)) continue;\n        if (false) {"
+          "text": "if (!trackedFilesAndFolders.has(target)) {",
+          "replacement": "if (!trackedFilesAndFolders.has(target)) continue;\n        if (false) {"
         },
         {
           "file": "src/docs/links.ts",
-          "text": "if (!targets.has(target)) {",
+          "text": "if (!trackedFilesAndFolders.has(target)) {",
           "replacement": "if (false) {"
         },
         {
@@ -355,18 +355,18 @@
         },
         {
           "file": "src/docs/files.ts",
-          "text": "/\\.md$/i.test(path) &&",
-          "replacement": "path.startsWith(\"docs/\") &&\n      /\\.md$/i.test(path) &&"
+          "text": "isMarkdown(path) &&",
+          "replacement": "path.startsWith(\"docs/\") && isMarkdown(path) &&"
         },
         {
           "file": "src/docs/files.ts",
-          "text": " || path === researchRulesFile",
+          "text": " && path !== researchRulesFile",
           "replacement": ""
         },
         {
           "file": "src/docs/files.ts",
-          "text": "const targets = new Set(tracked);",
-          "replacement": "const targets = new Set([\n    ...tracked,\n    ...(await listGitPaths(root, env, \"ls-files\", \"-z\", \"--others\")),\n  ]);"
+          "text": "trackedFilesAndFolders: new Set([\n",
+          "replacement": "trackedFilesAndFolders: new Set([\n      ...(await listGitPaths(root, env, \"ls-files\", \"-z\", \"--others\")),\n"
         },
         {
           "file": "src/markdown/parse.ts",
@@ -396,7 +396,7 @@
       "mutation": [
         {
           "file": "src/docs/files.ts",
-          "text": " &&\n      (!path.startsWith(researchFolder) || path === researchRulesFile)",
+          "text": " && !isResearchWikiContent(path)",
           "replacement": ""
         }
       ],
@@ -623,8 +623,8 @@
         },
         {
           "file": "src/docs/files.ts",
-          "text": "const targets = new Set(tracked);",
-          "replacement": "const targets = new Set([\n    ...tracked,\n    ...(await listGitPaths(root, env, \"ls-files\", \"-z\", \"--others\")),\n  ]);"
+          "text": "trackedFilesAndFolders: new Set([\n",
+          "replacement": "trackedFilesAndFolders: new Set([\n      ...(await listGitPaths(root, env, \"ls-files\", \"-z\", \"--others\")),\n"
         }
       ],
       "evalCase": null
@@ -663,7 +663,7 @@
         },
         {
           "file": "src/docs/files.ts",
-          "text": " &&\n      (!path.startsWith(researchFolder) || path === researchRulesFile)",
+          "text": " && !isResearchWikiContent(path)",
           "replacement": ""
         }
       ],

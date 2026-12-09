@@ -120,6 +120,15 @@ describe("docs check: links", () => {
     assert.deepEqual((await check(cwd)).findings, []);
   });
 
+  test("passes a link to a folder whose only tracked file is folders below it", async () => {
+    const cwd = await docsRepo({
+      "AGENTS.md":
+        "# Rules\n\n[Docs](docs/), [a](docs/a/) and [b](docs/a/b/)\n",
+      "docs/a/b/guide.md": guide,
+    });
+    assert.deepEqual((await check(cwd)).findings, []);
+  });
+
   test("reports a link whose percent-encoding can't be decoded, and one with a colon in its path", async () => {
     const cwd = await docsRepo({
       "AGENTS.md": "# Rules\n\n[Bad](b%E0.md)\n\n[Gone](docs/gone:part.md)\n",
@@ -664,6 +673,7 @@ describe("docs check: wikilinks", () => {
       "[[guides/guide]]",
       "[[docs/guides/guide.md]]",
       "[[/docs/guides/guide]]",
+      "[[docs/./guides/guide]]",
       "[[./guides/guide]]",
       "[[../CONTEXT]]",
       "[[context]]",
