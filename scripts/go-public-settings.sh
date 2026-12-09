@@ -180,81 +180,77 @@ finish() {
 }
 
 # ──────────────────────────────────────────────────────────────────────────
-# STAGES: the settings going public needs, from the Go public spec (#321),
-# stories 19 to 29. Run once, right after the repo is made public: several of
-# these endpoints refuse a private repo. Safe to run again.
-#
-#   scripts/go-public-settings.sh [owner/repo] 2>&1 | tee go-public.log
-#
-# Each setting is read first and left alone when already right; otherwise it
-# is applied and read back. A mismatch stops the wizard with what it expected
-# and found. The closing summary is the evidence for each setting's story.
-# ──────────────────────────────────────────────────────────────────────────
+# STAGES:
 
 TOTAL_STAGES=8
 
 RULESET_NAME="Default branch"
 RESULTS=()
 
-# fail LABEL EXPECTED FOUND stops the wizard on a setting that didn't take.
-fail() {
+stop() {
+  printf '  %s✗ %s%s\n' "$RED" "$1" "$RESET"
+  exit 1
+}
+
+mismatch() {
   printf '  %s✗ %s didn'"'"'t take%s\n' "$RED" "$1" "$RESET"
   printf '    expected: %s\n    found:    %s\n' "$2" "$3"
   exit 1
 }
 
-# ensure LABEL EXPECTED READ_FN APPLY_FN reads a setting with READ_FN, runs
-# APPLY_FN only when it differs from EXPECTED, then reads it back. Some
-# settings take a few seconds to show, so the read-back is retried.
+api_read() {
+  local out
+  if out=$(gh api "$@"); then printf '%s\n' "$out"; else echo "unreadable"; fi
+}
+
+read_until() {
+  local expected="$1" read_fn="$2" tries="$3" found try
+  for (( try = 1; try <= tries; try++ )); do
+    found=$("$read_fn")
+    if [[ "$found" == "$expected" ]] || (( try == tries )); then break; fi
+    sleep 3
+  done
+  printf '%s\n' "$found"
+}
+
 ensure() {
-  local label="$1" expected="$2" read_fn="$3" apply_fn="$4" found tries
+  local label="$1" expected="$2" read_fn="$3" apply_fn="$4" tries="${5:-10}" found
   found=$("$read_fn")
   if [[ "$found" == "$expected" ]]; then
     printf '  %s✓%s %s: %s %s(already set)%s\n' "$GREEN" "$RESET" "$label" "$found" "$DIM" "$RESET"
     RESULTS+=("$label: $found (already set)")
     return
   fi
+  [[ "$found" != "unreadable" ]] || stop "Couldn't read $label, so it was left alone; gh's error is above."
   note "$label is $found; setting it"
-  "$apply_fn"
-  for tries in 1 2 3 4 5 6 7 8 9 10; do
-    found=$("$read_fn")
-    [[ "$found" == "$expected" ]] && break
-    if (( tries < 10 )); then sleep 3; fi
-  done
-  [[ "$found" == "$expected" ]] || fail "$label" "$expected" "$found"
+  "$apply_fn" || stop "GitHub refused to change $label; gh's error is above."
+  found=$(read_until "$expected" "$read_fn" "$tries")
+  [[ "$found" == "$expected" ]] || mismatch "$label" "$expected" "$found"
   printf '  %s✓%s %s: %s %s(set this run)%s\n' "$GREEN" "$RESET" "$label" "$found" "$DIM" "$RESET"
   RESULTS+=("$label: $found (set this run)")
 }
 
-# by_hand MESSAGE stops the wizard on a setting it can't change itself.
-by_hand() {
-  printf '  %s✗ %s%s\n' "$RED" "$1" "$RESET"
-  exit 1
-}
-
-# api_or_unreadable ARGS... prints gh api's output, or "unreadable" when the
-# call fails, leaving gh's own error on stderr.
-api_or_unreadable() { gh api "$@" || echo "unreadable"; }
-
 banner "Go-public settings for this repo"
 
-# ── 1. Preflight ──────────────────────────────────────────────────────────
 stage "Preflight"
-command -v gh >/dev/null 2>&1 || by_hand "gh isn't installed: https://cli.github.com"
-command -v jq >/dev/null 2>&1 || by_hand "jq isn't installed: https://jqlang.org"
-gh auth status >/dev/null 2>&1 || by_hand "gh isn't signed in: run gh auth login"
-R="${1:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
-say "Repository: $R"
-[[ "$(gh api "repos/$R" --jq .visibility)" == "public" ]] \
-  || by_hand "$R isn't public yet. Several of these settings need it public: make the switch first."
-[[ "$(gh api "repos/$R" --jq .permissions.admin)" == "true" ]] \
-  || by_hand "Your gh account isn't an admin of $R."
-GITHUB_ACTIONS_APP_ID=$(gh api apps/github-actions --jq .id)
-say "Default branch: $(gh api "repos/$R" --jq .default_branch)"
+command -v gh >/dev/null 2>&1 || stop "gh isn't installed: https://cli.github.com"
+command -v jq >/dev/null 2>&1 || stop "jq isn't installed: https://jqlang.org"
+gh auth status >/dev/null 2>&1 || stop "gh isn't signed in: run gh auth login"
+REPO="${1:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
+say "Repository: $REPO"
+REPO_JSON=$(api_read "repos/$REPO")
+[[ "$REPO_JSON" != "unreadable" ]] || stop "Couldn't read $REPO; gh's error is above."
+[[ "$(jq -r .visibility <<<"$REPO_JSON")" == "public" ]] \
+  || stop "$REPO isn't public yet. Several of these settings need it public: make the switch first."
+[[ "$(jq -r .permissions.admin <<<"$REPO_JSON")" == "true" ]] \
+  || stop "Your gh account isn't an admin of $REPO."
+DEFAULT_BRANCH=$(jq -r .default_branch <<<"$REPO_JSON")
+GITHUB_ACTIONS_APP_ID=$(api_read apps/github-actions --jq .id)
+[[ "$GITHUB_ACTIONS_APP_ID" =~ ^[0-9]+$ ]] || stop "Couldn't read the github-actions app's id; gh's error is above."
+say "Default branch: $DEFAULT_BRANCH"
 say "github-actions app integration_id: $GITHUB_ACTIONS_APP_ID"
 pause "Press Enter for the ruleset"
 
-# ── 2. Ruleset on the default branch (stories 21–23) ──────────────────────
 stage "Ruleset on the default branch"
 say "Forbids deleting and force-pushing the default branch, requires a pull"
 say "request needing no approvals, and requires check (22.18) and check (24)"
@@ -284,9 +280,7 @@ RULESET_BODY=$(jq -n --arg name "$RULESET_NAME" --argjson app "$GITHUB_ACTIONS_A
   ]
 }')
 
-# The parts of a ruleset the spec names, in a stable shape, so the one GitHub
-# returns compares equal to the one sent whatever else GitHub adds to it.
-RULESET_SHAPE='{
+RULESET_COMPARED_FIELDS='{
   target, enforcement,
   bypass_actors: ((.bypass_actors // []) | map({actor_type, actor_id, bypass_mode})),
   include: .conditions.ref_name.include,
@@ -298,132 +292,143 @@ RULESET_SHAPE='{
 }'
 
 ruleset_id() {
-  gh api "repos/$R/rulesets" | jq -r --arg name "$RULESET_NAME" '.[] | select(.name == $name) | .id' | head -n1
+  local rulesets
+  rulesets=$(api_read "repos/$REPO/rulesets")
+  if [[ "$rulesets" == "unreadable" ]]; then echo "unreadable"; return; fi
+  jq -r --arg name "$RULESET_NAME" '[.[] | select(.name == $name) | .id] | .[0] // "missing"' <<<"$rulesets"
 }
 read_ruleset() {
-  local id; id=$(ruleset_id)
-  if [[ -z "$id" ]]; then echo "missing"; return; fi
-  gh api "repos/$R/rulesets/$id" | jq -S -c "$RULESET_SHAPE"
+  local id ruleset
+  id=$(ruleset_id)
+  if [[ "$id" == "unreadable" || "$id" == "missing" ]]; then echo "$id"; return; fi
+  ruleset=$(api_read "repos/$REPO/rulesets/$id")
+  if [[ "$ruleset" == "unreadable" ]]; then echo "unreadable"; return; fi
+  jq -S -c "$RULESET_COMPARED_FIELDS" <<<"$ruleset"
 }
 apply_ruleset() {
   local id; id=$(ruleset_id)
-  if [[ -z "$id" ]]; then
-    gh api -X POST "repos/$R/rulesets" --input - <<<"$RULESET_BODY" >/dev/null
+  if [[ "$id" == "missing" ]]; then
+    gh api -X POST "repos/$REPO/rulesets" --input - --silent <<<"$RULESET_BODY"
   else
-    gh api -X PUT "repos/$R/rulesets/$id" --input - <<<"$RULESET_BODY" >/dev/null
+    gh api -X PUT "repos/$REPO/rulesets/$id" --input - --silent <<<"$RULESET_BODY"
   fi
 }
-ensure "Ruleset \"$RULESET_NAME\"" "$(jq -S -c "$RULESET_SHAPE" <<<"$RULESET_BODY")" read_ruleset apply_ruleset
+ensure "Ruleset \"$RULESET_NAME\"" "$(jq -S -c "$RULESET_COMPARED_FIELDS" <<<"$RULESET_BODY")" read_ruleset apply_ruleset
 pause "Press Enter for secret scanning"
 
-# ── 3. Secret scanning and push protection (story 24) ─────────────────────
 stage "Secret scanning and push protection"
-read_secret_scanning() { gh api "repos/$R" --jq '.security_and_analysis.secret_scanning.status // "missing"'; }
+read_secret_scanning() { api_read "repos/$REPO" --jq '.security_and_analysis.secret_scanning.status // "missing"'; }
 apply_secret_scanning() {
-  gh api -X PATCH "repos/$R" --input - >/dev/null \
+  gh api -X PATCH "repos/$REPO" --input - --silent \
     <<<'{"security_and_analysis":{"secret_scanning":{"status":"enabled"}}}'
 }
-read_push_protection() { gh api "repos/$R" --jq '.security_and_analysis.secret_scanning_push_protection.status // "missing"'; }
+read_push_protection() { api_read "repos/$REPO" --jq '.security_and_analysis.secret_scanning_push_protection.status // "missing"'; }
 apply_push_protection() {
-  gh api -X PATCH "repos/$R" --input - >/dev/null \
+  gh api -X PATCH "repos/$REPO" --input - --silent \
     <<<'{"security_and_analysis":{"secret_scanning_push_protection":{"status":"enabled"}}}'
 }
 ensure "Secret scanning" "enabled" read_secret_scanning apply_secret_scanning
 ensure "Push protection" "enabled" read_push_protection apply_push_protection
 pause "Press Enter for code scanning"
 
-# ── 4. Code scanning default setup, not a required check (story 25) ───────
 stage "Code scanning"
-read_code_scanning() { api_or_unreadable "repos/$R/code-scanning/default-setup" --jq .state; }
-apply_code_scanning() { gh api -X PATCH "repos/$R/code-scanning/default-setup" -f state=configured >/dev/null; }
+read_code_scanning() { api_read "repos/$REPO/code-scanning/default-setup" --jq .state; }
+apply_code_scanning() { gh api -X PATCH "repos/$REPO/code-scanning/default-setup" -f state=configured --silent; }
 read_code_scanning_rules() {
-  local branch; branch=$(gh api "repos/$R" --jq .default_branch)
-  gh api "repos/$R/rules/branches/$branch" --jq '[.[] | select(.type == "code_scanning")] | length'
+  api_read "repos/$REPO/rules/branches/$DEFAULT_BRANCH" --jq '[.[] | select(.type == "code_scanning")] | length'
 }
 refuse_code_scanning_rule() {
-  by_hand "A ruleset makes code scanning a required check on the default branch. Remove its code_scanning rule in Settings > Rules > Rulesets, then run this again."
+  stop "A ruleset makes code scanning a required check on the default branch. Remove its code_scanning rule in Settings > Rules > Rulesets, then run this again."
 }
-ensure "Code scanning default setup" "configured" read_code_scanning apply_code_scanning
+# Turning default setup on starts a first analysis, so its state can take a few minutes to show.
+ensure "Code scanning default setup" "configured" read_code_scanning apply_code_scanning 100
 ensure "Code scanning rules on the default branch" "0" read_code_scanning_rules refuse_code_scanning_rule
 pause "Press Enter for private vulnerability reporting"
 
-# ── 5. Private vulnerability reporting (story 26) ─────────────────────────
 stage "Private vulnerability reporting"
-read_private_reporting() { api_or_unreadable "repos/$R/private-vulnerability-reporting" --jq .enabled; }
-apply_private_reporting() { gh api -X PUT "repos/$R/private-vulnerability-reporting" >/dev/null; }
+read_private_reporting() { api_read "repos/$REPO/private-vulnerability-reporting" --jq .enabled; }
+apply_private_reporting() { gh api -X PUT "repos/$REPO/private-vulnerability-reporting" --silent; }
 ensure "Private vulnerability reporting" "true" read_private_reporting apply_private_reporting
 pause "Press Enter for Dependabot"
 
-# ── 6. Dependabot: alerts on, no bot PRs (story 27) ───────────────────────
 stage "Dependabot"
+read_absent_as() {
+  local absent="$1" out; shift
+  if out=$(gh api "$@" --silent 2>&1); then echo "present"
+  elif [[ "$out" == *"(HTTP 404)"* ]]; then echo "$absent"
+  else printf '%s\n' "$out" >&2; echo "unreadable"; fi
+}
 read_dependabot_alerts() {
   # 204 when on, 404 when off.
-  if gh api "repos/$R/vulnerability-alerts" --silent 2>/dev/null; then echo "enabled"; else echo "disabled"; fi
+  local state; state=$(read_absent_as "disabled" "repos/$REPO/vulnerability-alerts")
+  if [[ "$state" == "present" ]]; then echo "enabled"; else echo "$state"; fi
 }
-apply_dependabot_alerts() { gh api -X PUT "repos/$R/vulnerability-alerts" --silent; }
-read_security_updates() { api_or_unreadable "repos/$R/automated-security-fixes" --jq 'if .enabled then "enabled" else "disabled" end'; }
-apply_security_updates() { gh api -X DELETE "repos/$R/automated-security-fixes" --silent; }
+apply_dependabot_alerts() { gh api -X PUT "repos/$REPO/vulnerability-alerts" --silent; }
+read_security_updates() { api_read "repos/$REPO/automated-security-fixes" --jq 'if .enabled then "enabled" else "disabled" end'; }
+apply_security_updates() { gh api -X DELETE "repos/$REPO/automated-security-fixes" --silent; }
 read_version_updates() {
-  local file
+  local file state
   for file in .github/dependabot.yml .github/dependabot.yaml; do
-    if gh api "repos/$R/contents/$file" --silent 2>/dev/null; then echo "on ($file)"; return; fi
+    state=$(read_absent_as "absent" "repos/$REPO/contents/$file")
+    case "$state" in
+      present) echo "on ($file)"; return ;;
+      unreadable) echo "unreadable"; return ;;
+    esac
   done
   echo "off (no .github/dependabot.yml)"
 }
 refuse_version_updates() {
-  by_hand "Version updates are configured by a dependabot.yml in the repo. Remove it through a pull request, then run this again."
+  stop "Version updates are configured by a dependabot.yml in the repo. Remove it through a pull request, then run this again."
 }
 ensure "Dependabot alerts" "enabled" read_dependabot_alerts apply_dependabot_alerts
 ensure "Dependabot security updates" "disabled" read_security_updates apply_security_updates
 ensure "Dependabot version updates" "off (no .github/dependabot.yml)" read_version_updates refuse_version_updates
 pause "Press Enter for Actions"
 
-# ── 7. Actions: SHA pins and fork approval (story 28) ─────────────────────
 stage "Actions"
-read_sha_pinning() { gh api "repos/$R/actions/permissions" --jq .sha_pinning_required; }
+read_sha_pinning() { api_read "repos/$REPO/actions/permissions" --jq .sha_pinning_required; }
 apply_sha_pinning() {
   # The endpoint replaces the whole setting, so the current values go back as they are.
-  local enabled allowed
-  enabled=$(gh api "repos/$R/actions/permissions" --jq .enabled)
-  allowed=$(gh api "repos/$R/actions/permissions" --jq .allowed_actions)
-  gh api -X PUT "repos/$R/actions/permissions" -F "enabled=$enabled" -f "allowed_actions=$allowed" \
-    -F sha_pinning_required=true --silent
+  local permissions
+  permissions=$(api_read "repos/$REPO/actions/permissions")
+  [[ "$permissions" != "unreadable" ]] || return 1
+  jq -c '{enabled, allowed_actions, sha_pinning_required: true}' <<<"$permissions" \
+    | gh api -X PUT "repos/$REPO/actions/permissions" --input - --silent
 }
-read_fork_approval() { api_or_unreadable "repos/$R/actions/permissions/fork-pr-contributor-approval" --jq .approval_policy; }
+read_fork_approval() { api_read "repos/$REPO/actions/permissions/fork-pr-contributor-approval" --jq .approval_policy; }
 apply_fork_approval() {
-  gh api -X PUT "repos/$R/actions/permissions/fork-pr-contributor-approval" \
+  gh api -X PUT "repos/$REPO/actions/permissions/fork-pr-contributor-approval" \
     -f approval_policy=all_external_contributors --silent
 }
 ensure "Actions require SHA-pinned actions" "true" read_sha_pinning apply_sha_pinning
 ensure "Fork pull request runs need approval for" "all_external_contributors" read_fork_approval apply_fork_approval
 pause "Press Enter for contributions"
 
-# ── 8. Contributions: collaborators only, Projects off (story 29) ─────────
 stage "Contributions"
-read_pr_policy() { gh api "repos/$R" --jq .pull_request_creation_policy; }
-apply_pr_policy() { gh api -X PATCH "repos/$R" -f pull_request_creation_policy=collaborators_only --silent; }
+read_pr_policy() { api_read "repos/$REPO" --jq .pull_request_creation_policy; }
+apply_pr_policy() { gh api -X PATCH "repos/$REPO" -f pull_request_creation_policy=collaborators_only --silent; }
 read_issue_policy() {
   # shellcheck disable=SC2016 # $owner and $name are GraphQL variables.
-  gh api graphql -f owner="${R%%/*}" -f name="${R#*/}" \
+  api_read graphql -f owner="${REPO%%/*}" -f name="${REPO#*/}" \
     -f query='query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { issueCreationPolicy } }' \
     --jq .data.repository.issueCreationPolicy
 }
 apply_issue_policy() {
-  local id; id=$(gh api "repos/$R" --jq .node_id)
+  local id; id=$(jq -r .node_id <<<"$REPO_JSON")
   # shellcheck disable=SC2016 # $id is a GraphQL variable.
   gh api graphql -f id="$id" \
     -f query='mutation($id: ID!) { updateRepository(input: {repositoryId: $id, issueCreationPolicy: COLLABORATORS_ONLY}) { repository { issueCreationPolicy } } }' \
     --silent
 }
-read_projects() { gh api "repos/$R" --jq 'if .has_projects then "on" else "off" end'; }
-apply_projects() { gh repo edit "$R" --enable-projects=false >/dev/null; }
+read_projects() { api_read "repos/$REPO" --jq 'if .has_projects then "on" else "off" end'; }
+apply_projects() { gh repo edit "$REPO" --enable-projects=false >/dev/null; }
 ensure "Pull requests can be opened by" "collaborators_only" read_pr_policy apply_pr_policy
 ensure "Issues can be opened by" "COLLABORATORS_ONLY" read_issue_policy apply_issue_policy
 ensure "Projects" "off" read_projects apply_projects
 pause "Press Enter for the summary"
 
 finish
-say "Every setting, as read back from GitHub ($R):"
+say "Every setting, as read back from GitHub ($REPO):"
 for result in "${RESULTS[@]}"; do note "  - $result"; done
 printf '\n'
 say "Paste this summary on the switch ticket as each setting's evidence."
