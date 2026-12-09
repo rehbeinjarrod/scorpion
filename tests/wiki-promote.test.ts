@@ -20,7 +20,6 @@ tags: []
   "# Obsidian anchors\n\nObsidian matches a heading link after stripHeading.\n",
 );
 
-/** A project page whose finding was promoted to the given committed doc. */
 function promotedPage(promotedTo: string): string {
   return markdown(
     `
@@ -42,7 +41,6 @@ tags: []
   );
 }
 
-/** A committed requirement whose Sources section holds `sources`. */
 function requirement(sources: string): string {
   return markdown(
     `
@@ -55,11 +53,6 @@ tags: [requirement]
   );
 }
 
-/**
- * The wiki and repo as a promote leaves them: the page records the committed
- * doc in `promoted-to`, the log ends with a `promote` entry linking both, and
- * the committed requirement cites the primary source.
- */
 function promotedWiki(requirementSources: string) {
   return {
     [`raw/${sourceName}`]: source,

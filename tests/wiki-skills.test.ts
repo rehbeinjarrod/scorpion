@@ -6,9 +6,6 @@ import { section } from "./helpers/markdown.ts";
 
 const skills = new URL("../.claude/skills/", import.meta.url);
 
-// Who can start each wiki skill, from the spec in issue #1: "Capture, ingest,
-// query and lint can be started by any researcher, an agent included", and
-// story 56, review and promote "started only by me" (the operator).
 const modelStartable = [
   "wiki-capture",
   "wiki-ingest",
@@ -17,12 +14,10 @@ const modelStartable = [
 ];
 const operatorOnly = ["wiki-promote", "wiki-review"];
 
-/** Reads a repo skill's SKILL.md. */
 function skillText(name: string): Promise<string> {
   return readFile(new URL(`${name}/SKILL.md`, skills), "utf8");
 }
 
-/** Reads a repo skill's front matter, failing the test if it has none. */
 async function frontMatterOf(name: string): Promise<Record<string, unknown>> {
   const text = await skillText(name);
   const result = readFrontMatter(text);
@@ -51,8 +46,6 @@ describe("model-startable wiki skills", () => {
   }
 });
 
-// Story 52b: in a clone, worktree or cloud session there is no wiki, so every
-// wiki skill's first step looks for it and stops, saying so, when it is absent.
 test("every wiki skill's first step stops when the research wiki folder is missing", async () => {
   for (const name of [...modelStartable, ...operatorOnly]) {
     const text = await skillText(name);
@@ -66,9 +59,6 @@ test("every wiki skill's first step stops when the research wiki folder is missi
   }
 });
 
-// Story 55: one sentence, so it costs little context, starting with the words
-// "research wiki", so it triggers reliably. A test per skill, each titled
-// statically so the spec's ledger can name it.
 async function assertOneSentenceDescription(name: string): Promise<void> {
   const { description } = await frontMatterOf(name);
   assert.ok(typeof description === "string", `${name}: no description`);
@@ -93,8 +83,6 @@ describe("model-startable wiki skills' descriptions", () => {
     assertOneSentenceDescription("wiki-query"));
 });
 
-// Story 56a: only the operator starts review and promote, and every judgement
-// or approval in the wiki is theirs. An agent keeping to it (56b) needs an eval.
 describe("operator-only wiki skills", () => {
   test("wiki-review sets disable-model-invocation: true", async () => {
     const data = await frontMatterOf("wiki-review");

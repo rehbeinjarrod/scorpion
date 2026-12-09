@@ -4,7 +4,6 @@ import { runWiki } from "../src/wiki/cli.ts";
 import type { Finding } from "../src/wiki/findings.ts";
 import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
 
-/** A page with valid front matter, compiled from the given sources. */
 function page(
   body: string,
   { kind = "concept", raw = ["../raw/2026-12-04-para.md"] } = {},
@@ -25,7 +24,6 @@ tags: []
   );
 }
 
-/** A source whose body is `body`. */
 function source(body: string): string {
   return markdown(
     `
@@ -47,7 +45,6 @@ About 1,500 readers answered the 2023-01-10 survey, and 62.5% of them used it.
 
 type GroundingFinding = Extract<Finding, { rule: "grounding" }>;
 
-/** Lints the wiki in `cwd` and returns its grounding findings. */
 async function grounding(cwd: string): Promise<GroundingFinding[]> {
   const result = await runWiki({ args: ["lint"], cwd });
   const { findings } = JSON.parse(result.stdout) as { findings: Finding[] };

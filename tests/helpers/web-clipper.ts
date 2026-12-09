@@ -6,10 +6,8 @@
 // src/utils/shared.ts and `generateFrontmatter` in the same file.
 import { createEngine, standardFilters } from "knap";
 
-/** A property in a Web Clipper template. */
 export type ClipperProperty = { name: string; value: string; type?: string };
 
-/** A Web Clipper template, as its JSON export holds it. */
 export type ClipperTemplate = {
   name: string;
   behavior: string;
@@ -19,14 +17,12 @@ export type ClipperTemplate = {
   properties: ClipperProperty[];
 };
 
-/** What Web Clipper reads from the page being clipped. */
 export type ClippedPage = {
   url: string;
   title: string;
   content: string;
   author?: string;
   published?: string;
-  /** When the clip is made, as Web Clipper's `{{date}}` gives it. */
   now: string;
 };
 
@@ -39,7 +35,6 @@ const propertyTypes = [
   "datetime",
 ];
 
-/** Why Web Clipper's import would refuse the template, or none when it accepts it. */
 export function importProblems(template: unknown): string[] {
   if (typeof template !== "object" || template === null) {
     return ["not a JSON object"];
@@ -75,7 +70,6 @@ export function importProblems(template: unknown): string[] {
 }
 
 /**
- * The vault path and Markdown a clip of `page` made with `template` gets.
  * Web Clipper keeps one type per property name, shared by every template, so
  * a type set elsewhere can win over the template's: `sharedTypes` gives those.
  */
@@ -111,7 +105,6 @@ export async function clip(
   };
 }
 
-/** Web Clipper's `generateFrontmatter`, for the property types it can give. */
 function frontMatter(properties: ClipperProperty[]): string {
   let yaml = "---\n";
   for (const { name, value, type = "text" } of properties) {

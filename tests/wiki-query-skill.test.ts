@@ -8,18 +8,13 @@ import { section } from "./helpers/markdown.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
-// Spec #1, stories 23a, 24a, 25a and 26a: what the query skill and the wiki
-// rules say about answering from the wiki, pinned in place. An agent
-// following them (the b rows) needs an eval.
 describe("the wiki-query skill and the rules' Query section", () => {
   const skill = () => read(".claude/skills/wiki-query/SKILL.md");
   const rules = () => read("docs/research/AGENTS.md");
   const query = () => section(rules(), "### Query");
-  // The titles of the skill's numbered steps, in order.
   const headings = () =>
     [...skill().matchAll(/^## \d\. (.+)$/gm)].map(([, title]) => title);
 
-  // Story 23a.
   test("a query reads the index, then searches with the folder named, then reads pages", () => {
     const steps = headings();
     const positions = ["Read the index", "Search", "Read and answer"].map((s) =>
@@ -49,7 +44,6 @@ describe("the wiki-query skill and the rules' Query section", () => {
     );
   });
 
-  // Story 23a: the rules are the authority the skill defers to.
   test("the wiki rules say a query reads the index, searches the named folder, then reads pages", () => {
     const text = query();
     const steps = [
@@ -61,7 +55,6 @@ describe("the wiki-query skill and the rules' Query section", () => {
     for (const step of steps) assert.match(text, step);
   });
 
-  // Story 24a.
   test("every answer links the pages it used", () => {
     const answer = section(skill(), "## 4. Read and answer");
 
@@ -77,7 +70,6 @@ describe("the wiki-query skill and the rules' Query section", () => {
     assert.match(query(), /answer with links to every page used\./);
   });
 
-  // Story 25a.
   test("a combining answer is filed as an answer page only with the operator's agreement", () => {
     const offer = section(skill(), "## 5. Offer to file it");
 
@@ -94,7 +86,6 @@ describe("the wiki-query skill and the rules' Query section", () => {
     assert.match(offer, /Every other answer stays in the conversation\./);
   });
 
-  // Story 25a: the rules are the authority the skill defers to.
   test("the wiki rules say a combining answer is filed only if the operator agrees", () => {
     assert.match(
       query(),
@@ -102,7 +93,6 @@ describe("the wiki-query skill and the rules' Query section", () => {
     );
   });
 
-  // Story 26a.
   test("a query logs only when it files a page or finds nothing", () => {
     const gap = section(skill(), "## 6. Log a gap");
 
@@ -117,7 +107,6 @@ describe("the wiki-query skill and the rules' Query section", () => {
     assert.match(gap, /Otherwise a query that filed nothing logs nothing\./);
   });
 
-  // Story 26a: the rules are the authority the skill defers to.
   test("the wiki rules say a query is logged only when it files a page or both lookups came up empty", () => {
     assert.match(
       query(),

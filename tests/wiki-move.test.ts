@@ -10,7 +10,6 @@ import { makeTestWiki, markdown, readTree } from "./helpers/test-wiki.ts";
 const date = "2026-12-04";
 const moveDate = "2026-12-10";
 
-/** A page with valid front matter, compiled from the one test source. */
 function page(body: string, extra = "", raw = "../raw/2026-12-04-llm-wiki.md") {
   return markdown(
     `
@@ -36,7 +35,6 @@ agent: research
 tags: []
 `);
 
-/** The moved page: outbound links to a sibling, a resource, its source and the web. */
 const llmWikiBody = `# LLM wiki
 
 An agent keeps a wiki of pages compiled from sources. It links to [Other notes](other.md), to [the notes][notes] and to [its source](../raw/2026-12-04-llm-wiki.md).
@@ -88,7 +86,6 @@ const log = `# Research log
   - [LLM wiki](areas/llm-wiki.md) (new)
 `;
 
-/** A consistent wiki with an area page that has inbound and outbound links. */
 function areaWiki(): Record<string, string> {
   return {
     "raw/2026-12-04-llm-wiki.md": source,
@@ -289,7 +286,6 @@ Moved \`areas/llm-wiki.md\` to \`archives/llm-wiki.md\`.
     assert.equal(result.exitCode, 0);
     assert.equal(
       await read(cwd, "resources/llm-wiki.md"),
-      // The notes are beside the page now, so the link to them is shorter.
       page(
         llmWikiBody
           .replace("](other.md)", "](../areas/other.md)")
@@ -652,7 +648,6 @@ Moved \`archives/old.md\` to \`areas/old.md\`.
     skip: process.getuid?.() === 0 && "root can write to read-only folders",
   }, async () => {
     const cwd = await makeTestWiki(areaWiki());
-    // Left empty, so it can be removed while read-only.
     await mkdir(join(cwd, "docs", "research", "archives"), { mode: 0o555 });
     const before = await readTree(cwd);
 
@@ -665,7 +660,6 @@ Moved \`archives/old.md\` to \`areas/old.md\`.
 });
 
 describe("wiki move: front matter", () => {
-  /** Moves the page `from`, holding `text`, and returns its new text and changes. */
   async function moved(from: string, folder: string, text: string) {
     const cwd = await makeTestWiki({ [from]: text });
     const result = await move(cwd, from, folder, "--apply");
@@ -798,7 +792,6 @@ tags: [para]
   test("a page with no front matter, or none that is a mapping, moves between folders but can't be archived", async () => {
     for (const [text, reason] of [
       [
-        // Between `---` lines, but not at the top, so not front matter.
         "# A\n\n---\nnot: front matter\n---\n",
         "a.md has no front matter to record its archive date in\n",
       ],
@@ -823,7 +816,6 @@ tags: [para]
 });
 
 describe("wiki move: index and log", () => {
-  /** Moves `areas/a.md` to resources in a wiki with this index; returns the new index and its changes. */
   async function movedIndex(text: string) {
     const cwd = await makeTestWiki({ "areas/a.md": "# A\n", "index.md": text });
     const result = await move(cwd, "areas/a.md", "resources", "--apply");
@@ -996,7 +988,6 @@ describe("wiki move: refusals", () => {
   });
 
   test("rejects a move that must rewrite a link written with escapes, and changes nothing", async () => {
-    // In the second case, the URL also follows the escaped link, unescaped.
     for (const rest of ["", " [Again](old_notes.md)."]) {
       const cwd = await makeTestWiki({
         "areas/llm-wiki.md": page(

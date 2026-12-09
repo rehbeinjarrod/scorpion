@@ -19,26 +19,12 @@ const hooksJson = z.object({
     .default({}),
 });
 
-/** The files that can define a Claude Code hook. */
 const hookFiles = [
   ".claude/settings.json",
   "plugin/hooks/hooks.json",
   "plugin/.claude-plugin/plugin.json",
 ];
 
-/**
- * Every entry point of the repo at `root`, sorted, read from the files that
- * define them:
- *
- * - an npm script but `prepare`, as `npm run <name>`, or `npm test`; one with
- *   subcommands counts through them, as `npm run <name> -- <subcommand>`, and
- *   as itself only when it also runs without one;
- * - a Claude Code hook, as `<file> <event> <command>`, less what only moves to
- *   the repo root or softens the exit code; a command that several matchers of
- *   one event run counts once;
- * - a git hook, as its path;
- * - a skill, as its `SKILL.md`'s path.
- */
 export function findEntryPoints(root: string): string[] {
   const read = (path: string) => readFileSync(join(root, path), "utf8");
   const { scripts } = packageJson.parse(JSON.parse(read("package.json")));
@@ -46,7 +32,7 @@ export function findEntryPoints(root: string): string[] {
   for (const [name, command] of Object.entries(scripts)) {
     if (name === "prepare") continue;
     const script = name === "test" ? "npm test" : `npm run ${name}`;
-    for (const subcommand of subcommandsOf(command, read))
+    for (const subcommand of subcommandsScannedFromSource(command, read))
       found.add(subcommand === "" ? script : `${script} -- ${subcommand}`);
   }
   for (const file of hookFiles) {
@@ -71,13 +57,7 @@ function bareCommand(command: string): string {
     .replace(/ \|\| exit 1$/, "");
 }
 
-/**
- * The subcommands of an npm script, with "" for running it without one. They
- * are what the entry function in `src/<command>/cli.ts` compares its first
- * argument with. Throws when the function uses its arguments in any way this
- * doesn't read, so that a new style can't hide a subcommand.
- */
-function subcommandsOf(
+function subcommandsScannedFromSource(
   command: string,
   read: (path: string) => string,
 ): string[] {

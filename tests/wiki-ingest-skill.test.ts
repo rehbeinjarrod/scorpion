@@ -8,24 +8,17 @@ import { bullet, section } from "./helpers/markdown.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
-// Spec #1, stories 8a, 9a, 11a, 12a, 13a, 15a, 17a, 18a, 19a, 21a and 22a:
-// what the ingest skill and the wiki rules say about ingesting, pinned in
-// place. An agent following them (the b rows) needs an eval.
 describe("the wiki-ingest skill and the rules' Ingest section", () => {
   const skill = () => read(".claude/skills/wiki-ingest/SKILL.md");
   const rules = () => read("docs/research/AGENTS.md");
   const ingest = () => section(rules(), "### Ingest");
   const drafts = () => section(rules(), "## Drafts and disputes");
   const filing = () => section(rules(), "## Filing and moves (PARA)");
-  // The bold labels of a numbered list of filing questions, in the order
-  // they're asked.
   const questions = (text: string) =>
     [...text.matchAll(/^\d\. \*\*(\w+)\*\*: /gm)].map(([, label]) => label);
-  // A step's bullet in the skill.
   const step = (heading: string, label: string) =>
     bullet(skill(), heading, label);
 
-  // Story 8a.
   test("ingest starts on a named source, or lists the queue when given none", () => {
     const none = step("## 2. Pick the source", "No source given");
     const named = step("## 2. Pick the source", "A source given");
@@ -45,7 +38,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
   });
 
-  // Story 9a.
   test("a watched ingest discusses the takeaways with the operator before writing", () => {
     const sort = section(skill(), "## 3. Read and sort");
 
@@ -60,7 +52,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     assert.match(sort, /Unwatched, carry on without asking\./);
   });
 
-  // Story 9a: the rules are the authority the skill defers to.
   test("the wiki rules say a watched ingest discusses the takeaways before writing", () => {
     assert.match(
       ingest(),
@@ -68,7 +59,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
   });
 
-  // Story 11a.
   test("an unwatched ingest marks every page it writes or changes as a draft", () => {
     const pick = section(skill(), "## 2. Pick the source");
     const watched = step("## 2. Pick the source", "Watched");
@@ -90,7 +80,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
   });
 
-  // Story 11a: the rules are the authority the skill defers to.
   test("the wiki rules say an unwatched ingest, however started, writes drafts", () => {
     assert.match(
       ingest(),
@@ -106,12 +95,10 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
   });
 
-  // Story 12a.
   test("ingest sorts each source as new, an update, disputed or no new material", () => {
     const sort = section(skill(), "## 3. Read and sort");
 
     assert.match(sort, /Sort the source as the first of these that applies:/);
-    // The first that applies wins, so the order is part of the rule.
     const labels = [...sort.matchAll(/^- \*\*([^*]+)\*\*: /gm)].map(
       ([, label]) => label,
     );
@@ -122,7 +109,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
   });
 
-  // Story 13a.
   test("the wiki rules file a new page in PARA order: project, then area, then resource", () => {
     assert.deepEqual(questions(filing()), ["Project", "Area", "Resource"]);
     assert.match(
@@ -136,7 +122,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     assert.match(ingest(), /File and write pages in PARA order\./);
   });
 
-  // Story 13a: the skill's copy of the order.
   test("the ingest skill files a new page in PARA order: project, then area, then resource", () => {
     const write = section(skill(), "## 4. Write pages");
 
@@ -144,7 +129,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     assert.match(write, /File each new page by the rules' filing order/);
   });
 
-  // Story 15a.
   test("ingest updates every related page with links in both directions", () => {
     const link = section(skill(), "## 5. Link and mark");
 
@@ -159,7 +143,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
   });
 
-  // Story 17a.
   test("a contradicted finding gets a dated Disputed line naming the newer source", () => {
     assert.match(
       drafts(),
@@ -176,7 +159,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     assert.match(ingest(), /never overwrite a finding silently/);
   });
 
-  // Story 18a.
   test("a finding a newer source plainly replaces gets a Superseded by line", () => {
     assert.match(
       drafts(),
@@ -192,7 +174,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
   });
 
-  // Story 19a.
   test("ingest leaves archived pages unchanged apart from a See newer line", () => {
     assert.match(
       section(skill(), "## 5. Link and mark"),
@@ -208,7 +189,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
   });
 
-  // Story 21a.
   test("ingest lints the pages it touched before finishing", () => {
     const check = section(skill(), "## 7. Check");
 
@@ -226,7 +206,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     assert.match(ingest(), /lint is clean for the touched pages/);
   });
 
-  // Story 22a.
   test("ingests run one at a time, and background research agents only capture", () => {
     assert.match(
       ingest(),

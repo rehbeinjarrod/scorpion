@@ -31,13 +31,11 @@ const page: ClippedPage = {
   now: "2026-12-04T10:15:00+00:00",
 };
 
-/** Clips `page` into a test wiki and lints it; returns the clip and its findings. */
 async function clipIntoWiki(
   clipped: ClippedPage,
   sharedTypes: Record<string, string> = {},
 ) {
   const made = await clip(await clipperTemplate(), clipped, sharedTypes);
-  // The vault is docs/, so a vault path under research/ is a wiki path.
   const wikiPath = made.path.replace(/^research\//, "");
   const cwd = await makeTestWiki({
     "index.md": "# Index\n\n## Sources awaiting ingest\n",
@@ -98,7 +96,6 @@ describe("Web Clipper template", () => {
     const { author, published, ...unattributed } = page;
     const { findings } = await clipIntoWiki(unattributed);
 
-    // Web Clipper writes an empty value as `author:`, which capture removes.
     assert.deepEqual(
       findings.map((finding) => [finding.rule, finding.file]),
       [
@@ -110,8 +107,6 @@ describe("Web Clipper template", () => {
   });
 
   test("a clip whose author Web Clipper types as a list still awaits capture, which joins it", async () => {
-    // Web Clipper's own default template types `author` as multitext, and a
-    // clip of a YouTube video made in Obsidian came out that way.
     const { made, findings } = await clipIntoWiki(page, {
       author: "multitext",
     });
@@ -140,7 +135,6 @@ describe("research dashboard", () => {
     };
   }
 
-  /** Every filter statement in a Bases filter, however it is nested. */
   function statements(filter: unknown): string[] {
     if (typeof filter === "string") return [filter];
     if (Array.isArray(filter)) return filter.flatMap(statements);
@@ -194,7 +188,6 @@ describe("vault config", () => {
       await readFile(new URL(corePluginsPath, repo), "utf8"),
     ) as Record<string, unknown>;
 
-    // Strictly false: a missing key leaves Sync to Obsidian's own default.
     assert.equal(corePlugins.sync, false);
   });
 });

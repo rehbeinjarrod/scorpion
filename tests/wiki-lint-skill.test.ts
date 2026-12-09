@@ -8,9 +8,6 @@ import { bullet, section } from "./helpers/markdown.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
-// Spec #1, story 37a: what the lint skill and the wiki rules say about the
-// judgement pass, pinned in place. An agent following them (37b) needs an
-// eval.
 describe("the wiki-lint skill's judgement pass and the rules' Lint section", () => {
   const skill = () => read(".claude/skills/wiki-lint/SKILL.md");
   const rules = () => read("docs/research/AGENTS.md");
@@ -18,12 +15,9 @@ describe("the wiki-lint skill's judgement pass and the rules' Lint section", () 
   const judgement = "## 3. Judgement pass";
   const settle = "## 4. Settle with the operator";
   const log = "## 5. Log";
-  // The titles of the skill's numbered steps, in order.
   const headings = () =>
     [...skill().matchAll(/^## \d\. (.+)$/gm)].map(([, title]) => title);
 
-  // Story 37a: the judgement pass runs after the script, then is settled
-  // with the operator, then logged.
   test("the judgement pass follows the script pass and comes before settling and the log", () => {
     const steps = headings();
     const positions = [
@@ -44,8 +38,6 @@ describe("the wiki-lint skill's judgement pass and the rules' Lint section", () 
     );
   });
 
-  // Story 37a: the four kinds of judgement finding the spec names, plus
-  // unsupported claims, which the rules also call for.
   test("the judgement pass looks for contradictions, unsupported and superseded claims, missing pages and gaps", () => {
     for (const [label, pattern] of [
       ["Contradictions", /two pages state findings that can't both be true/],
@@ -72,7 +64,6 @@ describe("the wiki-lint skill's judgement pass and the rules' Lint section", () 
     );
   });
 
-  // Story 37a: pages change only as the operator agrees.
   test("judgement findings change pages only as the operator agrees", () => {
     const text = section(skill(), settle);
 
@@ -98,7 +89,6 @@ describe("the wiki-lint skill's judgement pass and the rules' Lint section", () 
     );
   });
 
-  // Story 37a: what isn't settled is logged as open.
   test("judgement findings left unsettled are logged as open", () => {
     const text = section(skill(), log);
 
@@ -116,7 +106,6 @@ describe("the wiki-lint skill's judgement pass and the rules' Lint section", () 
     );
   });
 
-  // Story 37a: the rules are the authority the skill defers to.
   test("the wiki rules call for judgement checks that change pages only as the operator agrees", () => {
     const text = lint();
 

@@ -7,7 +7,6 @@ import { runWiki } from "../src/wiki/cli.ts";
 import type { PrintedFinding } from "./helpers/printed-finding.ts";
 import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
 
-/** A page with valid front matter and the given body. */
 function page(body: string): string {
   return markdown(
     `
@@ -33,7 +32,6 @@ agent: research
 tags: []
 `);
 
-/** Lints the wiki in `cwd` and returns the findings of the named rule. */
 async function findings(cwd: string, rule: string) {
   const result = await runWiki({ args: ["lint"], cwd });
   const all: PrintedFinding[] = JSON.parse(result.stdout).findings;
@@ -43,7 +41,6 @@ async function findings(cwd: string, rule: string) {
   };
 }
 
-/** The rules this file tests; the structure rules have their own tests. */
 const linkRules = new Set<string>([
   "relative-link",
   "anchor",
@@ -51,14 +48,12 @@ const linkRules = new Set<string>([
   "committed-link",
 ]);
 
-/** Lints the wiki in `cwd` and returns the rules of its link findings. */
 async function linkRulesFound(cwd: string): Promise<string[]> {
   const result = await runWiki({ args: ["lint"], cwd });
   const all: PrintedFinding[] = JSON.parse(result.stdout).findings;
   return all.map((f) => f.rule).filter((rule) => linkRules.has(rule));
 }
 
-/** Each finding as `[file, line, link]`, for compact assertions. */
 function where(found: PrintedFinding[]) {
   return found.map((f) => [f.file, f.line, f.link]);
 }
@@ -102,12 +97,26 @@ describe("wiki lint: relative links", () => {
 
     const { exitCode, found } = await findings(cwd, "relative-link");
 
-    // The index's line to a missing page is an index-line finding instead.
     assert.equal(exitCode, 1);
     assert.deepEqual(where(found), [
       ["areas/a.md", 16, "gone.md"],
       ["areas/a.md", 18, "../raw/nope.md"],
     ]);
+  });
+
+  test("the index's line to a missing page is an index-line finding, not a relative-link one", async () => {
+    const cwd = await makeTestWiki({
+      "index.md": "# Index\n\n- [Missing](projects/missing.md)\n",
+    });
+
+    const { found: relative } = await findings(cwd, "relative-link");
+    const { found: indexLines } = await findings(cwd, "index-line");
+
+    assert.deepEqual(relative, []);
+    assert.deepEqual(
+      indexLines.map((f) => [f.file, f.line]),
+      [["index.md", 3]],
+    );
   });
 
   test("percent-encoded paths are decoded before they are resolved", async () => {

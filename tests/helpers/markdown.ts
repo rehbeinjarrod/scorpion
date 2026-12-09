@@ -1,8 +1,3 @@
-/**
- * The text under `heading`, up to the next heading of the same or a higher
- * level, or "" when the heading is missing. Headings inside fenced blocks,
- * such as an example log entry's, don't count.
- */
 export function section(text: string, heading: string): string {
   const level = heading.indexOf(" ");
   const lines = text.split("\n");
@@ -22,10 +17,6 @@ export function section(text: string, heading: string): string {
   return body.join("\n");
 }
 
-/**
- * The bullet under `heading` that opens with the bold `label`, up to the next
- * bold-labelled bullet, or "" when there is none.
- */
 export function bullet(text: string, heading: string, label: string): string {
   return (
     section(text, heading)

@@ -2,10 +2,6 @@ import { readFile } from "node:fs/promises";
 
 const templates = new URL("../../docs/templates/docs/", import.meta.url);
 
-/**
- * Reads a doc template and fills its placeholders: Obsidian's `{{date}}` and
- * `{{title}}`, and any others given, such as `{ spec: "https://…" }`.
- */
 export async function fillTemplate(
   name: string,
   extra: Record<string, string> = {},
