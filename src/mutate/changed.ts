@@ -7,12 +7,9 @@ import {
   runStryker,
 } from "./stryker.ts";
 
-/**
- * Runs StrykerJS on the mutants that start or end on a changed line. That
- * takes in an expression of several lines with one changed, and leaves out a
- * function around the change. StrykerJS's own line ranges hold only mutants
- * that lie wholly inside one, so they are found first, without running tests.
- */
+// StrykerJS's line ranges hold only mutants that lie wholly inside one, so
+// the mutants are listed first, without running tests, then run by their own
+// ranges.
 export async function mutateChanged(
   clone: ThrowawayClone,
   changed: ChangedLines,
@@ -25,14 +22,12 @@ export async function mutateChanged(
     mutants.map(({ location }) => `${file}:${rangeOf(location)}`),
   );
   if (patterns.length === 0) return found;
-  // A range also holds the mutants inside it, on lines that didn't change.
   return onChangedLines(
     await runStryker(clone, [...new Set(patterns)]),
     changed,
   );
 }
 
-/** The report with only the mutants that start or end on a changed line. */
 function onChangedLines(report: Report, changed: ChangedLines): Report {
   const files = Object.entries(report.files).map(([file, result]) => {
     const isChanged = (line: number) =>
