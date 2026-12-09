@@ -12,6 +12,7 @@
       "--test-skip-pattern=/^passes when the committed schemas and bundles match a fresh build$/",
       "--test-skip-pattern=/^the repo's own specs folder has no findings$/",
       "--test-skip-pattern=/^every entry point belongs to exactly one feature, and every name in the map exists$/",
+      "--test-skip-pattern=/^no file in src, scripts or tests has a suppression comment$/",
       "-r",
       "{{hookFile}}",
       "{{testFile}}"

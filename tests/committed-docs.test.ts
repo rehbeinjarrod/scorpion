@@ -124,12 +124,11 @@ describe("committed docs", () => {
       );
     });
 
-    test("the root AGENTS.md says to kill, simplify or give a reason for each survivor, with no suppression comments", () => {
+    test("the root AGENTS.md says to kill, simplify or give a reason for each survivor", () => {
       assert.match(
         rule(),
         /For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message\./,
       );
-      assert.match(rule(), /Never add a comment that suppresses one\./);
     });
 
     test("the root AGENTS.md says not to run mutate again to check the answers, and leaves new survivors to whole-scope runs", () => {

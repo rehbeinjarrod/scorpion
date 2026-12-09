@@ -54,7 +54,7 @@ Tests drive a command's entry function (e.g. `runWiki` in `src/wiki/cli.ts`) aga
 
 A test makes a temporary folder only with `makeTempFolder` in `tests/helpers/temp-folder.ts`, which removes it when the test ends; a test enforces this.
 
-When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before finishing. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Never add a comment that suppresses one. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.
+When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before finishing. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.
 
 The mutation floor is `thresholds.break` in `stryker.config.json`. Set it from two full runs on one commit, taking the lower score rounded down. Raise it only by hand. `.github/workflows/weekly.yml` runs `npm run mutate` in full and `npm run specs -- pinned` on every ledger each week, or when started by hand, and uploads each report. A red weekly run blocks no PR.
 

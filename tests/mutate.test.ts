@@ -421,6 +421,11 @@ describe("the repo's StrykerJS configuration", () => {
         "tests/feature-map.test.ts",
         "every entry point belongs to exactly one feature, and every name in the map exists",
       ],
+      // StrykerJS adds a `@ts-nocheck` comment to each file it copies.
+      [
+        "tests/suppression-comments.test.ts",
+        "no file in src, scripts or tests has a suppression comment",
+      ],
     ] as const;
     assert.deepEqual(
       skipped,
