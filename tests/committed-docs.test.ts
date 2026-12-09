@@ -103,37 +103,6 @@ describe("committed docs", () => {
     assert.match(row, /Not a step of `npm run check`/);
   });
 
-  describe("the root AGENTS.md's mutate rule", () => {
-    const rule = () => {
-      const found = codeSection()
-        .split("\n\n")
-        .find((p) => p.includes("run `npm run mutate -- --base origin/main`"));
-      assert.ok(found, "AGENTS.md's Code section has no mutate rule paragraph");
-      return found;
-    };
-
-    test("the root AGENTS.md tells an agent whose ticket changed code in scope to run mutate once, after acting on the code review", () => {
-      assert.match(
-        rule(),
-        /^When your ticket changed `src\/` outside `src\/schemas\/`, run `npm run mutate -- --base origin\/main` once, after acting on the code review and before finishing\./,
-      );
-    });
-
-    test("the root AGENTS.md says to kill, simplify or give a reason for each survivor", () => {
-      assert.match(
-        rule(),
-        /For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message\./,
-      );
-    });
-
-    test("the root AGENTS.md says not to run mutate again to check the answers, and leaves new survivors to whole-scope runs", () => {
-      assert.match(
-        rule(),
-        /Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope\./,
-      );
-    });
-  });
-
   describe("the root AGENTS.md's comment rule", () => {
     const rule = () => {
       const found = codeSection()
@@ -180,18 +149,56 @@ describe("committed docs", () => {
         /When pstack isn't installed, say so in your final message and carry on\.$/,
       );
     });
+  });
 
-    test("nothing in check or CI needs pstack", () => {
-      const files = [
-        "package.json",
-        ".claude/settings.json",
-        ...["ci.yml", "weekly.yml"].map((f) => `.github/workflows/${f}`),
-        ...git("ls-files", ".githooks").stdout.split("\n").filter(Boolean),
-      ];
-      for (const file of files) {
-        const text = readFileSync(join(repoRoot, file), "utf8");
-        assert.doesNotMatch(text, /pstack|comment-sicko/, file);
-      }
+  test("nothing check, CI or the repo's hooks run needs pstack", () => {
+    const tracked = git(
+      "ls-files",
+      "package.json",
+      ".claude/settings.json",
+      ".github",
+      ".githooks",
+      "scripts",
+      "src",
+    )
+      .stdout.split("\n")
+      .filter(Boolean);
+    assert.ok(tracked.includes("scripts/check.ts"));
+    assert.ok(tracked.includes(".github/workflows/ci.yml"));
+    for (const file of tracked) {
+      const text = readFileSync(join(repoRoot, file), "utf8");
+      assert.doesNotMatch(text, /pstack|comment-sicko/, file);
+    }
+  });
+
+  describe("the root AGENTS.md's mutate rule", () => {
+    const rule = () => {
+      const found = codeSection()
+        .split("\n\n")
+        .find((p) => p.includes("run `npm run mutate -- --base origin/main`"));
+      assert.ok(found, "AGENTS.md's Code section has no mutate rule paragraph");
+      return found;
+    };
+
+    test("the root AGENTS.md tells an agent whose ticket changed code in scope to run mutate once, after acting on the code review", () => {
+      assert.match(
+        rule(),
+        /^When your ticket changed `src\/` outside `src\/schemas\/`, run `npm run mutate -- --base origin\/main` once, after acting on the code review and before finishing\./,
+      );
+    });
+
+    test("the root AGENTS.md says to kill, simplify or give a reason for each survivor", () => {
+      assert.match(
+        rule(),
+        /For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message\./,
+      );
+    });
+
+    test("the root AGENTS.md says not to run mutate again to check the answers, and leaves new survivors to whole-scope runs", () => {
+      assert.match(
+        rule(),
+        /Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope\./,
+      );
     });
   });
 
