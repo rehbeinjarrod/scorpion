@@ -24,7 +24,7 @@ async function makeRepo(files: Record<string, string>): Promise<string> {
 }
 
 async function check(cwd: string, ...args: string[]) {
-  const result = await runSpecs({ args: ["check", ...args], cwd });
+  const result = await runSpecs({ args: ["check", ...args], repoRoot: cwd });
   const findings: Finding[] = JSON.parse(result.stdout).findings;
   return { ...result, findings };
 }
@@ -884,7 +884,7 @@ describe("specs check: a landed spec's ledger", () => {
 
 describe("specs check: the command", () => {
   test("an unknown command prints usage and exits 2", async () => {
-    const result = await runSpecs({ args: ["nope"], cwd: repoRoot });
+    const result = await runSpecs({ args: ["nope"], repoRoot });
     assert.equal(result.exitCode, 2);
     assert.equal(result.stdout, "");
     assert.match(result.stderr, /^Usage: specs/);
@@ -903,7 +903,7 @@ describe("specs check: the command", () => {
       [["closure"], "closure needs --base <ref>"],
     ];
     for (const [args, reason] of cases) {
-      const result = await runSpecs({ args, cwd });
+      const result = await runSpecs({ args, repoRoot: cwd });
       assert.equal(result.exitCode, 2);
       assert.equal(result.stdout, "");
       assert.ok(result.stderr.startsWith(reason), result.stderr);

@@ -4,11 +4,11 @@ import type { Finding } from "./check.ts";
 export const closureFolders = ["docs/specs/", "docs/architecture/decisions/"];
 
 export async function checkClosure(
-  cwd: string,
+  repoRoot: string,
   base: string,
-  env: NodeJS.ProcessEnv,
+  gitEnv: NodeJS.ProcessEnv,
 ): Promise<Finding[]> {
-  const { paths } = await branchChanges(cwd, base, env);
+  const { paths } = await branchChanges(repoRoot, base, gitEnv);
   return paths
     .filter((path) => !closureFolders.some((folder) => path.startsWith(folder)))
     .map((file) => ({

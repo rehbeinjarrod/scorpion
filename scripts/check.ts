@@ -6,7 +6,7 @@ const args = process.argv.slice(2);
 const readsStdin = args[0] === "hook" && args[1] === "push";
 const result = await runCheck({
   args,
-  cwd: fileURLToPath(new URL("..", import.meta.url)),
+  repoRoot: fileURLToPath(new URL("..", import.meta.url)),
   steps: checkSteps,
   ...(readsStdin ? { stdin: await text(process.stdin) } : {}),
 });

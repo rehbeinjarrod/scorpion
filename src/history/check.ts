@@ -1,4 +1,5 @@
 import { branchChanges, fileAt } from "../git/changes.ts";
+import type { RepoPath } from "../git/repo-path.ts";
 import { problemWithMove, type TextIfPresent } from "./judge-move.ts";
 import { adrLifecycle, landedSpecLifecycle } from "./lifecycles.ts";
 import {
@@ -9,28 +10,28 @@ import {
 
 export type Finding = {
   rule: "adr-history" | "landed-spec-history" | "plugin-version";
-  file: string;
+  file: RepoPath;
   message: string;
 };
 
 export async function checkHistory(
-  cwd: string,
+  repoRoot: string,
   base: string,
   gitEnv: NodeJS.ProcessEnv,
 ): Promise<Finding[]> {
-  const { mergeBase, paths } = await branchChanges(cwd, base, gitEnv);
+  const { mergeBase, paths } = await branchChanges(repoRoot, base, gitEnv);
   const findings: Finding[] = [];
   const check = async (
     rule: Finding["rule"],
-    file: string,
+    file: RepoPath,
     problemWith: (
       before: TextIfPresent,
       after: TextIfPresent,
     ) => string | undefined,
   ) => {
     const message = problemWith(
-      await fileAt(cwd, mergeBase, file, gitEnv),
-      await fileAt(cwd, "HEAD", file, gitEnv),
+      await fileAt(repoRoot, mergeBase, file, gitEnv),
+      await fileAt(repoRoot, "HEAD", file, gitEnv),
     );
     if (message !== undefined) findings.push({ rule, file, message });
   };

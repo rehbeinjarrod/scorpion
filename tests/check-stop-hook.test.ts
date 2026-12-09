@@ -90,7 +90,7 @@ async function runCli(args: string[], stopHookActive: boolean) {
 }
 
 async function stop(cwd: string, steps: readonly Step[]) {
-  return runCheck({ args: ["hook", "stop"], cwd, steps });
+  return runCheck({ args: ["hook", "stop"], repoRoot: cwd, steps });
 }
 
 function block(result: { exitCode: number; stdout: string }): string {

@@ -90,7 +90,12 @@ async function mutateIn(
 ) {
   const tempFolder = await makeTempFolder("mutate-temp");
   const before = await changeTimes(cwd);
-  const result = await runMutate({ args, cwd, env, tempFolder });
+  const result = await runMutate({
+    args,
+    repoRoot: cwd,
+    childEnv: env,
+    tempFolder,
+  });
   const after = await changeTimes(cwd);
   const report = result.stdout === "" ? {} : JSON.parse(result.stdout);
   const survivors: Survivor[] = report.survivors ?? [];

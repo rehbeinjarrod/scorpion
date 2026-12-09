@@ -665,7 +665,7 @@
         },
         {
           "file": "src/mutate/cli.ts",
-          "text": "await mergeBaseOf(cwd, base, env)",
+          "text": "await mergeBaseOf(repoRoot, base, childEnv)",
           "replacement": "base"
         }
       ],

@@ -1,8 +1,9 @@
+import { type RepoPath, repoPath } from "./repo-path.ts";
 import { listGitPaths, runGit } from "./run.ts";
 
 export type BranchChanges = {
   mergeBase: string;
-  paths: string[];
+  paths: RepoPath[];
 };
 
 export async function mergeBaseOf(
@@ -29,13 +30,13 @@ export async function branchChanges(
     mergeBase,
     "HEAD",
   );
-  return { mergeBase, paths: paths.sort() };
+  return { mergeBase, paths: paths.sort().map(repoPath) };
 }
 
 export async function fileAt(
   cwd: string,
   commit: string,
-  path: string,
+  path: RepoPath,
   env: NodeJS.ProcessEnv,
 ): Promise<string | undefined> {
   const entry = await runGit(

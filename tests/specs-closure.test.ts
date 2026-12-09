@@ -50,8 +50,8 @@ async function closureRepo(
 async function closure(cwd: string, ...args: string[]) {
   const result = await runSpecs({
     args: ["closure", ...args],
-    cwd,
-    env: cleanEnv(),
+    repoRoot: cwd,
+    childEnv: cleanEnv(),
   });
   const findings: Finding[] =
     result.stdout === "" ? [] : JSON.parse(result.stdout).findings;
@@ -141,8 +141,8 @@ describe("specs closure", () => {
     const cwd = await closureRepo(landing);
     const result = await runSpecs({
       args: ["closure", "--base", "main"],
-      cwd,
-      env: { PATH: await makeTempFolder("no-git") },
+      repoRoot: cwd,
+      childEnv: { PATH: await makeTempFolder("no-git") },
     });
     assert.equal(result.exitCode, 2);
     assert.match(result.stderr, /ENOENT/);

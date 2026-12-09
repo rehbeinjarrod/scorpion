@@ -4,8 +4,8 @@ import { checkHistory } from "./check.ts";
 
 export type HistoryInput = {
   args: readonly string[];
-  cwd: string;
-  env?: NodeJS.ProcessEnv;
+  repoRoot: string;
+  childEnv?: NodeJS.ProcessEnv;
 };
 
 export type HistoryOutput = {
@@ -40,9 +40,9 @@ export async function runHistory(input: HistoryInput): Promise<HistoryOutput> {
   if (base === undefined) return usageError("check needs --base <ref>");
   try {
     const findings = await checkHistory(
-      input.cwd,
+      input.repoRoot,
       base,
-      input.env ?? process.env,
+      input.childEnv ?? process.env,
     );
     return {
       exitCode: findings.length > 0 ? 1 : 0,

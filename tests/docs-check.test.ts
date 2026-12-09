@@ -30,7 +30,11 @@ async function docsRepo(
 }
 
 async function check(cwd: string) {
-  const result = await runDocs({ args: ["check"], cwd, env: cleanEnv() });
+  const result = await runDocs({
+    args: ["check"],
+    repoRoot: cwd,
+    childEnv: cleanEnv(),
+  });
   const findings: Finding[] =
     result.stdout === "" ? [] : JSON.parse(result.stdout).findings;
   return { ...result, findings };
@@ -743,7 +747,11 @@ describe("docs check: the command", () => {
   test("prints usage and exits 2 on anything but check", async () => {
     const cwd = await docsRepo({});
     for (const args of [[], ["nope"], ["check", "extra"]]) {
-      const result = await runDocs({ args, cwd, env: cleanEnv() });
+      const result = await runDocs({
+        args,
+        repoRoot: cwd,
+        childEnv: cleanEnv(),
+      });
       assert.equal(result.exitCode, 2, args.join(" "));
       assert.equal(result.stdout, "");
       assert.match(result.stderr, /Usage: docs check/);
@@ -754,8 +762,8 @@ describe("docs check: the command", () => {
     const cwd = await makeTempFolder("docs");
     const result = await runDocs({
       args: ["check"],
-      cwd,
-      env: cleanEnv({ GIT_CEILING_DIRECTORIES: dirname(cwd) }),
+      repoRoot: cwd,
+      childEnv: cleanEnv({ GIT_CEILING_DIRECTORIES: dirname(cwd) }),
     });
     assert.equal(result.exitCode, 2);
     assert.equal(result.stdout, "");

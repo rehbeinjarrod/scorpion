@@ -1,3 +1,4 @@
+import type { RepoPath } from "../git/repo-path.ts";
 import { changesOnly, mayChangePhrase } from "./edits.ts";
 import type { Move } from "./moves.ts";
 
@@ -5,7 +6,7 @@ export type TextIfPresent = string | undefined;
 
 export type Lifecycle<State extends string> = {
   subject: string;
-  covers: (path: string) => boolean;
+  covers: (path: RepoPath) => boolean;
   stateOf: (text: string) => State | undefined;
   moves: readonly Move<State>[];
 };

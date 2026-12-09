@@ -710,7 +710,7 @@
       "mutation": [
         {
           "file": "src/docs/cli.ts",
-          "text": "      ...(await checkWikilinks(input.cwd, files)),\n",
+          "text": "      ...(await checkWikilinks(input.repoRoot, files)),\n",
           "replacement": ""
         },
         {
