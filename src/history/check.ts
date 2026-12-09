@@ -1,42 +1,36 @@
 import { branchChanges, fileAt } from "../git/changes.ts";
-import { problemWithMove } from "./judge-move.ts";
+import { problemWithMove, type TextIfPresent } from "./judge-move.ts";
 import { adrLifecycle, landedSpecLifecycle } from "./lifecycles.ts";
 import {
   isShipped,
-  manifestPath,
+  pluginManifestPath,
   problemWithVersion,
 } from "./plugin-version.ts";
 
 export type Finding = {
   rule: "adr-history" | "landed-spec-history" | "plugin-version";
-  /** Path from the repo root, with forward slashes. */
   file: string;
   message: string;
 };
 
-/**
- * Reports each forbidden change `cwd`'s `HEAD` makes since its merge base
- * with `base`: to an ADR, to a landed spec, or to the plugin's shipped content
- * without a higher version. `env` is the environment git runs in.
- */
 export async function checkHistory(
   cwd: string,
   base: string,
-  env: NodeJS.ProcessEnv,
+  gitEnv: NodeJS.ProcessEnv,
 ): Promise<Finding[]> {
-  const { mergeBase, paths } = await branchChanges(cwd, base, env);
+  const { mergeBase, paths } = await branchChanges(cwd, base, gitEnv);
   const findings: Finding[] = [];
   const check = async (
     rule: Finding["rule"],
     file: string,
     problemWith: (
-      before: string | undefined,
-      after: string | undefined,
+      before: TextIfPresent,
+      after: TextIfPresent,
     ) => string | undefined,
   ) => {
     const message = problemWith(
-      await fileAt(cwd, mergeBase, file, env),
-      await fileAt(cwd, "HEAD", file, env),
+      await fileAt(cwd, mergeBase, file, gitEnv),
+      await fileAt(cwd, "HEAD", file, gitEnv),
     );
     if (message !== undefined) findings.push({ rule, file, message });
   };
@@ -52,6 +46,6 @@ export async function checkHistory(
     }
   }
   if (paths.some(isShipped))
-    await check("plugin-version", manifestPath, problemWithVersion);
+    await check("plugin-version", pluginManifestPath, problemWithVersion);
   return findings;
 }

@@ -3,11 +3,8 @@ import { GitError } from "../git/run.ts";
 import { checkHistory } from "./check.ts";
 
 export type HistoryInput = {
-  /** Arguments after the command name, e.g. `["check", "--base", "main"]`. */
   args: readonly string[];
-  /** The repo root. */
   cwd: string;
-  /** The environment git runs in; defaults to `process.env`. */
   env?: NodeJS.ProcessEnv;
 };
 
@@ -30,10 +27,6 @@ Prints JSON findings and exits 1 when there are any; exits 2 when git fails,
 e.g. on an unknown ref.
 `;
 
-/**
- * The history command's entry point. The CLI and tests call this, so it never
- * touches process state: output and the exit code are returned.
- */
 export async function runHistory(input: HistoryInput): Promise<HistoryOutput> {
   const [command, ...args] = input.args;
   if (command !== "check") return { exitCode: 2, stdout: "", stderr: usage };
