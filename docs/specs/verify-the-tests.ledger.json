@@ -1326,8 +1326,8 @@
         },
         {
           "file": "src/wiki/fix.ts",
-          "text": "  if (unlisted.length > 0) await ensureIndexBeforeScan(index);\n  const byName = await filesByName(root);",
-          "replacement": "  const byName = await filesByName(root);\n  if (unlisted.length > 0) await ensureIndexBeforeScan(index);"
+          "text": "  if (unlisted.length > 0) await createIndexIfMissing(index);\n  const byName = await filesByName(root);",
+          "replacement": "  const byName = await filesByName(root);\n  if (unlisted.length > 0) await createIndexIfMissing(index);"
         }
       ],
       "evalCase": null

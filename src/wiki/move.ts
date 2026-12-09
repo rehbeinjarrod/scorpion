@@ -49,7 +49,7 @@ export type MovePlan = {
   to: string;
   files: FileChanges[];
   writes: Map<string, string>;
-  oldPath: string;
+  absoluteFrom: string;
 };
 
 export class MoveError extends Error {}
@@ -192,12 +192,12 @@ export async function planMove(
     writes.set(log, updated);
   }
 
-  return { from, to, files, writes, oldPath: page };
+  return { from, to, files, writes, absoluteFrom: page };
 }
 
 export async function applyMove(plan: MovePlan): Promise<void> {
   const staged = await stageBesideDestinations(plan.writes);
-  await commitStaged(staged, plan.oldPath);
+  await commitStaged(staged, plan.absoluteFrom);
 }
 
 type Staged = { temporary: string; path: string };
@@ -228,10 +228,10 @@ async function stageBesideDestinations(
 
 async function commitStaged(
   staged: readonly Staged[],
-  oldPath: string,
+  absoluteFrom: string,
 ): Promise<void> {
   for (const { temporary, path } of staged) await rename(temporary, path);
-  await rm(oldPath);
+  await rm(absoluteFrom);
 }
 
 function removeLineCollapsingBlanks(lines: string[], line: number): void {
@@ -356,7 +356,7 @@ function frontMatterEdits(
     if (archived?.value && isNode(archived.value) && archived.value.range) {
       const [start, end] = archived.value.range;
       if (start === end) {
-        const at = offset + afterColon(yaml, start);
+        const at = offset + endOfTextBefore(yaml, start);
         edits.push({ start: at, end: at, text: ` ${folders.date}` });
       } else {
         edits.push({
@@ -388,7 +388,7 @@ function frontMatterEdits(
   return { edits, changes };
 }
 
-function afterColon(yaml: string, emptyValueStart: number): number {
+function endOfTextBefore(yaml: string, emptyValueStart: number): number {
   return yaml.slice(0, emptyValueStart).trimEnd().length;
 }
 

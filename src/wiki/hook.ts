@@ -18,10 +18,9 @@ export const hookModes = ["guard", "lint", "summary"] as const;
 export type HookMode = (typeof hookModes)[number];
 
 /**
- * The fields of a hook's stdin JSON that the modes read. A malformed
- * `tool_input` or `file_path` is an error, since no mode can tell which file
- * it's about. Any other malformed field counts as missing: an error would let
- * the edit through, where the guard denies one it can't work out.
+ * A malformed field other than `tool_input` or `file_path` counts as missing:
+ * an error would let the edit through, where the guard denies one it can't
+ * work out.
  */
 const hookInput = z.object({
   cwd: z.string().optional().catch(undefined),

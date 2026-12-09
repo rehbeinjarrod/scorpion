@@ -25,7 +25,7 @@ export async function fixWiki(
   const unlisted = findings.filter(
     (f) => f.rule === "orphan" || f.rule === "index-missing",
   );
-  if (unlisted.length > 0) await ensureIndexBeforeScan(index);
+  if (unlisted.length > 0) await createIndexIfMissing(index);
   const byName = await filesByName(root);
   const edits = new Map<
     string,
@@ -84,7 +84,7 @@ export async function fixWiki(
   return fixed;
 }
 
-async function ensureIndexBeforeScan(index: string): Promise<void> {
+async function createIndexIfMissing(index: string): Promise<void> {
   if ((await kindOf(index)) === undefined) {
     await writeFile(index, "# Research index\n");
   }
