@@ -1003,8 +1003,8 @@
         },
         {
           "file": "src/check/push-guard.ts",
-          "text": "(word === \"git\" || word.endsWith(\"/git\")) &&",
-          "replacement": "i === 0 &&\n      (word === \"git\" || word.endsWith(\"/git\")) &&"
+          "text": "word === \"git\" || word.endsWith(\"/git\") ?",
+          "replacement": "i === 0 && (word === \"git\" || word.endsWith(\"/git\")) ?"
         },
         {
           "file": "src/check/push-guard.ts",
@@ -1048,8 +1048,8 @@
         },
         {
           "file": "src/check/push-guard.ts",
-          "text": "simpleCommands(command).some(",
-          "replacement": "simpleCommands(command).slice(0, 1).some("
+          "text": "findCommandsAtAnyDepth(command).some(",
+          "replacement": "findCommandsAtAnyDepth(command).slice(0, 1).some("
         },
         {
           "file": "src/check/shell-words.ts",
@@ -1059,22 +1059,22 @@
         {
           "file": "src/check/shell-words.ts",
           "text": "      this.#readList(this.#sees(\"(\"));\n",
-          "replacement": "      this.#take(/[^)]*\\)/y);\n"
+          "replacement": "      this.#take(/[^)]*\\)/);\n"
         },
         {
           "file": "src/check/shell-words.ts",
-          "text": "/[<>]\\(/y)) {\n        this.#readList(false);",
-          "replacement": "/[<>]\\(/y)) {\n        this.#take(/[^)]*\\)/y);"
+          "text": "/[<>]\\(/)) {\n        this.#readList(false);",
+          "replacement": "/[<>]\\(/)) {\n        this.#take(/[^)]*\\)/);"
         },
         {
           "file": "src/check/shell-words.ts",
-          "text": "    this.commands.push(...simpleCommands(inner.replace(/\\\\([$`\\\\])/g, \"$1\")));\n",
+          "text": "    this.commands.push(\n      ...findCommandsAtAnyDepth(inner.replace(/\\\\([$`\\\\])/g, \"$1\")),\n    );\n",
           "replacement": ""
         },
         {
           "file": "src/check/shell-words.ts",
-          "text": "        this.#readTarget();\n      } else if (this.#take(/[;&|]/y)",
-          "replacement": "        this.#readTarget();\n        endCommand();\n      } else if (this.#take(/[;&|]/y)"
+          "text": "        this.#readTarget();\n      } else if (this.#skip(/[;&|]/)",
+          "replacement": "        this.#readTarget();\n        endCommand();\n      } else if (this.#skip(/[;&|]/)"
         },
         {
           "file": "src/check/shell-words.ts",
@@ -1098,8 +1098,8 @@
       "mutation": [
         {
           "file": "src/check/push-guard.ts",
-          "text": "simpleCommands(command).some(skipsPrePush)",
-          "replacement": "simpleCommands(command).some((words) =>\n      skipsPrePush(words.flatMap((word) => word.split(/\\s+/))),\n    )"
+          "text": "findCommandsAtAnyDepth(command).some(skipsPrePush)",
+          "replacement": "findCommandsAtAnyDepth(command).some((words) =>\n      skipsPrePush(words.flatMap((word) => word.split(/\\s+/))),\n    )"
         },
         {
           "file": "src/check/shell-words.ts",
@@ -1108,8 +1108,8 @@
         },
         {
           "file": "src/check/shell-words.ts",
-          "text": "/\\\\[$`\"\\\\\\n]/y",
-          "replacement": "/\\\\[$\"\\\\\\n]/y"
+          "text": "/\\\\[$`\"\\\\\\n]/",
+          "replacement": "/\\\\[$\"\\\\\\n]/"
         }
       ],
       "evalCase": null
@@ -1138,7 +1138,7 @@
         },
         {
           "file": "src/check/cli.ts",
-          "text": "permissionDecisionReason: reason",
+          "text": "permissionDecisionReason: verdict.reason",
           "replacement": "permissionDecisionReason: \"Refused\""
         }
       ],
@@ -1216,8 +1216,8 @@
       "mutation": [
         {
           "file": "src/check/push-guard.ts",
-          "text": "import { simpleCommands } from \"./shell-words.ts\";",
-          "replacement": "import * as z from \"zod\";\nimport { simpleCommands } from \"./shell-words.ts\";"
+          "text": "import { findCommandsAtAnyDepth, type UnexpandedWord } from \"./shell-words.ts\";",
+          "replacement": "import * as z from \"zod\";\nimport { findCommandsAtAnyDepth, type UnexpandedWord } from \"./shell-words.ts\";"
         },
         {
           "file": ".claude/settings.json",

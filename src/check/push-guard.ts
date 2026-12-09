@@ -1,20 +1,22 @@
-import { simpleCommands } from "./shell-words.ts";
+import { findCommandsAtAnyDepth, type UnexpandedWord } from "./shell-words.ts";
 
-/**
- * Why an agent's Bash command is refused, or undefined to let it through.
- * `stdin` is the PreToolUse hook's JSON. Input that can't be read lets the
- * command through: the guard must never block the commands that would fix it.
- *
- * It uses only Node built-ins, so it works before `npm ci`.
- */
-export function pushRefusal(stdin: string): string | undefined {
+export type PushVerdict =
+  | { refused: false }
+  | { refused: true; reason: string };
+
+export function judgePush(stdin: string): PushVerdict {
   const command = bashCommand(stdin);
-  if (command === undefined || !simpleCommands(command).some(skipsPrePush))
-    return undefined;
-  return "This push skips the pre-push hook, which runs `npm run check`. Fix what `npm run check` reports, then push normally, without `--no-verify` or `-c core.hooksPath`.";
+  const inputHoldsNoCommand = command === undefined;
+  if (inputHoldsNoCommand) return { refused: false };
+  if (!findCommandsAtAnyDepth(command).some(skipsPrePush))
+    return { refused: false };
+  return {
+    refused: true,
+    reason:
+      "This push skips the pre-push hook, which runs `npm run check`. Fix what `npm run check` reports, then push normally, without `--no-verify` or `-c core.hooksPath`.",
+  };
 }
 
-/** The command in the hook's input, or undefined when it holds none. */
 function bashCommand(stdin: string): string | undefined {
   let input: unknown;
   try {
@@ -30,21 +32,19 @@ function bashCommand(stdin: string): string | undefined {
   return typeof tool.command === "string" ? tool.command : undefined;
 }
 
-/**
- * Whether a simple command runs a push that skips `pre-push`. Every word
- * naming git is tried, so any wrapper before it is seen through without a
- * list of wrappers and their options.
- */
-function skipsPrePush(words: readonly string[]): boolean {
-  return words.some(
-    (word, i) =>
-      (word === "git" || word.endsWith("/git")) &&
-      gitSkipsPrePush(words.slice(i + 1)),
+function skipsPrePush(words: readonly UnexpandedWord[]): boolean {
+  return argsAfterEachWordNamingGit(words).some(gitSkipsPrePush);
+}
+
+function argsAfterEachWordNamingGit(
+  words: readonly UnexpandedWord[],
+): UnexpandedWord[][] {
+  return words.flatMap((word, i) =>
+    word === "git" || word.endsWith("/git") ? [words.slice(i + 1)] : [],
   );
 }
 
-/** Git's global options that take the next word as their value. */
-const optionsWithValue = new Set([
+const gitGlobalOptionsWithValue = new Set([
   "-C",
   "-c",
   "--attr-source",
@@ -61,13 +61,12 @@ const optionsWithValue = new Set([
  */
 const noVerify = new Set(["--no-verify", "--no-verif", "--no-veri"]);
 
-/** Whether git, given these arguments, runs a push that skips `pre-push`. */
-function gitSkipsPrePush(args: readonly string[]): boolean {
+function gitSkipsPrePush(args: readonly UnexpandedWord[]): boolean {
   let movesHooks = false;
   let i = 0;
   for (; args[i]?.startsWith("-"); i++) {
     const option = args[i] ?? "";
-    if (!optionsWithValue.has(option)) continue;
+    if (!gitGlobalOptionsWithValue.has(option)) continue;
     i++;
     if (option === "-c" && /^core\.hookspath(=|$)/i.test(args[i] ?? ""))
       movesHooks = true;

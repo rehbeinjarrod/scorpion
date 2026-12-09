@@ -338,13 +338,13 @@
       "mutation": [
         {
           "file": "src/check/cli.ts",
-          "text": "  if (!hasUnfinishedWork(input.cwd)) return silent;\n",
+          "text": "  if (gitConfirmsCleanAndPushed(input.cwd)) return silent;\n",
           "replacement": ""
         },
         {
           "file": "src/check/cli.ts",
-          "text": "  if (!hasUnfinishedWork(input.cwd)) return silent;\n",
-          "replacement": "  if (!hasUnfinishedWork(input.cwd)) {\n    await runSteps(input.steps, input.cwd);\n    return silent;\n  }\n"
+          "text": "  if (gitConfirmsCleanAndPushed(input.cwd)) return silent;\n",
+          "replacement": "  if (gitConfirmsCleanAndPushed(input.cwd)) {\n    await runSteps(input.steps, input.cwd);\n    return silent;\n  }\n"
         },
         {
           "file": "src/check/cli.ts",
@@ -377,8 +377,8 @@
       "mutation": [
         {
           "file": "src/check/cli.ts",
-          "text": "if (git(cwd, [\"status\", \"--porcelain\"]) !== \"\") return true;",
-          "replacement": "if (git(cwd, [\"status\", \"--porcelain\"]) === undefined) return true;"
+          "text": "if (git(cwd, [\"status\", \"--porcelain\"]) !== \"\") return false;",
+          "replacement": "if (git(cwd, [\"status\", \"--porcelain\"]) === undefined) return false;"
         },
         {
           "file": "src/check/cli.ts",
@@ -416,8 +416,8 @@
       "mutation": [
         {
           "file": "src/check/cli.ts",
-          "text": "return ahead !== \"0\";",
-          "replacement": "return ahead === undefined;"
+          "text": "return ahead === \"0\";",
+          "replacement": "return ahead !== undefined;"
         },
         {
           "file": "src/check/cli.ts",
@@ -514,8 +514,8 @@
         },
         {
           "file": "src/check/cli.ts",
-          "text": "const reasonCap = 4000;",
-          "replacement": "const reasonCap = 40_000;"
+          "text": "const reasonMaxBytes = 4000;",
+          "replacement": "const reasonMaxBytes = 40_000;"
         },
         {
           "file": "src/check/cli.ts",
@@ -602,8 +602,8 @@
         },
         {
           "file": "src/check/cli.ts",
-          "text": "  if (!hasUnfinishedWork(input.cwd)) return silent;\n",
-          "replacement": "  if (process.env.SKIP_CHECK) return silent;\n  if (!hasUnfinishedWork(input.cwd)) return silent;\n"
+          "text": "  if (gitConfirmsCleanAndPushed(input.cwd)) return silent;\n",
+          "replacement": "  if (process.env.SKIP_CHECK) return silent;\n  if (gitConfirmsCleanAndPushed(input.cwd)) return silent;\n"
         },
         {
           "file": "scripts/check.ts",
@@ -1068,8 +1068,8 @@
         },
         {
           "file": "src/check/push-guard.ts",
-          "text": "(word === \"git\" || word.endsWith(\"/git\")) &&",
-          "replacement": "i === 0 &&\n      (word === \"git\" || word.endsWith(\"/git\")) &&"
+          "text": "word === \"git\" || word.endsWith(\"/git\") ?",
+          "replacement": "i === 0 && (word === \"git\" || word.endsWith(\"/git\")) ?"
         },
         {
           "file": "src/check/push-guard.ts",
@@ -1078,13 +1078,13 @@
         },
         {
           "file": "src/check/push-guard.ts",
-          "text": "    if (!optionsWithValue.has(option)) continue;\n",
+          "text": "    if (!gitGlobalOptionsWithValue.has(option)) continue;\n",
           "replacement": "    if (option !== \"-c\") continue;\n"
         },
         {
           "file": "src/check/push-guard.ts",
-          "text": "simpleCommands(command).some(",
-          "replacement": "simpleCommands(command).slice(0, 1).some("
+          "text": "findCommandsAtAnyDepth(command).some(",
+          "replacement": "findCommandsAtAnyDepth(command).slice(0, 1).some("
         },
         {
           "file": "scripts/check.ts",
