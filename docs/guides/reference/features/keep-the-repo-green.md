@@ -44,7 +44,9 @@ tests:
   - file: tests/weekly-workflow.test.ts
     name: "the mutate job covers the whole scope on Node 24, and uploads its report even when it fails"
   - file: tests/workflow-pins.test.ts
-    name: "names the file and line of each uses: pinned to a tag, a short SHA or no tag comment"
+    name: "every uses: in the repo's workflows is pinned to a full commit SHA, with its tag in a trailing comment"
+  - file: tests/workflow-pins.test.ts
+    name: "names the file and line of each uses: pinned to a tag or a short SHA, or with no tag in a trailing comment"
 ---
 
 # Keep the repo green

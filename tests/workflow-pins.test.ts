@@ -6,28 +6,27 @@ import { fileURLToPath } from "node:url";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
-const workflows = join(".github", "workflows");
-const sha = "3d3c42e5aac5ba805825da76410c181273ba90b1";
+const workflowsPath = join(".github", "workflows");
+const fixtureSha = "3d3c42e5aac5ba805825da76410c181273ba90b1";
 
 async function unpinnedUses(root: string): Promise<string[]> {
   const findings: string[] = [];
-  const names = (await readdir(join(root, workflows))).filter((name) =>
+  const names = (await readdir(join(root, workflowsPath))).filter((name) =>
     /\.ya?ml$/.test(name),
   );
   for (const name of names.sort()) {
-    const lines = (await readFile(join(root, workflows, name), "utf8")).split(
-      "\n",
-    );
+    const lines = (
+      await readFile(join(root, workflowsPath, name), "utf8")
+    ).split("\n");
     lines.forEach((line, index) => {
-      const match = /^\s*(?:-\s+)?uses:\s*["']?([^\s"'#]+)["']?\s*(#.*)?$/.exec(
-        line,
-      );
-      if (match === null) return;
-      const where = `${workflows}/${name}:${index + 1}`;
-      const [, action, comment] = match;
-      if (!/@[0-9a-f]{40}$/.test(String(action))) {
+      if (!/\buses["']?\s*:/.test(line)) return;
+      const pin =
+        /^\s*(?:-\s+)?uses:\s*["']?([^\s"'#]+?)["']?(?:\s+(#.*))?$/.exec(line);
+      const action = pin?.[1] ?? line.trim();
+      const where = `${workflowsPath}/${name}:${index + 1}`;
+      if (!/@[0-9a-f]{40}$/.test(action)) {
         findings.push(`${where}: ${action} is not pinned to a full commit SHA`);
-      } else if (!/^#\s*\S/.test(comment ?? "")) {
+      } else if (!/^#\s*v\d\S*\s*$/.test(pin?.[2] ?? "")) {
         findings.push(`${where}: ${action} has no tag in a trailing comment`);
       }
     });
@@ -40,28 +39,32 @@ describe("workflow pins", () => {
     assert.deepEqual(await unpinnedUses(repoRoot), []);
   });
 
-  test("names the file and line of each uses: pinned to a tag, a short SHA or no tag comment", async () => {
+  test("names the file and line of each uses: pinned to a tag or a short SHA, or with no tag in a trailing comment", async () => {
     const root = await makeTempFolder("workflow-pins");
-    await mkdir(join(root, workflows), { recursive: true });
+    await mkdir(join(root, workflowsPath), { recursive: true });
     await writeFile(
-      join(root, workflows, "ci.yml"),
+      join(root, workflowsPath, "ci.yml"),
       [
         "jobs:",
         "  check:",
         "    steps:",
-        `      - uses: actions/checkout@${sha} # v7.0.1`,
+        `      - uses: actions/checkout@${fixtureSha} # v7.0.1`,
         "      - uses: actions/setup-node@v7",
         "        with:",
         "          node-version: 24",
-        `      - uses: "actions/upload-artifact@${sha.slice(0, 7)}" # v7`,
-        `        uses: actions/cache@${sha}`,
+        `      - uses: "actions/upload-artifact@${fixtureSha.slice(0, 7)}" # v7`,
+        `        uses: actions/cache@${fixtureSha}`,
+        `      - uses: actions/labeler@${fixtureSha} # TODO`,
+        "      - { uses: actions/stale@v9 }",
         "",
       ].join("\n"),
     );
     assert.deepEqual(await unpinnedUses(root), [
       ".github/workflows/ci.yml:5: actions/setup-node@v7 is not pinned to a full commit SHA",
       ".github/workflows/ci.yml:8: actions/upload-artifact@3d3c42e is not pinned to a full commit SHA",
-      `.github/workflows/ci.yml:9: actions/cache@${sha} has no tag in a trailing comment`,
+      `.github/workflows/ci.yml:9: actions/cache@${fixtureSha} has no tag in a trailing comment`,
+      `.github/workflows/ci.yml:10: actions/labeler@${fixtureSha} has no tag in a trailing comment`,
+      ".github/workflows/ci.yml:11: - { uses: actions/stale@v9 } is not pinned to a full commit SHA",
     ]);
   });
 });
