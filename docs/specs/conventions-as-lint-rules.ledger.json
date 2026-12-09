@@ -620,8 +620,8 @@
         },
         {
           "file": "src/docs/names.ts",
-          "text": "for (const file of docs) {",
-          "replacement": "for (const file of docs.filter((doc) => doc.startsWith(\"docs/\"))) {"
+          "text": "for (const file of committedDocs) {",
+          "replacement": "for (const file of committedDocs.filter((doc) => doc.startsWith(\"docs/\"))) {"
         }
       ],
       "evalCase": null
@@ -669,12 +669,12 @@
         },
         {
           "file": "src/docs/names.ts",
-          "text": "fixedName.toLowerCase() === name.toLowerCase()",
-          "replacement": "fixedName === name"
+          "text": "exactCaseName.toLowerCase() === name.toLowerCase()",
+          "replacement": "exactCaseName === name"
         },
         {
           "file": "src/docs/names.ts",
-          "text": "return name === fixed\n      ? undefined",
+          "text": "return name === requiredName\n      ? undefined",
           "replacement": "return name !== undefined\n      ? undefined"
         }
       ],
@@ -765,7 +765,7 @@
         },
         {
           "file": "src/docs/wikilinks.ts",
-          "text": "doc.toLowerCase() === relative",
+          "text": "doc.toLowerCase() === path",
           "replacement": "doc === name"
         },
         {
@@ -780,8 +780,8 @@
         },
         {
           "file": "src/docs/wikilinks.ts",
-          "text": "for (const file of docs) {",
-          "replacement": "for (const file of docs.filter((doc) => doc.startsWith(\"docs/\"))) {"
+          "text": "for (const file of committedDocs) {",
+          "replacement": "for (const file of committedDocs.filter((doc) => doc.startsWith(\"docs/\"))) {"
         }
       ],
       "evalCase": null
@@ -814,7 +814,7 @@
         },
         {
           "file": "src/docs/wikilinks.ts",
-          "text": " || /^\\.\\.?\\//.test(name)",
+          "text": " || startsWithDotSegment(name)",
           "replacement": ""
         },
         {

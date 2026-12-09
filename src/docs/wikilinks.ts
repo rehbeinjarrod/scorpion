@@ -6,11 +6,8 @@ import type { RepoFiles } from "./files.ts";
 
 export type WikilinkFinding = {
   rule: "wikilink";
-  /** Path from the repo root, with forward slashes. */
   file: string;
-  /** The line the wikilink is on, counted from 1. */
   line: number;
-  /** The wikilink as written. */
   link: string;
   message: string;
 };
@@ -22,18 +19,12 @@ export type WikilinkFinding = {
 const wikilink =
   /(?<!\\)!?\[\[([^[\]\r\n#|\\]*)(?:[#|\\](?:(?!\[\[)[^\r\n])*?)?\]\]/g;
 
-/**
- * Reports every wikilink in a committed doc whose target names a committed
- * doc, since links are Markdown links (ADR 0001). One whose target names no
- * doc is text about wikilinks, and passes, as does one in a code span or code
- * block.
- */
 export async function checkWikilinks(
   root: string,
-  { docs }: RepoFiles,
+  { committedDocs }: RepoFiles,
 ): Promise<WikilinkFinding[]> {
   const findings: WikilinkFinding[] = [];
-  for (const file of docs) {
+  for (const file of committedDocs) {
     const text = await readFile(resolve(root, file), "utf8");
     const matches = [...text.matchAll(wikilink)];
     if (matches.length === 0) continue;
@@ -42,7 +33,7 @@ export async function checkWikilinks(
       const { index } = match;
       if (code.some(({ start, end }) => start <= index && index < end))
         continue;
-      const doc = namedDoc(file, match[1] ?? "", docs);
+      const doc = namedDoc(file, match[1] ?? "", committedDocs);
       if (doc === undefined) continue;
       findings.push({
         rule: "wikilink",
@@ -56,7 +47,6 @@ export async function checkWikilinks(
   return findings;
 }
 
-/** Where a file's code spans and code blocks sit in its text, as offsets. */
 function codeRanges(node: Nodes): { start: number; end: number }[] {
   if (node.type === "code" || node.type === "inlineCode") {
     const start = node.position?.start.offset ?? 0;
@@ -66,12 +56,6 @@ function codeRanges(node: Nodes): { start: number; end: number }[] {
   return "children" in node ? node.children.flatMap(codeRanges) : [];
 }
 
-/**
- * The doc a wikilink's target in `file` names, if any: by a path relative to
- * `file`, or, unless it starts with `./` or `../`, by the end of the doc's
- * path, from its file name alone up to the whole path. Either may leave out `.md`, and case is ignored, as Obsidian
- * does.
- */
 function namedDoc(
   file: string,
   written: string,
@@ -80,9 +64,28 @@ function namedDoc(
   const target = written.trim().toLowerCase();
   if (target === "") return;
   const name = target.endsWith(".md") ? target : `${target}.md`;
-  const relative = posix.join(posix.dirname(file).toLowerCase(), name);
-  const exact = docs.find((doc) => doc.toLowerCase() === relative);
-  if (exact !== undefined || /^\.\.?\//.test(name)) return exact;
+  const relative = docAtRelativePath(file, name, docs);
+  if (relative !== undefined || startsWithDotSegment(name)) return relative;
+  return docWithPathEnding(name, docs);
+}
+
+function docAtRelativePath(
+  file: string,
+  name: string,
+  docs: readonly string[],
+): string | undefined {
+  const path = posix.join(posix.dirname(file).toLowerCase(), name);
+  return docs.find((doc) => doc.toLowerCase() === path);
+}
+
+function startsWithDotSegment(name: string): boolean {
+  return /^\.\.?\//.test(name);
+}
+
+function docWithPathEnding(
+  name: string,
+  docs: readonly string[],
+): string | undefined {
   const ending = posix.join("/", name);
   return docs.find((doc) => `/${doc.toLowerCase()}`.endsWith(ending));
 }

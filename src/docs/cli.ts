@@ -15,11 +15,8 @@ export type Finding =
   | FrontMatterFinding;
 
 export type DocsInput = {
-  /** Arguments after the command name, e.g. `["check"]`. */
   args: readonly string[];
-  /** The repo root: git lists the docs from here. */
   cwd: string;
-  /** The environment git runs in; defaults to `process.env`. */
   env?: NodeJS.ProcessEnv;
 };
 
@@ -49,10 +46,6 @@ git tracks.
 Prints JSON findings and exits 1 when there are any; exits 2 when git fails.
 `;
 
-/**
- * The docs command's entry point. The CLI and tests call this, so it never
- * touches process state: output and the exit code are returned.
- */
 export async function runDocs(input: DocsInput): Promise<DocsOutput> {
   if (input.args.length !== 1 || input.args[0] !== "check") {
     return { exitCode: 2, stdout: "", stderr: usage };
