@@ -112,10 +112,10 @@ describe("docs check: links", () => {
     assert.equal(result.stderr, "");
   });
 
-  test("passes a link to the repo root, one with a query, an empty one and one from a site's root", async () => {
+  test("passes a link to the repo root, one with a query, an empty one, one to the top of a file and one from a site's root", async () => {
     const cwd = await docsRepo({
       "docs/guide.md": guide,
-      "docs/index.md": `${common}# Index\n\n[Root](../), [plain](guide.md?plain=1#install), [empty](), [about](/about) and [a site](//example.com/a).\n`,
+      "docs/index.md": `${common}# Index\n\n[Root](../), [plain](guide.md?plain=1#install), [empty](), [top](#), [its top](guide.md#), [about](/about) and [a site](//example.com/a).\n`,
     });
     assert.deepEqual((await check(cwd)).findings, []);
   });

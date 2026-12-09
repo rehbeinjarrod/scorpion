@@ -1,47 +1,41 @@
 import GithubSlugger from "github-slugger";
-import type { Definition, Image, Link, Nodes, Root } from "mdast";
-import { fromMarkdown } from "mdast-util-from-markdown";
+import type { Heading as MdastHeading, Nodes, Root } from "mdast";
+import {
+  type CompileContext,
+  type Extension,
+  fromMarkdown,
+  type Token,
+} from "mdast-util-from-markdown";
 import { frontmatterFromMarkdown } from "mdast-util-frontmatter";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { toString as textOf } from "mdast-util-to-string";
 import { frontmatter } from "micromark-extension-frontmatter";
 import { gfm } from "micromark-extension-gfm";
 
-/** A link, image or link reference definition, with the URL as written. */
+type Offsets = { start: number; end: number };
+
 export type MarkdownLink = {
   url: string;
   line: number;
-  /**
-   * Where the URL sits in the file's text, as offsets, so it can be
-   * rewritten in place. Missing when it can't be found, for instance when the
-   * URL was written with escapes.
-   */
-  destination?: { start: number; end: number };
+  destination?: Offsets;
 };
 
 export type Heading = {
-  /** The heading's plain text, without Markdown syntax. */
   text: string;
-  /** The anchor GitHub gives the heading, de-duplicated within the file. */
-  slug: string;
-  /** 1 for `#`, up to 6 for `######`. */
-  depth: number;
+  githubAnchor: string;
+  depth: MdastHeading["depth"];
   line: number;
 };
 
 export type MarkdownOutline = {
   links: MarkdownLink[];
   headings: Heading[];
-  /** The plain text of the file's first top-level paragraph. */
   lead?: string;
 };
 
-/**
- * Parses a Markdown file, with YAML front matter and GitHub Flavored
- * Markdown, into the links and headings it holds, in document order.
- */
 export function readOutline(text: string): MarkdownOutline {
-  const tree = parseMarkdown(text);
+  const destinations = new Map<unknown, Offsets>();
+  const tree = parseWith(text, recordDestinations(destinations));
   const slugger = new GithubSlugger();
   const outline: MarkdownOutline = { links: [], headings: [] };
   const visit = (node: Nodes): void => {
@@ -52,14 +46,15 @@ export function readOutline(text: string): MarkdownOutline {
       node.type === "definition"
     ) {
       const link: MarkdownLink = { url: node.url, line };
-      const at = destination(text, node);
-      if (at) link.destination = at;
+      const at = destinations.get(node);
+      const writtenAsUrl = at && text.slice(at.start, at.end) === node.url;
+      if (writtenAsUrl) link.destination = at;
       outline.links.push(link);
     } else if (node.type === "heading") {
       const heading = textOf(node);
       outline.headings.push({
         text: heading,
-        slug: slugger.slug(heading),
+        githubAnchor: slugger.slug(heading),
         depth: node.depth,
         line,
       });
@@ -72,44 +67,41 @@ export function readOutline(text: string): MarkdownOutline {
   return outline;
 }
 
-/** Parses Markdown, with YAML front matter and GitHub Flavored Markdown. */
 export function parseMarkdown(text: string): Root {
+  return parseWith(text);
+}
+
+function parseWith(text: string, ...mdastExtensions: Extension[]): Root {
   return fromMarkdown(text, {
     extensions: [frontmatter(["yaml"]), gfm()],
-    mdastExtensions: [frontmatterFromMarkdown(["yaml"]), gfmFromMarkdown()],
+    mdastExtensions: [
+      frontmatterFromMarkdown(["yaml"]),
+      gfmFromMarkdown(),
+      ...mdastExtensions,
+    ],
   });
 }
 
-/**
- * The offsets of a link's URL in `text`: the first place the URL appears
- * after the `](` or `]:` that ends its label.
- */
-function destination(
-  text: string,
-  node: Link | Image | Definition,
-): { start: number; end: number } | undefined {
-  const start = node.position?.start.offset ?? 0;
-  const end = node.position?.end.offset ?? 0;
-  if (node.url === "") return;
-  let from: number;
-  if (node.type === "definition") {
-    from = text.indexOf("]:", start);
-  } else {
-    const last = node.type === "link" ? node.children.at(-1) : undefined;
-    from = text.indexOf("](", last?.position?.end.offset ?? start);
+function recordDestinations(into: Map<unknown, Offsets>): Extension {
+  function recordThenBufferLikeDefault(
+    this: CompileContext,
+    token: Token,
+  ): undefined {
+    const linkNode = this.stack.at(-1);
+    into.set(linkNode, { start: token.start.offset, end: token.end.offset });
+    this.buffer();
   }
-  if (from === -1) return;
-  const at = text.indexOf(node.url, from + 2);
-  if (at === -1 || at + node.url.length > end) return;
-  return { start: at, end: at + node.url.length };
+  return {
+    enter: {
+      resourceDestinationString: recordThenBufferLikeDefault,
+      definitionDestinationString: recordThenBufferLikeDefault,
+    },
+  };
 }
 
 /**
- * The key Obsidian (1.15.1, desktop) compares when it resolves a heading
- * anchor: its `stripHeading`, lowercased. ASCII punctuation other than `'`,
- * `-` and `_` becomes a space, whitespace runs collapse, and the ends are
- * trimmed (`\s` includes the no-break space, which Obsidian also turns into a
- * space). Obsidian takes the first heading whose key equals the fragment's.
+ * Obsidian 1.15.1 desktop's `stripHeading`, lowercased, which it compares when
+ * resolving a heading anchor. It also turns the no-break space into a space.
  */
 export function obsidianKey(text: string): string {
   return text
@@ -120,7 +112,6 @@ export function obsidianKey(text: string): string {
     .toLowerCase();
 }
 
-/** The heading Obsidian lands on for a one-segment heading anchor. */
 export function obsidianHeading(
   headings: readonly Heading[],
   anchor: string,

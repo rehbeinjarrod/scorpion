@@ -465,6 +465,27 @@ Read other.md: [other.md](${url}), ![other.md](${url}), [![a picture](${url})]($
     assert.deepEqual(await lintFindings(cwd), []);
   });
 
+  test("summarises an added index line from the first top-level paragraph, not one in a quote or list", async () => {
+    const cwd = await makeTestWiki({
+      "areas/nested.md": page(
+        "# Nested\n\n> A quoted aside.\n\n- A list item.\n\nThe lead. More after it.\n",
+      ),
+    });
+
+    const result = await move(cwd, "areas/nested.md", "archives", "--apply");
+
+    assert.equal(result.exitCode, 0, result.stderr);
+    const indexChanges = JSON.parse(result.stdout).files.find(
+      (f: { file: string }) => f.file === "index.md",
+    ).changes;
+    assert.deepEqual(indexChanges, [
+      {
+        change: "index-line",
+        text: "- [Nested](archives/nested.md): The lead. (concept)",
+      },
+    ]);
+  });
+
   test("clears an archive date that isn't the last front matter line", async () => {
     const wiki = areaWiki();
     wiki["archives/old.md"] = markdown(
@@ -962,6 +983,25 @@ describe("wiki move: refusals", () => {
       );
       assert.deepEqual(await readTree(cwd), before);
     }
+  });
+
+  test("rejects a move that must rewrite a link written with a character reference, though its title spells the URL", async () => {
+    const cwd = await makeTestWiki({
+      "areas/llm-wiki.md": page(
+        `# LLM wiki\n\n[Notes](&#110;otes.md "notes.md").\n`,
+      ),
+      "areas/notes.md": page("# Notes\n"),
+    });
+    const before = await readTree(cwd);
+
+    const result = await move(cwd, "areas/llm-wiki.md", "archives", "--apply");
+
+    assert.equal(result.exitCode, 1);
+    assert.match(
+      result.stderr,
+      /Can't rewrite the link "notes\.md" on line 15 of /,
+    );
+    assert.deepEqual(await readTree(cwd), before);
   });
 
   test("rejects a move onto an existing page, and changes nothing", async () => {

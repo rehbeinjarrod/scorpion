@@ -7,20 +7,13 @@ import {
   readOutline,
 } from "./parse.ts";
 
-/** A relative link, split into the file it points at and its anchor. */
 type RelativeLink = {
-  /** The absolute path the link resolves to. */
   target: string;
-  /** The decoded `#fragment`, or `undefined` when there is none. */
-  anchor: string | undefined;
+  githubAnchor: string | undefined;
   /** The `#fragment` as Obsidian decodes it, with `decodeURI`. */
   obsidianAnchor: string;
 };
 
-/**
- * Reads and parses Markdown files once each, however many links point into
- * them.
- */
 export class Outlines {
   readonly #cache = new Map<string, Promise<MarkdownOutline>>();
 
@@ -34,21 +27,12 @@ export class Outlines {
   }
 }
 
-/** What is wrong with a relative link, or `undefined` when nothing is. */
 export type LinkProblem =
   | { kind: "malformed" }
   | { kind: "missing"; target: string }
-  /** No heading in `target` has the GitHub anchor. */
   | { kind: "anchor"; target: string; anchor: string }
-  /** GitHub lands on `heading`, but Obsidian doesn't. */
   | { kind: "obsidian-anchor"; anchor: string; heading: Heading };
 
-/**
- * Checks one link in `file`: that a relative link's percent-encoding decodes,
- * that it reaches an existing file or folder, and that an anchor into a
- * Markdown file matches a heading by its GitHub slug, which Obsidian also
- * resolves to the same heading. Links that aren't relative are not checked.
- */
 export async function checkLink(
   file: string,
   url: string,
@@ -60,27 +44,22 @@ export async function checkLink(
   const kind = await kindOf(link.target);
   if (kind === undefined) return { kind: "missing", target: link.target };
   if (
-    link.anchor === undefined ||
+    link.githubAnchor === undefined ||
     kind === "folder" ||
     !link.target.endsWith(".md")
   ) {
     return;
   }
   const { headings } = await outlines.get(link.target);
-  const heading = headings.find((h) => h.slug === link.anchor);
+  const heading = headings.find((h) => h.githubAnchor === link.githubAnchor);
   if (!heading) {
-    return { kind: "anchor", target: link.target, anchor: link.anchor };
+    return { kind: "anchor", target: link.target, anchor: link.githubAnchor };
   }
   if (obsidianHeading(headings, link.obsidianAnchor) !== heading) {
-    return { kind: "obsidian-anchor", anchor: link.anchor, heading };
+    return { kind: "obsidian-anchor", anchor: link.githubAnchor, heading };
   }
 }
 
-/**
- * Resolves a link relative to the file it is in. Returns `undefined` for a
- * link that isn't relative (a URL with a scheme, or a root or protocol-relative
- * path) and `"malformed"` when its percent-encoding can't be decoded.
- */
 export function resolveLink(
   file: string,
   url: string,
@@ -90,13 +69,12 @@ export function resolveLink(
   }
   const hash = url.indexOf("#");
   const path = (hash === -1 ? url : url.slice(0, hash)).replace(/\?.*$/, "");
-  // A bare `#` links to the top of the file, not to a heading.
   const fragment = hash === -1 ? "" : url.slice(hash + 1);
   try {
     return {
       target:
         path === "" ? file : resolve(dirname(file), decodeURIComponent(path)),
-      anchor: fragment === "" ? undefined : decodeURIComponent(fragment),
+      githubAnchor: fragment === "" ? undefined : decodeURIComponent(fragment),
       obsidianAnchor: decodeURI(fragment),
     };
   } catch {
@@ -104,7 +82,6 @@ export function resolveLink(
   }
 }
 
-/** Whether `path` is a file, a folder, or not there at all. */
 export async function kindOf(
   path: string,
 ): Promise<"file" | "folder" | undefined> {
@@ -115,18 +92,15 @@ export async function kindOf(
   }
 }
 
-/** A path from `root`, with forward slashes. */
 export function displayPath(root: string, path: string): string {
   return relative(root, path).split(sep).join("/");
 }
 
-/** The rule a link problem breaks, and what to tell the reader. */
 export type LinkFinding = {
   rule: "relative-link" | "anchor" | "obsidian-anchor";
   message: string;
 };
 
-/** Words a link problem as a finding, naming paths from `root`. */
 export function describeLinkProblem(
   root: string,
   problem: LinkProblem,
