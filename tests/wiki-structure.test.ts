@@ -650,6 +650,23 @@ describe("wiki lint --fix", () => {
     );
   });
 
+  test("repairs a broken link to the index it starts, in the same run", async () => {
+    const cwd = await makeTestWiki({
+      "areas/a.md": page({ body: "# A\n\nSee [the index](index.md).\n" }),
+    });
+
+    const { json } = await lint(cwd, "--fix");
+
+    assert.match(
+      await wiki(cwd, "areas/a.md"),
+      /\[the index\]\(\.\.\/index\.md\)/,
+    );
+    assert.deepEqual(
+      json.findings.filter((f) => f.rule === "relative-link"),
+      [],
+    );
+  });
+
   test("writes a page's summary on one line, with single spaces", async () => {
     const cwd = await makeTestWiki({
       "areas/spaced.md": page({

@@ -388,6 +388,43 @@ describe("wiki move: edge cases", () => {
     assert.deepEqual([from, to], ["areas/llm-wiki.md", "archives/llm-wiki.md"]);
   });
 
+  test("takes the page from the wiki root before the working folder", async () => {
+    const root = await makeTestWiki({
+      ...areaWiki(),
+      "areas/areas/llm-wiki.md": page(llmWikiBody),
+    });
+    const cwd = join(root, "docs", "research", "areas");
+
+    const result = await runWiki({
+      args: ["move", "areas/llm-wiki.md", "archives", "--wiki", ".."],
+      cwd,
+    });
+
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).from, "areas/llm-wiki.md");
+  });
+
+  test("dates the move today in local time when given no date", async (t) => {
+    const zone = process.env.TZ;
+    process.env.TZ = "Pacific/Kiritimati";
+    t.after(() => {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    });
+    t.mock.timers.enable({
+      apis: ["Date"],
+      now: Date.parse("2026-12-10T20:00:00Z"),
+    });
+    const cwd = await makeTestWiki(areaWiki());
+
+    const result = await runWiki({
+      args: ["move", "areas/llm-wiki.md", "archives"],
+      cwd,
+    });
+
+    assert.match(result.stdout, /## \[2026-12-11\] move \| LLM wiki/);
+  });
+
   test("rewrites a link to a folder, keeping its final slash", async () => {
     const cwd = await makeTestWiki({ "areas/a.md": "# A\n\n[LLMs](llm/)\n" });
 

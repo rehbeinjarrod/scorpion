@@ -360,8 +360,8 @@
       "mutation": [
         {
           "file": "biome.json",
-          "text": "\"noRestrictedImports\": {\n              \"level\": \"error\"",
-          "replacement": "\"noRestrictedImports\": {\n              \"level\": \"off\""
+          "text": "\"level\": \"error\",\n              \"options\": {\n                \"patterns\": [\n                  {\n                    \"group\": [\n",
+          "replacement": "\"level\": \"off\",\n              \"options\": {\n                \"patterns\": [\n                  {\n                    \"group\": [\n"
         },
         {
           "file": "biome.json",

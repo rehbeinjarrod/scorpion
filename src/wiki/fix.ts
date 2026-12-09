@@ -12,20 +12,10 @@ import {
   paraFolderOf,
 } from "./structure.ts";
 
-/**
- * Whether a fix may rewrite links in `file`, a path from the wiki root. The
- * log is append-only, and archived pages are point-in-time records.
- */
 function mayRewrite(file: string): boolean {
   return file !== logFile && !file.startsWith("archives/");
 }
 
-/**
- * Applies the safe fixes for `findings`, from a lint of the wiki at `root`:
- * a link to a missing file is repointed when exactly one file in the wiki
- * has its name, and a page the index doesn't list gets a line under its
- * folder's section. Returns the findings it fixed; the rest are untouched.
- */
 export async function fixWiki(
   root: string,
   findings: readonly Finding[],
@@ -35,19 +25,14 @@ export async function fixWiki(
   const unlisted = findings.filter(
     (f) => f.rule === "orphan" || f.rule === "index-missing",
   );
-  // An index this fix starts is there before any link is repaired, so a
-  // broken link to it is repaired too, not left for the next fix.
-  if (unlisted.length > 0 && (await kindOf(index)) === undefined) {
-    await writeFile(index, "# Research index\n");
-  }
+  if (unlisted.length > 0) await ensureIndexBeforeScan(index);
   const byName = await filesByName(root);
   const edits = new Map<
     string,
     { start: number; end: number; url: string }[]
   >();
   const outlines = new Outlines();
-  /** Pages the index reaches once its repaired links are written. */
-  const indexed = new Set<string>();
+  const reachedByIndex = new Set<string>();
 
   for (const finding of findings) {
     if (finding.rule !== "relative-link" && finding.rule !== "index-line") {
@@ -69,7 +54,7 @@ export async function fixWiki(
     if (link?.destination === undefined) continue;
     pending.push({ ...link.destination, url });
     edits.set(file, pending);
-    if (finding.rule === "index-line") indexed.add(target);
+    if (finding.rule === "index-line") reachedByIndex.add(target);
     fixed.push(finding);
   }
   for (const [file, pending] of edits) {
@@ -85,7 +70,7 @@ export async function fixWiki(
     for (const finding of unlisted) {
       const folder = paraFolderOf(finding.file);
       if (folder === undefined) continue;
-      if (indexed.has(join(root, finding.file))) {
+      if (reachedByIndex.has(join(root, finding.file))) {
         fixed.push(finding);
         continue;
       }
@@ -99,11 +84,12 @@ export async function fixWiki(
   return fixed;
 }
 
-/**
- * The link rewritten to the one file in the wiki named like its missing
- * target, keeping its anchor, and that file; `undefined` when there isn't
- * exactly one.
- */
+async function ensureIndexBeforeScan(index: string): Promise<void> {
+  if ((await kindOf(index)) === undefined) {
+    await writeFile(index, "# Research index\n");
+  }
+}
+
 async function repairedLink(
   file: string,
   url: string,
@@ -123,7 +109,6 @@ async function repairedLink(
   return { url: hash === -1 ? path : path + url.slice(hash), target };
 }
 
-/** Every file in the wiki, by file name, skipping hidden folders. */
 async function filesByName(root: string): Promise<Map<string, string[]>> {
   const byName = new Map<string, string[]>();
   const walk = async (dir: string): Promise<void> => {
@@ -147,11 +132,6 @@ async function filesByName(root: string): Promise<Map<string, string[]>> {
   return byName;
 }
 
-/**
- * A page's index line, from its text and its path from the wiki root: its
- * link, the first sentence of its lead paragraph and its kind, as in
- * `- [Title](areas/x.md): What it is. (concept)`.
- */
 export function indexLine(text: string, file: string): string {
   const outline = readOutline(text);
   const title = pageTitle(outline, file);
@@ -169,25 +149,16 @@ export function indexLine(text: string, file: string): string {
   ].join("");
 }
 
-/** A page's title: its first top-level heading, or else its file name. */
 export function pageTitle(outline: MarkdownOutline, file: string): string {
   return (
     outline.headings.find((h) => h.depth === 1)?.text ?? basename(file, ".md")
   );
 }
 
-/**
- * Escapes plain text for a line of Markdown, in a link's label or beside the
- * link, so nothing in it reads as a link, code or HTML.
- */
 export function escapeText(text: string): string {
   return text.replace(/[[\]\\`<]/g, "\\$&");
 }
 
-/**
- * Adds `line` at the end of the index section headed `section`, or in a new
- * section at the end of the index when there is none.
- */
 export function insertInSection(
   text: string,
   section: string,

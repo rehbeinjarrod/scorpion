@@ -81,6 +81,26 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/wiki/presence.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!node:*", "!node:*/**"],
+                    "message": "src/wiki/presence.ts imports only Node built-ins: scripts/wiki.ts loads it before any package, to check for a wiki in a clone or worktree that may have none installed."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

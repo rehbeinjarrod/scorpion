@@ -12,11 +12,8 @@ import { reviewWiki } from "./review.ts";
 import { type ParaFolder, paraFolders } from "./structure.ts";
 
 export type WikiInput = {
-  /** Arguments after the command name, e.g. `["lint"]`. */
   args: readonly string[];
-  /** The working folder relative paths resolve against. */
   cwd: string;
-  /** Standard input, for modes that read it. */
   stdin?: string;
 };
 
@@ -65,10 +62,6 @@ Commands:
                         exits 1, never 2, on bad input.
 `;
 
-/**
- * The wiki command's entry point. The CLI, hooks and tests all call this, so
- * it never touches process state: output and the exit code are returned.
- */
 export async function runWiki(input: WikiInput): Promise<WikiOutput> {
   const [command, ...rest] = input.args;
   switch (command) {
@@ -113,7 +106,6 @@ async function lint(args: string[], cwd: string): Promise<WikiOutput> {
       stderr: `No research wiki at ${wiki}; nothing to lint.\n`,
     };
   }
-  /** The file whose findings to report, from the wiki root; all when unset. */
   let onlyFile: string | undefined;
   if (fileArg !== undefined) {
     const fromWiki = resolve(wiki, fileArg);
@@ -284,10 +276,6 @@ async function hook(
   }
 }
 
-/**
- * The page a `move` names: a path from the wiki root, or, when nothing is
- * there, from the working folder.
- */
 async function pagePath(wiki: string, cwd: string, page: string) {
   const fromWiki = resolve(wiki, page);
   if (await isFile(fromWiki)) return fromWiki;
@@ -298,7 +286,6 @@ async function pagePath(wiki: string, cwd: string, page: string) {
     : fromWiki;
 }
 
-/** Today's date in local time, written YYYY-MM-DD. */
 function today(): string {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
