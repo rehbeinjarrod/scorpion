@@ -1,6 +1,5 @@
 import * as z from "zod";
-import { isoDate, tags } from "./common.ts";
-import { githubIssueUrl } from "./github.ts";
+import { githubIssueUrl, isoDate, tags } from "./common.ts";
 
 export const pageKinds = [
   "source-summary",
@@ -19,20 +18,12 @@ export const pageStatuses = [
   "superseded",
 ] as const;
 
-/**
- * A relative path from a page in a PARA folder to a requirement, an ADR or a
- * landed spec, e.g. `../../architecture/decisions/0003-zod-as-the-schema-source.md`.
- */
 const goalPath = z
   .string()
   .regex(
     /^\.\.\/\.\.\/(?:requirements|architecture\/decisions|specs)\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/,
   );
 
-/**
- * Front matter of a research wiki page. The PARA folder a page sits in is
- * its filing; there is no property for it.
- */
 export const wikiPage = z
   .strictObject({
     type: z.literal("wiki"),

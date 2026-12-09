@@ -1,8 +1,6 @@
 import * as z from "zod";
-import { isoDate, tags } from "./common.ts";
-import { githubIssueUrl } from "./github.ts";
+import { githubIssueUrl, isoDate, tags } from "./common.ts";
 
-/** A relative path from an ADR to a landed spec, e.g. `../../specs/spec-lifecycle.md`. */
 const landedSpecPattern = /^\.\.\/\.\.\/specs\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 
 const landedSpecPath = z.string().regex(landedSpecPattern, {
@@ -11,13 +9,8 @@ const landedSpecPath = z.string().regex(landedSpecPattern, {
 
 const supersededPattern = /^superseded by ADR-\d{4}$/;
 
-/**
- * Statuses an ADR reaches only through closure, which accepts it and points
- * its `spec` at the landed spec in one edit; superseding comes after that.
- */
 const closedStatusPattern = /^(?:accepted|superseded by ADR-\d{4})$/;
 
-/** Front matter of an architecture decision record in `docs/architecture/decisions/`. */
 export const adr = z
   .strictObject({
     type: z.literal("adr"),

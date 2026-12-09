@@ -32,7 +32,6 @@ const clipping = z
   })
   .meta({ title: "Clipping", description: "A source captured from the web." });
 
-/** Front matter of a source in the research wiki's `raw/` folder. */
 export const wikiSource = z
   .discriminatedUnion("type", [report, clipping])
   .meta({

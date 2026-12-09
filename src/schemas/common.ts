@@ -1,7 +1,11 @@
 import * as z from "zod";
 
-/** A calendar date written `YYYY-MM-DD`. */
 export const isoDate = z.iso.date();
 
-/** A list of free-form tags. */
 export const tags = z.array(z.string().min(1));
+
+export const githubIssueUrl = z
+  .string()
+  .regex(/^https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/issues\/\d+$/, {
+    message: "Must be a GitHub issue URL",
+  });

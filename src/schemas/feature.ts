@@ -2,7 +2,6 @@ import * as z from "zod";
 import { doc } from "./doc.ts";
 import { namedTest } from "./named-test.ts";
 
-/** Front matter of a feature's file in `docs/guides/reference/features/`. */
 export const feature = doc
   .extend({
     type: z.literal("feature"),

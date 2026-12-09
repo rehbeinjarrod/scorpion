@@ -1,8 +1,6 @@
 import * as z from "zod";
-import { isoDate, tags } from "./common.ts";
-import { githubIssueUrl } from "./github.ts";
+import { githubIssueUrl, isoDate, tags } from "./common.ts";
 
-/** Front matter of a landed spec in `docs/specs/`. */
 export const landedSpec = z
   .strictObject({
     type: z.literal("spec"),
