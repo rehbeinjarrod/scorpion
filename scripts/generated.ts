@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { generateJsonSchemas } from "../src/schemas/index.ts";
-import { buildBundles, bundleDir } from "./bundles.ts";
+import { buildPlugin, bundleDir } from "./bundles.ts";
 
 export type CheckGeneratedInput = {
   repoRoot: string;
@@ -17,7 +17,7 @@ async function freshBuild(): Promise<Map<string, string>> {
   const expected = new Map<string, string>();
   for (const [name, content] of generateJsonSchemas())
     expected.set(`schemas/${name}`, content);
-  for (const [path, content] of await buildBundles())
+  for (const [path, content] of (await buildPlugin()).files)
     expected.set(path, content);
   return expected;
 }
@@ -67,7 +67,7 @@ export async function runCheckGenerated(
     };
   return {
     exitCode: 0,
-    stdout: "Generated schemas and bundles are up to date.\n",
+    stdout: "Generated schemas and plugin files are up to date.\n",
     stderr: "",
   };
 }

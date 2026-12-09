@@ -2,7 +2,7 @@ import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { generateJsonSchemas } from "../src/schemas/index.ts";
-import { buildBundles, bundleDir } from "./bundles.ts";
+import { buildPlugin, bundleDir } from "./bundles.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const schemasDir = `${root}schemas/`;
@@ -17,13 +17,13 @@ for (const [name, content] of generated) {
   await writeFile(schemasDir + name, content);
 }
 
-const bundles = await buildBundles();
+const { files: pluginFiles } = await buildPlugin();
 await mkdir(root + bundleDir, { recursive: true });
 for (const name of await readdir(root + bundleDir)) {
-  if (!bundles.has(bundleDir + name))
+  if (!pluginFiles.has(bundleDir + name))
     await rm(root + bundleDir + name, { recursive: true });
 }
-for (const [path, content] of bundles) {
+for (const [path, content] of pluginFiles) {
   await mkdir(dirname(root + path), { recursive: true });
   await writeFile(root + path, content);
 }

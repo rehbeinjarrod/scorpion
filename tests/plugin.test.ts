@@ -12,6 +12,7 @@ import {
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { buildPlugin, noticesPath } from "../scripts/bundles.ts";
 import { runCheckGenerated } from "../scripts/generated.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 import { makeTestWiki } from "./helpers/test-wiki.ts";
@@ -98,7 +99,10 @@ async function isolatedBundle(name: string): Promise<string> {
 
 describe("plugin bundle", () => {
   test("the wiki bundle is the only committed bundle", async () => {
-    assert.deepEqual(await readdir(join(pluginRoot, "dist")), ["wiki.mjs"]);
+    assert.deepEqual((await readdir(join(pluginRoot, "dist"))).sort(), [
+      "third-party-notices.txt",
+      "wiki.mjs",
+    ]);
     const { stderr } = await runCheckGenerated({ repoRoot });
     assert.doesNotMatch(stderr, /plugin\/dist\/\S+ is missing/);
   });
@@ -127,6 +131,32 @@ describe("plugin bundle", () => {
     );
     assert.equal(child.status, 0);
     assert.deepEqual(JSON.parse(child.stdout), {});
+  });
+});
+
+describe("plugin licence", () => {
+  test("the plugin's licence is a copy of the root LICENSE", async () => {
+    assert.equal(
+      await readFile(join(pluginRoot, "LICENSE"), "utf8"),
+      await readFile(join(repoRoot, "LICENSE"), "utf8"),
+    );
+  });
+
+  test("the notices name every third-party package the bundles include", async () => {
+    const headings = (
+      await readFile(join(repoRoot, noticesPath), "utf8")
+    ).split("\n");
+    const { packageDirs } = await buildPlugin();
+    assert.ok(packageDirs.length > 0);
+    for (const dir of packageDirs) {
+      const { name, version } = JSON.parse(
+        await readFile(join(dir, "package.json"), "utf8"),
+      );
+      assert.ok(
+        headings.some((line) => line.startsWith(`${name}@${version} (`)),
+        `${name}@${version} is missing from ${noticesPath}`,
+      );
+    }
   });
 });
 
