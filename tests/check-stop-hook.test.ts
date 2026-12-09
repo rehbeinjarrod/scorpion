@@ -181,6 +181,12 @@ describe("check hook stop", () => {
     block(await stop(cwd, red));
   });
 
+  test("blocks a red check when git can't read the tree's status", async () => {
+    const cwd = await pushedCheckout();
+    await writeFile(join(cwd, ".git", "index"), "not an index");
+    block(await stop(cwd, red));
+  });
+
   test("is silent when the check is green on a dirty tree", async () => {
     const cwd = await pushedCheckout();
     await writeFile(join(cwd, "new.txt"), "new\n");

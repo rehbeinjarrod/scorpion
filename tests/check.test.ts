@@ -95,6 +95,22 @@ describe("check", () => {
     );
   });
 
+  test("prints a step's output and errors in the order they arrive", async () => {
+    const result = await runCheck({
+      args: [],
+      cwd: await workingFolder(),
+      steps: [
+        nodeStep(
+          "mixed",
+          `console.error("one");
+          setTimeout(() => console.log("two"), 100);
+          setTimeout(() => console.error("three"), 200);`,
+        ),
+      ],
+    });
+    assert.match(result.stdout, /^== mixed ==\none\ntwo\nthree\n/);
+  });
+
   test("prints a heading, the output and a blank line for each step, then the summary", async () => {
     const prints = (name: string, text: string) =>
       nodeStep(name, `process.stdout.write(${JSON.stringify(text)})`);

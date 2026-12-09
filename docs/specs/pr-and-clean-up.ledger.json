@@ -1042,8 +1042,8 @@
         },
         {
           "file": "src/check/push-guard.ts",
-          "text": "(word === \"git\" || word.endsWith(\"/git\")) &&",
-          "replacement": "i === 0 &&\n      (word === \"git\" || word.endsWith(\"/git\")) &&"
+          "text": "word === \"git\" || word.endsWith(\"/git\") ?",
+          "replacement": "i === 0 && (word === \"git\" || word.endsWith(\"/git\")) ?"
         },
         {
           "file": "src/check/push-guard.ts",
@@ -1052,13 +1052,13 @@
         },
         {
           "file": "src/check/push-guard.ts",
-          "text": "    if (!optionsWithValue.has(option)) continue;\n",
+          "text": "    if (!gitGlobalOptionsWithValue.has(option)) continue;\n",
           "replacement": "    if (option !== \"-c\") continue;\n"
         },
         {
           "file": "src/check/push-guard.ts",
-          "text": "simpleCommands(command).some(",
-          "replacement": "simpleCommands(command).slice(0, 1).some("
+          "text": "findCommandsAtAnyDepth(command).some(",
+          "replacement": "findCommandsAtAnyDepth(command).slice(0, 1).some("
         },
         {
           "file": "scripts/check.ts",

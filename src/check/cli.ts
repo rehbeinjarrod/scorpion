@@ -1,23 +1,18 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { pushRefusal } from "./push-guard.ts";
+import { judgePush } from "./push-guard.ts";
 
 export type Step = {
-  /** The name the summary gives the step. */
   name: string;
   command: string;
   args: readonly string[];
 };
 
 export type CheckInput = {
-  /** Arguments after the command name; none runs the check, `hook stop` the Stop hook, `hook push` the push guard. */
   args: readonly string[];
-  /** The working folder each step runs in. */
   cwd: string;
-  /** The steps to run, in order. The repo script passes `checkSteps`. */
   steps: readonly Step[];
-  /** The hook's JSON from Claude Code. Only `hook push` reads it. */
   stdin?: string;
 };
 
@@ -27,12 +22,6 @@ export type CheckOutput = {
   stderr: string;
 };
 
-/**
- * What `npm run check` runs. Wiki lint is left out because the research wiki
- * is local-only, so the answer would differ between clones; build is left out
- * because it rewrites committed files, and `check:generated` already proves
- * them fresh.
- */
 export const checkSteps: readonly Step[] = [
   { name: "typecheck", command: "npm", args: ["run", "typecheck"] },
   { name: "lint", command: "npm", args: ["run", "lint"] },
@@ -59,7 +48,9 @@ check: runs every step in order, each with its output captured, and never
 stops at a failure: typecheck, lint, test, check:generated, check:plugin,
 specs check and docs check.
 Prints each step's output, then a summary line per step. Exits 1 when any
-step failed, 0 when none did. Changes no file.
+step failed, 0 when none did. Changes no file, so it leaves out build. Gives
+the same answer in every clone, so it leaves out wiki lint: the research wiki
+is local only.
 
 check hook stop: the repo's Claude Code Stop hook. Silent when the tree is
 clean and not ahead of its upstream, or of origin/main with no upstream.
@@ -72,13 +63,8 @@ hook's JSON on stdin and refuses a git push that skips the pre-push hook, with
 read. Runs no step. Always exits 0.
 `;
 
-/** About 4 KB: the most a block reason carries. */
-const reasonCap = 4000;
+const reasonMaxBytes = 4000;
 
-/**
- * The check command's entry point. The CLI and tests call this, so it never
- * touches process state: output and the exit code are returned.
- */
 export async function runCheck(input: CheckInput): Promise<CheckOutput> {
   const [first, second, ...rest] = input.args;
   if (first === undefined) return check(input);
@@ -120,14 +106,13 @@ async function check(input: CheckInput): Promise<CheckOutput> {
 }
 
 /**
- * The Stop hook. It blocks with JSON and exit 0, because Claude Code reads a
- * blank-stdout exit 2 unreliably. It blocks every red result, whatever
- * `stop_hook_active` says: Claude Code's own cap on consecutive blocks ends a
- * stuck turn.
+ * It blocks with JSON and exit 0, because Claude Code reads a blank-stdout
+ * exit 2 unreliably. It blocks every red result, whatever `stop_hook_active`
+ * says: Claude Code's own cap on consecutive blocks ends a stuck turn.
  */
 async function hookStop(input: CheckInput): Promise<CheckOutput> {
   const silent = { exitCode: 0, stdout: "", stderr: "" };
-  if (!hasUnfinishedWork(input.cwd)) return silent;
+  if (gitConfirmsCleanAndPushed(input.cwd)) return silent;
   if (!existsSync(join(input.cwd, "node_modules")))
     return blockWith(
       "node_modules is missing, so npm run check can't run. Run `npm ci`, then finish your turn again.",
@@ -148,50 +133,42 @@ function blockWith(reason: string): CheckOutput {
 }
 
 /**
- * The push guard. It denies with JSON and exit 0, and is silent otherwise, so
- * Claude Code's own permission rules still decide every other command.
+ * It denies with JSON and exit 0, and is silent otherwise, so Claude Code's own
+ * permission rules still decide every other command.
  */
 function hookPush(input: CheckInput): CheckOutput {
-  const reason = pushRefusal(input.stdin ?? "");
-  if (reason === undefined) return { exitCode: 0, stdout: "", stderr: "" };
+  const verdict = judgePush(input.stdin ?? "");
+  if (!verdict.refused) return { exitCode: 0, stdout: "", stderr: "" };
   const output = {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
-      permissionDecisionReason: reason,
+      permissionDecisionReason: verdict.reason,
     },
   };
   return { exitCode: 0, stdout: `${JSON.stringify(output)}\n`, stderr: "" };
 }
 
-/**
- * Whether the tree has uncommitted or untracked changes, or commits ahead of
- * its upstream, or of origin/main with no upstream. When git can't answer,
- * the work counts as unfinished, so the check runs.
- */
-function hasUnfinishedWork(cwd: string): boolean {
-  if (git(cwd, ["status", "--porcelain"]) !== "") return true;
+function gitConfirmsCleanAndPushed(cwd: string): boolean {
+  if (git(cwd, ["status", "--porcelain"]) !== "") return false;
   const ahead =
     git(cwd, ["rev-list", "--count", "@{upstream}..HEAD"]) ??
     git(cwd, ["rev-list", "--count", "origin/main..HEAD"]);
-  return ahead !== "0";
+  return ahead === "0";
 }
 
-/** Runs git in `cwd`: its trimmed stdout, or undefined when it failed. */
 function git(cwd: string, args: string[]): string | undefined {
   const result = spawnSync("git", args, { cwd, encoding: "utf8" });
   return result.status === 0 ? result.stdout.trim() : undefined;
 }
 
-/**
- * Names each failed step with the tail of its output, sharing the cap
- * evenly between them.
- */
 function redReason(failed: readonly StepResult[]): string {
   const head = `npm run check failed: ${failed.map((r) => r.name).join(", ")}. Fix them before ending your turn. The tail of each failed step's output:\n`;
   const sections = failed.map((r) => `\n== ${r.name} ==\n`);
   const room =
-    reasonCap - Buffer.byteLength(head) - Buffer.byteLength(sections.join(""));
+    reasonMaxBytes -
+    Buffer.byteLength(head) -
+    Buffer.byteLength(sections.join(""));
   const share = Math.max(0, Math.floor(room / failed.length));
   return (
     head +
@@ -201,7 +178,6 @@ function redReason(failed: readonly StepResult[]): string {
   );
 }
 
-/** The last `max` bytes of `text`, cut at a line start when one is in reach. */
 function tail(text: string, max: number): string {
   const bytes = Buffer.from(text);
   if (bytes.length <= max) return text;
@@ -213,7 +189,6 @@ function tail(text: string, max: number): string {
   return `${marker}${kept.slice(kept.indexOf("\n") + 1)}`;
 }
 
-/** Runs one step, its stdout and stderr captured together in arrival order. */
 function runStep(
   step: Step,
   cwd: string,
