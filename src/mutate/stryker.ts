@@ -71,7 +71,7 @@ export async function readFloor(clone: ThrowawayClone): Promise<number> {
 
 async function readConfig(clone: ThrowawayClone): Promise<Config> {
   try {
-    const source = await readFile(join(clone.root, configPath), "utf8");
+    const source = await readFile(join(clone.realRoot, configPath), "utf8");
     return configSchema.parse(JSON.parse(source));
   } catch (error) {
     throw new StrykerError(
@@ -103,7 +103,7 @@ async function run(
   const packagePath = import.meta.resolve("@stryker-mutator/core/package.json");
   const stryker = fileURLToPath(new URL("./bin/stryker.js", packagePath));
   const child = spawn(process.execPath, [stryker, "run", runConfigPath], {
-    cwd: clone.root,
+    cwd: clone.realRoot,
     env: clone.env,
   });
   const [stdout, stderr, [exitCode]] = await Promise.all([

@@ -31,7 +31,11 @@ export async function mutateChanged(
 function onChangedLines(report: Report, changed: ChangedLines): Report {
   const files = Object.entries(report.files).map(([file, result]) => {
     const isChanged = (line: number) =>
-      changed.get(file)?.some(({ start, end }) => start <= line && line <= end);
+      changed
+        .get(file)
+        ?.some(
+          ({ firstLine, lastLine }) => firstLine <= line && line <= lastLine,
+        );
     const mutants = result.mutants.filter(
       ({ location: { start, end } }) =>
         isChanged(start.line) || isChanged(end.line),

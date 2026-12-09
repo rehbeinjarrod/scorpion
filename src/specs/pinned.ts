@@ -180,8 +180,8 @@ async function pathInClone(
   file: string,
 ): Promise<string | null> {
   try {
-    const path = await realpath(join(clone.root, file));
-    return path.startsWith(clone.root + sep) ? path : null;
+    const path = await realpath(join(clone.realRoot, file));
+    return path.startsWith(clone.realRoot + sep) ? path : null;
   } catch {
     return null;
   }

@@ -81,8 +81,8 @@
       "mutation": [
         {
           "file": "tests/helpers/temp-folder.ts",
-          "text": "const folder = await mkdtemp(join(tmpdir(), `${tempPrefix}${name}-`));",
-          "replacement": "const folder = join(tmpdir(), `${tempPrefix}${name}-${Math.random()}`);"
+          "text": "const folder = await mkdtemp(join(tmpdir(), `${sweptFolderPrefix}${name}-`));",
+          "replacement": "const folder = join(tmpdir(), `${sweptFolderPrefix}${name}-${Math.random()}`);"
         },
         {
           "file": "tests/helpers/temp-folder.ts",
@@ -189,18 +189,18 @@
       "mutation": [
         {
           "file": "src/temp/sweep.ts",
-          "text": "    if (!name.startsWith(tempPrefix)) continue;\n",
+          "text": "    if (!name.startsWith(sweptFolderPrefix)) continue;\n",
           "replacement": ""
         },
         {
           "file": "src/temp/sweep.ts",
-          "text": "!name.startsWith(tempPrefix)",
-          "replacement": "!name.includes(tempPrefix)"
+          "text": "!name.startsWith(sweptFolderPrefix)",
+          "replacement": "!name.includes(sweptFolderPrefix)"
         },
         {
           "file": "src/temp/sweep.ts",
-          "text": "(await readdir(tempFolder)).sort()) {\n    if (!name.startsWith(tempPrefix)) continue;",
-          "replacement": "(\n    await readdir(tempFolder, { recursive: true })\n  ).sort()) {\n    if (!name.split(\"/\").at(-1)?.startsWith(tempPrefix)) continue;"
+          "text": "(await readdir(tempFolder)).sort()) {\n    if (!name.startsWith(sweptFolderPrefix)) continue;",
+          "replacement": "(\n    await readdir(tempFolder, { recursive: true })\n  ).sort()) {\n    if (!name.split(\"/\").at(-1)?.startsWith(sweptFolderPrefix)) continue;"
         }
       ],
       "evalCase": null

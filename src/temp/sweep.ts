@@ -1,6 +1,6 @@
 import { lstat, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { tempPrefix } from "../git/clone.ts";
+import { sweptFolderPrefix } from "../git/clone.ts";
 
 export type SweepResult = {
   removed: string[];
@@ -16,7 +16,7 @@ export async function sweepTemp(
 ): Promise<SweepResult> {
   const result: SweepResult = { removed: [], failed: [] };
   for (const name of (await readdir(tempFolder)).sort()) {
-    if (!name.startsWith(tempPrefix)) continue;
+    if (!name.startsWith(sweptFolderPrefix)) continue;
     const folder = join(tempFolder, name);
     try {
       const stats = await lstat(folder);

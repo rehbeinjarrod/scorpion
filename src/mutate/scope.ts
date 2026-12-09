@@ -14,7 +14,7 @@ export async function changedInScope(
   clone: ThrowawayClone,
   commit: string,
 ): Promise<ChangedLines> {
-  const changed = await changedLines(clone.root, commit, clone.env);
+  const changed = await changedLines(clone.realRoot, commit, clone.env);
   return new Map(
     [...changed].filter(
       ([path]) =>
