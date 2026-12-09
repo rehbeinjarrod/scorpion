@@ -1138,7 +1138,7 @@
         },
         {
           "file": "src/check/cli.ts",
-          "text": "permissionDecisionReason: verdict.reason",
+          "text": "permissionDecisionReason: reason",
           "replacement": "permissionDecisionReason: \"Refused\""
         }
       ],

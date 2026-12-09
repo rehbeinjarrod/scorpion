@@ -1,7 +1,10 @@
 import { findCommandsAtAnyDepth, type UnexpandedWord } from "./shell-words.ts";
-import type { Verdict } from "./verdict.ts";
 
-export function judgePush(stdin: string): Verdict {
+export type PushVerdict =
+  | { refused: false }
+  | { refused: true; reason: string };
+
+export function judgePush(stdin: string): PushVerdict {
   const command = bashCommand(stdin);
   const inputHoldsNoCommand = command === undefined;
   if (inputHoldsNoCommand) return { refused: false };

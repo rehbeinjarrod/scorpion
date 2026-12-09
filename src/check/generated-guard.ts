@@ -1,5 +1,4 @@
 import { join, relative, resolve, sep } from "node:path";
-import type { Verdict } from "./verdict.ts";
 
 const generatedFolders = [
   {
@@ -14,14 +13,16 @@ const generatedFolders = [
   },
 ];
 
-export function judgeGeneratedEdit(stdin: string, repoRoot: string): Verdict {
+export function refusalOfGeneratedEdit(
+  stdin: string,
+  repoRoot: string,
+): string | undefined {
   const target = editedFile(stdin, repoRoot);
-  if (target === undefined) return { refused: false };
+  if (target === undefined) return undefined;
   const path = relative(repoRoot, target);
-  const match = generatedFolders.find(({ folder }) =>
+  return generatedFolders.find(({ folder }) =>
     path.startsWith(`${folder}${sep}`),
-  );
-  return match ? { refused: true, reason: match.reason } : { refused: false };
+  )?.reason;
 }
 
 function editedFile(stdin: string, repoRoot: string): string | undefined {
@@ -36,8 +37,7 @@ function editedFile(stdin: string, repoRoot: string): string | undefined {
   const tool = input.tool_input;
   if (typeof tool !== "object" || tool === null || !("file_path" in tool))
     return undefined;
-  if (typeof tool.file_path !== "string" || tool.file_path === "")
-    return undefined;
+  if (typeof tool.file_path !== "string") return undefined;
   const cwd =
     "cwd" in input && typeof input.cwd === "string" ? input.cwd : repoRoot;
   return resolve(cwd, tool.file_path);

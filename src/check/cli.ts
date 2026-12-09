@@ -1,10 +1,8 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { judgeGeneratedEdit } from "./generated-guard.ts";
-
+import { refusalOfGeneratedEdit } from "./generated-guard.ts";
 import { judgePush } from "./push-guard.ts";
-import type { Verdict } from "./verdict.ts";
 
 export type Step = {
   name: string;
@@ -149,24 +147,27 @@ function blockWith(reason: string): CheckOutput {
 }
 
 function hookPush(input: CheckInput): CheckOutput {
-  return denyWhenRefused(judgePush(input.stdin ?? ""));
+  const verdict = judgePush(input.stdin ?? "");
+  return denyWhenRefused(verdict.refused ? verdict.reason : undefined);
 }
 
 function hookGenerated(input: CheckInput): CheckOutput {
-  return denyWhenRefused(judgeGeneratedEdit(input.stdin ?? "", input.repoRoot));
+  return denyWhenRefused(
+    refusalOfGeneratedEdit(input.stdin ?? "", input.repoRoot),
+  );
 }
 
 /**
  * It denies with JSON and exit 0, and is silent otherwise, so Claude Code's own
  * permission rules still decide every other tool call.
  */
-function denyWhenRefused(verdict: Verdict): CheckOutput {
-  if (!verdict.refused) return { exitCode: 0, stdout: "", stderr: "" };
+function denyWhenRefused(reason: string | undefined): CheckOutput {
+  if (reason === undefined) return { exitCode: 0, stdout: "", stderr: "" };
   const output = {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
-      permissionDecisionReason: verdict.reason,
+      permissionDecisionReason: reason,
     },
   };
   return { exitCode: 0, stdout: `${JSON.stringify(output)}\n`, stderr: "" };

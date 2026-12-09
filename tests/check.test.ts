@@ -183,6 +183,7 @@ describe("check", () => {
       ["nonsense"],
       ["nonsense", "stop"],
       ["nonsense", "push"],
+      ["nonsense", "generated"],
       ["hook"],
       ["hook", "nonsense"],
       ["hook", "push", "--skip"],

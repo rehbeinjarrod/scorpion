@@ -3,7 +3,11 @@ import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { type CheckOutput, runCheck } from "../src/check/cli.ts";
+import {
+  type CheckOutput,
+  hookReadsStdin,
+  runCheck,
+} from "../src/check/cli.ts";
 import {
   assertSilent,
   denial,
@@ -121,7 +125,6 @@ describe("check hook generated", () => {
       '{"tool_input":{}}',
       '{"tool_input":{"file_path":""}}',
       '{"tool_input":{"file_path":["schemas/doc.json"]}}',
-      '{"cwd":7,"tool_input":{"file_path":"/elsewhere/a.json"}}',
     ])
       assertSilent(await hookGenerated(stdin), String(stdin));
   });
@@ -130,6 +133,12 @@ describe("check hook generated", () => {
     denial(
       await hookGenerated('{"tool_input":{"file_path":"schemas/doc.json"}}'),
       "no cwd",
+    );
+    denial(
+      await hookGenerated(
+        '{"cwd":7,"tool_input":{"file_path":"schemas/doc.json"}}',
+      ),
+      "a cwd that isn't a string",
     );
   });
 
@@ -141,6 +150,20 @@ describe("check hook generated", () => {
     });
     assert.equal(result.exitCode, 2);
     assert.match(result.stderr, /check hook generated/);
+  });
+
+  test("its script reads stdin for hook push and hook generated only", () => {
+    assert.equal(hookReadsStdin(["hook", "push"]), true);
+    assert.equal(hookReadsStdin(["hook", "generated"]), true);
+    for (const args of [
+      [],
+      ["hook"],
+      ["hook", "stop"],
+      ["push"],
+      ["generated"],
+      ["nonsense", "generated"],
+    ])
+      assert.equal(hookReadsStdin(args), false, args.join(" "));
   });
 
   test("the usage text covers it", async () => {
