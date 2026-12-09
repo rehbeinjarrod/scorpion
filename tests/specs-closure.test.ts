@@ -19,11 +19,6 @@ async function writeFiles(cwd: string, files: Record<string, string>) {
   }
 }
 
-/**
- * A temporary git repo whose `main` holds one commit of `base`, checked out
- * on a `close-spec-1` branch that commits `changes` on top, after `main`
- * moved on with `mainLater` so the merge base is not `main`'s tip.
- */
 async function closureRepo(
   changes: Record<string, string>,
   mainLater: Record<string, string> = { "src/later.ts": "later\n" },

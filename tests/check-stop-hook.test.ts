@@ -11,7 +11,6 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
-/** Every file the check command loads. */
 const checkFiles = [
   "scripts/check.ts",
   ...readdirSync(join(repoRoot, "src", "check")).map(
@@ -19,10 +18,6 @@ const checkFiles = [
   ),
 ];
 
-/**
- * A fake step: node prints `output` and exits with `exitCode`. `output` is a
- * JavaScript expression, so a long output needn't fit in an argument.
- */
 function step(
   name: string,
   exitCode: number,
@@ -41,10 +36,6 @@ function step(
 const red = [step("lint", 1), step("test", 0)];
 const green = [step("lint", 0), step("test", 0)];
 
-/**
- * A clone of a temporary bare `origin`, on `main`, pushed and clean, with
- * `node_modules` present and ignored, as a working checkout has it.
- */
 async function pushedCheckout(): Promise<string> {
   const root = await makeTempFolder("stop");
   const origin = join(root, "origin.git");
@@ -69,7 +60,6 @@ async function commit(cwd: string, file: string): Promise<void> {
   git(cwd, "commit", "--quiet", "-m", file);
 }
 
-/** A red step that leaves a file beside the checkout, and whether it ran. */
 function tracedStep(cwd: string): { traced: Step; ran: () => boolean } {
   const marker = join(cwd, "..", "ran");
   const traced = step(
@@ -80,11 +70,6 @@ function tracedStep(cwd: string): { traced: Step; ran: () => boolean } {
   return { traced, ran: () => existsSync(marker) };
 }
 
-/**
- * Runs the real CLI, as Claude Code does, with the Stop input on stdin. The
- * repo's check files are copied into a checkout with no package.json, so every
- * npm step fails and the check is red.
- */
 async function runCli(args: string[], stopHookActive: boolean) {
   const cwd = await pushedCheckout();
   for (const path of checkFiles) {
@@ -108,7 +93,6 @@ async function stop(cwd: string, steps: readonly Step[]) {
   return runCheck({ args: ["hook", "stop"], cwd, steps });
 }
 
-/** Parses a blocking result, asserting it is the hook's block JSON. */
 function block(result: { exitCode: number; stdout: string }): string {
   assert.equal(result.exitCode, 0);
   const json = JSON.parse(result.stdout) as {
@@ -229,7 +213,6 @@ end of test`,
       Buffer.byteLength(reason) <= 4096,
       `${Buffer.byteLength(reason)} bytes`,
     );
-    // Each tail starts at a line, after a mark that some output was cut.
     assert.match(
       reason,
       /\n== typecheck ==\n…\n(noise line\n)+the last line\n== test ==\n…\n(noise line\n)+the last line$/,
@@ -239,7 +222,6 @@ end of test`,
   test("the reason fills its 4,000 bytes with a line too long for it, cut between characters", async () => {
     const cwd = await pushedCheckout();
     await writeFile(join(cwd, "new.txt"), "new\n");
-    // Each ending moves the cut to another byte of the 4-byte character.
     for (const ending of ["", "a", "ab", "abc"]) {
       const long = `"😀".repeat(2_000) + "${ending}"`;
       const reason = block(
@@ -278,7 +260,6 @@ end of test`,
 });
 
 describe("check hook stop's wiring", () => {
-  /** Every command hook in a hooks file, with its event and timeout. */
   async function hooks(path: string) {
     const settings = JSON.parse(
       await readFile(join(repoRoot, path), "utf8"),
@@ -316,7 +297,6 @@ describe("check hook stop's wiring", () => {
   });
 
   test("the repo's settings run check's steps on no event but Stop, so never on SubagentStop", async () => {
-    // `hook push` is the one mode that runs no step.
     for (const hook of await hooks(".claude/settings.json"))
       if (runsCheck(hook.command) && !/ hook push\b/.test(hook.command))
         assert.equal(hook.event, "Stop");
@@ -328,8 +308,6 @@ describe("check hook stop's wiring", () => {
   });
 
   test("the check command reads no environment variable, so none can skip the hook", async () => {
-    // However it is reached: process.env, a destructured env or an import. The
-    // lookbehind passes git's --config-env, which the push guard names.
     for (const path of checkFiles)
       assert.doesNotMatch(
         await readFile(join(repoRoot, path), "utf8"),

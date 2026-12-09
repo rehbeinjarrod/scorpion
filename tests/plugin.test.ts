@@ -19,7 +19,6 @@ import { makeTestWiki } from "./helpers/test-wiki.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const pluginRoot = join(repoRoot, "plugin");
 
-/** The plugin's SessionStart command, as its hooks file declares it. */
 async function sessionStartCommand(): Promise<string> {
   const hooks = JSON.parse(
     await readFile(join(pluginRoot, "hooks", "hooks.json"), "utf8"),
@@ -32,10 +31,6 @@ async function sessionStartCommand(): Promise<string> {
   return commands[0];
 }
 
-/**
- * Runs the SessionStart command the way Claude Code does, with the plugin
- * root set, and `PATH` holding only `bin`.
- */
 async function runSessionStart(bin: string) {
   const child = spawnSync("/bin/sh", ["-c", await sessionStartCommand()], {
     env: { PATH: bin, CLAUDE_PLUGIN_ROOT: pluginRoot },
@@ -45,14 +40,12 @@ async function runSessionStart(bin: string) {
   return { exitCode: child.status, stdout: child.stdout, stderr: child.stderr };
 }
 
-/** A folder for `PATH` holding `sh`, and nothing else. */
 async function binWithoutNode(): Promise<string> {
   const bin = await makeTempFolder("bin");
   await symlink("/bin/sh", join(bin, "sh"));
   return bin;
 }
 
-/** A folder for `PATH` holding `sh` and a fake `node` reporting `version`. */
 async function binWithNode(version: string): Promise<string> {
   const bin = await binWithoutNode();
   const node = join(bin, "node");
@@ -96,12 +89,6 @@ describe("plugin SessionStart node check", () => {
   });
 });
 
-/**
- * Copies a committed bundle alone into a fresh temporary folder, with no
- * `node_modules` beside it or above it, and returns its path. Run in place,
- * Node would resolve a bare import from the repo's `node_modules`, so a
- * runtime dependency would go unnoticed.
- */
 async function isolatedBundle(name: string): Promise<string> {
   const dir = await makeTempFolder("bundle");
   const bundle = join(dir, name);
@@ -110,10 +97,8 @@ async function isolatedBundle(name: string): Promise<string> {
 }
 
 describe("plugin bundle", () => {
-  // A new bundle needs its own run test below, beside the wiki bundle's.
   test("the wiki bundle is the only committed bundle", async () => {
     assert.deepEqual(await readdir(join(pluginRoot, "dist")), ["wiki.mjs"]);
-    // Nor does the build make one that isn't committed yet.
     const { stderr } = await runCheckGenerated({ repoRoot });
     assert.doesNotMatch(stderr, /plugin\/dist\/\S+ is missing/);
   });
@@ -146,8 +131,6 @@ describe("plugin bundle", () => {
 });
 
 describe("plugin manifest", () => {
-  // Strict validation fails without them. The version is bumped as shipped
-  // content changes, so only its shape is pinned.
   test("plugin.json has a semver version and an author with a name", async () => {
     const manifest = JSON.parse(
       await readFile(join(pluginRoot, ".claude-plugin", "plugin.json"), "utf8"),

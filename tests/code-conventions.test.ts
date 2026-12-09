@@ -5,21 +5,14 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runRepoScript } from "./helpers/repo-script.ts";
 
-/** A folder in each part of the repo that holds code. */
 const codeFolders = ["src/wiki", "scripts", "tests"];
 
-/**
- * Runs the repo's `lint` script on `files` and asserts that it fails on
- * `rule` alone, so nothing else in the fixture can be what failed it. Returns
- * the output.
- */
 async function assertLintFails(
   rule: string,
   files: Record<string, string>,
 ): Promise<string> {
   const { exitCode, output } = await runRepoScript("lint", files);
   assert.equal(exitCode, 1, output);
-  // Each finding opens with its place, then its rule.
   const found = output.matchAll(/^\S+ (lint\/\S+|assist\/\S+|format)\s/gm);
   assert.deepEqual(
     new Set([...found].map((match) => match[1])),
@@ -50,7 +43,6 @@ describe("lint", () => {
     });
   });
 
-  // None of Biome's info-level rules is a written convention.
   test("passes a finding Biome gives info level by default", async () => {
     const { exitCode, output } = await runRepoScript("lint", {
       "src/wiki/page.ts":
@@ -117,7 +109,6 @@ describe("lint", () => {
     }
   });
 
-  /** Asserts that `lint` refuses `from` importing `to`, and names the fix. */
   async function assertImportRefused(from: string, to: string): Promise<void> {
     const output = await assertLintFails("lint/style/noRestrictedImports", {
       [from]: `export { b } from "${to}";\n`,
@@ -135,7 +126,6 @@ describe("lint", () => {
       (name) => !shared.includes(name),
     );
     assert.ok(commands.length > 1);
-    // Each imports the one before it, so each is tried on both sides.
     for (const [i, folder] of commands.entries()) {
       await assertImportRefused(
         `src/${folder}/a.ts`,
@@ -231,7 +221,6 @@ describe("lint", () => {
       for (const name of files) {
         assert.doesNotMatch(
           await readFile(join(root, name), "utf8"),
-          // A suppression may name the rule, its group or all of lint.
           /biome-ignore(?:-all|-start)?\s+lint(?:\/nursery(?:\/noUnsafeTypeAssertion)?)?(?![\w/])/,
           `${folder}/${name}`,
         );
@@ -257,10 +246,6 @@ describe("lint", () => {
 });
 
 describe("typecheck", () => {
-  /**
-   * Asserts that `code` fails `typecheck` as non-erasable in every folder that
-   * holds code, and passes `lint`.
-   */
   async function assertNotErasable(code: string): Promise<void> {
     const paths = codeFolders.map((folder) => `${folder}/page.ts`);
     const files = Object.fromEntries(paths.map((path) => [path, code]));

@@ -9,12 +9,6 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const helper = new URL("./helpers/temp-folder.ts", import.meta.url).href;
 
-/**
- * Runs `body` as a test file in a child process whose temp folder is empty to
- * start with. `body` can call `make()`, which makes a folder holding a file
- * and records its path. Returns the run's exit code and output, the folders
- * made, and what is left in the temp folder.
- */
 async function runTestFile(body: string) {
   const root = await makeTempFolder("helper");
   const temp = join(root, "temp");
@@ -114,11 +108,13 @@ describe("the tests' temp folders", () => {
     const files = (await readdir(tests, { recursive: true })).filter((file) =>
       file.endsWith(".ts"),
     );
+    const namesSplitSoThisFileDoesNotMatch = ["mkd" + "temp", "tmp" + "dir"];
+    const tempFolderCall = new RegExp(
+      `\\b(${namesSplitSoThisFileDoesNotMatch.join("|")})`,
+    );
     const direct: string[] = [];
     for (const file of files) {
-      // Any use of either name counts: a folder can also be made by hand in
-      // the system's. Written so that the pattern doesn't match itself.
-      if (/\bmkdtemp|\btmpdir/.test(await readFile(join(tests, file), "utf8")))
+      if (tempFolderCall.test(await readFile(join(tests, file), "utf8")))
         direct.push(file);
     }
     assert.deepEqual(direct, [join("helpers", "temp-folder.ts")]);

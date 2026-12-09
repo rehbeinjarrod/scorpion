@@ -23,20 +23,17 @@ const now = new Date("2026-12-07T12:00:00Z");
 const anHourAgo = new Date("2026-12-07T11:00:00Z");
 const underAnHourAgo = new Date("2026-12-07T11:00:01Z");
 
-/** Makes a folder holding a file, last modified at `modified`. */
 async function makeFolder(path: string, modified = anHourAgo) {
   await mkdir(path, { recursive: true });
   await writeFile(join(path, "file"), "");
   await utimes(path, modified, modified);
 }
 
-/** Sweeps `tempFolder` as at `now`. */
 async function sweep(tempFolder: string, input: Partial<TempInput> = {}) {
   const result = await runTemp({ args: ["sweep"], tempFolder, now, ...input });
   return { ...result, json: JSON.parse(result.stdout) };
 }
 
-/** Asserts that a sweep of `temp` removes nothing and leaves `names` in it. */
 async function assertLeaves(
   temp: string,
   names: string[],
@@ -46,6 +43,18 @@ async function assertLeaves(
   assert.deepEqual(result.json, { removed: [], failed: [] });
   assert.equal(result.exitCode, 0);
   assert.deepEqual((await readdir(temp)).sort(), names);
+}
+
+async function untilRemovedBy(
+  sweeping: Promise<unknown>,
+  path: string,
+): Promise<void> {
+  let done = false;
+  const finish = () => {
+    done = true;
+  };
+  sweeping.then(finish, finish);
+  while (existsSync(path) && !done) await setImmediate();
 }
 
 describe("temp sweep", () => {
@@ -101,9 +110,10 @@ describe("temp sweep", () => {
     const temp = await makeTempFolder("sweep");
     await makeFolder(join(temp, "target"));
     await symlink(join(temp, "target"), join(temp, "scorpion-link"));
-    // The link itself is new, so a sweep a day on is what its age can't stop.
-    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    await assertLeaves(temp, ["scorpion-link", "target"], { now: tomorrow });
+    const onceTheNewLinkIsADayOld = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await assertLeaves(temp, ["scorpion-link", "target"], {
+      now: onceTheNewLinkIsADayOld,
+    });
     assert.deepEqual(await readdir(join(temp, "target")), ["file"]);
   });
 
@@ -118,7 +128,6 @@ describe("temp sweep", () => {
     await utimes(stuck, anHourAgo, anHourAgo);
     await makeFolder(join(temp, "scorpion-b"));
 
-    // Unlocked again whatever happens, so the helper can remove it.
     const result = await sweep(temp).finally(() => chmod(locked, 0o700));
     assert.deepEqual(result.json.removed, [join(temp, "scorpion-b")]);
     assert.equal(result.json.failed.length, 1);
@@ -134,17 +143,12 @@ describe("temp sweep", () => {
       join(temp, `scorpion-${String(i).padStart(3, "0")}`),
     );
     for (const folder of folders) await makeFolder(folder);
-    const [first, last] = [folders[0], folders.at(-1)];
-    assert.ok(first && last);
+    const [firstByName, lastByName] = [folders[0], folders.at(-1)];
+    assert.ok(firstByName && lastByName);
 
-    // The sweep goes in name order, so once the first folder is gone it has
-    // listed the last and is far from reaching it.
-    let done = false;
-    const sweeping = sweep(temp).finally(() => {
-      done = true;
-    });
-    while (existsSync(first) && !done) await setImmediate();
-    rmSync(last, { recursive: true });
+    const sweeping = sweep(temp);
+    await untilRemovedBy(sweeping, firstByName);
+    rmSync(lastByName, { recursive: true });
 
     const result = await sweeping;
     assert.deepEqual(result.json, {
