@@ -24,6 +24,26 @@
             "type": "command",
             "if": "Write(docs/research/archives/**)",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/wiki.ts hook guard"
+          },
+          {
+            "type": "command",
+            "if": "Edit(schemas/**)",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/check.ts hook generated || exit 1"
+          },
+          {
+            "type": "command",
+            "if": "Write(schemas/**)",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/check.ts hook generated || exit 1"
+          },
+          {
+            "type": "command",
+            "if": "Edit(plugin/dist/**)",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/check.ts hook generated || exit 1"
+          },
+          {
+            "type": "command",
+            "if": "Write(plugin/dist/**)",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/check.ts hook generated || exit 1"
           }
         ]
       },
