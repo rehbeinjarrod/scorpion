@@ -161,6 +161,23 @@ describe("lint", () => {
     await assertImportRefused("src/wiki/a.ts", "../../src/docs/b.ts");
   });
 
+  test("fails on the wiki's presence check importing anything but a Node built-in", async () => {
+    for (const specifier of [
+      "yaml",
+      "./structure.ts",
+      "../markdown/links.ts",
+    ]) {
+      const output = await assertLintFails("lint/style/noRestrictedImports", {
+        "src/wiki/presence.ts": `import "${specifier}";\n`,
+      });
+      assert.match(output, /scripts\/wiki\.ts loads it before any package/);
+    }
+    await assertLintPasses({
+      "src/wiki/presence.ts":
+        'import { readdir } from "node:fs/promises";\n\nexport const list = readdir;\n',
+    });
+  });
+
   test("fails on console in src", async () => {
     for (const method of ["log", "info", "warn", "error", "debug"]) {
       await assertLintFails("lint/suspicious/noConsole", {

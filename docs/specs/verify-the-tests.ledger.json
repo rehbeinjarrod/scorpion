@@ -1326,8 +1326,8 @@
         },
         {
           "file": "src/wiki/fix.ts",
-          "text": "  if (unlisted.length > 0 && (await kindOf(index)) === undefined) {\n    await writeFile(index, \"# Research index\\n\");\n  }\n  const byName = await filesByName(root);",
-          "replacement": "  const byName = await filesByName(root);\n  if (unlisted.length > 0 && (await kindOf(index)) === undefined) {\n    await writeFile(index, \"# Research index\\n\");\n  }"
+          "text": "  if (unlisted.length > 0) await createIndexIfMissing(index);\n  const byName = await filesByName(root);",
+          "replacement": "  const byName = await filesByName(root);\n  if (unlisted.length > 0) await createIndexIfMissing(index);"
         }
       ],
       "evalCase": null
@@ -1366,7 +1366,7 @@
       "mutation": [
         {
           "file": "src/wiki/move.ts",
-          "text": "const shortens = file !== future && inFolder && path.startsWith(\"../\");",
+          "text": "const shortens =\n        file !== future && shortensIntoTargetFolder(path, shortest);",
           "replacement": "const shortens = false;"
         },
         {

@@ -13,16 +13,14 @@ import { readLog, waitingToBeClipped } from "./log.ts";
 import { hasWiki, noWikiHookOutput } from "./presence.ts";
 import { indexFile, logFile, paraFolders } from "./structure.ts";
 
-/** The hook modes, one per Claude Code hook the repo wires up. */
 export const hookModes = ["guard", "lint", "summary"] as const;
 
 export type HookMode = (typeof hookModes)[number];
 
 /**
- * The fields of a hook's stdin JSON that the modes read. A malformed
- * `tool_input` or `file_path` is an error, since no mode can tell which file
- * it's about. Any other malformed field counts as missing: an error would let
- * the edit through, where the guard denies one it can't work out.
+ * A malformed field other than `tool_input` or `file_path` counts as missing:
+ * an error would let the edit through, where the guard denies one it can't
+ * work out.
  */
 const hookInput = z.object({
   cwd: z.string().optional().catch(undefined),
@@ -39,32 +37,23 @@ const hookInput = z.object({
 
 type HookInput = z.infer<typeof hookInput>;
 
-/** The folder of archived pages, which change only by a "See newer" line. */
 const archivesFolder = "archives";
 
-/** The one line ingest may give an archived page, linking its successor. */
 const seeNewerLine = /^See newer: \[[^\]]+\]\([^)\s]+\)$/;
 
 /** What a hook prints: an empty object changes nothing. */
 type HookOutput = Record<string, unknown>;
 
-/** How many log headings the session-start summary shows. */
 const logHeadingCount = 5;
 
 export class HookInputError extends Error {}
 
-/**
- * Runs a hook mode against the wiki at `wiki`, given the hook's stdin. When
- * there is no wiki (see `hasWiki`) every mode changes nothing, without
- * reading its input, and only the summary says so.
- */
 export async function runHook(
   mode: HookMode,
   stdin: string,
   wiki: string,
   repo: string,
 ): Promise<HookOutput> {
-  // scripts/wiki.ts makes the same check before loading this library.
   if (!(await hasWiki(wiki))) {
     return noWikiHookOutput(mode, displayPath(repo, wiki));
   }
@@ -95,13 +84,11 @@ function parseInput(stdin: string): HookInput {
   return result.data;
 }
 
-/** The absolute path of the file an Edit or Write names, if it names one. */
 function toolFile(input: HookInput, repo: string): string | undefined {
   const path = input.tool_input?.file_path;
   return path ? resolve(input.cwd ?? repo, path) : undefined;
 }
 
-/** The path of `file` from `dir`, or `undefined` when it's outside `dir`. */
 function inside(dir: string, file: string): string | undefined {
   const path = relative(dir, file);
   if (path === "" || path === ".." || path.startsWith(`..${sep}`)) {
@@ -110,13 +97,6 @@ function inside(dir: string, file: string): string | undefined {
   return isAbsolute(path) ? undefined : path;
 }
 
-/**
- * PreToolUse: denies an Edit or Write to a file in the sources folder that
- * already exists, unless lint reports it as an uncaptured source, so capture
- * can complete it. A source is locked once it counts as captured, and
- * attachments always are, even when lint fails. Also denies one to an archived
- * page that changes more than its "See newer" lines (see `archiveGuard`).
- */
 async function guard(
   input: HookInput,
   wiki: string,
@@ -142,14 +122,6 @@ async function guard(
   );
 }
 
-/**
- * Denies an Edit or Write to an archived page that exists, unless all it
- * changes is the "See newer" lines beneath the page's title and the blank
- * lines around them: ingest adds one, and rejecting that ingest takes it
- * out. A move rewrites an archived page's links itself, through the move
- * command, which runs wherever this hook can. An edit whose result can't be
- * worked out is denied.
- */
 async function archiveGuard(
   input: HookInput,
   wiki: string,
@@ -190,23 +162,22 @@ function afterTool(
     : before.replace(from, () => to);
 }
 
-/**
- * `text` with the run of blank and "See newer" lines straight after its
- * title, the first `# ` heading below the front matter, replaced by one blank
- * line, which is added when the run is empty.
- */
 function withoutSeeNewer(text: string): string {
   const lines = text.split("\n");
-  // The front matter's closing line, or -1 when there is no front matter.
-  const close = lines[0] === "---" ? lines.indexOf("---", 1) : -1;
-  if (lines[0] === "---" && close === -1) return text;
+  const body = bodyStart(lines);
   const title = lines.findIndex(
-    (line, i) => i > close && line.startsWith("# "),
+    (line, i) => i >= body && line.startsWith("# "),
   );
   if (title === -1) return text;
   let end = title + 1;
   while (lines[end] === "" || seeNewerLine.test(lines[end] ?? "")) end++;
   return [...lines.slice(0, title + 1), "", ...lines.slice(end)].join("\n");
+}
+
+function bodyStart(lines: readonly string[]): number {
+  if (lines[0] !== "---") return 0;
+  const close = lines.indexOf("---", 1);
+  return close === -1 ? lines.length : close + 1;
 }
 
 function deny(reason: string): HookOutput {
@@ -219,10 +190,6 @@ function deny(reason: string): HookOutput {
   };
 }
 
-/**
- * PostToolUse: lints the wiki and returns the findings in the page, index or
- * log that was just edited or written.
- */
 async function lintPage(
   input: HookInput,
   wiki: string,
@@ -240,7 +207,6 @@ async function lintPage(
   };
 }
 
-/** Whether `file` is a page in a PARA folder, or the index or log. */
 function isLintedFile(wiki: string, file: string): boolean {
   const path = inside(wiki, file);
   if (path === undefined || !path.endsWith(".md")) return false;
@@ -254,11 +220,6 @@ function describe(finding: Finding): string {
   return `${finding.rule}${at}: ${finding.message}`;
 }
 
-/**
- * SessionStart: the sources awaiting ingest (and capture), the URLs waiting
- * to be clipped, the draft and disputed page counts, and the last log
- * headings.
- */
 async function summary(wiki: string, repo: string): Promise<HookOutput> {
   const findings = await lintWiki(wiki, repo);
   const files = (rule: Finding["rule"]) =>
@@ -304,10 +265,6 @@ function listing(title: string, items: string[]): string[] {
     : [`${title}: ${items.length}`, ...items.map((item) => `- ${item}`)];
 }
 
-/**
- * The `url` of every clipping in the sources folder that counts as captured,
- * which is any not in `uncaptured`, given as lint displays it.
- */
 async function capturedClippingUrls(
   wiki: string,
   uncaptured: Set<string>,
@@ -321,7 +278,6 @@ async function capturedClippingUrls(
   return urls;
 }
 
-/** The `status` of every page, `undefined` for one without it. */
 async function pageStatuses(wiki: string): Promise<unknown[]> {
   const statuses: unknown[] = [];
   for (const folder of paraFolders) {
@@ -332,7 +288,6 @@ async function pageStatuses(wiki: string): Promise<unknown[]> {
   return statuses;
 }
 
-/** The file's front matter, empty when it has none that is a mapping. */
 async function frontMatterOf(path: string): Promise<Record<string, unknown>> {
   const frontMatter = readFrontMatter(await readFile(path, "utf8"));
   return frontMatter.ok && isMapping(frontMatter.data) ? frontMatter.data : {};
