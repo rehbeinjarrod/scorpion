@@ -1,23 +1,17 @@
 import * as z from "zod";
+import type { TextIfPresent } from "./judge-move.ts";
 
-/** The plugin's manifest, which holds its version, from the repo root. */
-export const manifestPath = "plugin/.claude-plugin/plugin.json";
+export const pluginManifestPath = "plugin/.claude-plugin/plugin.json";
 
 const manifest = z.object({ version: z.string().regex(/^\d+\.\d+\.\d+$/) });
 
-/** Whether a change to this path reaches installed users. */
 export function isShipped(path: string): boolean {
   return path.startsWith("plugin/") && !path.startsWith("plugin/evals/");
 }
 
-/**
- * What is wrong with the version of a plugin whose shipped content changed,
- * from its manifest's text before and after, each undefined when it isn't
- * there; or undefined when nothing is.
- */
 export function problemWithVersion(
-  before: string | undefined,
-  after: string | undefined,
+  before: TextIfPresent,
+  after: TextIfPresent,
 ): string | undefined {
   const to = versionIn(after);
   if (to === undefined)
@@ -27,7 +21,7 @@ export function problemWithVersion(
   return `Shipped content under plugin/ changed, so version must be higher than ${from}, not ${to}: installed users stay on their cached copy until it is raised`;
 }
 
-function versionIn(text: string | undefined): string | undefined {
+function versionIn(text: TextIfPresent): string | undefined {
   if (text === undefined) return undefined;
   try {
     return manifest.safeParse(JSON.parse(text)).data?.version;
@@ -36,7 +30,6 @@ function versionIn(text: string | undefined): string | undefined {
   }
 }
 
-/** Compares two MAJOR.MINOR.PATCH versions, number by number. */
 function isHigher(version: string, than: string): boolean {
   const others = than.split(".").map(Number);
   for (const [index, number] of version.split(".").map(Number).entries()) {

@@ -451,12 +451,53 @@ describe("history check: the command", () => {
   });
 
   test("says in a finding what the branch may not do", async () => {
-    const cwd = await branchRepo(
-      { [adrPath]: adrText("accepted") },
-      { [adrPath]: adrText("rejected") },
-    );
-    const { findings } = await history(cwd, "check", "--base", "main");
-    assert.match(findings[0]?.message ?? "", /from accepted to rejected/);
+    const specPath = "docs/specs/thing.md";
+    const spec = (text: string) => `---\ntype: spec\n---\n\n${text}`;
+    const cases: [Files, Files, string][] = [
+      [
+        { [adrPath]: adrText("accepted") },
+        { [adrPath]: adrText("rejected") },
+        "An ADR can't go from accepted to rejected",
+      ],
+      [
+        { [adrPath]: adrText("accepted") },
+        { [adrPath]: adrText("accepted", { text: "# Other\n" }) },
+        "An ADR that is accepted may change only its links' targets",
+      ],
+      [
+        { [adrPath]: adrText("proposed", { spec: issueUrl }) },
+        { [adrPath]: adrText("accepted", { text: "# Other\n" }) },
+        "An ADR going from proposed to accepted may change only its `status` and `spec` front-matter lines",
+      ],
+      [
+        { [adrPath]: adrText("accepted") },
+        { [adrPath]: adrText("superseded by ADR-0010", { text: "# Other\n" }) },
+        "An ADR going from accepted to superseded may change only its `status` front-matter line",
+      ],
+      [
+        { [adrPath]: adrText("unknown") },
+        { [adrPath]: adrText("accepted") },
+        "An ADR needs a valid status, and this one has none at the merge base",
+      ],
+      [
+        { [adrPath]: adrText("accepted") },
+        { [adrPath]: adrText("unknown") },
+        "An ADR needs a valid status, and this one has none on this branch",
+      ],
+      [
+        { [specPath]: spec("# Thing\n") },
+        { [specPath]: spec("# Other\n") },
+        "A landed spec that is landed may change only its links' targets",
+      ],
+    ];
+    for (const [before, after, message] of cases) {
+      const cwd = await branchRepo(before, after);
+      const { findings } = await history(cwd, "check", "--base", "main");
+      assert.deepEqual(
+        findings.map((finding) => finding.message),
+        [message],
+      );
+    }
   });
 
   test("exits 2 with usage on an unknown command or option, or without --base", async () => {

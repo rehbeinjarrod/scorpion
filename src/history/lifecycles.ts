@@ -4,41 +4,42 @@ import { adr } from "../schemas/adr.ts";
 import type { Lifecycle } from "./judge-move.ts";
 import {
   type AdrState,
-  adrMoves,
   adrStates,
+  allowedAdrMoves,
+  allowedLandedSpecMoves,
   type LandedSpecState,
-  landedSpecMoves,
 } from "./moves.ts";
 
-/** An ADR's lifecycle, read from its `status`. */
 export const adrLifecycle: Lifecycle<AdrState> = {
-  noun: "An ADR",
-  covers: (path) => isDocIn("docs/architecture/decisions/", path),
+  subject: "An ADR",
+  covers: (path) => isNonRulesDocIn("docs/architecture/decisions/", path),
   stateOf: (text) => {
     const front = readFrontMatter(text);
     if (!front.ok || !isMapping(front.data)) return undefined;
     const status = adr.shape.status.safeParse(front.data.status);
-    if (!status.success) return undefined;
-    // `superseded by ADR-NNNN` is the one status of several words.
-    const [word] = status.data.split(" ");
-    return adrStates.find((state) => state === word);
+    return status.success ? adrStateOf(status.data) : undefined;
   },
-  moves: adrMoves,
+  moves: allowedAdrMoves,
 };
 
-/** A landed spec's lifecycle: being in the folder is what makes it landed. */
 export const landedSpecLifecycle: Lifecycle<LandedSpecState> = {
-  noun: "A landed spec",
-  covers: (path) => isDocIn("docs/specs/", path),
+  subject: "A landed spec",
+  covers: (path) => isNonRulesDocIn("docs/specs/", path),
   stateOf: () => "landed",
-  moves: landedSpecMoves,
+  moves: allowedLandedSpecMoves,
 };
 
-/** Whether `path` is a Markdown file in `folder`, other than its rules file. */
-function isDocIn(folder: string, path: string): boolean {
+function adrStateOf(status: string): AdrState | undefined {
+  const state = status.startsWith("superseded by ") ? "superseded" : status;
+  return adrStates.find((known) => known === state);
+}
+
+const rulesFileName = "AGENTS.md";
+
+function isNonRulesDocIn(folder: string, path: string): boolean {
   return (
     path.startsWith(folder) &&
     /\.md$/i.test(path) &&
-    posix.basename(path) !== "AGENTS.md"
+    posix.basename(path) !== rulesFileName
   );
 }
