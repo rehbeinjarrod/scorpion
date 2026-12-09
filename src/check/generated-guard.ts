@@ -1,8 +1,5 @@
 import { join, relative, resolve, sep } from "node:path";
-
-export type EditVerdict =
-  | { refused: false }
-  | { refused: true; reason: string };
+import type { Verdict } from "./verdict.ts";
 
 const generatedFolders = [
   {
@@ -17,7 +14,7 @@ const generatedFolders = [
   },
 ];
 
-export function judgeEdit(stdin: string, repoRoot: string): EditVerdict {
+export function judgeGeneratedEdit(stdin: string, repoRoot: string): Verdict {
   const target = editedFile(stdin, repoRoot);
   if (target === undefined) return { refused: false };
   const path = relative(repoRoot, target);

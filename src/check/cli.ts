@@ -1,8 +1,10 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { judgeEdit } from "./generated-guard.ts";
+import { judgeGeneratedEdit } from "./generated-guard.ts";
+
 import { judgePush } from "./push-guard.ts";
+import type { Verdict } from "./verdict.ts";
 
 export type Step = {
   name: string;
@@ -72,6 +74,10 @@ read. check:generated stays the enforcer. Runs no step. Always exits 0.
 `;
 
 const reasonMaxBytes = 4000;
+
+export function hookReadsStdin(args: readonly string[]): boolean {
+  return args[0] === "hook" && (args[1] === "push" || args[1] === "generated");
+}
 
 export async function runCheck(input: CheckInput): Promise<CheckOutput> {
   const [first, second, ...rest] = input.args;
@@ -147,16 +153,14 @@ function hookPush(input: CheckInput): CheckOutput {
 }
 
 function hookGenerated(input: CheckInput): CheckOutput {
-  return denyWhenRefused(judgeEdit(input.stdin ?? "", input.repoRoot));
+  return denyWhenRefused(judgeGeneratedEdit(input.stdin ?? "", input.repoRoot));
 }
 
 /**
  * It denies with JSON and exit 0, and is silent otherwise, so Claude Code's own
  * permission rules still decide every other tool call.
  */
-function denyWhenRefused(
-  verdict: { refused: false } | { refused: true; reason: string },
-): CheckOutput {
+function denyWhenRefused(verdict: Verdict): CheckOutput {
   if (!verdict.refused) return { exitCode: 0, stdout: "", stderr: "" };
   const output = {
     hookSpecificOutput: {

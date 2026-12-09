@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { type CheckOutput, runCheck, type Step } from "../src/check/cli.ts";
-import { cleanEnv } from "./helpers/git.ts";
+import {
+  assertSilent,
+  denial,
+  hooksRunning,
+  runAsSettingsRun,
+} from "./helpers/hook-guard.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -38,25 +42,8 @@ async function refused(command: string): Promise<string> {
   return denial(await guard(command), command);
 }
 
-function denial(
-  result: { exitCode: number | null; stdout: string; stderr: string },
-  command: string,
-): string {
-  assert.equal(result.exitCode, 0, command);
-  assert.equal(result.stderr, "", command);
-  assert.notEqual(result.stdout, "", `allowed: ${command}`);
-  const { hookSpecificOutput: output } = JSON.parse(result.stdout);
-  assert.equal(output.hookEventName, "PreToolUse");
-  assert.equal(output.permissionDecision, "deny");
-  return output.permissionDecisionReason;
-}
-
 async function allowed(command: string): Promise<void> {
   assertSilent(await guard(command), command);
-}
-
-function assertSilent(result: CheckOutput, message: string): void {
-  assert.deepEqual(result, { exitCode: 0, stdout: "", stderr: "" }, message);
 }
 
 describe("check hook push", () => {
@@ -293,38 +280,10 @@ describe("check hook push", () => {
 });
 
 describe("check hook push's wiring", () => {
-  type Hook = { type: string; command: string };
-
-  async function guardHooks(path: string) {
-    const settings = JSON.parse(
-      await readFile(join(repoRoot, path), "utf8"),
-    ) as { hooks: Record<string, { matcher?: string; hooks: Hook[] }[]> };
-    return Object.entries(settings.hooks).flatMap(([event, groups]) =>
-      groups.flatMap(({ matcher, hooks }) =>
-        hooks
-          .filter((hook) => /\bhook push\b/.test(hook.command))
-          .map((hook) => ({ event, matcher, hook })),
-      ),
-    );
-  }
-
-  async function runWired(cwd: string, command: string) {
-    const [wired] = await guardHooks(".claude/settings.json");
-    assert.ok(wired, "the settings don't run hook push");
-    const child = spawnSync("/bin/sh", ["-c", wired.hook.command], {
-      env: cleanEnv({ CLAUDE_PROJECT_DIR: cwd }),
-      encoding: "utf8",
-      input: hookInput(command),
-    });
-    return {
-      exitCode: child.status,
-      stdout: child.stdout,
-      stderr: child.stderr,
-    };
-  }
+  const pattern = /\bhook push\b/;
 
   test("the repo's settings run hook push before every Bash command, with no if and no onFailure", async () => {
-    assert.deepEqual(await guardHooks(".claude/settings.json"), [
+    assert.deepEqual(await hooksRunning(".claude/settings.json", pattern), [
       {
         event: "PreToolUse",
         matcher: "Bash",
@@ -338,7 +297,10 @@ describe("check hook push's wiring", () => {
   });
 
   test("the shipped plugin doesn't run hook push", async () => {
-    assert.deepEqual(await guardHooks("plugin/hooks/hooks.json"), []);
+    assert.deepEqual(
+      await hooksRunning("plugin/hooks/hooks.json", pattern),
+      [],
+    );
     assert.doesNotMatch(
       await readFile(
         join(repoRoot, "plugin/.claude-plugin/plugin.json"),
@@ -358,12 +320,18 @@ describe("check hook push's wiring", () => {
     await cp(join(repoRoot, "src", "check"), join(cwd, "src", "check"), {
       recursive: true,
     });
-    denial(await runWired(cwd, "git push --no-verify"), "git push --no-verify");
-    assert.deepEqual(await runWired(cwd, "git push"), {
-      exitCode: 0,
-      stdout: "",
-      stderr: "",
-    });
+    denial(
+      await runAsSettingsRun(pattern, cwd, hookInput("git push --no-verify")),
+      "git push --no-verify",
+    );
+    assert.deepEqual(
+      await runAsSettingsRun(pattern, cwd, hookInput("git push")),
+      {
+        exitCode: 0,
+        stdout: "",
+        stderr: "",
+      },
+    );
   });
 
   test("the settings' command lets the command through when the guard crashes or its mode is missing", async () => {
@@ -373,7 +341,7 @@ describe("check hook push's wiring", () => {
     await mkdir(join(cwd, "scripts"));
     for (const script of ["throw new Error('crash');", "process.exit(2);"]) {
       await writeFile(join(cwd, "scripts", "check.ts"), script);
-      const result = await runWired(cwd, "ls");
+      const result = await runAsSettingsRun(pattern, cwd, hookInput("ls"));
       assert.equal(result.exitCode, 1, script);
       assert.equal(result.stdout, "", script);
     }

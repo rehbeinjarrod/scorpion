@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { type CheckOutput, runCheck } from "../src/check/cli.ts";
-import { cleanEnv } from "./helpers/git.ts";
+import {
+  assertSilent,
+  denial,
+  hooksRunning,
+  runAsSettingsRun,
+} from "./helpers/hook-guard.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -28,30 +32,13 @@ function hookInput(
   });
 }
 
-async function hookGenerated(
-  stdin?: string,
-  root: string = checkout,
-): Promise<CheckOutput> {
+async function hookGenerated(stdin?: string): Promise<CheckOutput> {
   return runCheck({
     args: ["hook", "generated"],
-    repoRoot: root,
+    repoRoot: checkout,
     steps: [],
     ...(stdin === undefined ? {} : { stdin }),
   });
-}
-
-function denial(result: CheckOutput, message: string): string {
-  assert.equal(result.exitCode, 0, message);
-  assert.equal(result.stderr, "", message);
-  assert.notEqual(result.stdout, "", `allowed: ${message}`);
-  const { hookSpecificOutput: output } = JSON.parse(result.stdout);
-  assert.equal(output.hookEventName, "PreToolUse");
-  assert.equal(output.permissionDecision, "deny");
-  return output.permissionDecisionReason;
-}
-
-function assertSilent(result: CheckOutput, message: string): void {
-  assert.deepEqual(result, { exitCode: 0, stdout: "", stderr: "" }, message);
 }
 
 describe("check hook generated", () => {
@@ -168,41 +155,12 @@ describe("check hook generated", () => {
 });
 
 describe("check hook generated's wiring", () => {
-  type Hook = { type: string; command: string; if?: string };
-
-  async function guardHooks(path: string) {
-    const settings = JSON.parse(
-      await readFile(join(repoRoot, path), "utf8"),
-    ) as { hooks: Record<string, { matcher?: string; hooks: Hook[] }[]> };
-    return Object.entries(settings.hooks).flatMap(([event, groups]) =>
-      groups.flatMap(({ matcher, hooks }) =>
-        hooks
-          .filter((hook) => /\bhook generated\b/.test(hook.command))
-          .map((hook) => ({ event, matcher, hook })),
-      ),
-    );
-  }
-
+  const pattern = /\bhook generated\b/;
   const command =
     'cd "$CLAUDE_PROJECT_DIR" && node scripts/check.ts hook generated || exit 1';
 
-  async function runWired(cwd: string, stdin: string) {
-    const [wired] = await guardHooks(".claude/settings.json");
-    assert.ok(wired, "the settings don't run hook generated");
-    const child = spawnSync("/bin/sh", ["-c", wired.hook.command], {
-      env: cleanEnv({ CLAUDE_PROJECT_DIR: cwd }),
-      encoding: "utf8",
-      input: stdin,
-    });
-    return {
-      exitCode: child.status ?? -1,
-      stdout: child.stdout,
-      stderr: child.stderr,
-    };
-  }
-
   test("the repo's settings run it before Edit and Write on each folder, four handlers in all", async () => {
-    const wired = await guardHooks(".claude/settings.json");
+    const wired = await hooksRunning(".claude/settings.json", pattern);
     assert.deepEqual(
       wired.map(({ event, hook }) => ({
         event,
@@ -226,7 +184,10 @@ describe("check hook generated's wiring", () => {
   });
 
   test("the shipped plugin doesn't run it", async () => {
-    assert.deepEqual(await guardHooks("plugin/hooks/hooks.json"), []);
+    assert.deepEqual(
+      await hooksRunning("plugin/hooks/hooks.json", pattern),
+      [],
+    );
     assert.doesNotMatch(
       await readFile(
         join(repoRoot, "plugin/.claude-plugin/plugin.json"),
@@ -247,11 +208,19 @@ describe("check hook generated's wiring", () => {
       recursive: true,
     });
     denial(
-      await runWired(cwd, hookInput("Edit", "schemas/doc.json", cwd)),
+      await runAsSettingsRun(
+        pattern,
+        cwd,
+        hookInput("Edit", "schemas/doc.json", cwd),
+      ),
       "schemas/doc.json",
     );
     assert.deepEqual(
-      await runWired(cwd, hookInput("Edit", "src/schemas/doc.ts", cwd)),
+      await runAsSettingsRun(
+        pattern,
+        cwd,
+        hookInput("Edit", "src/schemas/doc.ts", cwd),
+      ),
       { exitCode: 0, stdout: "", stderr: "" },
     );
   });
@@ -261,7 +230,8 @@ describe("check hook generated's wiring", () => {
     await mkdir(join(cwd, "scripts"));
     for (const script of ["throw new Error('crash');", "process.exit(2);"]) {
       await writeFile(join(cwd, "scripts", "check.ts"), script);
-      const result = await runWired(
+      const result = await runAsSettingsRun(
+        pattern,
         cwd,
         hookInput("Edit", "schemas/doc.json", cwd),
       );
