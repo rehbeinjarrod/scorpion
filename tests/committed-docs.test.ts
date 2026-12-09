@@ -264,31 +264,8 @@ describe("committed docs", () => {
     );
   });
 
-  describe("the root AGENTS.md's merge rule", () => {
-    const mergeRule = () => {
-      const code = codeSection();
-      const rule = code.split("\n\n").find((p) => /^Merge a PR\b/.test(p));
-      assert.ok(rule, "AGENTS.md's Code section has no merge rule paragraph");
-      return rule;
-    };
-
-    test("the Code section says to merge a PR only when CI is green on its head commit", () => {
-      assert.match(
-        mergeRule(),
-        /^Merge a PR only when CI is green on its head commit\b/,
-      );
-    });
-
-    test("the merge rule forbids git push --no-verify", () => {
-      assert.match(mergeRule(), /never push with `--no-verify`/i);
-    });
-
-    test("the merge rule names going public with required checks as what retires it", () => {
-      assert.match(
-        mergeRule(),
-        /going public with required checks retires this rule/i,
-      );
-    });
+  test("the Code section forbids git push --no-verify", () => {
+    assert.match(codeSection(), /^Never push with `--no-verify`\./m);
   });
 
   test("the wiki's rules say no build step starts a wiki operation", () => {

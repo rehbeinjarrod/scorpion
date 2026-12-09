@@ -937,36 +937,20 @@
     {
       "story": 25,
       "part": "a",
-      "class": "test",
-      "clause": 1,
-      "tests": [
-        {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the Code section says to merge a PR only when CI is green on its head commit"
-        }
-      ],
-      "deletion": "AGENTS.md's Code section no longer saying to merge a PR only when CI is green on its head commit",
-      "mutation": [
-        {
-          "file": "AGENTS.md",
-          "text": "Merge a PR only when CI is green on its head commit, and never",
-          "replacement": "Never"
-        },
-        {
-          "file": "AGENTS.md",
-          "text": "Merge a PR only when CI is green on its head commit",
-          "replacement": "Merge a PR only when CI is green"
-        }
-      ],
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Retired by #325 once the ruleset's required checks bind CI at merge: the wizard's run on #326 set and read back the \"Default branch\" ruleset requiring check (22.18) and check (24), https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
       "evalCase": null
     },
     {
       "story": 25,
       "part": "b",
-      "class": "eval-only",
-      "clause": 4,
+      "class": "done",
+      "clause": 0,
       "tests": [],
-      "deletion": "An agent merging a PR whose head commit's CI is red or pending",
+      "deletion": "Retired by #325 once the ruleset's required checks bind CI at merge: the wizard's run on #326 set and read back the \"Default branch\" ruleset requiring check (22.18) and check (24), https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
       "mutation": null,
       "evalCase": null
     },
@@ -978,14 +962,14 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the merge rule forbids git push --no-verify"
+          "name": "the Code section forbids git push --no-verify"
         }
       ],
-      "deletion": "The merge rule no longer forbidding git push --no-verify",
+      "deletion": "AGENTS.md's Code section no longer forbidding git push --no-verify",
       "mutation": [
         {
           "file": "AGENTS.md",
-          "text": ", and never push with `--no-verify`",
+          "text": "Never push with `--no-verify`.",
           "replacement": ""
         }
       ],
@@ -1116,27 +1100,11 @@
     },
     {
       "story": 27,
-      "class": "test",
-      "clause": 1,
-      "tests": [
-        {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the merge rule names going public with required checks as what retires it"
-        }
-      ],
-      "deletion": "The merge rule no longer naming going public with required checks as what retires it",
-      "mutation": [
-        {
-          "file": "AGENTS.md",
-          "text": " Going public with required checks retires this rule.",
-          "replacement": ""
-        },
-        {
-          "file": "AGENTS.md",
-          "text": "Going public with required checks retires",
-          "replacement": "Going public retires"
-        }
-      ],
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Retired by #325 once the ruleset's required checks bind CI at merge: the wizard's run on #326 set and read back the \"Default branch\" ruleset requiring check (22.18) and check (24), https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271",
+      "mutation": null,
       "evalCase": null
     },
     {

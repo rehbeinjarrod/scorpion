@@ -1375,7 +1375,7 @@
         },
         {
           "file": "tests/conventions.test.ts",
-          "text": "    if (tests.length === 0) problems.push(`${rule}: no test`);\n",
+          "text": "    if (tests.length === 0 && !citesIssueComment(cells[2]))\n      problems.push(`${rule}: no test`);\n",
           "replacement": ""
         },
         {

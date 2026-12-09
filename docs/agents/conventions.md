@@ -9,10 +9,10 @@ tags: [agents]
 
 Every rule in the root [AGENTS.md](../../AGENTS.md) and in the rules files for [architecture](../architecture/AGENTS.md), [specs](../specs/AGENTS.md) and the [research wiki](../research/AGENTS.md), with the **enforcer** that holds it (see [CONTEXT.md](../../CONTEXT.md)). The rules files say each rule in full; this table says what holds it.
 
-- **Enforcer**: the one check that fails when the rule is broken, named in code: a `tsc` option, a Biome rule, a script or a hook. `judgement` means nothing checks it, so you must.
-- **Test**: the test that proves the enforcer fails on a violation, as its file and its title, each in code. Separate several with `<br>`. A judgement row names none.
+- **Enforcer**: the one check that fails when the rule is broken, named in code: a `tsc` option, a Biome rule, a script, a hook or a GitHub setting. `judgement` means nothing checks it, so you must.
+- **Test**: the test that proves the enforcer fails on a violation, as its file and its title, each in code. Separate several with `<br>`. A GitHub setting, which no test reaches, links instead to the comment on one of this repo's issues that shows it read back from GitHub. A judgement row names none.
 
-[tests/conventions.test.ts](../../tests/conventions.test.ts) fails when a row names neither an enforcer nor `judgement`, when a row with an enforcer names no test, or when a named test doesn't exist. Whether every rule is listed is itself a judgement, held by code review.
+[tests/conventions.test.ts](../../tests/conventions.test.ts) fails when a row names neither an enforcer nor `judgement`, when a row with an enforcer names neither a test nor a link to a comment on one of this repo's issues, or when a named test doesn't exist. Whether every rule is listed is itself a judgement, held by code review.
 
 ## Repo and code
 
@@ -61,7 +61,7 @@ From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `n
 | Don't end a turn with `npm run check` red while the tree is dirty or unpushed | `check hook stop`, a `Stop` hook | `tests/check-stop-hook.test.ts` `blocks a red check on a tree with an uncommitted change`<br>`tests/check-stop-hook.test.ts` `blocks a red check on a clean tree with commits ahead of its upstream` |
 | Don't push with `npm run check` red | `.githooks/pre-push` | `tests/pre-push.test.ts` `aborts the push while npm run check fails` |
 | Never push with `--no-verify` or `-c core.hooksPath=…` | `check hook push`, a `PreToolUse` hook | `tests/check-push-hook.test.ts` `refuses a push with --no-verify in any position`<br>`tests/check-push-hook.test.ts` `refuses git -c core.hooksPath=… push, whatever the case of the setting's name` |
-| Merge a PR only when CI is green on its head commit | judgement | |
+| Merge a PR only when CI is green on its head commit | `Default branch`, the ruleset requiring `check (22.18)` and `check (24)` | [The wizard's run, read back from GitHub](https://github.com/rehbeinjarrod/scorpion/issues/326#issuecomment-7553607271) |
 | When the operator corrects you, fix the mistake, add the rule here, and give it the strongest enforcer that works, with a test that proves it fails on a violation | judgement | |
 | Give a lifecycle a transition table only when its status is one of a fixed set in a file, some move is forbidden, and a check can judge the move without knowing who approved it | judgement | |
 | Keep issues in GitHub Issues, managed with `gh` | judgement | |

@@ -29,6 +29,15 @@ function namedTests(
     .map(([file = "", ...title]) => ({ file, title: title.join(" ") }));
 }
 
+const issueComment =
+  /^https:\/\/github\.com\/rehbeinjarrod\/scorpion\/issues\/\d+#issuecomment-\d+$/;
+
+function citesIssueComment(node: Nodes | undefined): boolean {
+  if (!node) return false;
+  if (node.type === "link") return issueComment.test(node.url);
+  return "children" in node && node.children.some(citesIssueComment);
+}
+
 function titlesIn(file: string): Set<string> {
   const path = join(repoRoot, file);
   return existsSync(path)
@@ -53,7 +62,8 @@ function checkConventions(text: string): { rows: number; problems: string[] } {
     }
     if (codeSpans(cells[1]).length === 0)
       problems.push(`${rule}: neither an enforcer nor "judgement"`);
-    if (tests.length === 0) problems.push(`${rule}: no test`);
+    if (tests.length === 0 && !citesIssueComment(cells[2]))
+      problems.push(`${rule}: no test`);
     for (const { file, title } of tests) {
       if (!titlesIn(file).has(title))
         problems.push(`${rule}: no test "${title}" in ${file}`);
@@ -78,6 +88,8 @@ describe("the conventions table", () => {
     ).problems;
   const thisFile = "`tests/conventions.test.ts`";
   const existingTest = `${thisFile} \`a row naming neither an enforcer nor judgement fails\``;
+  const evidence =
+    "https://github.com/rehbeinjarrod/scorpion/issues/1#issuecomment-1";
 
   test("every row names judgement, or an enforcer and tests that exist", () => {
     const { rows, problems } = checkConventions(
@@ -108,6 +120,36 @@ describe("the conventions table", () => {
 
   test("a row with an enforcer and no test fails", () => {
     assert.deepEqual(problemsIn("| A | `lint` | |"), ["A: no test"]);
+  });
+
+  test("a row whose enforcer is a GitHub setting passes with an issue comment as its evidence", () => {
+    assert.deepEqual(
+      problemsIn(
+        `| A | \`ruleset\` | [the run](${evidence}) |`,
+        `| B | \`ruleset\` | ${existingTest}<br>[the run](${evidence}) |`,
+      ),
+      [],
+    );
+  });
+
+  test("a link that isn't to an issue comment on this repo is no evidence", () => {
+    for (const url of [
+      "https://github.com/rehbeinjarrod/scorpion/issues/326",
+      "https://github.com/someone/else/issues/1#issuecomment-1",
+      "https://github.com/rehbeinjarrod/scorpion/pull/327#issuecomment-1",
+      "https://example.com/rehbeinjarrod/scorpion/issues/326#issuecomment-1",
+      "../../tests/conventions.test.ts",
+    ]) {
+      assert.deepEqual(problemsIn(`| A | \`ruleset\` | [the run](${url}) |`), [
+        "A: no test",
+      ]);
+    }
+  });
+
+  test("a judgement row citing evidence fails", () => {
+    assert.deepEqual(problemsIn(`| A | judgement | [the run](${evidence}) |`), [
+      "A: a judgement row names a test",
+    ]);
   });
 
   test("a row naming a test that doesn't exist fails", () => {
