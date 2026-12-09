@@ -14,8 +14,6 @@ const ticketRule = (label: string) =>
 const workRule = (label: string) =>
   bullet(skill(), "## 2. Check the work", label);
 
-// What the agent does with the skill is eval-only until evals exist, so these
-// tests pin the skill's text, read in place.
 describe("starting the pr skill", () => {
   test("only the operator can start it", () => {
     const frontMatter = skill().split("---\n")[1] ?? "";

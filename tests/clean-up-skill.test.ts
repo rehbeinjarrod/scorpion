@@ -11,8 +11,6 @@ const skill = () =>
 const section = (heading: string) => markdownSection(skill(), heading);
 const intro = () => skill().split("\n## ")[0] ?? "";
 
-// What the agent does with the skill is eval-only until evals exist, so these
-// tests pin the skill's text, read in place.
 describe("starting the clean-up skill", () => {
   test("only the operator can start it", () => {
     const frontMatter = skill().split("---\n")[1] ?? "";

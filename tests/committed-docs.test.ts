@@ -8,12 +8,10 @@ import { bullet, section as markdownSection } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
-// The text under a heading, up to the next heading of level 1 to 3.
 function sectionOf(text: string, heading: string) {
   return text.split(heading)[1]?.split(/^#{1,3} /m)[0] ?? "";
 }
 
-// The root AGENTS.md's Code section.
 function codeSection() {
   return sectionOf(
     readFileSync(join(repoRoot, "AGENTS.md"), "utf8"),
@@ -21,7 +19,6 @@ function codeSection() {
   );
 }
 
-// A command's row in the Code section's commands table.
 function commandRow(command: string) {
   const row = codeSection()
     .split("\n")
@@ -35,8 +32,6 @@ function git(...args: string[]) {
 }
 
 describe("committed docs", () => {
-  // The glossary and the wiki's and specs' rules must be the same in every
-  // clone, so none can share the research wiki's local-only fate.
   for (const path of [
     "CONTEXT.md",
     "docs/research/AGENTS.md",
@@ -171,7 +166,6 @@ describe("committed docs", () => {
     }
   });
 
-  // Installed users stay on the cached copy until the version changes.
   test("the root AGENTS.md's Code section says to bump the plugin's version in any PR that changes shipped content", () => {
     const rule = codeSection()
       .split("\n\n")
@@ -202,8 +196,6 @@ describe("committed docs", () => {
     );
   });
 
-  // A private repo gets no required status checks, so only this written rule
-  // binds CI at merge; each clause gets its own test so a ledger row can name it.
   describe("the root AGENTS.md's merge rule", () => {
     const mergeRule = () => {
       const code = codeSection();
@@ -240,8 +232,6 @@ describe("committed docs", () => {
     assert.match(rules, /no build step starts a wiki operation/i);
   });
 
-  // Ingest, query, lint and review file and check goals the same way the
-  // rules define them, so a page's goal never drifts back to progress prose.
   const goalDefinitions: [path: string, find: (text: string) => string][] = [
     ["docs/research/AGENTS.md", (text) => sectionOf(text, "### Goals")],
     ...["wiki-ingest", "wiki-query", "wiki-lint", "wiki-review"].map(
@@ -286,8 +276,6 @@ describe("committed docs", () => {
     );
   });
 
-  // A proposed ADR may change while its spec is built, and an ADR that arose
-  // outside spec work still belongs to a spec.
   describe("the ADR rules file's ADRs and specs rules", () => {
     const adrsAndSpecs = () =>
       markdownSection(
@@ -317,7 +305,6 @@ describe("committed docs", () => {
     });
   });
 
-  // One glossary term names who approves everywhere.
   test("the ADR rules name the operator, not the human, as who accepts and rejects", () => {
     const rules = readFileSync(
       join(repoRoot, "docs/architecture/AGENTS.md"),
@@ -329,13 +316,10 @@ describe("committed docs", () => {
     assert.match(rules, /only the operator moves it to `rejected`/i);
   });
 
-  // Spec review classifies every story by one written rule, so a story's
-  // class doesn't depend on which reviewer run looked at it.
   describe("the specs rules file's story ledger rule", () => {
     const rules = () =>
       readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8");
     const section = (heading: string) => sectionOf(rules(), `### ${heading}\n`);
-    // A clause is its list item, up to the next clause.
     const clause = (n: number) =>
       section("Classifying a story")
         .split(new RegExp(`^${n}\\. `, "m"))[1]
@@ -351,9 +335,6 @@ describe("committed docs", () => {
       );
     });
 
-    // Each clause opens with its name and class, says what decides it, and
-    // carries a worked example linking a landed spec. One test per clause, so
-    // a ledger row can name it.
     const assertClause = (
       n: number,
       name: string,
@@ -417,12 +398,9 @@ describe("committed docs", () => {
     });
   });
 
-  // Specs are worked in their issue and land in the repo at closure, as the
-  // issue's final text, so the rules file must keep saying so.
   describe("the specs rules file's landing rules", () => {
     const rules = () =>
       readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8");
-    // Headings here are passed whole, hashes included.
     const where = () => markdownSection(rules(), "## Where a spec lives");
     const closureBullet = (label: string) =>
       bullet(rules(), "## Spec review and closure", label);
@@ -519,7 +497,6 @@ describe("committed docs", () => {
     });
   });
 
-  // A spec slices the requirements; the requirements never point back.
   describe("the specs rules file's specs and requirements rules", () => {
     const specsAndRequirements = () =>
       markdownSection(
@@ -553,7 +530,6 @@ describe("committed docs", () => {
     });
   });
 
-  // One meaning for each term across reviews, specs and code.
   describe("the glossary's terms for building the product", () => {
     const building = () =>
       sectionOf(
@@ -563,7 +539,6 @@ describe("committed docs", () => {
     const definition = (term: string) =>
       building().split(`**${term}**:\n`)[1]?.split("\n")[0] ?? "";
 
-    // One statically titled test per term, so a ledger row can name it.
     const assertDefines = (term: string, says: RegExp) => {
       const text = definition(term);
 
@@ -589,7 +564,6 @@ describe("committed docs", () => {
         /only an agent's judgement satisfies, so only an eval case can pin it/i,
       ));
 
-    // Re-checks Pinned so story 53 stays pinned on its own, apart from story 52's tests.
     test('CONTEXT.md reserves "pinned" for a deterministic test and "covered by an eval" for an eval case', () => {
       assertDefines("Pinned", /\bpinned when a named deterministic test\b/i);
       assertDefines(

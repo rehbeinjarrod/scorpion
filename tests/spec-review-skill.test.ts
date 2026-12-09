@@ -9,15 +9,11 @@ const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const skill = () =>
   readFileSync(join(repoRoot, ".claude/skills/spec-review/SKILL.md"), "utf8");
 const section = (heading: string) => markdownSection(skill(), heading);
-// A reviewer's brief is the one line opening with its bold label.
 const brief = (label: string) =>
   skill()
     .split("\n")
     .find((line) => line.startsWith(`**${label}**`)) ?? "";
 
-// Spec review writes and keeps each spec's story ledger, and groups its
-// findings. Its behaviour is eval-only until evals exist, so these tests pin
-// the skill's text, read in place.
 describe("the spec-review skill's story ledger and grouped findings", () => {
   const coverageBrief = () => brief("Coverage brief");
   const ledgerRule = () =>
@@ -246,9 +242,6 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
   });
 });
 
-// The review's shape: what it runs on, its two reviewers kept apart, and the
-// single outcome each run ends in. The skill and the specs rules both say it,
-// so these tests pin both, read in place.
 describe("the spec-review skill's reviewers, sift and outcomes", () => {
   const rules = () =>
     readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8");
@@ -374,10 +367,6 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
   });
 });
 
-// Closure's ADR handling and its PR: the clean outcome accepts the spec's
-// proposed ADRs, closes the spec issue, and leaves out an ADR the operator
-// rejected on a closure PR. The skill, the specs rules and the ADR rules all
-// say it, so these tests pin each, read in place.
 describe("the spec-review skill's closure ADRs, issue closing and rejection", () => {
   const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
   const cleanRule = () =>

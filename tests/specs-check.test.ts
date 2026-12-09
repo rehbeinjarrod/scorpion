@@ -9,14 +9,9 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
-/** The mutation `row` gives each row that names tests, and the file it changes. */
 const mutation = { file: "src/thing.ts", text: "the thing", replacement: "" };
 const mutatedFile = { [mutation.file]: "the thing\n" };
 
-/**
- * Builds a throwaway working folder with the given files, from its root, and
- * the file `row`'s mutation changes.
- */
 async function makeRepo(files: Record<string, string>): Promise<string> {
   const cwd = await makeTempFolder("specs");
   await mkdir(join(cwd, "docs", "specs"), { recursive: true });
@@ -38,7 +33,6 @@ const issue = "https://github.com/rehbeinjarrod/scorpion/issues/99";
 
 type Row = Record<string, unknown>;
 
-/** A row, with a mutation unless the overrides leave it no tests. */
 function row(overrides: Row = {}): Row {
   const tests = overrides.tests ?? [
     { file: "tests/thing.test.ts", name: "the thing works" },
@@ -200,7 +194,6 @@ describe("specs check: every ledger", () => {
     );
   });
 
-  /** The clauses each class allows. */
   const classClauses = {
     done: [0],
     test: [1, 2],
@@ -209,10 +202,7 @@ describe("specs check: every ledger", () => {
   };
 
   test("a row without one of its columns breaks the schema, whatever its class", async () => {
-    // Every column but `part`, which only a split story's rows carry.
     const cases = Object.entries(classClauses).flatMap(([cls, [clause]]) => {
-      // Naming a test where the class allows it, so no other rule covers for a
-      // missing `mutation`.
       const namesTests = cls === "test" || cls === "enforcer";
       const whole = row({
         class: cls,
@@ -340,7 +330,6 @@ describe("specs check: every ledger", () => {
     assert.match(result.findings[0]?.message ?? "", /"the thing"/);
   });
 
-  /** The sources in which `check` doesn't find a test titled `title`. */
   async function withoutTitle(sources: string[], title = "found") {
     const files = sources.map((_, index) => `tests/${index}.test.ts`);
     const cwd = await makeRepo({
@@ -378,8 +367,6 @@ describe("specs check: every ledger", () => {
       `f(/[/\`]/); ${title}`,
       `f(/[\\]/\`]/); ${title}`,
       `f(/[a]/, "/"); ${title}`,
-      // Read as a division, so the quote opens a string that ends with its line.
-      `if (x) /'/.exec(x);\n${title}`,
       ...keywords.split(" ").map((word) => `${word} /\`/; ${title}`),
       `${title} // the last line`,
       "test ( 'found' )",
@@ -387,6 +374,11 @@ describe("specs check: every ledger", () => {
       't.test("found");',
     ];
     assert.deepEqual(await withoutTitle(sources), []);
+  });
+
+  test("a regular expression after `)` is read as a division, so its quote opens a string that ends with its line", async () => {
+    const title = 'test("found", () => {});';
+    assert.deepEqual(await withoutTitle([`if (x) /'/.exec(x);\n${title}`]), []);
   });
 
   test("a title in a comment, a string or a regular expression, or in another call, isn't found", async () => {
@@ -567,7 +559,6 @@ describe("specs check: every ledger", () => {
   });
 });
 
-/** A landed spec for `issue`, with stories numbered 1 to `stories`. */
 function landedSpec(stories: number): string {
   const items = Array.from(
     { length: stories },

@@ -12,7 +12,6 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
-/** Files by path from the repo root; null is a file that isn't there. */
 type Files = Record<string, string | null>;
 
 async function commit(cwd: string, files: Files, message: string) {
@@ -29,10 +28,6 @@ async function commit(cwd: string, files: Files, message: string) {
   git(cwd, "commit", "--quiet", "--allow-empty", "-m", message);
 }
 
-/**
- * A temporary git repo whose `main` holds `before`, checked out on a branch
- * that commits `after` on top.
- */
 async function branchRepo(before: Files, after: Files): Promise<string> {
   const cwd = await makeTempFolder("history");
   git(cwd, "init", "--quiet", "--initial-branch=main");
@@ -52,7 +47,6 @@ async function history(cwd: string, ...args: string[]) {
   return { ...result, findings };
 }
 
-/** Each finding's rule and file, when a branch takes `before` to `after`. */
 async function findingsFor(before: Files, after: Files) {
   const cwd = await branchRepo(before, after);
   const { exitCode, findings } = await history(cwd, "check", "--base", "main");
@@ -87,7 +81,6 @@ describe("history check: ADRs", () => {
     rejected: "rejected",
     superseded: "superseded by ADR-0010",
   };
-  // Every other pair fails.
   const allowed: Record<string, string[]> = {
     new: ["proposed"],
     proposed: ["proposed", "accepted", "rejected", "deleted"],
@@ -98,7 +91,6 @@ describe("history check: ADRs", () => {
 
   test("only the moves in the spec's table pass, of every pair of statuses, new and deleted included", async () => {
     assert.deepEqual([...adrStates].sort(), Object.keys(statuses).sort());
-    // One repo holds an ADR for each pair, so each is judged on its own.
     const before: Files = { "README.md": "repo\n" };
     const after: Files = {};
     const expected: string[] = [];
@@ -106,7 +98,6 @@ describe("history check: ADRs", () => {
       for (const to of [...Object.keys(statuses), "deleted"]) {
         if (from === "new" && to === "deleted") continue;
         const path = `docs/architecture/decisions/${from}-${to}.md`;
-        // The same status needs some change to be in the diff: a link's target.
         const text =
           from === to ? body.replace("guides/thing", "guides/moved") : body;
         before[path] = from === "new" ? null : adrText(statuses[from] ?? "");
@@ -153,7 +144,6 @@ describe("history check: ADRs", () => {
       accepted.replace("2026-12-04", "2026-12-05"),
       accepted.replace("guides/thing.md", "guides/moved.md"),
       accepted.replace("tags: [adr]", "tags: [adr]\nextra: line"),
-      // A line like a front-matter one, but in the body.
       `${accepted}status: accepted\n`,
     ]) {
       assert.deepEqual(
@@ -229,7 +219,6 @@ describe("history check: ADRs", () => {
     const renamed = "docs/architecture/decisions/0010-thing.md";
     const rename = (text: string) =>
       findingsFor({ [adrPath]: text }, { [adrPath]: null, [renamed]: text });
-    // Its deletion, then the addition of an ADR that isn't proposed.
     assert.deepEqual(await rename(adrText("accepted")), [
       ["adr-history", adrPath],
       ["adr-history", renamed],
@@ -380,7 +369,6 @@ describe("history check: the plugin's version", () => {
       { "plugin/dist/new.mjs": "new\n" },
       { [skillPath]: null },
       { [manifestPath]: `${manifest("0.9.2")}\n` },
-      // Evals are left out only in plugin/evals/ itself.
       { "plugin/evals-old/case.yaml": "case\n" },
     ]) {
       assert.deepEqual(

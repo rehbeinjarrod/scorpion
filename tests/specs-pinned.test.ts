@@ -78,7 +78,6 @@ function ledger(rows: Row[]): string {
 
 const ledgerPath = "docs/specs/thing.ledger.json";
 
-/** A git repo with one commit of the source, its tests and a ledger. */
 async function makeRepo(
   rows: Row[],
   files: Record<string, string> = {},
@@ -101,7 +100,6 @@ async function makeRepo(
   return cwd;
 }
 
-/** Runs `specs pinned` with an empty temp folder, and lists what it leaves. */
 async function pinned(
   cwd: string,
   args: string[] = [],
@@ -182,7 +180,6 @@ describe("specs pinned: what it finds", () => {
   test("a named test that doesn't run is a finding: missing, skipped, todo, or in a file that doesn't load", async () => {
     const cwd = await makeRepo(
       [
-        // "greeting" is a suite.
         row(["add", "skipped", "todo", "greeting"], [breakAdd]),
         row([], [breakAdd], {
           tests: [
@@ -342,7 +339,6 @@ test("${name}", () => assert.equal(add(1, 2), 3));
   test("each mutation is applied on its own, with the file put back after it", async () => {
     const cwd = await makeRepo([
       row(["greets by name"], [dropGreeting]),
-      // Caught only if the first row's mutation is still applied.
       row(["greets by name"], [{ ...breakAdd }], { story: 2 }),
     ]);
     const result = await pinned(cwd);
@@ -456,7 +452,6 @@ describe("specs pinned: the ledgers it runs on", () => {
 });
 
 describe("specs pinned: the throwaway clone", () => {
-  /** A test file whose one test asserts `body`, with helpers in scope. */
   const probe = (body: string) => `import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -562,7 +557,6 @@ test("probe", () => {
     /^NODE_(TEST_|V8_COVERAGE)/.test(key));
   assert.deepEqual(inherited, []);`,
     );
-    // As npm test sets it. Node passes it on to a child by itself.
     const before = process.env.NODE_V8_COVERAGE;
     process.env.NODE_V8_COVERAGE ??= await makeTempFolder("coverage");
     t.after(() => {
@@ -623,7 +617,6 @@ test("probe", () => {
   test("a clone a killed run leaves is one temp sweep removes", async () => {
     const tempFolder = await makeTempFolder("killed");
     const seen = join(await makeTempFolder("seen"), "clone");
-    // The test records the folder the run made, named as a killed run's is.
     const cwd = await probeRepo(
       `writeFileSync(${JSON.stringify(seen)}, dirname(process.cwd()));`,
     );

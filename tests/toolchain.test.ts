@@ -12,10 +12,6 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
-/**
- * A throwaway folder holding a copy of the repo's committed generated files:
- * `schemas/` and `plugin/dist/`.
- */
 async function copyOfGenerated(): Promise<string> {
   const root = await makeTempFolder("generated");
   await cp(join(repoRoot, "schemas"), join(root, "schemas"), {
@@ -27,7 +23,6 @@ async function copyOfGenerated(): Promise<string> {
   return root;
 }
 
-/** The package's npm scripts. */
 async function packageScripts(): Promise<Record<string, string>> {
   const pkg = JSON.parse(
     await readFile(join(repoRoot, "package.json"), "utf8"),
@@ -123,8 +118,6 @@ describe("package scripts", () => {
       assert.ok(match?.[1], `${name} runs "${script}", not node on a .ts file`);
       assert.ok(existsSync(join(repoRoot, match[1])), `${match[1]} is missing`);
     }
-    // No script reaches TypeScript through a loader or a build step. Node's
-    // built-in coverage is neither, though its flag is still experimental.
     for (const [name, script] of Object.entries(scripts)) {
       if (!script.includes(".ts")) continue;
       assert.match(script, /^node /, `${name} runs "${script}", not node`);
@@ -145,11 +138,6 @@ describe("package scripts", () => {
 });
 
 describe("test coverage", () => {
-  /**
-   * Runs the repo's own `test` script in a throwaway project whose one source
-   * file has two functions, one of them with two branches, with a test that
-   * makes `calls`.
-   */
   async function runTestScript(calls: readonly string[]) {
     const root = await makeTempFolder("coverage");
     const { test: script } = await packageScripts();
@@ -173,9 +161,8 @@ describe("test coverage", () => {
     return spawnSync("npm", ["test"], { cwd: root, env, encoding: "utf8" });
   }
 
-  // The whole script, so a floor, or what it's measured over, can't change
-  // unnoticed. The exclude replaces Node's default one, which differs between
-  // Node 22.18 and 24, so both count the same files.
+  // The exclude replaces Node's default one, which differs between Node 22.18
+  // and 24, so both count the same files.
   test("is measured over src and scripts, with floors for lines, branches and functions", async () => {
     const scripts = await packageScripts();
     assert.equal(
@@ -209,7 +196,6 @@ describe("test coverage", () => {
 });
 
 describe("stryker.config.json", () => {
-  // The number itself, so the floor can't be lowered or dropped unnoticed.
   test("holds the mutation floor that a full mutate run must reach", async () => {
     const config = JSON.parse(
       await readFile(join(repoRoot, "stryker.config.json"), "utf8"),
@@ -235,8 +221,6 @@ describe("the wiki properties", () => {
 });
 
 describe("check:plugin", () => {
-  // The whole script, so neither a skip path nor `--profile directory`, whose
-  // findings matter only once the repo is public, can be added to it.
   test("runs claude plugin validate --strict on the plugin, without --profile directory", async () => {
     const scripts = await packageScripts();
     assert.equal(
@@ -252,7 +236,6 @@ describe("check:plugin", () => {
     author: { name: "Fixture" },
   };
 
-  /** Runs the repo's `check:plugin` script on a plugin holding `files`. */
   const checkPlugin = (plugin: object, files: Record<string, string> = {}) =>
     runRepoScript("check:plugin", {
       "plugin/.claude-plugin/plugin.json": JSON.stringify(plugin),

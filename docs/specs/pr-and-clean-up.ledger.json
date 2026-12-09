@@ -126,8 +126,8 @@
         },
         {
           "file": "tests/temp-folder.test.ts",
-          "text": "/\\bmkdtemp|\\btmpdir/.test(",
-          "replacement": "/\\bmkdtempDisposable/.test("
+          "text": "[\"mkd\" + \"temp\", \"tmp\" + \"dir\"]",
+          "replacement": "[\"mkd\" + \"tempDisposable\"]"
         }
       ],
       "evalCase": null

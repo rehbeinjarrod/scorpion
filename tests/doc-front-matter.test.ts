@@ -11,14 +11,12 @@ const docs = new URL("../docs/", import.meta.url);
 
 const issueUrl = "https://github.com/rehbeinjarrod/scorpion/issues/1";
 
-/** Reads a doc's front matter, failing the test if it has none. */
 function frontMatterOf(text: string): unknown {
   const result = readFrontMatter(text);
   assert.ok(result.ok, result.ok ? "" : result.message);
   return result.data;
 }
 
-/** Asserts the data validates, listing every issue when it doesn't. */
 function assertValid(schema: z.ZodType, data: unknown, label: string) {
   const result = schema.safeParse(data);
   assert.ok(
@@ -29,7 +27,6 @@ function assertValid(schema: z.ZodType, data: unknown, label: string) {
   );
 }
 
-/** Fills a doc template's placeholders and reads its front matter. */
 async function filledFrontMatter(name: string): Promise<unknown> {
   return frontMatterOf(
     await fillTemplate(name, { spec: issueUrl, issue: issueUrl }),
@@ -53,13 +50,9 @@ const validSpec = {
   tags: ["spec"],
 };
 
-// Requirements describe the future end state, so they never track the specs
-// that slice them. Requirements have no schema yet, so this only checks the
-// fields naming specs are absent.
 describe("requirements", () => {
   const requirements = new URL("requirements/", docs);
 
-  /** The spec-naming fields a requirement's front matter carries. */
   function specFields(data: unknown): string[] {
     assert.ok(
       data !== null && typeof data === "object",
@@ -77,7 +70,6 @@ describe("requirements", () => {
     }
   });
 
-  // Checks only the template until the first requirement lands.
   test("neither the requirement template nor any requirement names its specs", async () => {
     assert.deepEqual(
       specFields(await filledFrontMatter("requirement.md")),

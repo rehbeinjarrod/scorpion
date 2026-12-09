@@ -17,7 +17,6 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const hook = join(repoRoot, ".githooks", "pre-push");
 
-/** The package's `prepare` script. */
 async function prepareScript(): Promise<string> {
   const pkg = JSON.parse(
     await readFile(join(repoRoot, "package.json"), "utf8"),
@@ -27,7 +26,7 @@ async function prepareScript(): Promise<string> {
   return script;
 }
 
-/** Runs `prepare` in `cwd` through `sh`, as npm does on POSIX. */
+// npm runs a script through `sh` on POSIX.
 async function runPrepare(cwd: string) {
   return spawnSync("sh", ["-c", await prepareScript()], {
     cwd,
@@ -36,11 +35,6 @@ async function runPrepare(cwd: string) {
   });
 }
 
-/**
- * A clone of a temporary bare `origin` with one commit pushed, the repo's
- * `pre-push` installed, and a fake `npm` on `PATH` exiting with `npmExit`
- * and recording its arguments in `npm-args`.
- */
 async function checkoutWithHook(npmExit: number) {
   const root = await makeTempFolder("pre-push");
   const origin = join(root, "origin.git");

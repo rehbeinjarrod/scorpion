@@ -9,12 +9,10 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
-/** A fake step: node runs `script`. */
 function nodeStep(name: string, script: string): Step {
   return { name, command: process.execPath, args: ["-e", script] };
 }
 
-/** A fake step: node prints a line to stdout and one to stderr, then exits. */
 function step(name: string, exitCode: number): Step {
   return nodeStep(
     name,
@@ -28,7 +26,6 @@ async function workingFolder(): Promise<string> {
   return makeTempFolder("check");
 }
 
-/** Asserts each named step printed its output, in the given order. */
 function assertRanInOrder(stdout: string, names: string[]): void {
   const positions = names.map((name) => stdout.indexOf(`${name} output`));
   for (const [i, position] of positions.entries())
@@ -40,7 +37,6 @@ function assertRanInOrder(stdout: string, names: string[]): void {
   );
 }
 
-/** The summary lines `check` prints after the steps' output. */
 function summary(stdout: string): string[] {
   const [, tail] = stdout.split(/^Summary\n/m);
   assert.ok(tail !== undefined, `no summary in:\n${stdout}`);
@@ -242,7 +238,6 @@ describe("CI", () => {
       String(setup?.with?.["node-version"]),
       /^\$\{\{ matrix\.node \}\}$/,
     );
-    // Conditional steps, such as the closure check, are pinned where they live.
     const runs = steps
       .filter((s) => s.if === undefined)
       .map((s) => s.run)
@@ -252,7 +247,6 @@ describe("CI", () => {
 });
 
 describe("check's binding places", () => {
-  /** A file's lines, trimmed, without blanks or `#` comments. */
   async function commandLines(path: string): Promise<string[]> {
     return (await readFile(join(repoRoot, path), "utf8"))
       .split("\n")
@@ -261,8 +255,6 @@ describe("check's binding places", () => {
   }
 
   test("the Stop hook, pre-push and CI each run check, and check runs specs check and docs check", async () => {
-    // check itself: the npm script runs the entry point, which runs checkSteps,
-    // and those include specs check and docs check.
     const pkg = JSON.parse(
       await readFile(join(repoRoot, "package.json"), "utf8"),
     );
@@ -286,7 +278,6 @@ describe("check's binding places", () => {
       "check doesn't run docs check",
     );
 
-    // The Stop hook: an agent's turn ending.
     const settings = JSON.parse(
       await readFile(join(repoRoot, ".claude", "settings.json"), "utf8"),
     ) as { hooks: Record<string, { hooks: { command: string }[] }[]> };
@@ -300,14 +291,12 @@ describe("check's binding places", () => {
       `no Stop hook runs check: ${JSON.stringify(stopCommands)}`,
     );
 
-    // pre-push: a push. Its only command, so nothing exits before it.
     assert.deepEqual(
       await commandLines(".githooks/pre-push"),
       ["exec npm run check"],
       "pre-push doesn't run npm run check",
     );
 
-    // CI: a merge. Unconditional, so it runs on every push and PR.
     const workflow = parse(
       await readFile(join(repoRoot, ".github", "workflows", "ci.yml"), "utf8"),
     );

@@ -10,14 +10,12 @@ import { testTitles } from "../src/specs/test-titles.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
-/** The text of each code span in a cell, in order. */
 function codeSpans(node: Nodes | undefined): string[] {
   if (!node) return [];
   if (node.type === "inlineCode") return [node.value];
   return "children" in node ? node.children.flatMap(codeSpans) : [];
 }
 
-/** The tests a cell names, each a file and a title, with `<br>` between them. */
 function namedTests(
   cell: TableCell | undefined,
 ): { file: string; title: string }[] {
@@ -26,15 +24,11 @@ function namedTests(
     if (node.type === "html" && node.value === "<br>") tests.push([]);
     else tests.at(-1)?.push(...codeSpans(node));
   }
-  return (
-    tests
-      .filter((spans) => spans.length > 0)
-      // A missing `<br>` runs two tests together, into a title no test has.
-      .map(([file = "", ...title]) => ({ file, title: title.join(" ") }))
-  );
+  return tests
+    .filter((spans) => spans.length > 0)
+    .map(([file = "", ...title]) => ({ file, title: title.join(" ") }));
 }
 
-/** The titles in a test file, named from the repo root, or none when it's missing. */
 function titlesIn(file: string): Set<string> {
   const path = join(repoRoot, file);
   return existsSync(path)
@@ -44,11 +38,6 @@ function titlesIn(file: string): Set<string> {
 
 const header = ["Rule", "Enforcer", "Test"];
 
-/**
- * What is wrong with the rows of every conventions table in `text`. An
- * enforcer is named in a code span, so a vague phrase isn't one; a test is two
- * code spans, its file and its title.
- */
 function checkConventions(text: string): { rows: number; problems: string[] } {
   const problems: string[] = [];
   let rows = 0;

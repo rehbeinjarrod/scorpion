@@ -16,26 +16,21 @@ const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
 const featuresFolder = "docs/guides/reference/features";
 
-/** What each file tells the reader, in this order. */
 const headings = ["What you get", "How to use it", "What you should see"];
 
-/** Each node under `node`, itself included. */
 function nodesIn(node: Nodes): Nodes[] {
   return [node, ...("children" in node ? node.children.flatMap(nodesIn) : [])];
 }
 
-/** How prose names an entry point: a skill by its name, with or without a slash, others as listed. */
 function proseName(entryPoint: string): string {
   return entryPoint.endsWith("/SKILL.md")
     ? basename(dirname(entryPoint))
     : entryPoint;
 }
 
-/** What is wrong with the feature map of the repo at `root`. */
 function checkFeatureMap(root: string): string[] {
   const problems: string[] = [];
   const entryPoints = findEntryPoints(root);
-  /** The files that list each entry point, once per listing. */
   const homes = new Map<string, string[]>(entryPoints.map((e) => [e, []]));
   const bodies = new Map<string, string>();
 
@@ -90,7 +85,6 @@ function checkFeatureMap(root: string): string[] {
   return problems;
 }
 
-/** A feature's file, listing `entryPoints` and the fixture's one test. */
 function featureFile(
   entryPoints: string[],
   { test: name = "it works", file = "tests/a.test.ts", prose = "Text." } = {},
@@ -112,13 +106,11 @@ function featureFile(
 const script = (command: string) =>
   `import { run } from "../src/${command}/cli.ts";\n`;
 
-/** An entry function whose body is `lines`. */
 const cli = (...lines: string[]) =>
   `export async function runIt(input) {\n  ${lines.join("\n  ")}\n}\n`;
 
 const hook = (command: string) => ({ hooks: [{ type: "command", command }] });
 
-/** A small repo with entry points of every kind. */
 const definitions: Record<string, string> = {
   "package.json": JSON.stringify({
     scripts: {
@@ -191,7 +183,6 @@ const otherEntryPoints = [
   "plugin/skills/ask/SKILL.md",
 ];
 
-/** The small repo with a complete map of two features, then `changes`. */
 async function problemsWith(
   changes: Record<string, string | null> = {},
 ): Promise<string[]> {

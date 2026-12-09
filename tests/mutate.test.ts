@@ -12,7 +12,6 @@ import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
-/** The repo's own StrykerJS configuration, which the temporary repos use. */
 const config = JSON.parse(
   readFileSync(join(repoRoot, "stryker.config.json"), "utf8"),
 );
@@ -40,10 +39,6 @@ test("knows a child from an adult", () => {
 });
 `;
 
-/**
- * A git repo whose `main` holds a source file, with a survivor on line 2, and
- * its test; checked out on a branch. Its floor is `floor`.
- */
 async function makeRepo({
   floor = 100,
   excludedMutations = [] as string[],
@@ -62,8 +57,6 @@ async function makeRepo({
       concurrency: 2,
       mutator: { excludedMutations },
     }),
-    // With one, StrykerJS's sandbox mode crashes on TypeScript 7.
-    "tsconfig.json": "{}\n",
     "src/thing.ts": thing,
     "src/schemas/thing.ts": "export const limit = 1 + 1;\n",
     "scripts/thing.ts": "export const limit = 1 + 1;\n",
@@ -75,11 +68,6 @@ async function makeRepo({
   return cwd;
 }
 
-/**
- * When each file and folder in the checkout last changed, outside `.git`. A
- * write moves it even when the content is put back, as StrykerJS does, and so
- * does adding a file to a folder and removing it again.
- */
 async function changeTimes(cwd: string): Promise<Map<string, bigint>> {
   const inside = await readdir(cwd, { recursive: true });
   const paths = inside.filter((path) => !/^\.git(\/|$)/.test(path));
@@ -91,10 +79,6 @@ async function changeTimes(cwd: string): Promise<Map<string, bigint>> {
   return times;
 }
 
-/**
- * Runs `mutate` with an empty temp folder, and lists what it leaves there and
- * what it touches in the checkout.
- */
 async function mutate(cwd: string, ...args: string[]) {
   return mutateIn(cleanEnv(), cwd, ...args);
 }
@@ -114,12 +98,10 @@ async function mutateIn(
     ...result,
     report,
     survivors,
-    /** Each place with a survivor, once. */
     places: [
       ...new Set(survivors.map((s) => `${s.file}:${s.line} ${s.status}`)),
     ],
     left: await readdir(tempFolder),
-    /** Each path in the checkout changed during the run, even if put back. */
     touched: [...new Set([...before.keys(), ...after.keys()])].filter(
       (path) => before.get(path) !== after.get(path),
     ),
@@ -130,7 +112,6 @@ describe("mutate on a branch", () => {
   test("mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was", async () => {
     const cwd = await makeRepo();
     await writeFiles(cwd, {
-      // A hunk of more than 9 lines.
       "src/thing.ts": `${thing}${"\n".repeat(9)}
 export function isTall(height: number): boolean {
   return height > 180;
@@ -141,7 +122,6 @@ export function isTall(height: number): boolean {
     });
     git(cwd, "add", ".");
     git(cwd, "commit", "--quiet", "-m", "work");
-    // Neither committed nor tracked, and still the branch's work.
     await writeFiles(cwd, {
       "src/new.ts": "export const isOld = (age: number) => age > 65;\n",
       "tests/new.test.ts": `import assert from "node:assert/strict";
@@ -156,7 +136,6 @@ test("knows the old", () => assert.equal(isOld(90), true));
     const result = await mutate(cwd, "--base", "main");
 
     assert.equal(result.exitCode, 0, result.stderr);
-    // Line 2 has a survivor too, but the branch didn't change it.
     assert.deepEqual(result.places, [
       "src/new.ts:1 survived",
       "src/thing.ts:14 no-coverage",
@@ -175,7 +154,6 @@ test("knows the old", () => assert.equal(isOld(90), true));
         replacement: "age >= 65",
       },
     ]);
-    // A mutant of several lines is listed whole, by its first.
     const body = "{\n  return height > 180;\n}";
     assert.deepEqual(replacing(body, "{}"), [
       {
@@ -230,7 +208,6 @@ test("asserts nothing", () => {
     await writeFiles(cwd, {
       "src/more línes.ts": source(
         "a ||",
-        // Shown in the diff, and no header of it.
         ".sort(); // diff --git a/x b/x @@ -1 +9 @@",
         // Git doesn't end a line at a bare carriage return.
         "n += 2; /* \r@@ -1 +13 @@ */",
@@ -240,7 +217,6 @@ test("asserts nothing", () => {
     const result = await mutate(cwd, "--base", "main");
 
     assert.equal(result.exitCode, 0, result.stderr);
-    // By line, though StrykerJS finishes them in any order.
     assert.deepEqual(
       result.survivors.map((s) => s.line),
       [3, 3, 3, 8, 14],
@@ -279,7 +255,6 @@ test("asserts nothing", () => {
     git(cwd, "add", ".");
     git(cwd, "commit", "--quiet", "-m", "more");
     git(cwd, "branch", "--force", "main");
-    // Lines only removed, out of scope, or moved without a change.
     git(cwd, "rm", "--quiet", "src/gone.ts");
     await writeFiles(cwd, {
       "src/cut.ts": "export const one = 1 + 1;\n",
@@ -304,7 +279,6 @@ test("asserts nothing", () => {
 
   test("lists nothing, and exits 0, when the changed lines hold nothing to mutate, whatever the user's diff settings", async () => {
     const cwd = await makeRepo();
-    // In the user's own settings, because the clone has none of the checkout's.
     const home = await makeTempFolder("home");
     await writeFiles(home, {
       ".gitconfig": `[core]
@@ -336,10 +310,7 @@ test("asserts nothing", () => {
 });
 
 describe("mutate with no base", () => {
-  /**
-   * A repo with 12 mutants. The tests kill all but three: two survive, and
-   * counting down instead of up never ends, which counts as detected.
-   */
+  // StrykerJS counts a mutant that never ends as detected.
   const score = (100 * 10) / 12;
   const scoredRepo = async (
     floor: number,
@@ -378,7 +349,6 @@ test("adds up", () => assert.equal(sum(3), 6));
   });
 
   test("leaves a mutant that never ran out of the score", async () => {
-    // StrykerJS ignores the one string mutant, on the line that sets label.
     const result = await mutate(await scoredRepo(100, ["StringLiteral"]));
 
     assert.equal(result.exitCode, 1, result.stderr);
@@ -474,7 +444,7 @@ describe("the repo's StrykerJS configuration", () => {
         "tests/specs-check.test.ts",
         "the repo's own specs folder has no findings",
       ],
-      // It reads each command's subcommands from source that StrykerJS rewrites.
+      // StrykerJS rewrites the source this test reads subcommands from.
       [
         "tests/feature-map.test.ts",
         "every entry point belongs to exactly one feature, and every name in the map exists",

@@ -35,7 +35,6 @@ describe("the weekly workflow", () => {
     assert.deepEqual(Object.keys(on).sort(), ["schedule", "workflow_dispatch"]);
     const schedule = on.schedule as { cron: string }[];
     assert.equal(schedule.length, 1);
-    // A fixed minute and hour, on one day of the week.
     assert.match(String(schedule[0]?.cron), /^\d+ \d+ \* \* [0-6]$/);
   });
 
@@ -59,10 +58,6 @@ describe("the weekly workflow", () => {
   });
 });
 
-/**
- * Asserts that a job installs, runs `command` and nothing else on Node 24, and
- * always uploads its output.
- */
 function assertReportJob(name: string, command: string) {
   const steps = readWorkflow().jobs[name]?.steps ?? [];
   const setup = steps.find((s) => s.uses?.startsWith("actions/setup-node@"));

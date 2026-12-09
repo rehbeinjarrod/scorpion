@@ -14,11 +14,6 @@ async function writeFiles(cwd: string, files: Record<string, string>) {
   }
 }
 
-/**
- * A temporary git repo that tracks `tracked`, with `untracked` written but
- * not added. Its `.gitignore` ignores the research wiki but its rules file,
- * as the repo's does.
- */
 async function docsRepo(
   tracked: Record<string, string>,
   untracked: Record<string, string> = {},
@@ -41,10 +36,6 @@ async function check(cwd: string) {
   return { ...result, findings };
 }
 
-/**
- * Each finding as `rule file:line link`, or `rule file` for one about the
- * whole file, for compact assertions.
- */
 function brief(findings: Finding[]): string[] {
   return findings.map((f) =>
     "line" in f
@@ -53,7 +44,6 @@ function brief(findings: Finding[]): string[] {
   );
 }
 
-/** Front matter that passes the common schema: six lines. */
 const common = [
   "---",
   "type: how-to",
@@ -68,7 +58,6 @@ const guide = `${common}# Guide\n\n## Install\n\nText.\n`;
 
 const issueUrl = "https://github.com/rehbeinjarrod/scorpion/issues/99";
 
-/** An ADR that belongs to `spec`: accepted unless `status` says otherwise. */
 function adr(spec: string, status = "accepted"): string {
   return [
     "---",
@@ -234,7 +223,6 @@ describe("docs check: links", () => {
 
   test("leaves out research-wiki content git tracks", async () => {
     const cwd = await docsRepo({});
-    // Tracked by force, so leaving it out isn't down to git ignoring it.
     await writeFiles(cwd, {
       "docs/research/wiki/tracked.md": "# Page\n\n[Gone](gone.md)\n",
     });
@@ -410,7 +398,6 @@ describe("docs check: front matter", () => {
     assert.equal(result.exitCode, 0);
   });
 
-  // Both files pass the common schema, so only their own schemas catch them.
   test("reports an ADR that breaks the ADR schema", async () => {
     const cwd = await docsRepo({
       [adrPath]: adr(issueUrl, "current"),
@@ -536,7 +523,6 @@ describe("docs check: front matter", () => {
         "docs/research/wiki/page.md": "# Page\n",
       },
     );
-    // Tracked by force, so leaving it out isn't down to git ignoring it.
     await writeFiles(cwd, { "docs/research/wiki/tracked.md": "# Page\n" });
     git(cwd, "add", "--force", "docs/research/wiki/tracked.md");
     assert.deepEqual((await check(cwd)).findings, []);
@@ -616,7 +602,6 @@ describe("docs check: doc names", () => {
       { "docs/My_Data.json": "{}\n", "docs/My_Page.mdx": "# Page\n" },
       { "docs/My Draft.md": "# Draft\n" },
     );
-    // Tracked by force, so leaving it out isn't down to git ignoring it.
     await writeFiles(cwd, { "docs/research/wiki/My Page.md": "# Page\n" });
     git(cwd, "add", "--force", "docs/research/wiki/My Page.md");
     assert.deepEqual((await check(cwd)).findings, []);
@@ -624,7 +609,6 @@ describe("docs check: doc names", () => {
 });
 
 describe("docs check: wikilinks", () => {
-  /** The findings on a doc whose body, from line 7, is `lines`. */
   async function checkLines(...lines: string[]) {
     return check(
       await docsRepo({
