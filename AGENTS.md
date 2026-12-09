@@ -27,6 +27,8 @@ A requirements management product, built by agents from the docs in this repo.
 
 TypeScript, run directly by Node (>=22.18) with type stripping, so write erasable syntax only: no `enum`, no runtime `namespace`, no parameter properties, no `paths` aliases. Import relative files with their `.ts` extension, and type-only imports with `import type`.
 
+For a command's detail, run it with `--help`, alone or after a subcommand, such as `npm run wiki -- lint --help`: it prints the usage and does nothing else. Give every new command the same.
+
 | Command | Does |
 |---|---|
 | `npm run check` | Runs typecheck, lint, test, `check:generated`, `check:plugin`, `specs check` and `docs check`, every step even after a failure, then a pass/FAIL summary line per step; exit 1 when any failed. Leaves out wiki lint and build, so it changes no file. CI runs it, and so does the repo's `Stop` hook (`node scripts/check.ts hook stop`), which blocks an agent ending its turn red while the tree is dirty or unpushed, and `.githooks/pre-push`, which aborts a red push; `npm install` and `npm ci` install it through `prepare`, which points `core.hooksPath` at `.githooks`. The repo's `PreToolUse` hook on `Bash` (`node scripts/check.ts hook push`) runs none of the steps: it refuses an agent's `git push` that skips `pre-push`, with `--no-verify` or `-c core.hooksPath=…`. Its `PreToolUse` hook on `Edit` and `Write` in `schemas/` and `plugin/dist/` (`node scripts/check.ts hook generated`) refuses an agent's hand edit to a generated file, and says where its source is |

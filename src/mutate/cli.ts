@@ -36,6 +36,8 @@ because a test fails with nothing mutated.
 `;
 
 export async function runMutate(input: MutateInput): Promise<MutateOutput> {
+  if (input.args.includes("--help"))
+    return { exitCode: 0, stdout: usage, stderr: "" };
   const { repoRoot, childEnv = process.env, tempFolder = tmpdir() } = input;
   let base: string | undefined;
   try {

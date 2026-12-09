@@ -74,10 +74,16 @@ read. check:generated stays the enforcer. Runs no step. Always exits 0.
 const reasonMaxBytes = 4000;
 
 export function hookReadsStdin(args: readonly string[]): boolean {
-  return args[0] === "hook" && (args[1] === "push" || args[1] === "generated");
+  return (
+    args[0] === "hook" &&
+    (args[1] === "push" || args[1] === "generated") &&
+    !args.includes("--help")
+  );
 }
 
 export async function runCheck(input: CheckInput): Promise<CheckOutput> {
+  if (input.args.includes("--help"))
+    return { exitCode: 0, stdout: usage, stderr: "" };
   const [first, second, ...rest] = input.args;
   if (first === undefined) return check(input);
   if (first === "hook" && second === "stop" && rest.length === 0)

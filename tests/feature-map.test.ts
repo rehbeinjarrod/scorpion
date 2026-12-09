@@ -254,6 +254,24 @@ describe("the feature map", () => {
     );
   });
 
+  test("--help is an option, not an entry point", async () => {
+    assert.deepEqual(
+      await problemsWith({
+        "src/temp/cli.ts": cli(
+          'if (input.args.includes("--help")) return usage;',
+          'if (input.args[0] !== "sweep") return usage;',
+        ),
+        "src/wiki/cli.ts": cli(
+          'if (input.args.includes("--help")) return usage;',
+          "const [command, ...rest] = input.args;",
+          'switch (command) { case "lint": return lint(rest);',
+          'case "move": return move(rest); }',
+        ),
+      }),
+      [],
+    );
+  });
+
   test("an entry point in two features, or twice in one, fails", async () => {
     assert.deepEqual(
       await problemsWith({

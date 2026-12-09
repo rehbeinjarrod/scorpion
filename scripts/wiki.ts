@@ -9,7 +9,7 @@ import {
 
 const args = process.argv.slice(2);
 const cwd = process.cwd();
-const isHook = args[0] === "hook";
+const isHook = args[0] === "hook" && !args.includes("--help");
 const stdin = isHook ? await text(process.stdin) : undefined;
 
 async function exitWithoutTheLibraryWhenThereIsNoWiki(

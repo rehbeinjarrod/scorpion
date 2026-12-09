@@ -70,9 +70,9 @@ function subcommandsScannedFromSource(
     throw new Error(`${script} reads its arguments, but runs no src/*/cli.ts`);
   }
   const unreadable = new Error(`Can't read the subcommands in ${cli}`);
-  const entry = /^export async function run\w+\([\s\S]*?^\}/m.exec(
-    read(cli),
-  )?.[0];
+  const entry = /^export async function run\w+\([\s\S]*?^\}/m
+    .exec(read(cli))?.[0]
+    ?.replaceAll('input.args.includes("--help")', "");
   if (entry === undefined) throw unreadable;
   // Options only: without `allowPositionals`, parseArgs refuses a subcommand.
   if (

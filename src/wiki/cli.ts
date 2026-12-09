@@ -64,6 +64,8 @@ Commands:
 `;
 
 export async function runWiki(input: WikiInput): Promise<WikiOutput> {
+  if (input.args.includes("--help"))
+    return { exitCode: 0, stdout: usage, stderr: "" };
   const [command, ...rest] = input.args;
   switch (command) {
     case "lint":

@@ -47,6 +47,8 @@ Prints JSON findings and exits 1 when there are any; exits 2 when git fails.
 `;
 
 export async function runDocs(input: DocsInput): Promise<DocsOutput> {
+  if (input.args.includes("--help"))
+    return { exitCode: 0, stdout: usage, stderr: "" };
   if (input.args.length !== 1 || input.args[0] !== "check") {
     return { exitCode: 2, stdout: "", stderr: usage };
   }
