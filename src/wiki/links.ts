@@ -2,49 +2,62 @@ import { isAbsolute, relative } from "node:path";
 import {
   checkLink,
   describeLinkProblem,
+  type LinkProblem,
   type Outlines,
   resolveLink,
 } from "../markdown/links.ts";
 import { displayPath, type Finding } from "./findings.ts";
 
-/** The wiki file a committed doc may link to: its rules, which git tracks. */
 const committedRulesFile = "AGENTS.md";
 
-/**
- * Checks that every relative link in `file` reaches an existing file, and
- * that every anchor into a Markdown file matches one of its headings' GitHub
- * slugs. A link to a missing file is reported under `missingRule`, or else
- * `relative-link`.
- */
 export async function checkLinks(
   root: string,
   file: string,
   outlines: Outlines,
-  missingRule?: "index-line",
+): Promise<Finding[]> {
+  return linkFindings(root, file, outlines, describeLinkProblem);
+}
+
+export async function checkIndexLinks(
+  root: string,
+  index: string,
+  outlines: Outlines,
+): Promise<Finding[]> {
+  return linkFindings(root, index, outlines, (root, problem) =>
+    problem.kind === "missing"
+      ? {
+          rule: "index-line",
+          message: `The index lists ${displayPath(root, problem.target)}, which doesn't exist`,
+        }
+      : describeLinkProblem(root, problem),
+  );
+}
+
+async function linkFindings(
+  root: string,
+  file: string,
+  outlines: Outlines,
+  describe: (
+    root: string,
+    problem: LinkProblem,
+  ) => Pick<Finding, "rule" | "message">,
 ): Promise<Finding[]> {
   const findings: Finding[] = [];
-  const from = displayPath(root, file);
   for (const { url, line } of (await outlines.get(file)).links) {
     const problem = await checkLink(file, url, outlines);
     if (problem === undefined) continue;
-    const at = { file: from, line, link: url };
-    if (problem.kind === "missing" && missingRule === "index-line") {
-      findings.push({
-        rule: "index-line",
-        ...at,
-        message: `The index lists ${displayPath(root, problem.target)}, which doesn't exist`,
-      });
-    } else {
-      findings.push({ ...at, ...describeLinkProblem(root, problem) });
-    }
+    const { rule, message } = describe(root, problem);
+    findings.push({
+      rule,
+      file: displayPath(root, file),
+      line,
+      link: url,
+      message,
+    });
   }
   return findings;
 }
 
-/**
- * Reports links in a committed doc that point into the wiki, other than to
- * its rules file. The wiki is local only, so such links break in clones.
- */
 export async function checkCommittedLinks(
   root: string,
   file: string,

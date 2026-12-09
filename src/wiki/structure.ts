@@ -4,7 +4,6 @@ import type { MarkdownOutline } from "../markdown/parse.ts";
 import { displayPath, type Finding } from "./findings.ts";
 import { bulletLines, type LogEntry, logOperations, readLog } from "./log.ts";
 
-/** The PARA folders that hold pages, in filing order. */
 export const paraFolders = [
   "projects",
   "areas",
@@ -14,13 +13,11 @@ export const paraFolders = [
 
 export type ParaFolder = (typeof paraFolders)[number];
 
-/** The PARA folder that holds `file`, a path from the wiki root, if one does. */
 export function paraFolderOf(file: string): ParaFolder | undefined {
   const [top] = file.split("/");
   return paraFolders.find((folder) => folder === top);
 }
 
-/** The index section that lists each folder's pages. */
 export const indexSections: Record<ParaFolder, string> = {
   projects: "Projects",
   areas: "Areas",
@@ -28,23 +25,19 @@ export const indexSections: Record<ParaFolder, string> = {
   archives: "Archives",
 };
 
-/** The index and log, at the wiki root. */
 export const indexFile = "index.md";
 export const logFile = "log.md";
 
-/** The index section that queues captured sources. */
 const queueSection = "Sources awaiting ingest";
 
 export type Page = {
   path: string;
   folder: ParaFolder;
-  /** The page's front matter, when it has a block that parses to a mapping. */
   frontMatter: Record<string, unknown> | undefined;
 };
 
 export type Source = {
   path: string;
-  /** Whether the source's front matter matches the source schema. */
   validFrontMatter: boolean;
 };
 
@@ -52,13 +45,11 @@ export type WikiFiles = {
   root: string;
   pages: Page[];
   sources: Source[];
-  /** The index and log, as text, or `undefined` when the file is missing. */
   index: { path: string; text: string | undefined };
   log: { path: string; text: string | undefined };
   outlines: Outlines;
 };
 
-/** A property each PARA folder requires of its pages. */
 const folderRules: Partial<
   Record<ParaFolder, { property: string; message: string }>
 > = {
@@ -73,11 +64,6 @@ const folderRules: Partial<
   },
 };
 
-/**
- * The structure rules: folder rules, orphans, index coverage, capture and
- * ingest of sources, and log headings. Links and front matter are checked
- * elsewhere.
- */
 export async function checkStructure(wiki: WikiFiles): Promise<Finding[]> {
   const log = wiki.log.text === undefined ? [] : readLog(wiki.log.text);
   return [
@@ -105,10 +91,6 @@ function checkFolderRules(wiki: WikiFiles): Finding[] {
   return findings;
 }
 
-/**
- * Reports each page the index doesn't link to: as an orphan when no other
- * page links to it either, otherwise as missing from the index.
- */
 async function checkIndexCoverage(wiki: WikiFiles): Promise<Finding[]> {
   const linkedFromPages = new Set<string>();
   for (const page of wiki.pages) {
@@ -139,11 +121,6 @@ async function checkIndexCoverage(wiki: WikiFiles): Promise<Finding[]> {
   return findings;
 }
 
-/**
- * Reports sources that aren't captured, and captured sources that aren't
- * ingested yet. An uncaptured source is a job for capture first, so it isn't
- * also reported as uningested.
- */
 async function checkSources(
   wiki: WikiFiles,
   log: LogEntry[],
@@ -199,7 +176,6 @@ async function checkSources(
   return findings;
 }
 
-/** Joins items as prose: "a", "a and b", "a, b and c". */
 function listed(items: string[]): string {
   return items.length < 2
     ? items.join("")
@@ -218,10 +194,6 @@ function checkLogHeadings(wiki: WikiFiles, log: LogEntry[]): Finding[] {
     }));
 }
 
-/**
- * Whether the given log lines name `source`: with a link to it, or with its
- * path from the wiki root written out, such as `raw/2026-12-04-x.md`.
- */
 function linesName(
   wiki: WikiFiles,
   logLinks: MarkdownOutline["links"],
@@ -239,10 +211,6 @@ function linesName(
   );
 }
 
-/**
- * The files the index links to, in every section or only in the section with
- * the given heading.
- */
 async function indexTargets(
   wiki: WikiFiles,
   section?: string,
@@ -258,19 +226,16 @@ async function indexTargets(
     .flatMap((link) => targetOf(wiki.index.path, link.url) ?? []);
 }
 
-/** The text of the last heading at or above `line`. */
 function sectionAt(outline: MarkdownOutline, line: number): string | undefined {
   return outline.headings.findLast((h) => h.line <= line)?.text.trim();
 }
 
-/** The files the links in `file` point at. */
 async function targets(file: string, outlines: Outlines): Promise<string[]> {
   return (await outlines.get(file)).links.flatMap(
     (link) => targetOf(file, link.url) ?? [],
   );
 }
 
-/** The file a link points at, or `undefined` for a link that isn't relative. */
 function targetOf(file: string, url: string): string | undefined {
   const link = resolveLink(file, url);
   return typeof link === "object" ? link.target : undefined;

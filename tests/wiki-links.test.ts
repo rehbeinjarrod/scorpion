@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir } from "node:fs/promises";
+import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { runWiki } from "../src/wiki/cli.ts";
@@ -326,6 +326,36 @@ describe("wiki lint: committed docs that link into the wiki", () => {
       found.map((f) => f.file),
       ["../../a-tracked.md", "../../notes.md"],
     );
+  });
+
+  test("in a git repo, a doc git lists whose folder is now a file is skipped", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-llm-wiki.md": source,
+      "../../gone/doc.md": "[x](../docs/research/raw/2026-12-04-llm-wiki.md)\n",
+      "../../a-tracked.md": "[x](docs/research/raw/2026-12-04-llm-wiki.md)\n",
+    });
+    execFileSync("git", ["init", "--quiet"], { cwd });
+    execFileSync("git", ["add", "a-tracked.md", "gone/doc.md"], { cwd });
+    await rm(join(cwd, "gone"), { recursive: true });
+    await writeFile(join(cwd, "gone"), "");
+
+    const { found } = await findings(cwd, "committed-link");
+
+    assert.deepEqual(
+      found.map((f) => f.file),
+      ["../../a-tracked.md"],
+    );
+  });
+
+  test("in a git repo, a doc git lists that can't be reached fails the lint", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-llm-wiki.md": source,
+    });
+    await symlink("loop.md", join(cwd, "loop.md"));
+    execFileSync("git", ["init", "--quiet"], { cwd });
+    execFileSync("git", ["add", "loop.md"], { cwd });
+
+    await assert.rejects(runWiki({ args: ["lint"], cwd }), { code: "ELOOP" });
   });
 
   test("Markdown under node_modules and .git is not treated as committed docs", async () => {

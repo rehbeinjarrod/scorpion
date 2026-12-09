@@ -311,6 +311,22 @@ describe("wiki lint: grounding", () => {
     assert.deepEqual(await grounding(cwd), []);
   });
 
+  test("doesn't read an inch mark after a space as closing a quotation", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": source("# PARA\n\nA 12 and a 15.\n"),
+      "areas/para.md": page('# PARA\n\nA 12"wide panel and a 15 " one.\n'),
+    });
+    assert.deepEqual(await grounding(cwd), []);
+  });
+
+  test("leaves an image's alt text out of the claims", async () => {
+    const cwd = await makeTestWiki({
+      "raw/2026-12-04-para.md": source("# PARA\n\nA plain source.\n"),
+      "areas/para.md": page("# PARA\n\n![Figure 7](figure.png)\n"),
+    });
+    assert.deepEqual(await grounding(cwd), []);
+  });
+
   test("reads a hard break in a source as a space, and reports a quotation on one line", async () => {
     const cwd = await makeTestWiki({
       "raw/2026-12-04-para.md": source("# PARA\n\nlinked to\\\na goal\n"),
