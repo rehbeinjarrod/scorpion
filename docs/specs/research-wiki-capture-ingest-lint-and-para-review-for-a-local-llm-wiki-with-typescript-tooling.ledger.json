@@ -1219,7 +1219,7 @@
       "mutation": [
         {
           "file": "src/wiki/lint.ts",
-          "text": "findings.push(...(await checkLinks(root, index, outlines, \"index-line\")));",
+          "text": "findings.push(...(await checkIndexLinks(root, index, outlines)));",
           "replacement": ""
         }
       ],

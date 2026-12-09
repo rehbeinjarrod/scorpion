@@ -5,26 +5,17 @@ import { parseMarkdown } from "../markdown/parse.ts";
 import { displayPath, type Finding } from "./findings.ts";
 import type { Page } from "./structure.ts";
 
-/** A claim on a page that must appear word for word in a cited source. */
 type Claim = {
   kind: "number" | "date" | "quotation";
   text: string;
   line: number;
 };
 
-/**
- * A cited source's body as plain text, without front matter, Markdown syntax
- * or URLs, and the numbers in it.
- */
 type SourceText = { plain: string; numbers: Set<string> };
 
 const month =
   "(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec)";
 
-/**
- * ISO dates, slash dates and dates written out with a month name, which any
- * whitespace may separate, so a date can wrap onto the next line.
- */
 const datePattern = new RegExp(
   [
     String.raw`(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)`,
@@ -36,39 +27,24 @@ const datePattern = new RegExp(
   "gu",
 );
 
-/**
- * A number: digits, with `.` or `,` between groups. One straight after a
- * letter, as in `H1`, is part of a name and isn't a number.
- */
-const numberPattern = /(?<![\p{L}\p{N}_.,])\d+(?:[.,]\d+)*/gu;
+const notPartOfAName = String.raw`(?<![\p{L}\p{N}_.,])`;
+const digitGroups = String.raw`\d+(?:[.,]\d+)*`;
+const numberPattern = new RegExp(notPartOfAName + digitGroups, "gu");
 
-/**
- * Text in straight or curly double quotation marks. Quoted text neither
- * starts nor ends with a space, so inch marks, as in `a 12" screen`, aren't
- * read as quotation marks.
- */
-const quotationPattern = /"(?!\s)[^"]+(?<!\s)"|“(?!\s)[^”]+(?<!\s)”/g;
+const noSpaceAfterOpening = String.raw`(?!\s)`;
+const noSpaceBeforeClosing = String.raw`(?<!\s)`;
+const quotedBetween = (open: string, close: string) =>
+  `${open}${noSpaceAfterOpening}[^${close}]+${noSpaceBeforeClosing}${close}`;
+const quotationPattern = new RegExp(
+  `${quotedBetween('"', '"')}|${quotedBetween("“", "”")}`,
+  "g",
+);
 
-/**
- * The date that opens each contradiction marker line, as the wiki's rules
- * write them: `Disputed YYYY-MM-DD:` or `Superseded by [source](…) on
- * YYYY-MM-DD:`, though any whitespace may separate the words, so the opening
- * can wrap. It records when the ingest marked the finding, so no source holds
- * it.
- */
-const markerDatePattern =
+const dateTheIngestMarkedOn =
   /^(?:Disputed\s+|Superseded\s+by\s[^\n]*?\son\s+)(\d{4}-\d{2}-\d{2}):/dgmu;
 
-/** A URL with a scheme, such as `https:`, rather than a local path. */
 const absoluteUrl = /^[a-z][a-z\d+.-]*:/i;
 
-/**
- * Checks that every number, date and quotation on each page appears word for
- * word in one of the sources its `raw` lists. Answer pages cite no sources and
- * are exempt. Code and the text of links to local files are skipped, since
- * they name things rather than claim them, and so is the date that opens a
- * Disputed or Superseded line.
- */
 export async function checkGrounding(
   root: string,
   pages: readonly Page[],
@@ -139,7 +115,6 @@ async function readSourceText(path: string): Promise<SourceText | undefined> {
   return { plain, numbers: new Set(plain.match(numberPattern)) };
 }
 
-/** Whether `claim` appears word for word in `source`. */
 function grounds(source: SourceText, claim: Claim): boolean {
   switch (claim.kind) {
     case "number":
@@ -151,18 +126,21 @@ function grounds(source: SourceText, claim: Claim): boolean {
   }
 }
 
-/**
- * Whether `date` is in `text` with no digit straight before or after. No date
- * `datePattern` matches holds a character that is special in a pattern.
- */
 function containsDate(text: string, date: string): boolean {
-  return new RegExp(String.raw`(?<!\d)${date}(?!\d)`).test(text);
+  const isDigit = (char: string | undefined) =>
+    char !== undefined && char >= "0" && char <= "9";
+  for (
+    let at = text.indexOf(date);
+    at !== -1;
+    at = text.indexOf(date, at + 1)
+  ) {
+    if (!isDigit(text[at - 1]) && !isDigit(text[at + date.length])) {
+      return true;
+    }
+  }
+  return false;
 }
 
-/**
- * Typography isn't wording: curly quotes and apostrophes compare equal to
- * straight ones, and every run of whitespace to a single space.
- */
 function normalise(text: string): string {
   return text
     .normalize("NFC")
@@ -171,7 +149,6 @@ function normalise(text: string): string {
     .replace(/\s+/g, " ");
 }
 
-/** The text of a Markdown tree without its syntax, a space between blocks. */
 function plainText(tree: Nodes): string {
   if (tree.type === "break") return "\n";
   if (tree.type === "code") return `${tree.value}\n`;
@@ -183,7 +160,6 @@ function plainText(tree: Nodes): string {
   return isPhrasingContainer(tree) ? `${text}\n` : text;
 }
 
-/** The blocks that hold prose: paragraphs, headings and table cells. */
 function isPhrasingContainer(node: Nodes): boolean {
   return (
     node.type === "paragraph" ||
@@ -192,13 +168,8 @@ function isPhrasingContainer(node: Nodes): boolean {
   );
 }
 
-/**
- * A run of a block's text, whether it is in a link, and whether claims in it
- * are skipped.
- */
 type Run = { text: string; line: number; linked: boolean; skipped: boolean };
 
-/** The numbers, dates and quotations in a page's prose, in document order. */
 function claims(markdown: string): Claim[] {
   const tree = parseMarkdown(markdown);
   const definitions = new Map<string, string>();
@@ -226,11 +197,6 @@ function claims(markdown: string): Claim[] {
   return found;
 }
 
-/**
- * Flattens a block's inline content into runs of text. Inline code and the
- * text of links to local files are kept, so a quotation can span them, but
- * claims inside them are skipped. Images and HTML are left out.
- */
 function collectRuns(
   node: Nodes,
   definitions: ReadonlyMap<string, string>,
@@ -261,14 +227,72 @@ function collectRuns(
   }
 }
 
-/** The claims in one block of prose. */
 function blockClaims(runs: Run[]): Claim[] {
   const text = runs.map((run) => run.text).join("");
-  // The same text with skipped runs blanked out, so offsets stay aligned.
-  let masked = runs
-    .map((run) => (run.skipped ? " ".repeat(run.text.length) : run.text))
-    .join("");
-  const lineAt = (offset: number): number => {
+  const lineAt = lineLocator(runs);
+  const claimable = new ClaimableText(runs);
+  for (const match of withLinkBreaksFlattened(runs).matchAll(
+    dateTheIngestMarkedOn,
+  )) {
+    const date = match.indices?.[1];
+    if (date) claimable.ruleOut(date[0], date[1]);
+  }
+
+  const found: { at: number; claim: Claim }[] = [];
+  for (const match of claimable.text.matchAll(quotationPattern)) {
+    const quoted = normalise(
+      text.slice(match.index + 1, match.index + match[0].length - 1),
+    );
+    found.push({
+      at: match.index,
+      claim: { kind: "quotation", text: quoted, line: lineAt(match.index) },
+    });
+    claimable.ruleOut(match.index, match.index + match[0].length);
+  }
+  for (const match of claimable
+    .withDatesBrokenAtRuledOut(text)
+    .matchAll(datePattern)) {
+    const date = normalise(match[0]);
+    found.push({
+      at: match.index,
+      claim: { kind: "date", text: date, line: lineAt(match.index) },
+    });
+    claimable.ruleOut(match.index, match.index + match[0].length);
+  }
+  for (const match of claimable.text.matchAll(numberPattern)) {
+    found.push({
+      at: match.index,
+      claim: { kind: "number", text: match[0], line: lineAt(match.index) },
+    });
+  }
+  return found.sort((a, b) => a.at - b.at).map(({ claim }) => claim);
+}
+
+class ClaimableText {
+  text: string;
+
+  constructor(runs: readonly Run[]) {
+    this.text = runs
+      .map((run) => (run.skipped ? " ".repeat(run.text.length) : run.text))
+      .join("");
+  }
+
+  ruleOut(start: number, end: number): void {
+    this.text =
+      this.text.slice(0, start) +
+      " ".repeat(end - start) +
+      this.text.slice(end);
+  }
+
+  withDatesBrokenAtRuledOut(original: string): string {
+    return this.text.replace(/\s/g, (gap, at) =>
+      original[at] === gap ? gap : "\0",
+    );
+  }
+}
+
+function lineLocator(runs: readonly Run[]): (offset: number) => number {
+  return (offset) => {
     let start = 0;
     for (const run of runs) {
       if (offset < start + run.text.length) {
@@ -279,51 +303,10 @@ function blockClaims(runs: Run[]): Claim[] {
     }
     return runs.at(-1)?.line ?? 0;
   };
-  const blank = (start: number, end: number) => {
-    masked =
-      masked.slice(0, start) + " ".repeat(end - start) + masked.slice(end);
-  };
+}
 
-  // A marker's link may wrap, so its line breaks don't end the marker's line.
-  const openings = runs
+function withLinkBreaksFlattened(runs: readonly Run[]): string {
+  return runs
     .map((run) => (run.linked ? run.text.replace(/\n/g, " ") : run.text))
     .join("");
-  for (const match of openings.matchAll(markerDatePattern)) {
-    const markerDateSpan = match.indices?.[1];
-    if (markerDateSpan) blank(markerDateSpan[0], markerDateSpan[1]);
-  }
-
-  const found: { at: number; claim: Claim }[] = [];
-  for (const match of masked.matchAll(quotationPattern)) {
-    const quoted = normalise(
-      text.slice(match.index + 1, match.index + match[0].length - 1),
-    );
-    found.push({
-      at: match.index,
-      claim: { kind: "quotation", text: quoted, line: lineAt(match.index) },
-    });
-    blank(match.index, match.index + match[0].length);
-  }
-  // Blanked-out text, such as code, parts a date rather than spacing it.
-  const parted = masked.replace(/\s/g, (gap, at) =>
-    text[at] === gap ? gap : "\0",
-  );
-  for (const match of parted.matchAll(datePattern)) {
-    found.push({
-      at: match.index,
-      claim: {
-        kind: "date",
-        text: normalise(match[0]),
-        line: lineAt(match.index),
-      },
-    });
-    blank(match.index, match.index + match[0].length);
-  }
-  for (const match of masked.matchAll(numberPattern)) {
-    found.push({
-      at: match.index,
-      claim: { kind: "number", text: match[0], line: lineAt(match.index) },
-    });
-  }
-  return found.sort((a, b) => a.at - b.at).map(({ claim }) => claim);
 }

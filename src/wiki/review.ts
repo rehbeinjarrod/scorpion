@@ -7,37 +7,15 @@ import { markdownFiles } from "./lint.ts";
 import { bulletLines, type LogEntry, openingLine, readLog } from "./log.ts";
 import { logFile, type ParaFolder, paraFolders } from "./structure.ts";
 
-/** How many days without an ingest or filed query make an area stale. */
 export const staleAreaDays = 90;
 
-/** A log entry, named by its heading and line. */
 type EntryRef = { line: number; heading: string };
 
-/**
- * What the weekly review settles, as of `date`: the pages to accept or
- * reject, the projects whose goals to check, and when each area was last
- * touched. Archived pages are point-in-time records, so the review leaves
- * them out apart from moves. Nothing here changes a file; the review skill
- * acts on it.
- */
 export type ReviewReport = {
   date: string;
-  /**
-   * Draft pages, each with the unwatched ingest entries since the last
-   * review entry that lists it: the ingests a rejection undoes. A watched
-   * ingest leaves a draft a draft, but isn't undone.
-   * `disputedLine` says the body carries a Disputed line, so accepting the
-   * page means `disputed`.
-   */
   drafts: { page: string; disputedLine: boolean; ingests: EntryRef[] }[];
   disputed: { page: string }[];
   projects: { page: string; goal: string | null }[];
-  /**
-   * Every area with the date of the last ingest or query entry that lists it
-   * under Pages (`touchedBy` is that entry's heading), or else its `date`
-   * (`touchedBy` is null). An ingest a later review rejected doesn't count.
-   * An area with neither is stale, with no date.
-   */
   areas: {
     page: string;
     lastTouched: string | null;
@@ -54,18 +32,14 @@ type ReviewPage = {
   body: string;
 };
 
-/** A log entry with the files some of its bullets link. */
 type LoggedEntry = {
   entry: LogEntry;
-  /** The files its Pages bullet links. */
   pages: Set<string>;
-  /** The files its Source bullet links. */
   sources: Set<string>;
-  /** The files linked on lines of its Skipped bullet that say "rejected". */
   rejected: Set<string>;
 };
 
-const disputedLine = /^[^\S\n]*(?:>[^\S\n]*)*Disputed \d{4}-\d{2}-\d{2}:/mu;
+const disputedMarker = /^[^\S\n]*(?:>[^\S\n]*)*Disputed \d{4}-\d{2}-\d{2}:/mu;
 
 export async function reviewWiki(
   root: string,
@@ -91,7 +65,7 @@ export async function reviewWiki(
     if (status === "draft") {
       report.drafts.push({
         page: show(page),
-        disputedLine: disputedLine.test(page.body),
+        disputedLine: disputedMarker.test(page.body),
         ingests: ingestsSinceReview(entries),
       });
     } else if (status === "disputed") {
@@ -113,7 +87,6 @@ export async function reviewWiki(
   return report;
 }
 
-/** The unwatched ingests after the last review entry in `entries`. */
 function ingestsSinceReview(entries: LogEntry[]): EntryRef[] {
   const lastReview = entries.findLastIndex((e) => e.operation === "review");
   return entries
@@ -122,19 +95,19 @@ function ingestsSinceReview(entries: LogEntry[]): EntryRef[] {
     .map((e) => ({ line: e.line, heading: e.heading }));
 }
 
-/** When an area was last touched by an ingest or filed query, as of `date`. */
 function lastTouch(
   page: ReviewPage,
   entries: LogEntry[],
   rejected: Set<LogEntry>,
   date: string,
 ): Omit<ReviewReport["areas"][number], "page"> {
-  let touch: LogEntry | undefined;
-  for (const e of entries) {
-    if (e.operation !== "ingest" && e.operation !== "query") continue;
-    if (rejected.has(e)) continue;
-    if (touch?.date === undefined || (e.date ?? "") >= touch.date) touch = e;
-  }
+  const touch = latestDated(
+    entries.filter(
+      (e) =>
+        (e.operation === "ingest" || e.operation === "query") &&
+        !rejected.has(e),
+    ),
+  );
   const created = page.frontMatter.date;
   const lastTouched =
     touch?.date ?? (typeof created === "string" ? created : null);
@@ -147,19 +120,23 @@ function lastTouch(
   };
 }
 
-/**
- * Whether an ingest entry's opening line says it was unwatched: "Unwatched,
- * so its pages are drafts.", or the older "Started by the model, so its
- * pages are drafts." that earlier entries keep.
- */
-function unwatched(entry: LogEntry): boolean {
-  return /\bunwatched\b|started by the model/i.test(openingLine(entry));
+function latestDated(entries: LogEntry[]): LogEntry | undefined {
+  let latest: LogEntry | undefined;
+  for (const entry of entries) {
+    if (entry.date === undefined) continue;
+    if (latest?.date === undefined || entry.date >= latest.date) latest = entry;
+  }
+  return latest;
 }
 
-/**
- * The unwatched ingest entries a later review rejected: a `review`
- * entry after them names their source as rejected under Skipped.
- */
+const unwatchedOpening = /\bunwatched\b/i;
+const legacyUnwatchedOpening = /started by the model/i;
+
+function unwatched(entry: LogEntry): boolean {
+  const opening = openingLine(entry);
+  return unwatchedOpening.test(opening) || legacyUnwatchedOpening.test(opening);
+}
+
 function rejectedIngests(log: LoggedEntry[]): Set<LogEntry> {
   const rejected = new Set<LogEntry>();
   log.forEach(({ entry, sources }, i) => {
@@ -176,7 +153,6 @@ function rejectedIngests(log: LoggedEntry[]): Set<LogEntry> {
   return rejected;
 }
 
-/** Every page in a PARA folder whose front matter parses to a mapping. */
 async function readPages(root: string): Promise<ReviewPage[]> {
   const pages: ReviewPage[] = [];
   for (const folder of paraFolders) {
@@ -190,7 +166,6 @@ async function readPages(root: string): Promise<ReviewPage[]> {
   return pages;
 }
 
-/** Each log entry, in order, with the files some of its bullets link. */
 async function readLogEntries(logPath: string): Promise<LoggedEntry[]> {
   let text: string;
   try {
@@ -219,7 +194,6 @@ async function readLogEntries(logPath: string): Promise<LoggedEntry[]> {
   }));
 }
 
-/** Whole days from `from` to `to`, both written YYYY-MM-DD. */
 function daysBetween(from: string, to: string): number {
   const day = 24 * 60 * 60 * 1000;
   return Math.round((Date.parse(to) - Date.parse(from)) / day);

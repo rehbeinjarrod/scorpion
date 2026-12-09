@@ -1266,8 +1266,8 @@
       "mutation": [
         {
           "file": "src/wiki/grounding.ts",
-          "text": "|“(?!\\s)[^”]+(?<!\\s)”/g",
-          "replacement": "/g"
+          "text": "|${quotedBetween(\"“\", \"”\")}`",
+          "replacement": "`"
         },
         {
           "file": "src/wiki/grounding.ts",
