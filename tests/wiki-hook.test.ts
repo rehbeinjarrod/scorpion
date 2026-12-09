@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runWiki } from "../src/wiki/cli.ts";
@@ -785,12 +786,20 @@ describe("wiki hook with only the committed rules file and dashboard", () => {
   }
 });
 
-describe("wiki hook script without a research wiki", () => {
-  // The script answers before loading the library, so a clone or worktree
-  // without its dependencies installed still gets a quiet answer.
-  const script = fileURLToPath(new URL("../scripts/wiki.ts", import.meta.url));
+async function scriptWithoutTheLibrary(): Promise<string> {
+  const repo = await makeTempFolder("no-library");
+  for (const path of ["scripts/wiki.ts", "src/wiki/presence.ts"]) {
+    await mkdir(dirname(join(repo, path)), { recursive: true });
+    await copyFile(new URL(`../${path}`, import.meta.url), join(repo, path));
+  }
+  await writeFile(join(repo, "package.json"), '{ "type": "module" }\n');
+  return join(repo, "scripts/wiki.ts");
+}
+
+describe("wiki hook script without a research wiki, the library or its dependencies", () => {
   for (const [mode, input] of modeInputs) {
     test(`${mode} does nothing`, async () => {
+      const script = await scriptWithoutTheLibrary();
       const cwd = await makeTestWiki(committedOnly);
       const child = spawnSync(process.execPath, [script, "hook", mode], {
         cwd,
@@ -805,6 +814,20 @@ describe("wiki hook script without a research wiki", () => {
       });
     });
   }
+});
+
+test("wiki lint script finishes while its stdin stays open", async () => {
+  const cwd = await makeTestWiki({ "index.md": "# Index\n" });
+  const script = fileURLToPath(new URL("../scripts/wiki.ts", import.meta.url));
+  const child = spawn(process.execPath, [script, "lint"], {
+    cwd,
+    stdio: ["pipe", "ignore", "ignore"],
+  });
+  const timer = setTimeout(() => child.kill(), 10_000);
+  const [, signal] = await once(child, "exit");
+  clearTimeout(timer);
+  child.stdin.destroy();
+  assert.equal(signal, null);
 });
 
 describe("wiki hook input", () => {

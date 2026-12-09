@@ -1,5 +1,3 @@
-// Regenerates every build output: the JSON Schemas in `schemas/` from the Zod
-// definitions, and the plugin's bundles in `plugin/dist/`.
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +17,6 @@ for (const [name, content] of generated) {
   await writeFile(schemasDir + name, content);
 }
 
-// The build owns the bundle folder, so anything else in it goes.
 const bundles = await buildBundles();
 await mkdir(root + bundleDir, { recursive: true });
 for (const name of await readdir(root + bundleDir)) {

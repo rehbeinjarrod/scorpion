@@ -1,7 +1,3 @@
-// The wiki command's CLI: `node scripts/wiki.ts lint`. For the hook modes it
-// also reads stdin, and answers without loading the library when there is no
-// wiki.
-
 import { relative, resolve } from "node:path";
 import { text } from "node:stream/consumers";
 import { parseArgs } from "node:util";
@@ -13,27 +9,27 @@ import {
 
 const args = process.argv.slice(2);
 const cwd = process.cwd();
+const isHook = args[0] === "hook";
+const stdin = isHook ? await text(process.stdin) : undefined;
 
-// Only the hook modes read stdin, so `lint` never waits on an open stdin.
-let stdin: string | undefined;
-if (args[0] === "hook") {
-  stdin = await text(process.stdin);
-  // With no wiki, answer before loading the library: a fresh clone or
-  // worktree may not have its dependencies installed.
+async function answerWithoutTheLibraryWhenThereIsNoWiki(
+  hookArgs: string[],
+): Promise<void> {
   const { values, positionals } = parseArgs({
-    args: args.slice(1),
+    args: hookArgs,
     allowPositionals: true,
     strict: false,
     options: { wiki: { type: "string" } },
   });
   const wiki = typeof values.wiki === "string" ? values.wiki : defaultWikiPath;
   const dir = resolve(cwd, wiki);
-  if (!(await hasWiki(dir))) {
-    const output = noWikiHookOutput(positionals[0], relative(cwd, dir));
-    process.stdout.write(`${JSON.stringify(output)}\n`);
-    process.exit(0);
-  }
+  if (await hasWiki(dir)) return;
+  const output = noWikiHookOutput(positionals[0], relative(cwd, dir));
+  process.stdout.write(`${JSON.stringify(output)}\n`);
+  process.exit(0);
 }
+
+if (isHook) await answerWithoutTheLibraryWhenThereIsNoWiki(args.slice(1));
 
 const { runWiki } = await import("../src/wiki/cli.ts");
 const result = await runWiki(

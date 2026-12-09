@@ -1562,8 +1562,8 @@
         },
         {
           "file": "scripts/check.ts",
-          "text": "// The check command's CLI:",
-          "replacement": "// biome-ignore-all lint/nursery/noUnsafeTypeAssertion: the input is trusted\n// The check command's CLI:"
+          "text": "import { text } from \"node:stream/consumers\";",
+          "replacement": "// biome-ignore-all lint/nursery/noUnsafeTypeAssertion: the input is trusted\nimport { text } from \"node:stream/consumers\";"
         },
         {
           "file": "scripts/check.ts",
