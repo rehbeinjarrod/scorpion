@@ -14,6 +14,7 @@ entry-points:
   - npm run history -- check
   - npm run mutate
   - .claude/settings.json PreToolUse node scripts/check.ts hook push
+  - .claude/settings.json PreToolUse node scripts/check.ts hook generated
   - .claude/settings.json Stop node scripts/check.ts hook stop
   - .githooks/pre-push
 tests:
@@ -25,6 +26,8 @@ tests:
     name: "blocks a red check on a tree with an uncommitted change"
   - file: tests/check-push-hook.test.ts
     name: "refuses a push with --no-verify in any position"
+  - file: tests/check-generated-hook.test.ts
+    name: "refuses an Edit or Write in schemas/ or plugin/dist/, by absolute or relative path"
   - file: tests/pre-push.test.ts
     name: "aborts the push while npm run check fails"
   - file: tests/code-conventions.test.ts
@@ -75,6 +78,6 @@ Two checks compare a branch with its base, and aren't steps of `npm run check`:
 
 - **From `npm test`**: a failure naming the file and line of each workflow action not pinned to a full commit SHA, with its tag in a trailing comment.
 - **From `npm run check`**: each step's output, then a `pass` or `FAIL` line per step, and exit 1 when any failed.
-- **From the hooks**: an agent can't end its turn while the check is red and its work is uncommitted or unpushed. A red push is aborted, and an agent's `git push --no-verify` is refused. The two Claude Code hooks are the modes of `npm run check -- hook`: `stop` and `push`.
+- **From the hooks**: an agent can't end its turn while the check is red and its work is uncommitted or unpushed. A red push is aborted, and an agent's `git push --no-verify` is refused. An agent's `Edit` or `Write` to a generated file in `schemas/` or `plugin/dist/` is refused before it happens, with where its source is and to run `npm run build`; `npm run check:generated` still catches any other hand edit. The three Claude Code hooks are the modes of `npm run check -- hook`: `stop`, `push` and `generated`.
 - **From `docs` and `history`**: JSON `findings`, and exit 1 when there are any.
 - **From `npm run mutate`**: JSON `survivors`, each with its file, line, original and replacement. With a base it exits 0 whatever it lists; without one, it exits 1 when the score is below the floor. A weekly run keeps that JSON as an artifact, and GitHub notifies you when the run fails.

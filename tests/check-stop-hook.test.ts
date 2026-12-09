@@ -298,7 +298,10 @@ describe("check hook stop's wiring", () => {
 
   test("the repo's settings run check's steps on no event but Stop, so never on SubagentStop", async () => {
     for (const hook of await hooks(".claude/settings.json"))
-      if (runsCheck(hook.command) && !/ hook push\b/.test(hook.command))
+      if (
+        runsCheck(hook.command) &&
+        !/ hook (push|generated)\b/.test(hook.command)
+      )
         assert.equal(hook.event, "Stop");
   });
 

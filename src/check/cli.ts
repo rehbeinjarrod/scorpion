@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { judgeEdit } from "./generated-guard.ts";
 import { judgePush } from "./push-guard.ts";
 
 export type Step = {
@@ -43,6 +44,7 @@ export const checkSteps: readonly Step[] = [
 const usage = `Usage: check
        check hook stop
        check hook push
+       check hook generated
 
 check: runs every step in order, each with its output captured, and never
 stops at a failure: typecheck, lint, test, check:generated, check:plugin,
@@ -61,6 +63,12 @@ check hook push: the repo's Claude Code PreToolUse hook on Bash. Reads the
 hook's JSON on stdin and refuses a git push that skips the pre-push hook, with
 --no-verify or -c core.hooksPath. Otherwise silent, also on input it can't
 read. Runs no step. Always exits 0.
+
+check hook generated: the repo's Claude Code PreToolUse hook on Edit and Write
+in schemas/ and plugin/dist/. Reads the hook's JSON on stdin and refuses an
+edit to a file in either folder, by absolute or relative path, saying where its
+source is and to run npm run build. Otherwise silent, also on input it can't
+read. check:generated stays the enforcer. Runs no step. Always exits 0.
 `;
 
 const reasonMaxBytes = 4000;
@@ -72,6 +80,8 @@ export async function runCheck(input: CheckInput): Promise<CheckOutput> {
     return hookStop(input);
   if (first === "hook" && second === "push" && rest.length === 0)
     return hookPush(input);
+  if (first === "hook" && second === "generated" && rest.length === 0)
+    return hookGenerated(input);
   return { exitCode: 2, stdout: "", stderr: usage };
 }
 
@@ -132,12 +142,21 @@ function blockWith(reason: string): CheckOutput {
   };
 }
 
+function hookPush(input: CheckInput): CheckOutput {
+  return denyWhenRefused(judgePush(input.stdin ?? ""));
+}
+
+function hookGenerated(input: CheckInput): CheckOutput {
+  return denyWhenRefused(judgeEdit(input.stdin ?? "", input.repoRoot));
+}
+
 /**
  * It denies with JSON and exit 0, and is silent otherwise, so Claude Code's own
- * permission rules still decide every other command.
+ * permission rules still decide every other tool call.
  */
-function hookPush(input: CheckInput): CheckOutput {
-  const verdict = judgePush(input.stdin ?? "");
+function denyWhenRefused(
+  verdict: { refused: false } | { refused: true; reason: string },
+): CheckOutput {
   if (!verdict.refused) return { exitCode: 0, stdout: "", stderr: "" };
   const output = {
     hookSpecificOutput: {
