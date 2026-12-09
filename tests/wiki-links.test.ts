@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { runWiki } from "../src/wiki/cli.ts";
@@ -347,24 +347,15 @@ describe("wiki lint: committed docs that link into the wiki", () => {
     );
   });
 
-  test("in a git repo, a doc git lists that can't be reached fails the lint", {
-    skip: process.getuid?.() === 0 && "root can read any folder",
-  }, async () => {
+  test("in a git repo, a doc git lists that can't be reached fails the lint", async () => {
     const cwd = await makeTestWiki({
       "raw/2026-12-04-llm-wiki.md": source,
-      "../../locked/doc.md": "# Doc\n",
     });
+    await symlink("loop.md", join(cwd, "loop.md"));
     execFileSync("git", ["init", "--quiet"], { cwd });
-    execFileSync("git", ["add", "locked/doc.md"], { cwd });
-    await chmod(join(cwd, "locked"), 0o000);
+    execFileSync("git", ["add", "loop.md"], { cwd });
 
-    try {
-      await assert.rejects(runWiki({ args: ["lint"], cwd }), {
-        code: "EACCES",
-      });
-    } finally {
-      await chmod(join(cwd, "locked"), 0o755);
-    }
+    await assert.rejects(runWiki({ args: ["lint"], cwd }), { code: "ELOOP" });
   });
 
   test("Markdown under node_modules and .git is not treated as committed docs", async () => {
