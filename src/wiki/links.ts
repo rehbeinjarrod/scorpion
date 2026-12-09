@@ -6,7 +6,7 @@ import {
   type Outlines,
   resolveLink,
 } from "../markdown/links.ts";
-import { displayPath, type Finding } from "./findings.ts";
+import { displayPath, type Finding, type LinkRule } from "./findings.ts";
 
 const committedRulesFile = "AGENTS.md";
 
@@ -40,7 +40,7 @@ async function linkFindings(
   describe: (
     root: string,
     problem: LinkProblem,
-  ) => Pick<Finding, "rule" | "message">,
+  ) => { rule: LinkRule; message: string },
 ): Promise<Finding[]> {
   const findings: Finding[] = [];
   for (const { url, line } of (await outlines.get(file)).links) {

@@ -3,8 +3,8 @@ import { join, posix } from "node:path";
 import { describe, test } from "node:test";
 import fc from "fast-check";
 import { runWiki } from "../src/wiki/cli.ts";
-import type { Finding } from "../src/wiki/findings.ts";
 import { type ParaFolder, paraFolders } from "../src/wiki/structure.ts";
+import type { PrintedFinding } from "./helpers/printed-finding.ts";
 import { makeTestWiki, markdown, readTree } from "./helpers/test-wiki.ts";
 
 /** A fixed seed, so a failure repeats, and few runs, so `npm test` is quick. */
@@ -116,13 +116,13 @@ const opening = fc.constantFrom(
 async function grounding(
   pageProse: string,
   sourceProse: string,
-): Promise<Finding[]> {
+): Promise<PrintedFinding[]> {
   const cwd = await makeTestWiki({
     [sourceFile]: source(`# Source\n\n${sourceProse}\n`),
     "areas/page.md": page(`# Page\n\n${pageProse}\n`),
   });
   const { stdout } = await runWiki({ args: ["lint"], cwd });
-  const { findings }: { findings: Finding[] } = JSON.parse(stdout);
+  const { findings }: { findings: PrintedFinding[] } = JSON.parse(stdout);
   return findings.filter((f) => f.rule === "grounding");
 }
 
@@ -133,7 +133,7 @@ function tree(cwd: string): Promise<Record<string, string>> {
 
 async function lintFix(
   cwd: string,
-): Promise<{ fixed: Finding[]; findings: Finding[] }> {
+): Promise<{ fixed: PrintedFinding[]; findings: PrintedFinding[] }> {
   const { stdout } = await runWiki({ args: ["lint", "--fix"], cwd });
   return JSON.parse(stdout);
 }
@@ -205,7 +205,7 @@ describe("wiki properties", () => {
           const pageProse = (text: string) =>
             `${opening}${prose(others)}and ${text} end`;
           // A finding's line moves when a line break does.
-          const withoutLines = (findings: Finding[]) =>
+          const withoutLines = (findings: PrintedFinding[]) =>
             findings.map(({ line, ...finding }) => finding);
 
           const before = await grounding(pageProse(changing), sourceProse);
@@ -315,9 +315,9 @@ describe("wiki properties", () => {
           assert.deepEqual(await tree(cwd), once);
           assert.deepEqual(second.fixed, []);
 
-          const isLink = ({ rule }: Finding) =>
+          const isLink = ({ rule }: PrintedFinding) =>
             rule === "relative-link" || rule === "index-line";
-          const isUnlisted = ({ rule }: Finding) =>
+          const isUnlisted = ({ rule }: PrintedFinding) =>
             rule === "orphan" || rule === "index-missing";
           assert.equal(first.fixed.filter(isLink).length, fixableLinks);
           assert.ok(first.fixed.some(isUnlisted));
@@ -391,7 +391,8 @@ describe("wiki properties", () => {
           assert.ok(!(from in between), `${from} is still there`);
           assert.ok(to in between, `${to} isn't there`);
           const { stdout } = await runWiki({ args: ["lint"], cwd });
-          const { findings }: { findings: Finding[] } = JSON.parse(stdout);
+          const { findings }: { findings: PrintedFinding[] } =
+            JSON.parse(stdout);
           assert.deepEqual(
             findings.filter((f) => f.rule === "relative-link"),
             [],

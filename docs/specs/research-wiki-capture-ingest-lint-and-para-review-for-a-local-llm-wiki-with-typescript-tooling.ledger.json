@@ -1646,8 +1646,8 @@
       "mutation": [
         {
           "file": "src/wiki/review.ts",
-          "text": "touch?.date ?? (typeof created === \"string\" ? created : null);",
-          "replacement": "null;"
+          "text": "    entry?.date !== undefined\n      ? { by: \"entry\", heading: entry.heading, date: entry.date }\n      : typeof created === \"string\"\n        ? { by: \"page-date\", date: created }\n        : { by: \"nothing\" };",
+          "replacement": "{ by: \"nothing\" };"
         },
         {
           "file": "src/wiki/review.ts",

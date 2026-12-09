@@ -18,10 +18,10 @@ Read `docs/research/AGENTS.md` in full. It is the authority for every step below
 
 Run `npm run wiki -- review`. It changes nothing and leaves archived pages out, because they are point-in-time records. It prints JSON:
 
-- `drafts`: each draft page, whether its body carries a Disputed line (`disputedLine`), and `ingests`, the unwatched ingest log entries since the last review entry that lists the page. It reads an entry as unwatched from its opening line, in the current wording (`Unwatched, so its pages are drafts.`) or the older one (`Started by the model, so its pages are drafts.`). Those are the ingests a rejection undoes.
+- `drafts`: each draft page, whether its body carries a Disputed line (`disputedLine`), and `undoableIngests`, the unwatched ingest log entries since the last review entry that lists the page. It reads an entry as unwatched from its opening line, in the current wording (`Unwatched, so its pages are drafts.`) or the older one (`Started by the model, so its pages are drafts.`). Those are the ingests a rejection undoes.
 - `disputed`: each page whose status is `disputed`.
 - `projects`: each project and its `goal`, one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' "Goals").
-- `areas`: each area, `lastTouched`, the date of the last ingest or filed query that lists it under Pages, and `touchedBy`, that entry's heading; or, when no entry does, its `date`, with `touchedBy` null. Then `days` since, and `stale` from 90 days. An ingest a review rejected doesn't count, once that review's entry names its source as rejected under Skipped. An area with no date at all is `stale`, with `days` null.
+- `areas`: each area and its `touch`: `{ "by": "entry", "heading", "date" }` for the last ingest or filed query that lists it under Pages; or, when no entry does, `{ "by": "page-date", "date" }` from its own `date`; or `{ "by": "nothing" }` when it has neither. Then `days` since, and `stale` from 90 days. An ingest a review rejected doesn't count, once that review's entry names its source as rejected under Skipped. An area touched by nothing is `stale`, with `days` null.
 
 A page the operator already set to `current` or `disputed` in Obsidian's properties panel is accepted: it isn't a draft any more, so it isn't listed, and the review never questions it.
 
@@ -31,10 +31,10 @@ Tell the operator how many drafts, disputed pages, projects and stale areas ther
 
 ## 3. Drafts
 
-Group the drafts by the ingest that made them, oldest first; a draft with several `ingests` goes with its oldest. Within a group, take the drafts one at a time, in the order the review listed them. For each, show the page, what each of its `ingests` changed on it (read the entry's Source and the page), and ask: accept or reject?
+Group the drafts by the ingest that made them, oldest first; a draft with several `undoableIngests` goes with its oldest. Within a group, take the drafts one at a time, in the order the review listed them. For each, show the page, what each of its `undoableIngests` changed on it (read the entry's Source and the page), and ask: accept or reject?
 
 - **Accept**: set `status` to `current`, or to `disputed` when `disputedLine` is true, and `updated` to today. Change nothing else.
-- **Reject**: rejecting a draft undoes its ingest on every page that ingest's log entry lists, not just this one. Before acting, name those other pages and say each is reverted with it, an already accepted one included. When `ingests` lists more than one entry, the earlier ones may have been accepted in Obsidian since: ask which to undo. When it lists none, nothing can be undone from the log; ask the operator to accept the page or say what to take out.
+- **Reject**: rejecting a draft undoes its ingest on every page that ingest's log entry lists, not just this one. Before acting, name those other pages and say each is reverted with it, an already accepted one included. When `undoableIngests` lists more than one entry, the earlier ones may have been accepted in Obsidian since: ask which to undo. When it lists none, nothing can be undone from the log; ask the operator to accept the page or say what to take out.
 
   Undo each chosen ingest by the rules' "Drafts and disputes", working from its log entry:
 
@@ -76,7 +76,7 @@ Done when every Disputed line is settled or left open.
 
 Propose archiving each project whose goal is met or dropped.
 
-**Areas.** Propose archiving each area that `areas` marks `stale`, naming its `touchedBy` entry (or "no ingest or query since it was written") and its `days`. The operator decides; an area they keep stays.
+**Areas.** Propose archiving each area that `areas` marks `stale`, naming the `heading` of its `touch` entry (or, when `touch` is by `page-date` or `nothing`, "no ingest or query since it was written") and its `days`. The operator decides; an area they keep stays.
 
 Show every proposal, and the reason for it, together. For each one the operator approves:
 

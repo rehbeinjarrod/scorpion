@@ -44,7 +44,8 @@ Commands:
                         date and log date; it defaults to today.
   review [--wiki <dir>] [--date <YYYY-MM-DD>]
                         List what the weekly review settles, as JSON: draft
-                        pages with the ingests since their last review,
+                        pages with the unwatched ingests since their last
+                        review, which a rejection undoes,
                         disputed pages outside the archive, every project's
                         goal, and each area's last ingest or filed query
                         that no review rejected, stale from 90 days.
