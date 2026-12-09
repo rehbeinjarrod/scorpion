@@ -504,8 +504,8 @@
       "mutation": [
         {
           "file": "src/git/clone.ts",
-          "text": "return await use({ root, temp, env: cloneEnv });",
-          "replacement": "return await use({ root: checkout, temp, env: cloneEnv });"
+          "text": "return await use({ realRoot, temp, env: cloneEnv });",
+          "replacement": "return await use({ realRoot: checkout, temp, env: cloneEnv });"
         },
         {
           "file": "src/git/clone.ts",
@@ -514,7 +514,7 @@
         },
         {
           "file": "src/specs/pinned.ts",
-          "text": "return path.startsWith(clone.root + sep) ? path : null;",
+          "text": "return path.startsWith(clone.realRoot + sep) ? path : null;",
           "replacement": "return path;"
         }
       ],
@@ -540,12 +540,12 @@
         {
           "file": "src/mutate/cli.ts",
           "text": "await mutateChanged(clone, changed)",
-          "replacement": "await mutateChanged({ ...clone, root: cwd }, changed)"
+          "replacement": "await mutateChanged({ ...clone, realRoot: cwd }, changed)"
         },
         {
           "file": "src/mutate/cli.ts",
           "text": "await runStryker(clone, wholeScope)",
-          "replacement": "await runStryker({ ...clone, root: cwd }, wholeScope)"
+          "replacement": "await runStryker({ ...clone, realRoot: cwd }, wholeScope)"
         }
       ],
       "evalCase": null
@@ -627,7 +627,7 @@
       "mutation": [
         {
           "file": "src/git/clone.ts",
-          "text": "`${tempPrefix}clone-`",
+          "text": "`${sweptFolderPrefix}clone-`",
           "replacement": "\"clone-\""
         }
       ],

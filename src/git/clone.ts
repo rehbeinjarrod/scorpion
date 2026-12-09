@@ -13,10 +13,10 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { listGitPaths, runGit } from "./run.ts";
 
-export const tempPrefix = "scorpion-";
+export const sweptFolderPrefix = "scorpion-";
 
 export type ThrowawayClone = {
-  root: string;
+  realRoot: string;
   temp: string;
   env: NodeJS.ProcessEnv;
 };
@@ -28,15 +28,15 @@ export async function withClone<T>(
   use: (clone: ThrowawayClone) => Promise<T>,
 ): Promise<T> {
   const folder = await realpath(
-    await mkdtemp(join(tempFolder, `${tempPrefix}clone-`)),
+    await mkdtemp(join(tempFolder, `${sweptFolderPrefix}clone-`)),
   );
   try {
-    const root = join(folder, "repo");
+    const realRoot = join(folder, "repo");
     const temp = join(folder, "temp");
     await mkdir(temp);
     const cloneEnv = { ...withoutCaller(env), TMPDIR: temp };
-    await makeClone(checkout, root, cloneEnv);
-    return await use({ root, temp, env: cloneEnv });
+    await makeClone(checkout, realRoot, cloneEnv);
+    return await use({ realRoot, temp, env: cloneEnv });
   } finally {
     await rm(folder, { recursive: true, force: true, maxRetries: 3 });
   }

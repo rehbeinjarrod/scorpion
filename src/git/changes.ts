@@ -51,9 +51,12 @@ export async function fileAt(
   return runGit(cwd, env, "cat-file", "blob", `${commit}:${path}`);
 }
 
-export type LineRange = { start: number; end: number };
+export type LineRange = { firstLine: number; lastLine: number };
 
-const everyLine: LineRange = { start: 1, end: Number.MAX_SAFE_INTEGER };
+const everyLine: LineRange = {
+  firstLine: 1,
+  lastLine: Number.MAX_SAFE_INTEGER,
+};
 
 export async function changedLines(
   root: string,
@@ -122,7 +125,7 @@ function addedLinesByPath(
 function linesAddedByHunk(diffLine: string): LineRange[] {
   const hunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(diffLine);
   if (hunk === null) return [];
-  const start = Number(hunk[1]);
+  const firstLine = Number(hunk[1]);
   const count = Number(hunk[2] ?? "1");
-  return count === 0 ? [] : [{ start, end: start + count - 1 }];
+  return count === 0 ? [] : [{ firstLine, lastLine: firstLine + count - 1 }];
 }

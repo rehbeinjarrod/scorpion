@@ -35,10 +35,10 @@ export async function runTests(
       ...filters,
       `--test-reporter=${reporter}`,
       `--test-reporter-destination=${results}`,
-      join(clone.root, file),
+      join(clone.realRoot, file),
     ],
     {
-      cwd: clone.root,
+      cwd: clone.realRoot,
       env: clone.env,
       stdio: "ignore",
       timeout: options.timeout,

@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after } from "node:test";
-import { tempPrefix } from "../../src/git/clone.ts";
+import { sweptFolderPrefix } from "../../src/git/clone.ts";
 
 /**
  * To share a folder between tests, call this at the top level of the test file: it
@@ -10,7 +10,7 @@ import { tempPrefix } from "../../src/git/clone.ts";
  * would remove the folder as soon as the hook ends.
  */
 export async function makeTempFolder(name: string): Promise<string> {
-  const folder = await mkdtemp(join(tmpdir(), `${tempPrefix}${name}-`));
+  const folder = await mkdtemp(join(tmpdir(), `${sweptFolderPrefix}${name}-`));
   after(() => rm(folder, { recursive: true, force: true, maxRetries: 3 }));
   return folder;
 }
