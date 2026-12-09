@@ -1,5 +1,3 @@
-// The mutate command's CLI: `node scripts/mutate.ts --base <ref>`, run as
-// `npm run mutate -- --base <ref>`.
 import { runMutate } from "../src/mutate/cli.ts";
 
 const result = await runMutate({

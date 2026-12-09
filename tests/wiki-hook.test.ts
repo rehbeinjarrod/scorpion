@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { text } from "node:stream/consumers";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runWiki } from "../src/wiki/cli.ts";
@@ -785,12 +787,30 @@ describe("wiki hook with only the committed rules file and dashboard", () => {
   }
 });
 
-describe("wiki hook script without a research wiki", () => {
-  // The script answers before loading the library, so a clone or worktree
-  // without its dependencies installed still gets a quiet answer.
-  const script = fileURLToPath(new URL("../scripts/wiki.ts", import.meta.url));
+const wikiScript = fileURLToPath(
+  new URL("../scripts/wiki.ts", import.meta.url),
+);
+const presenceModule = fileURLToPath(
+  new URL("../src/wiki/presence.ts", import.meta.url),
+);
+
+async function scriptWithoutTheLibrary(): Promise<string> {
+  const repo = await makeTempFolder("no-library");
+  for (const [path, source] of [
+    ["scripts/wiki.ts", wikiScript],
+    ["src/wiki/presence.ts", presenceModule],
+  ] as const) {
+    await mkdir(dirname(join(repo, path)), { recursive: true });
+    await copyFile(source, join(repo, path));
+  }
+  await writeFile(join(repo, "package.json"), '{ "type": "module" }\n');
+  return join(repo, "scripts/wiki.ts");
+}
+
+describe("wiki hook script without a research wiki, the library or its dependencies", () => {
   for (const [mode, input] of modeInputs) {
     test(`${mode} does nothing`, async () => {
+      const script = await scriptWithoutTheLibrary();
       const cwd = await makeTestWiki(committedOnly);
       const child = spawnSync(process.execPath, [script, "hook", mode], {
         cwd,
@@ -805,6 +825,29 @@ describe("wiki hook script without a research wiki", () => {
       });
     });
   }
+});
+
+describe("wiki lint script", () => {
+  test("finishes while its stdin stays open", async () => {
+    const cwd = await makeTestWiki({ "index.md": "# Index\n" });
+    const child = spawn(process.execPath, [wikiScript, "lint"], {
+      cwd,
+      stdio: ["pipe", "ignore", "pipe"],
+    });
+    const timer = setTimeout(() => child.kill(), 10_000);
+    const stderr = text(child.stderr);
+    const [code, signal] = await once(child, "exit");
+    clearTimeout(timer);
+    child.stdin.end();
+    assert.deepEqual(
+      { code, signal, stderr: await stderr },
+      {
+        code: 0,
+        signal: null,
+        stderr: "",
+      },
+    );
+  });
 });
 
 describe("wiki hook input", () => {

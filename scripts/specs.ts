@@ -1,4 +1,3 @@
-// The specs command's CLI: e.g. `node scripts/specs.ts check`.
 import { runSpecs } from "../src/specs/cli.ts";
 
 const result = await runSpecs({

@@ -1,5 +1,3 @@
-// The history command's CLI: `node scripts/history.ts check --base <ref>`, run as
-// `npm run history -- check --base <ref>`.
 import { runHistory } from "../src/history/cli.ts";
 
 const result = await runHistory({

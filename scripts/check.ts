@@ -1,5 +1,3 @@
-// The check command's CLI: `node scripts/check.ts`, run as `npm run check`.
-// For `hook push` it also reads stdin.
 import { text } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import { checkSteps, runCheck } from "../src/check/cli.ts";

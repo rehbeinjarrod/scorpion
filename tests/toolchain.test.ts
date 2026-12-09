@@ -37,7 +37,9 @@ async function packageScripts(): Promise<Record<string, string>> {
 
 describe("check:generated", () => {
   test("passes when the committed schemas and bundles match a fresh build", async () => {
-    const result = await runCheckGenerated({ root: await copyOfGenerated() });
+    const result = await runCheckGenerated({
+      repoRoot: await copyOfGenerated(),
+    });
     assert.equal(result.stderr, "");
     assert.equal(result.exitCode, 0);
   });
@@ -52,7 +54,7 @@ describe("check:generated", () => {
       join(root, "schemas", name),
       `${JSON.stringify(stale, null, 2)}\n`,
     );
-    const result = await runCheckGenerated({ root });
+    const result = await runCheckGenerated({ repoRoot: root });
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr, new RegExp(`schemas/${name} is out of date`));
   });
@@ -62,7 +64,7 @@ describe("check:generated", () => {
     const [name] = generateJsonSchemas().keys();
     assert.ok(name !== undefined);
     await rm(join(root, "schemas", name));
-    const result = await runCheckGenerated({ root });
+    const result = await runCheckGenerated({ repoRoot: root });
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr, new RegExp(`schemas/${name} is missing`));
   });
@@ -70,7 +72,7 @@ describe("check:generated", () => {
   test("fails when a committed schema has no Zod source", async () => {
     const root = await copyOfGenerated();
     await writeFile(join(root, "schemas", "orphan.schema.json"), "{}\n");
-    const result = await runCheckGenerated({ root });
+    const result = await runCheckGenerated({ repoRoot: root });
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr, /schemas\/orphan\.schema\.json has no source/);
   });
@@ -79,7 +81,7 @@ describe("check:generated", () => {
     const root = await copyOfGenerated();
     const bundle = join(root, "plugin", "dist", "wiki.mjs");
     await writeFile(bundle, `${await readFile(bundle, "utf8")}\n// edit\n`);
-    const result = await runCheckGenerated({ root });
+    const result = await runCheckGenerated({ repoRoot: root });
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr, /plugin\/dist\/wiki\.mjs is out of date/);
   });
@@ -87,7 +89,7 @@ describe("check:generated", () => {
   test("fails when a bundle is not committed", async () => {
     const root = await copyOfGenerated();
     await rm(join(root, "plugin", "dist", "wiki.mjs"));
-    const result = await runCheckGenerated({ root });
+    const result = await runCheckGenerated({ repoRoot: root });
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr, /plugin\/dist\/wiki\.mjs is missing/);
   });
@@ -95,7 +97,7 @@ describe("check:generated", () => {
   test("fails when a committed bundle has no entry point", async () => {
     const root = await copyOfGenerated();
     await writeFile(join(root, "plugin", "dist", "stray.mjs"), "");
-    const result = await runCheckGenerated({ root });
+    const result = await runCheckGenerated({ repoRoot: root });
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr, /plugin\/dist\/stray\.mjs has no source/);
   });
