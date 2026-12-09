@@ -18,9 +18,18 @@ async function readJson(path: string) {
 
 describe("licence", () => {
   test("LICENSE is the Apache-2.0 text and there is no NOTICE", async () => {
-    const licence = await readFile(join(repoRoot, "LICENSE"));
+    const licence = await readFile(join(repoRoot, "LICENSE"), "utf8");
+    const copyright = "   Copyright 2026 Jarrod Rehbein\n";
+    assert.ok(
+      licence.includes(copyright),
+      "the copyright line is not filled in",
+    );
+    const asPublished = licence.replace(
+      copyright,
+      "   Copyright [yyyy] [name of copyright owner]\n",
+    );
     assert.equal(
-      createHash("sha256").update(licence).digest("hex"),
+      createHash("sha256").update(asPublished).digest("hex"),
       apache2Sha256,
     );
     assert.equal(existsSync(join(repoRoot, "NOTICE")), false);
