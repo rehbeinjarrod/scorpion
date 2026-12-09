@@ -23,6 +23,8 @@ tests:
     name: "a row whose tests catch its mutations has no findings and exits 0"
   - file: tests/specs-pinned.test.ts
     name: "a mutation none of the row's named tests catches is a finding"
+  - file: tests/specs-pinned.test.ts
+    name: "with neither a ledger nor --all, or with both, prints its usage, exits 2 and makes no clone"
   - file: tests/specs-closure.test.ts
     name: "passes a closure branch changing only specs and ADRs"
   - file: tests/specs-closure.test.ts
@@ -44,7 +46,7 @@ On a clean, up-to-date `main`, run `/spec-review <issue number>`. Only the opera
 The checks behind it also run alone:
 
 - `npm run specs -- check` checks every ledger against its spec and the tests it names. [Keep the repo green](keep-the-repo-green.md) runs it too.
-- `npm run specs -- pinned [<ledger>]` breaks the code as each row describes, in a throwaway clone, and checks that the row's tests notice. The weekly workflow in GitHub Actions runs it on every ledger.
+- `npm run specs -- pinned <ledger>` breaks the code as each row describes, in a throwaway clone, and checks that the row's tests notice. `npm run specs -- pinned --all` does it for every ledger, as the weekly workflow in GitHub Actions does. With neither a ledger nor `--all`, or with both, it prints its usage, exits 2 and runs nothing.
 - `npm run specs -- closure --base <ref>` checks that a closure branch changes only specs and ADRs. CI runs it on closure PRs.
 
 ## What you should see

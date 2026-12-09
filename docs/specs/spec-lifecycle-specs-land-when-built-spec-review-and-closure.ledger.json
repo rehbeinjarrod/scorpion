@@ -1330,7 +1330,7 @@
           "name": "the pinned job covers every ledger on Node 24, and uploads its report even when it fails"
         }
       ],
-      "deletion": "`specs pinned` no longer reporting a mutation that none of a row's named tests catches, or a named test that catches none, or the weekly workflow no longer running it on every ledger",
+      "deletion": "`specs pinned` no longer reporting a mutation that none of a row's named tests catches, or a named test that catches none, or the weekly workflow no longer running it with `--all`",
       "mutation": [
         {
           "file": "src/specs/pinned.ts",
@@ -1344,7 +1344,7 @@
         },
         {
           "file": ".github/workflows/weekly.yml",
-          "text": "npm run --silent specs -- pinned >",
+          "text": "npm run --silent specs -- pinned --all >",
           "replacement": "npm run --silent specs -- check >"
         }
       ],
@@ -1401,7 +1401,7 @@
           "name": "the pinned job covers every ledger on Node 24, and uploads its report even when it fails"
         }
       ],
-      "deletion": "`specs pinned` no longer reporting a story whose named tests all still pass with its behaviour removed, or the weekly workflow no longer running it on every ledger",
+      "deletion": "`specs pinned` no longer reporting a story whose named tests all still pass with its behaviour removed, or the weekly workflow no longer running it with `--all`",
       "mutation": [
         {
           "file": "src/specs/pinned.ts",
@@ -1410,7 +1410,7 @@
         },
         {
           "file": ".github/workflows/weekly.yml",
-          "text": "npm run --silent specs -- pinned >",
+          "text": "npm run --silent specs -- pinned --all >",
           "replacement": "npm run --silent specs -- check >"
         }
       ],

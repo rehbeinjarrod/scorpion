@@ -314,7 +314,7 @@ test("asserts nothing", () => {
   });
 });
 
-describe("mutate with no base", () => {
+describe("mutate with --all", () => {
   // StrykerJS counts a mutant that never ends as detected.
   const score = (100 * 10) / 12;
   const scoredRepo = async (
@@ -341,7 +341,7 @@ test("adds up", () => assert.equal(sum(3), 6));
   };
 
   test("covers the whole scope, and exits 1 when the score is below the floor", async () => {
-    const result = await mutate(await scoredRepo(100));
+    const result = await mutate(await scoredRepo(100), "--all");
 
     assert.equal(result.exitCode, 1, result.stderr);
     assert.deepEqual(result.places, [
@@ -354,7 +354,10 @@ test("adds up", () => assert.equal(sum(3), 6));
   });
 
   test("leaves a mutant that never ran out of the score", async () => {
-    const result = await mutate(await scoredRepo(100, ["StringLiteral"]));
+    const result = await mutate(
+      await scoredRepo(100, ["StringLiteral"]),
+      "--all",
+    );
 
     assert.equal(result.exitCode, 1, result.stderr);
     assert.deepEqual(result.places, ["src/thing.ts:2 survived"]);
@@ -371,14 +374,14 @@ test("runs", () => {});
 `,
     });
 
-    const result = await mutate(cwd);
+    const result = await mutate(cwd, "--all");
 
     assert.equal(result.exitCode, 0, result.stderr);
     assert.deepEqual(result.report, { score: null, floor: 100, survivors: [] });
   });
 
   test("exits 0 when the score is at the floor, though there are survivors", async () => {
-    const result = await mutate(await scoredRepo(score));
+    const result = await mutate(await scoredRepo(score), "--all");
 
     assert.equal(result.exitCode, 0, result.stderr);
     assert.deepEqual(result.places, [
@@ -395,7 +398,7 @@ describe("mutate when it can't run", () => {
       "tests/thing.test.ts": thingTest.replace("30), true", "30), false"),
     });
 
-    const result = await mutate(cwd);
+    const result = await mutate(cwd, "--all");
 
     assert.equal(result.exitCode, 2);
     assert.equal(result.stdout, "");
@@ -409,7 +412,7 @@ describe("mutate when it can't run", () => {
       "stryker.config.json": JSON.stringify({ ...config, thresholds: {} }),
     });
 
-    const result = await mutate(cwd);
+    const result = await mutate(cwd, "--all");
 
     assert.equal(result.exitCode, 2);
     assert.match(result.stderr, /stryker\.config\.json.*thresholds\.break/s);
@@ -420,11 +423,30 @@ describe("mutate when it can't run", () => {
     const cwd = await makeRepo();
     const unknown = await mutate(cwd, "--nope");
     assert.equal(unknown.exitCode, 2);
-    assert.match(unknown.stderr, /Usage: mutate \[--base <ref>\]/);
+    assert.match(unknown.stderr, /Usage: mutate \(--base <ref> \| --all\)/);
 
     const noBase = await mutate(cwd, "--base", "origin/nope");
     assert.equal(noBase.exitCode, 2);
     assert.match(noBase.stderr, /origin\/nope/);
+  });
+});
+
+describe("mutate's scope", () => {
+  test("with neither --base nor --all, or with both, prints its usage, exits 2 and makes no clone", async () => {
+    const cwd = await makeTempFolder("mutate-no-repo");
+    for (const [args, reason] of [
+      [[], "mutate needs --base <ref>, or --all for the whole scope"],
+      [["--base", "main", "--all"], "mutate takes --base or --all, not both"],
+    ] as const) {
+      const result = await mutate(cwd, ...args);
+      assert.equal(result.exitCode, 2, args.join(" "));
+      assert.equal(result.stdout, "");
+      assert.ok(
+        result.stderr.startsWith(`${reason}\n\nUsage: mutate`),
+        result.stderr,
+      );
+      assert.deepEqual(result.left, []);
+    }
   });
 });
 

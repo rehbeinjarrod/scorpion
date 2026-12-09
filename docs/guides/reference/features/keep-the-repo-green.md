@@ -46,6 +46,8 @@ tests:
     name: "editing a landed spec is a finding"
   - file: tests/mutate.test.ts
     name: "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
+  - file: tests/mutate.test.ts
+    name: "with neither --base nor --all, or with both, prints its usage, exits 2 and makes no clone"
   - file: tests/weekly-workflow.test.ts
     name: "the mutate job covers the whole scope on Node 24, and uploads its report even when it fails"
   - file: tests/workflow-pins.test.ts
@@ -76,7 +78,7 @@ The other steps have homes of their own: `npm run specs -- check` is in [Review 
 Two checks compare a branch with its base, and aren't steps of `npm run check`:
 
 - `npm run history -- check --base origin/main` reports forbidden changes to ADRs and landed specs, and a missing plugin version bump. CI runs it on every PR.
-- `npm run mutate -- --base origin/main` lists changes to your new code that no test notices. Run it once, before finishing. Without a base it covers the whole scope, which takes hours on a GitHub runner (2.5 and 4 when measured). The weekly workflow in GitHub Actions does that, and you can start it by hand there.
+- `npm run mutate -- --base origin/main` lists changes to your new code that no test notices. Run it once, before finishing. `npm run mutate -- --all` covers the whole scope instead, which takes hours on a GitHub runner (2.5 and 4 when measured). The weekly workflow in GitHub Actions does that, and you can start it by hand there. With neither `--base` nor `--all`, or with both, `mutate` prints its usage, exits 2 and runs nothing, so leaving something out never starts the long run.
 
 ## What you should see
 
@@ -84,4 +86,4 @@ Two checks compare a branch with its base, and aren't steps of `npm run check`:
 - **From `npm run check`**: each step's output, then a `pass` or `FAIL` line per step, and exit 1 when any failed.
 - **From the hooks**: an agent can't end its turn while the check is red and its work is uncommitted or unpushed. A red push is aborted, and an agent's `git push --no-verify` is refused. An agent's `Edit` or `Write` to a generated file in `schemas/` or `plugin/dist/` is refused before it happens, with where its source is and to run `npm run build`; `npm run check:generated` still catches any other hand edit. The three Claude Code hooks are the modes of `npm run check -- hook`: `stop`, `push` and `generated`.
 - **From `docs` and `history`**: JSON `findings`, and exit 1 when there are any.
-- **From `npm run mutate`**: JSON `survivors`, each with its file, line, original and replacement. With a base it exits 0 whatever it lists; without one, it exits 1 when the score is below the floor. A weekly run keeps that JSON as an artifact, and GitHub notifies you when the run fails.
+- **From `npm run mutate`**: JSON `survivors`, each with its file, line, original and replacement. With a base it exits 0 whatever it lists; with `--all`, it exits 1 when the score is below the floor. A weekly run keeps that JSON as an artifact, and GitHub notifies you when the run fails.

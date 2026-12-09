@@ -94,13 +94,32 @@ describe("committed docs", () => {
     assert.match(row, /CI runs it with `--base origin\/main` on every PR/);
   });
 
-  test("the root AGENTS.md commands table lists mutate, with and without a base", () => {
-    const row = commandRow("npm run mutate [-- --base <ref>]");
+  test("the root AGENTS.md commands table lists mutate, with a base or --all", () => {
+    const row = commandRow("npm run mutate -- --base <ref>` or `--all");
     assert.match(row, /`src\/` outside `src\/schemas\/`/);
     assert.match(row, /file, line, original and replacement/);
     assert.match(row, /With a base, .* exits 0 whatever it finds/);
-    assert.match(row, /Without one, .* exits 1 when the score is below/);
+    assert.match(row, /With `--all`, .* exits 1 when the score is below/);
+    assert.match(row, /With neither, or both, it prints its usage and exits 2/);
     assert.match(row, /Not a step of `npm run check`/);
+  });
+
+  test("the root AGENTS.md commands table lists specs pinned, with a ledger or --all", () => {
+    const row = commandRow("npm run specs -- pinned <ledger>` or `--all");
+    assert.match(row, /one ledger, or with `--all` of every ledger/);
+    assert.match(row, /With neither, or both, it prints its usage and exits 2/);
+    assert.match(row, /the weekly workflow runs it with `--all`/);
+  });
+
+  test("the root AGENTS.md says that a costly full run needs --all", () => {
+    const rule = codeSection()
+      .split("\n\n")
+      .find((p) => p.startsWith("A command whose full run is costly"));
+    assert.ok(rule, "AGENTS.md's Code section has no --all paragraph");
+    assert.equal(
+      rule,
+      "A command whose full run is costly, such as `mutate` or `specs pinned`, makes that run only with `--all`, and prints its usage and exits 2 when given no scope. Give the next such command the same.",
+    );
   });
 
   test("the root AGENTS.md says that --help gives a command's detail", () => {
@@ -222,7 +241,7 @@ describe("committed docs", () => {
     assert.match(rule, /`thresholds\.break` in `stryker\.config\.json`/);
     assert.match(
       rule,
-      /two full runs on one commit, taking the lower score rounded down/,
+      /two runs with `--all` on one commit, taking the lower score rounded down/,
     );
     assert.match(rule, /Raise it only by hand\./);
     assert.match(rule, /A red weekly run blocks no PR\./);

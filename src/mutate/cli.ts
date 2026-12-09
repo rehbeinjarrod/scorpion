@@ -21,15 +21,16 @@ export type MutateOutput = {
   stderr: string;
 };
 
-const usage = `Usage: mutate [--base <ref>]
+const usage = `Usage: mutate (--base <ref> | --all)
 
 Runs StrykerJS on ${scopeName}, and lists each survivor, a
 change to the code that no test notices, with its file, line, original and
 replacement. Its status is no-coverage when no test reaches it.
 With --base, makes only the changes that start or end on a line changed since
 the merge base with <ref>, uncommitted and untracked work included, and exits 0
-whatever it finds. Without it, mutates everything in scope, and exits 1 when the score is below the floor:
-thresholds.break in stryker.config.json.
+whatever it finds. With --all, mutates everything in scope, which takes hours,
+and exits 1 when the score is below the floor: thresholds.break in
+stryker.config.json. Needs one of the two, and takes only one.
 Works in a throwaway clone holding the checkout's files as they stand, so the
 checkout never changes. Prints JSON; exits 2 when git or StrykerJS fails, e.g.
 because a test fails with nothing mutated.
@@ -40,13 +41,23 @@ export async function runMutate(input: MutateInput): Promise<MutateOutput> {
     return { exitCode: 0, stdout: usage, stderr: "" };
   const { repoRoot, childEnv = process.env, tempFolder = tmpdir() } = input;
   let base: string | undefined;
+  let all: boolean | undefined;
   try {
-    const options = { base: { type: "string" } } as const;
-    base = parseArgs({ args: [...input.args], options }).values.base;
+    const options = {
+      base: { type: "string" },
+      all: { type: "boolean" },
+    } as const;
+    ({ base, all } = parseArgs({ args: [...input.args], options }).values);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return failure(`${reason}\n\n${usage}`);
   }
+  if (base === undefined && !all)
+    return failure(
+      `mutate needs --base <ref>, or --all for the whole scope\n\n${usage}`,
+    );
+  if (base !== undefined && all)
+    return failure(`mutate takes --base or --all, not both\n\n${usage}`);
   try {
     const mergeBase =
       base === undefined

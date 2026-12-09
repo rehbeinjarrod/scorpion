@@ -46,17 +46,19 @@ Commands:
                         after its title. A static read; nothing is run.
                         Prints JSON findings and exits 1 when there are
                         any. --specs defaults to ${defaultSpecsPath}.
-  pinned [<ledger>]     Prove that the rows of one ledger, or of every ledger
-                        in ${defaultSpecsPath}, are pinned: run each row's
-                        named tests, which must pass, then apply its
-                        mutations one at a time and run them again. Reports
-                        a mutation none of them catches, and a test that
-                        catches no mutation, doesn't run, or fails with
+  pinned (<ledger> | --all)
+                        Prove that the rows of one ledger, or with --all of
+                        every ledger in ${defaultSpecsPath}, are pinned: run
+                        each row's named tests, which must pass, then apply
+                        its mutations one at a time and run them again.
+                        Reports a mutation none of them catches, and a test
+                        that catches no mutation, doesn't run, or fails with
                         nothing mutated. Skips a row that names no tests.
                         Works in a throwaway clone holding the checkout's
                         files as they stand, so the checkout never changes.
                         Prints JSON findings and exits 1 when there are any;
-                        exits 2 when git fails.
+                        exits 2 when git fails. Needs a ledger or --all, and
+                        takes only one.
   closure --base <ref>  Check a closure branch: diff HEAD against its merge
                         base with <ref> and report each changed path
                         outside ${closureFolders.join(" and ")}. A file
@@ -102,13 +104,23 @@ async function check(args: string[], repoRoot: string): Promise<SpecsOutput> {
 async function pinned(args: string[], input: SpecsInput): Promise<SpecsOutput> {
   const { repoRoot } = input;
   let named: string[];
+  let all: boolean | undefined;
   try {
-    named = parseArgs({ args, allowPositionals: true }).positionals;
+    const parsed = parseArgs({
+      args,
+      allowPositionals: true,
+      options: { all: { type: "boolean" } },
+    });
+    named = parsed.positionals;
+    all = parsed.values.all;
   } catch (error) {
     return usageError(error instanceof Error ? error.message : String(error));
   }
-  if (named.length > 1)
-    return usageError("pinned takes one ledger, or none for all");
+  if (named.length > 1) return usageError("pinned takes one ledger, or --all");
+  if (named.length === 1 && all)
+    return usageError("pinned takes a ledger or --all, not both");
+  if (named.length === 0 && !all)
+    return usageError("pinned needs a ledger, or --all for every ledger");
   let paths: string[];
   if (named[0] !== undefined) {
     const path = resolve(repoRoot, named[0]);

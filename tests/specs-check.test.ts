@@ -897,8 +897,10 @@ describe("specs check: the command", () => {
       [["check", "--nope"], "Unknown option '--nope'"],
       [["check"], `No specs folder at ${specs}`],
       [["pinned", "--nope"], "Unknown option '--nope'"],
-      [["pinned"], `No specs folder at ${specs}`],
-      [["pinned", "a", "b"], "pinned takes one ledger, or none for all"],
+      [["pinned"], "pinned needs a ledger, or --all for every ledger"],
+      [["pinned", "--all"], `No specs folder at ${specs}`],
+      [["pinned", "a", "b"], "pinned takes one ledger, or --all"],
+      [["pinned", "a", "--all"], "pinned takes a ledger or --all, not both"],
       [["closure", "--nope"], "Unknown option '--nope'"],
       [["closure"], "closure needs --base <ref>"],
     ];
