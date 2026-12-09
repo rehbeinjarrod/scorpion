@@ -150,6 +150,32 @@ describe("specs check: every ledger", () => {
     assert.ok(properties.includes("rows.7.evalCase"), properties.join());
   });
 
+  test("a test file named by a path that leaves the repo breaks the schema", async () => {
+    const outside = [
+      "/abs/x.test.ts",
+      "C:/x.test.ts",
+      "c:\\x.test.ts",
+      "..",
+      "tests/../../x.test.ts",
+      "tests\\..\\..\\x.test.ts",
+      "tests/..",
+    ];
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [ledgerPath]: ledger(
+        outside.map((file, i) =>
+          row({ story: i + 1, tests: [{ file, name: "the thing works" }] }),
+        ),
+      ),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property]),
+      outside.map((_, i) => ["ledger-schema", `rows.${i}.tests.0.file`]),
+    );
+  });
+
   test("a ledger that doesn't name its spec issue's URL breaks the schema", async () => {
     const cwd = await makeRepo({
       "docs/specs/a-missing.ledger.json": JSON.stringify({ rows: [] }),

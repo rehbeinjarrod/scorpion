@@ -1,13 +1,15 @@
 import * as z from "zod";
 
-/** A path that stays inside the repo. */
+const notAbsolute = String.raw`(?!\/)`;
+const noDriveLetter = String.raw`(?![A-Za-z]:)`;
+const noParentSegment = String.raw`(?!.*(?:^|[/\\])\.\.(?:[/\\]|$))`;
+
 export const repoPath = z
   .string()
-  .regex(/^(?!\/)(?![A-Za-z]:)(?!.*(?:^|[/\\])\.\.(?:[/\\]|$)).+$/, {
+  .regex(new RegExp(`^${notAbsolute}${noDriveLetter}${noParentSegment}.+$`), {
     message: "Must be a path from the repo root, inside the repo",
   });
 
-/** A deterministic test, named by its file and its innermost title. */
 export const namedTest = z.strictObject({
   file: repoPath.meta({
     description: "The test file's path from the repo root",

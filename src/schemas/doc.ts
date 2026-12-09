@@ -1,10 +1,6 @@
 import * as z from "zod";
 import { isoDate, tags } from "./common.ts";
 
-/**
- * Front matter every doc under `docs/` opens with, unless a schema of its own
- * covers it. Other keys are allowed.
- */
 export const doc = z
   .looseObject({
     type: z.string().min(1),

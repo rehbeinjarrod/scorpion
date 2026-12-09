@@ -1,8 +1,7 @@
 import * as z from "zod";
-import { githubIssueUrl } from "./github.ts";
+import { githubIssueUrl } from "./common.ts";
 import { namedTest, repoPath } from "./named-test.ts";
 
-/** One runnable version of a row's `deletion`. */
 const ledgerMutation = z
   .strictObject({
     file: repoPath.meta({
@@ -21,7 +20,6 @@ const ledgerMutation = z
     message: "Must differ from the text it replaces",
   });
 
-/** The columns every row carries, whatever its class. */
 const rowColumns = {
   story: z
     .int()
@@ -58,8 +56,9 @@ const someTests = z.array(namedTest).meta({
 
 type TestsAndMutations = { tests: unknown[]; mutation: unknown[] | null };
 
-/** A row has mutations exactly when it names tests. */
-function checkMutations(ctx: z.core.ParsePayload<TestsAndMutations>): void {
+function mutationsExactlyWhenTestsNamed(
+  ctx: z.core.ParsePayload<TestsAndMutations>,
+): void {
   const { tests, mutation } = ctx.value;
   const namesTests = tests.length > 0;
   if (namesTests === (mutation !== null)) return;
@@ -81,10 +80,6 @@ const mutationRuleJson = {
   else: { properties: { mutation: { type: "null" } } },
 };
 
-/**
- * One row per story, or per part of a split story. Each class allows only its
- * own clauses of the decision rule, so the pairing holds in the JSON Schema too.
- */
 const ledgerRow = z.discriminatedUnion("class", [
   z.strictObject({
     ...rowColumns,
@@ -101,7 +96,7 @@ const ledgerRow = z.discriminatedUnion("class", [
       tests: someTests,
       mutation: someMutations,
     })
-    .check(checkMutations)
+    .check(mutationsExactlyWhenTestsNamed)
     .meta(mutationRuleJson),
   z
     .strictObject({
@@ -111,7 +106,7 @@ const ledgerRow = z.discriminatedUnion("class", [
       tests: someTests,
       mutation: someMutations,
     })
-    .check(checkMutations)
+    .check(mutationsExactlyWhenTestsNamed)
     .meta(mutationRuleJson),
   z.strictObject({
     ...rowColumns,
@@ -122,7 +117,6 @@ const ledgerRow = z.discriminatedUnion("class", [
   }),
 ]);
 
-/** A spec's story ledger, `docs/specs/<spec-slug>.ledger.json`. */
 export const storyLedger = z
   .strictObject({
     issue: githubIssueUrl.meta({ description: "The spec issue's URL" }),

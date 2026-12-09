@@ -7,10 +7,6 @@ import { landedSpec } from "./spec.ts";
 import { wikiPage } from "./wiki-page.ts";
 import { wikiSource } from "./wiki-source.ts";
 
-/**
- * Every schema the repo publishes, keyed by the name of its generated file in
- * `schemas/`. The Zod definitions are the source; the JSON files are output.
- */
 export const schemas = {
   adr,
   doc,
@@ -21,7 +17,6 @@ export const schemas = {
   "wiki-source": wikiSource,
 } as const;
 
-/** Renders each schema as JSON Schema 2020-12, keyed by file name. */
 export function generateJsonSchemas(): Map<string, string> {
   const files = new Map<string, string>();
   for (const [name, schema] of Object.entries(schemas)) {
