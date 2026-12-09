@@ -956,28 +956,6 @@
     },
     {
       "story": 26,
-      "part": "a",
-      "class": "test",
-      "clause": 1,
-      "tests": [
-        {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the Code section forbids git push --no-verify"
-        }
-      ],
-      "deletion": "AGENTS.md's Code section no longer forbidding git push --no-verify",
-      "mutation": [
-        {
-          "file": "AGENTS.md",
-          "text": "Never push with `--no-verify`.",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 26,
-      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -1018,7 +996,7 @@
           "name": "reads words as the shell does, through quotes and line continuations"
         }
       ],
-      "deletion": "The push guard no longer refusing an agent's push that skips pre-push, or the repo's settings no longer running it on every Bash command",
+      "deletion": "The push guard no longer refusing an agent's push that skips pre-push, such as one with --no-verify, or the repo's settings no longer running it on every Bash command",
       "mutation": [
         {
           "file": "src/check/shell-words.ts",

@@ -25,7 +25,7 @@ A requirements management product, built by agents from the docs in this repo.
 
 ## Code
 
-TypeScript, run directly by Node (>=22.18) with type stripping, so write erasable syntax only: no `enum`, no runtime `namespace`, no parameter properties, no `paths` aliases. Import relative files with their `.ts` extension, and type-only imports with `import type`.
+TypeScript, run directly by Node (>=22.18) with type stripping, so write erasable syntax only: no `enum`, no runtime `namespace`, no parameter properties, no `paths` aliases.
 
 For a command's detail, run it with `--help`, alone or after a subcommand, such as `npm run wiki -- lint --help`: it prints the usage and does nothing else. Give every new command the same.
 
@@ -57,25 +57,17 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 
 Raise the coverage floors in the `test` script only by hand.
 
-The repo and the plugin are licensed under Apache-2.0: the root `LICENSE` holds its full text, with no `NOTICE` file, and `package.json`, which stays private, and `plugin.json` each declare `"license": "Apache-2.0"`.
-
-The plugin's code ships as single-file esbuild bundles in `plugin/dist/`, committed, so the plugin installs with no install step; its hooks and skills call them through `${CLAUDE_PLUGIN_ROOT}`. Don't add a top-level `bin/`: claude.ai and Cowork refuse plugins that have one.
+The plugin's code ships as single-file esbuild bundles in `plugin/dist/`, committed, so the plugin installs with no install step; its hooks and skills call them through `${CLAUDE_PLUGIN_ROOT}`.
 
 Bump `version` in `plugin/.claude-plugin/plugin.json` in any PR that changes shipped content under `plugin/`: patch for fixes, minor for new or changed skills. Installed users stay on the cached copy until it changes.
 
 Tests drive a command's entry function (e.g. `runWiki` in `src/wiki/cli.ts`) against a temporary folder, and assert only on its output, exit code and the resulting files.
-
-A test makes a temporary folder only with `makeTempFolder` in `tests/helpers/temp-folder.ts`, which removes it when the test ends; a test enforces this.
 
 When your ticket changed code in `src/`, `scripts/` or `tests/`, spawn `pstack:comment-sicko` on your diff, after acting on the code review and before `mutate`. No comment in this repo defines a public API contract. Undo any change it makes that isn't to a comment, restore a comment only with proof that one of `comment-sicko`'s own exceptions applies, and reject a flag only when it is factually wrong, with the reason in your final message. Fix what it flags within your diff, and add a test or type for behaviour that only a deleted comment stated. When pstack isn't installed, say so in your final message and carry on.
 
 When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before finishing. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.
 
 The mutation floor is `thresholds.break` in `stryker.config.json`. Set it from two runs with `--all` on one commit, taking the lower score rounded down. Raise it only by hand. `.github/workflows/weekly.yml` runs `npm run mutate -- --all` and `npm run specs -- pinned --all` each week, or when started by hand, and uploads each report. A red weekly run blocks no PR.
-
-Pin every action a workflow uses to a full 40-character commit SHA, with its tag in a trailing comment, e.g. `actions/checkout@<sha> # v7.0.1`, so a moved tag can't change what runs. `npm test` fails on any other pin.
-
-Never push with `--no-verify`.
 
 ## Conventions
 
@@ -94,9 +86,8 @@ Give a lifecycle a transition table, like those in `src/history/moves.ts`, only 
 `docs/` is the Obsidian vault, so everything docs-shaped goes under it, as plain Markdown. The vault stops at `docs/` because Obsidian loads every folder in a vault, and its "Excluded files" setting only hides them from search and the graph.
 
 - Link with Markdown links and paths relative to the current file, e.g. `[ADR 0001](../architecture/decisions/0001-markdown-links-with-relative-paths.md)` ([ADR 0001](docs/architecture/decisions/0001-markdown-links-with-relative-paths.md)).
-- Name files in kebab-case.
 - Open every doc with YAML frontmatter carrying `type`, `status`, `date` and `tags`, as the templates do. Research wiki sources and pages follow the wiki's own schemas instead.
-- List every entry point in the front matter of exactly one file in `docs/guides/reference/features/`, under its main feature. [CONTEXT.md](CONTEXT.md) defines both terms. Another feature that uses it links to that file. Each file has the sections "What you get", "How to use it" and "What you should see", in that order. `tests/feature-map.test.ts` reads entry points from the files that define them, and names any that is missing as the map should list it.
+- List every entry point in the front matter of exactly one file in `docs/guides/reference/features/`, under its main feature. [CONTEXT.md](CONTEXT.md) defines both terms.
 - Record a decision as an ADR only when it passes the three tests in `docs/architecture/AGENTS.md`.
 
 ## Research is local only
@@ -106,7 +97,7 @@ Research output is a report: capture it, then ingest it, following [the wiki's r
 `docs/research/` is git-ignored except for its rules file and its Obsidian dashboard, `dashboard.base` ([ADR 0002](docs/architecture/decisions/0002-local-only-research-wiki.md)). Its content exists only in this checkout: clones, worktrees and cloud sessions start without it, so carry on from the committed docs when it's missing.
 
 - Search it by naming the path, e.g. `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders.
-- When a committed doc uses a research finding, restate the finding and cite its primary source. Committed docs link only to committed files and external URLs.
+- When a committed doc uses a research finding, restate the finding and cite its primary source.
 
 ## Agent skills
 

@@ -105,9 +105,13 @@
         {
           "file": "tests/temp-folder.test.ts",
           "name": "no test file but the helper makes a temporary folder directly"
+        },
+        {
+          "file": "tests/temp-folder.test.ts",
+          "name": "names each test file that makes a temporary folder directly, and says to use the helper"
         }
       ],
-      "deletion": "A test file other than the helper making a temporary folder directly, or the guard's pattern no longer matching the helper's own use",
+      "deletion": "A test file other than the helper making a temporary folder directly, or the guard's pattern no longer matching a direct call",
       "mutation": [
         {
           "file": "tests/temp-sweep.test.ts",
@@ -128,6 +132,11 @@
           "file": "tests/temp-folder.test.ts",
           "text": "[\"mkd\" + \"temp\", \"tmp\" + \"dir\"]",
           "replacement": "[\"mkd\" + \"tempDisposable\"]"
+        },
+        {
+          "file": "tests/temp-folder.test.ts",
+          "text": "new RegExp(`\\\\b(${fsCall}|${osCall})`)",
+          "replacement": "new RegExp(`\\\\b(${fsCall})`)"
         }
       ],
       "evalCase": null
