@@ -92,9 +92,17 @@ async function changeTimes(cwd: string): Promise<Map<string, bigint>> {
  * what it touches in the checkout.
  */
 async function mutate(cwd: string, ...args: string[]) {
+  return mutateIn(cleanEnv(), cwd, ...args);
+}
+
+async function mutateIn(
+  env: NodeJS.ProcessEnv,
+  cwd: string,
+  ...args: string[]
+) {
   const tempFolder = await makeTempFolder("mutate-temp");
   const before = await changeTimes(cwd);
-  const result = await runMutate({ args, cwd, env: cleanEnv(), tempFolder });
+  const result = await runMutate({ args, cwd, env, tempFolder });
   const after = await changeTimes(cwd);
   const report = result.stdout === "" ? {} : JSON.parse(result.stdout);
   const survivors: Survivor[] = report.survivors ?? [];
@@ -200,9 +208,10 @@ export const total = (numbers: number[]) =>
   });
 `;
     await writeFiles(cwd, {
-      "src/lines.ts": source("a &&", ".reverse();", "n += 1;"),
+      // Git ends a name with a space in a tab, and quotes one that isn't ASCII.
+      "src/more línes.ts": source("a &&", ".reverse();", "n += 1;"),
       "tests/lines.test.ts": `import { test } from "node:test";
-import { either, sorted, total } from "../src/lines.ts";
+import { either, sorted, total } from "../src/more línes.ts";
 
 test("asserts nothing", () => {
   either(true, false);
@@ -215,11 +224,12 @@ test("asserts nothing", () => {
     git(cwd, "commit", "--quiet", "-m", "lines");
     git(cwd, "branch", "--force", "main");
     await writeFiles(cwd, {
-      "src/lines.ts": source(
+      "src/more línes.ts": source(
         "a ||",
         // Shown in the diff, and no header of it.
         ".sort(); // diff --git a/x b/x @@ -1 +9 @@",
-        "n += 2;",
+        // Git doesn't end a line at a bare carriage return.
+        "n += 2; /* \r@@ -1 +13 @@ */",
       ),
     });
 
@@ -290,15 +300,31 @@ test("asserts nothing", () => {
 
   test("lists nothing, and exits 0, when the changed lines hold nothing to mutate, whatever the user's diff settings", async () => {
     const cwd = await makeRepo();
-    git(cwd, "config", "diff.noprefix", "true");
-    git(cwd, "config", "diff.interHunkContext", "9");
-    git(cwd, "config", "color.ui", "always");
+    // In the user's own settings, because the clone has none of the checkout's.
+    const home = await makeTempFolder("home");
+    await writeFiles(home, {
+      ".gitconfig": `[core]
+  attributesFile = ${join(home, "attributes")}
+[color]
+  ui = always
+[diff]
+  external = echo
+  interHunkContext = 9
+  noprefix = true
+  renames = false
+[diff "numbered"]
+  textconv = cat -n
+`,
+      attributes: "*.ts diff=numbered\n",
+    });
+    git(cwd, "mv", "scripts/thing.ts", "src/moved.ts");
     const [first, second, third] = thing.split("\n");
     await writeFiles(cwd, {
       "src/thing.ts": `// Above.\n${first}\n${second}\n${third}\n// Below.\n`,
     });
 
-    const result = await mutate(cwd, "--base", "main");
+    const env = cleanEnv({ HOME: home, XDG_CONFIG_HOME: home });
+    const result = await mutateIn(env, cwd, "--base", "main");
 
     assert.equal(result.exitCode, 0, result.stderr);
     assert.deepEqual(result.report, { survivors: [] });
