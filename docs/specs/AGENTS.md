@@ -5,6 +5,7 @@ This folder holds **landed specs**: the fixed record of each spec once it is bui
 ## Where a spec lives
 
 - A spec is written and refined in its GitHub issue, and built through the sub-issues and PRs under it. It stays there until its closure.
+- Write it with the `to-spec` skill, whatever session or skill led to it. The operator agrees its test seams before it is labelled `ready-for-agent`.
 - At closure the spec lands here as the issue's final text: the record of what agents were authorised to build.
 - A landed spec never changes, except for a link's target when the linked file moves. CI enforces it with `npm run history -- check --base origin/main`. A later change to the same behaviour is a new spec, with its own issue.
 

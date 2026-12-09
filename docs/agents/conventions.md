@@ -117,6 +117,7 @@ From [docs/specs/AGENTS.md](../specs/AGENTS.md). `npm run specs -- pinned` is no
 
 | Rule | Enforcer | Test |
 |---|---|---|
+| Write a spec with the `to-spec` skill, and have the operator agree its test seams before labelling it `ready-for-agent` | judgement | |
 | Write, refine and build a spec from its issue until its closure | judgement | |
 | Land a spec as the issue's final text | judgement | |
 | A landed spec never changes, except for a link's target | `npm run history -- check` | `tests/history-check.test.ts` `editing a landed spec is a finding`<br>`tests/history-check.test.ts` `deleting or renaming a landed spec is a finding`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
