@@ -190,10 +190,10 @@
       "tests": [
         {
           "file": "tests/specs-pinned.test.ts",
-          "name": "runs on every ledger, or only on the one named"
+          "name": "runs on every ledger with --all, or only on the one named"
         }
       ],
-      "deletion": "`specs pinned` running on every ledger when one is named, or not on every ledger when none is",
+      "deletion": "`specs pinned` running on every ledger when one is named, or not on every ledger with `--all`",
       "mutation": [
         {
           "file": "src/specs/cli.ts",
@@ -995,7 +995,7 @@
           "name": "exits 0 when the score is at the floor, though there are survivors"
         }
       ],
-      "deletion": "`mutate` with no base leaving out part of `src/`, mutating `src/schemas/`, or exiting other than 1 below the floor or 0 at it",
+      "deletion": "`mutate --all` leaving out part of `src/`, mutating `src/schemas/`, or exiting other than 1 below the floor or 0 at it",
       "mutation": [
         {
           "file": "src/mutate/scope.ts",
@@ -1060,7 +1060,7 @@
           "name": "the mutate job covers the whole scope on Node 24, and uploads its report even when it fails"
         }
       ],
-      "deletion": "The weekly workflow no longer running on a weekly schedule, or no longer running `mutate` over the whole scope",
+      "deletion": "The weekly workflow no longer running on a weekly schedule, or no longer running `mutate` with `--all` over the whole scope",
       "mutation": [
         {
           "file": ".github/workflows/weekly.yml",
@@ -1069,12 +1069,12 @@
         },
         {
           "file": ".github/workflows/weekly.yml",
-          "text": "npm run --silent mutate > mutate-report.json",
+          "text": "npm run --silent mutate -- --all > mutate-report.json",
           "replacement": "npm run --silent mutate -- --base origin/main > mutate-report.json"
         },
         {
           "file": ".github/workflows/weekly.yml",
-          "text": "      - run: npm run --silent mutate > mutate-report.json\n",
+          "text": "      - run: npm run --silent mutate -- --all > mutate-report.json\n",
           "replacement": ""
         }
       ],
@@ -1094,7 +1094,7 @@
           "name": "the pinned job covers every ledger on Node 24, and uploads its report even when it fails"
         }
       ],
-      "deletion": "The weekly workflow losing its separate job for `specs pinned`, or that job running on one ledger or waiting for the other",
+      "deletion": "The weekly workflow losing its separate job for `specs pinned`, or that job running on one ledger instead of `--all`, or waiting for the other",
       "mutation": [
         {
           "file": ".github/workflows/weekly.yml",
@@ -1103,12 +1103,12 @@
         },
         {
           "file": ".github/workflows/weekly.yml",
-          "text": "specs -- pinned > pinned-report.json",
+          "text": "specs -- pinned --all > pinned-report.json",
           "replacement": "specs -- pinned docs/specs/bind.ledger.json > pinned-report.json"
         },
         {
           "file": ".github/workflows/weekly.yml",
-          "text": "      - run: npm run --silent specs -- pinned > pinned-report.json\n",
+          "text": "      - run: npm run --silent specs -- pinned --all > pinned-report.json\n",
           "replacement": ""
         }
       ],
@@ -1132,13 +1132,13 @@
       "mutation": [
         {
           "file": ".github/workflows/weekly.yml",
-          "text": "mutate > mutate-report.json\n      - if: always()\n        uses:",
-          "replacement": "mutate > mutate-report.json\n      - uses:"
+          "text": "mutate -- --all > mutate-report.json\n      - if: always()\n        uses:",
+          "replacement": "mutate -- --all > mutate-report.json\n      - uses:"
         },
         {
           "file": ".github/workflows/weekly.yml",
-          "text": "pinned > pinned-report.json\n      - if: always()\n        uses:",
-          "replacement": "pinned > pinned-report.json\n      - uses:"
+          "text": "pinned --all > pinned-report.json\n      - if: always()\n        uses:",
+          "replacement": "pinned --all > pinned-report.json\n      - uses:"
         },
         {
           "file": ".github/workflows/weekly.yml",
@@ -1213,11 +1213,11 @@
           "name": "the root AGENTS.md says how the mutation floor is set, that it is raised only by hand, and that a red weekly run blocks no PR"
         }
       ],
-      "deletion": "The root AGENTS.md no longer saying that the floor is the lower score of two full runs on one commit, rounded down, or that it is raised only by hand",
+      "deletion": "The root AGENTS.md no longer saying that the floor is the lower score of two runs with `--all` on one commit, rounded down, or that it is raised only by hand",
       "mutation": [
         {
           "file": "AGENTS.md",
-          "text": " Set it from two full runs on one commit, taking the lower score rounded down.",
+          "text": " Set it from two runs with `--all` on one commit, taking the lower score rounded down.",
           "replacement": ""
         },
         {

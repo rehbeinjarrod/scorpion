@@ -102,7 +102,7 @@ async function makeRepo(
 
 async function pinned(
   cwd: string,
-  args: string[] = [],
+  args: string[] = ["--all"],
   options: { childEnv?: NodeJS.ProcessEnv; testTimeout?: number } = {},
 ) {
   const tempFolder = await makeTempFolder("pinned-temp");
@@ -271,7 +271,7 @@ test("parent", (t) => {
         [{ ...breakAdd, text: "return a + b", replacement: "for (;;);" }],
       ),
     ]);
-    const result = await pinned(cwd, [], { testTimeout: 2000 });
+    const result = await pinned(cwd, ["--all"], { testTimeout: 2000 });
     assert.ok(
       result.brief.some(([rule]) => rule === "mutation-uncaught"),
       result.stdout,
@@ -326,7 +326,7 @@ test("${name}", () => assert.equal(add(1, 2), 3));
 `,
       },
     );
-    const result = await pinned(cwd, [], { testTimeout: 10_000 });
+    const result = await pinned(cwd, ["--all"], { testTimeout: 10_000 });
     assert.deepEqual(result.findings, []);
   });
 
@@ -402,7 +402,7 @@ describe("specs pinned: the ledgers it runs on", () => {
   const otherPath = "docs/specs/other.ledger.json";
   const uncaught = [row(["adds"], [breakAdd, dropGreeting])];
 
-  test("runs on every ledger, or only on the one named", async () => {
+  test("runs on every ledger with --all, or only on the one named", async () => {
     const cwd = await makeRepo(uncaught, { [otherPath]: ledger(uncaught) });
     const all = await pinned(cwd);
     assert.deepEqual(
@@ -418,7 +418,7 @@ describe("specs pinned: the ledgers it runs on", () => {
 
   test("runs with only its arguments and folder, as the command line does", async () => {
     const cwd = await makeRepo([row(["adds"], [breakAdd])]);
-    const result = await runSpecs({ args: ["pinned"], repoRoot: cwd });
+    const result = await runSpecs({ args: ["pinned", "--all"], repoRoot: cwd });
     assert.deepEqual(JSON.parse(result.stdout), { findings: [] });
     assert.equal(result.stderr, "");
     assert.equal(result.exitCode, 0);
@@ -431,6 +431,24 @@ describe("specs pinned: the ledgers it runs on", () => {
     assert.ok(result.findings.length > 0);
     for (const f of result.findings)
       assert.deepEqual([f.rule, f.file], ["ledger-schema", otherPath]);
+  });
+
+  test("with neither a ledger nor --all, or with both, prints its usage, exits 2 and makes no clone", async () => {
+    const cwd = await makeRepo(uncaught);
+    for (const [args, reason] of [
+      [[], "pinned needs a ledger, or --all for every ledger"],
+      [[ledgerPath, "--all"], "pinned takes a ledger or --all, not both"],
+      [["--all", ledgerPath], "pinned takes a ledger or --all, not both"],
+    ] as const) {
+      const result = await pinned(cwd, [...args]);
+      assert.equal(result.exitCode, 2, args.join(" "));
+      assert.equal(result.stdout, "");
+      assert.ok(
+        result.stderr.startsWith(`${reason}\n\nUsage: specs`),
+        result.stderr,
+      );
+      assert.deepEqual(result.left, []);
+    }
   });
 
   test("exits 2 on a ledger that doesn't exist, a second ledger, no specs folder or no git repo", async () => {
@@ -511,7 +529,7 @@ test("probe", () => {
     await symlink(await makeTempFolder("linked-to"), tempFolder);
     const env = cleanEnv();
     const result = await runSpecs({
-      args: ["pinned"],
+      args: ["pinned", "--all"],
       repoRoot: cwd,
       childEnv: env,
       tempFolder,
@@ -568,7 +586,7 @@ test("probe", () => {
       if (before === undefined) delete process.env.NODE_V8_COVERAGE;
     });
     const env = cleanEnv({ NODE_TEST_CONTEXT: "child-v8" });
-    const result = await pinned(cwd, [], { childEnv: env });
+    const result = await pinned(cwd, ["--all"], { childEnv: env });
     assert.deepEqual(result.findings, []);
     assert.equal(result.exitCode, 0, result.stderr);
   });
@@ -589,7 +607,7 @@ test("probe", () => {
     ];
     git(cwd, "remote", "add", "origin", "https://example.com/thing.git");
     const before = await state();
-    const result = await pinned(cwd, [], {
+    const result = await pinned(cwd, ["--all"], {
       childEnv: cleanEnv({
         GIT_DIR: join(cwd, ".git"),
         GIT_INDEX_FILE: join(cwd, ".git", "index"),
@@ -627,7 +645,7 @@ test("probe", () => {
     );
     const env = cleanEnv();
     await runSpecs({
-      args: ["pinned"],
+      args: ["pinned", "--all"],
       repoRoot: cwd,
       childEnv: env,
       tempFolder,

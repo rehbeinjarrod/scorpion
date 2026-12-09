@@ -16,7 +16,7 @@ Every rule in the root [AGENTS.md](../../AGENTS.md) and in the rules files for [
 
 ## Repo and code
 
-From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `npm run check`, and holds its floor only without a base: the weekly workflow runs it that way, and you run it with a base.
+From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `npm run check`, and holds its floor only with `--all`: the weekly workflow runs it that way, and you run it with a base.
 
 | Rule | Enforcer | Test |
 |---|---|---|
@@ -42,6 +42,8 @@ From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `n
 | Keep line, branch and function coverage above their floors | `npm test` | `tests/toolchain.test.ts` `below a floor makes npm test exit 1, though every test passes` |
 | Raise the coverage floors by hand | judgement | |
 | Every command prints its usage and does nothing else when given `--help`, alone or after a subcommand | `npm test` | `tests/help.test.ts` `every command prints its usage and exits 0, alone and after a subcommand`<br>`tests/help.test.ts` `--help runs no step, makes no clone and changes no file` |
+| A command whose full run is costly makes that run only with `--all`, and prints its usage and exits 2 when given no scope | judgement | |
+| `mutate` and `specs pinned` make a full run only with `--all`, and print their usage and exit 2 when given no scope, or a narrower one as well | `npm test` | `tests/mutate.test.ts` `with neither --base nor --all, or with both, prints its usage, exits 2 and makes no clone`<br>`tests/specs-pinned.test.ts` `with neither a ledger nor --all, or with both, prints its usage, exits 2 and makes no clone` |
 | Tests drive a command's entry function against a temporary folder, and assert only on its output, exit code and the resulting files | judgement | |
 | A test makes a temporary folder only with `makeTempFolder` | `npm test` | `tests/temp-folder.test.ts` `no test file but the helper makes a temporary folder directly` |
 | The plugin validates with no errors or warnings | `npm run check:plugin` | `tests/toolchain.test.ts` `fails on a plugin with only a warning` |
@@ -55,9 +57,9 @@ From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `n
 | Nothing `check`, CI or the repo's hooks run needs pstack | `npm test` | `tests/committed-docs.test.ts` `nothing check, CI or the repo's hooks run needs pstack` |
 | When a ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before finishing, and not again to check the answers to its survivors | judgement | |
 | Kill each survivor, simplify the code or give a reason in the final message | judgement | |
-| Keep the mutation score of the whole scope at or above its floor | `npm run mutate` | `tests/mutate.test.ts` `covers the whole scope, and exits 1 when the score is below the floor`<br>`tests/weekly-workflow.test.ts` `the mutate job covers the whole scope on Node 24, and uploads its report even when it fails` |
-| Set the mutation floor from two full runs on one commit, taking the lower score rounded down, and raise it only by hand | judgement | |
-| The weekly workflow runs `mutate` in full and `specs pinned` on every ledger, and runs on no pull request or push | `npm test` | `tests/weekly-workflow.test.ts` `runs once a week and by hand, and on no pull request or push`<br>`tests/weekly-workflow.test.ts` `has one job for mutate and one for specs pinned, and neither waits for the other`<br>`tests/weekly-workflow.test.ts` `the pinned job covers every ledger on Node 24, and uploads its report even when it fails` |
+| Keep the mutation score of the whole scope at or above its floor | `npm run mutate -- --all` | `tests/mutate.test.ts` `covers the whole scope, and exits 1 when the score is below the floor`<br>`tests/weekly-workflow.test.ts` `the mutate job covers the whole scope on Node 24, and uploads its report even when it fails` |
+| Set the mutation floor from two runs with `--all` on one commit, taking the lower score rounded down, and raise it only by hand | judgement | |
+| The weekly workflow runs `mutate` and `specs pinned` with `--all`, and runs on no pull request or push | `npm test` | `tests/weekly-workflow.test.ts` `runs once a week and by hand, and on no pull request or push`<br>`tests/weekly-workflow.test.ts` `has one job for mutate and one for specs pinned, and neither waits for the other`<br>`tests/weekly-workflow.test.ts` `the mutate job covers the whole scope on Node 24, and uploads its report even when it fails`<br>`tests/weekly-workflow.test.ts` `the pinned job covers every ledger on Node 24, and uploads its report even when it fails` |
 | Pin every action a workflow uses to a full 40-character commit SHA, with its tag in a trailing comment | `npm test` | `tests/workflow-pins.test.ts` `every uses: in the repo's workflows is pinned to a full commit SHA, with its tag in a trailing comment`<br>`tests/workflow-pins.test.ts` `names the file and line of each uses: pinned to a tag or a short SHA, or with no tag in a trailing comment` |
 | Don't end a turn with `npm run check` red while the tree is dirty or unpushed | `check hook stop`, a `Stop` hook | `tests/check-stop-hook.test.ts` `blocks a red check on a tree with an uncommitted change`<br>`tests/check-stop-hook.test.ts` `blocks a red check on a clean tree with commits ahead of its upstream` |
 | Don't push with `npm run check` red | `.githooks/pre-push` | `tests/pre-push.test.ts` `aborts the push while npm run check fails` |

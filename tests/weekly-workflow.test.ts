@@ -50,11 +50,11 @@ describe("the weekly workflow", () => {
   });
 
   test("the mutate job covers the whole scope on Node 24, and uploads its report even when it fails", () => {
-    assertReportJob("mutate", "npm run --silent mutate");
+    assertReportJob("mutate", "npm run --silent mutate -- --all");
   });
 
   test("the pinned job covers every ledger on Node 24, and uploads its report even when it fails", () => {
-    assertReportJob("pinned", "npm run --silent specs -- pinned");
+    assertReportJob("pinned", "npm run --silent specs -- pinned --all");
   });
 });
 
