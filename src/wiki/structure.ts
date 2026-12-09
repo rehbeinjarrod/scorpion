@@ -238,5 +238,5 @@ async function targets(file: string, outlines: Outlines): Promise<string[]> {
 
 function targetOf(file: string, url: string): string | undefined {
   const link = resolveLink(file, url);
-  return typeof link === "object" ? link.target : undefined;
+  return link.kind === "relative" ? link.target : undefined;
 }

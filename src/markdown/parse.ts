@@ -22,12 +22,17 @@ import { gfm } from "micromark-extension-gfm";
 type Offsets = { start: number; end: number };
 
 export type MarkdownLink =
-  | { kind: "autolink"; url: string; line: number; destination?: undefined }
+  | {
+      kind: "autolink";
+      url: string;
+      line: number;
+      verbatimDestination?: undefined;
+    }
   | {
       kind: "inline" | "definition";
       url: string;
       line: number;
-      destination?: Offsets;
+      verbatimDestination?: Offsets;
     };
 
 export type Heading = {
@@ -40,7 +45,7 @@ export type Heading = {
 export type MarkdownOutline = {
   links: MarkdownLink[];
   headings: Heading[];
-  lead?: string;
+  firstParagraph?: string;
 };
 
 export function readOutline(text: string): MarkdownOutline {
@@ -68,8 +73,8 @@ export function readOutline(text: string): MarkdownOutline {
     if ("children" in node) for (const child of node.children) visit(child);
   };
   visit(tree);
-  const lead = tree.children.find((node) => node.type === "paragraph");
-  if (lead) outline.lead = textOf(lead).replace(/\s+/g, " ").trim();
+  const first = tree.children.find((node) => node.type === "paragraph");
+  if (first) outline.firstParagraph = textOf(first).replace(/\s+/g, " ").trim();
   return outline;
 }
 
@@ -86,7 +91,7 @@ function linkFrom(
   const kind = node.type === "definition" ? "definition" : "inline";
   const writtenAsUrl = at && text.slice(at.start, at.end) === url;
   return writtenAsUrl
-    ? { kind, url, line, destination: at }
+    ? { kind, url, line, verbatimDestination: at }
     : { kind, url, line };
 }
 

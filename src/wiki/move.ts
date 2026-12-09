@@ -256,7 +256,7 @@ function linkEdits(
     const first = !seen.has(link.line);
     seen.add(link.line);
     const resolved = resolveLink(file, link.url);
-    if (typeof resolved !== "object") continue;
+    if (resolved.kind !== "relative") continue;
     const end = link.url.search(/[?#]/);
     const path = end === -1 ? link.url : link.url.slice(0, end);
     if (path === "") continue;
@@ -266,18 +266,18 @@ function linkEdits(
     if (resolve(dirname(future), decodeURIComponent(path)) === target) {
       const shortens =
         file !== future && shortensIntoTargetFolder(path, shortest);
-      if (!shortens || link.destination === undefined) continue;
+      if (!shortens || link.verbatimDestination === undefined) continue;
     }
     const url =
       encodePath(shortest) +
       (path.endsWith("/") ? "/" : "") +
       link.url.slice(path.length);
-    if (link.destination === undefined) {
+    if (link.verbatimDestination === undefined) {
       throw new MoveError(
         `Can't rewrite the link "${link.url}" on line ${link.line} of ${file} in place; write it without escapes and try again`,
       );
     }
-    edits.push({ ...link.destination, text: url });
+    edits.push({ ...link.verbatimDestination, text: url });
     changes.push({ change: "link", line: link.line, from: link.url, to: url });
   }
   return { edits, changes, pageLinkLines };

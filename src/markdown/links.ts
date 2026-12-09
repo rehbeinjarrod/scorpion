@@ -7,12 +7,15 @@ import {
   readOutline,
 } from "./parse.ts";
 
-type RelativeLink = {
-  target: string;
-  githubAnchor: string | undefined;
-  /** The `#fragment` as Obsidian decodes it, with `decodeURI`. */
-  obsidianAnchor: string;
-};
+type ResolvedLink =
+  | { kind: "external" }
+  | { kind: "malformed" }
+  | {
+      kind: "relative";
+      target: string;
+      githubAnchor: string | undefined;
+      obsidianAnchor: string;
+    };
 
 export class Outlines {
   readonly #cache = new Map<string, Promise<MarkdownOutline>>();
@@ -39,8 +42,8 @@ export async function checkLink(
   outlines: Outlines,
 ): Promise<LinkProblem | undefined> {
   const link = resolveLink(file, url);
-  if (link === undefined) return;
-  if (link === "malformed") return { kind: "malformed" };
+  if (link.kind === "external") return;
+  if (link.kind === "malformed") return { kind: "malformed" };
   const kind = await kindOf(link.target);
   if (kind === undefined) return { kind: "missing", target: link.target };
   if (
@@ -60,25 +63,23 @@ export async function checkLink(
   }
 }
 
-export function resolveLink(
-  file: string,
-  url: string,
-): RelativeLink | "malformed" | undefined {
+export function resolveLink(file: string, url: string): ResolvedLink {
   if (url === "" || url.startsWith("/") || /^[a-z][a-z\d+.-]*:/i.test(url)) {
-    return undefined;
+    return { kind: "external" };
   }
   const hash = url.indexOf("#");
   const path = (hash === -1 ? url : url.slice(0, hash)).replace(/\?.*$/, "");
   const fragment = hash === -1 ? "" : url.slice(hash + 1);
   try {
     return {
+      kind: "relative",
       target:
         path === "" ? file : resolve(dirname(file), decodeURIComponent(path)),
       githubAnchor: fragment === "" ? undefined : decodeURIComponent(fragment),
       obsidianAnchor: decodeURI(fragment),
     };
   } catch {
-    return "malformed";
+    return { kind: "malformed" };
   }
 }
 

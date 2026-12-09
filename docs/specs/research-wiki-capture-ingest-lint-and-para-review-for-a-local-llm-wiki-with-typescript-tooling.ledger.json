@@ -1706,7 +1706,7 @@
       "mutation": [
         {
           "file": "src/wiki/move.ts",
-          "text": "edits.push({ ...link.destination, text: url });",
+          "text": "edits.push({ ...link.verbatimDestination, text: url });",
           "replacement": ""
         },
         {
