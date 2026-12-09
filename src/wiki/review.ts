@@ -123,8 +123,7 @@ function lastTouch(
 function latestDated(entries: LogEntry[]): LogEntry | undefined {
   let latest: LogEntry | undefined;
   for (const entry of entries) {
-    if (entry.date === undefined) continue;
-    if (latest?.date === undefined || entry.date >= latest.date) latest = entry;
+    if ((entry.date ?? "") >= (latest?.date ?? "")) latest = entry;
   }
   return latest;
 }

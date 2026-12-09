@@ -127,8 +127,7 @@ function grounds(source: SourceText, claim: Claim): boolean {
 }
 
 function containsDate(text: string, date: string): boolean {
-  const isDigit = (char: string | undefined) =>
-    char !== undefined && char >= "0" && char <= "9";
+  const isDigit = (char: string | undefined) => /\d/.test(char ?? "");
   for (
     let at = text.indexOf(date);
     at !== -1;

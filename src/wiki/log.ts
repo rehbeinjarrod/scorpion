@@ -94,7 +94,7 @@ export function bulletLines(entry: LogEntry, name: string): LogEntry["body"] {
   const lines: LogEntry["body"] = [];
   let inside = false;
   for (const bodyLine of entry.body) {
-    const bullet = /^[-*+] (.*)$/s.exec(bodyLine.text)?.[1];
+    const bullet = /^[-*+] (.*)/s.exec(bodyLine.text)?.[1];
     if (bullet !== undefined) inside = bullet.startsWith(`**${name}**`);
     if (inside) lines.push(bodyLine);
   }
