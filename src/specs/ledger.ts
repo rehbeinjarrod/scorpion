@@ -6,20 +6,14 @@ import {
 } from "../schemas/ledger.ts";
 import type { Finding } from "./check.ts";
 
-/** A ledger's file name ends with this. */
 export const ledgerSuffix = ".ledger.json";
 
-/** The file names of the ledgers in a folder, sorted. */
 export async function ledgerNames(specsDir: string): Promise<string[]> {
   return (await readdir(specsDir))
     .filter((name) => name.endsWith(ledgerSuffix))
     .sort();
 }
 
-/**
- * Reads the ledger at `path`, or says how it breaks the schema. `file` is the
- * path its findings carry.
- */
 export async function readLedger(
   path: string,
   file: string,
@@ -49,20 +43,12 @@ export async function readLedger(
   return { findings };
 }
 
-/** A mutation in a ledger, and what its findings say about where it is. */
 export type MutationPlace = {
-  /** The ledger, as its findings name it. */
   file: string;
-  /** The mutation's dotted path in the ledger. */
   property: string;
-  /** The label of the story whose row holds it. */
   story: string;
 };
 
-/**
- * How a mutation has gone stale, if it has. `source` is the text of the file
- * it changes, or null when there is no such file.
- */
 export function staleMutation(
   mutation: LedgerMutation,
   source: string | null,
@@ -86,7 +72,6 @@ export function staleMutation(
   };
 }
 
-/** A file's text, or null when there is no file at the path. */
 export async function readIfFile(path: string): Promise<string | null> {
   try {
     return await readFile(path, "utf8");
@@ -99,7 +84,6 @@ export async function readIfFile(path: string): Promise<string | null> {
   }
 }
 
-/** A row's story number and part label, e.g. `4b`. */
 export function storyLabel(row: {
   story: number;
   part?: string | undefined;

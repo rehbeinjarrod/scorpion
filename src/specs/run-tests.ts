@@ -8,10 +8,6 @@ import type { ThrowawayClone } from "../git/clone.ts";
 import { readIfFile } from "./ledger.ts";
 import type { TestResult } from "./test-reporter.ts";
 
-/**
- * What a named test did. One with no result when its file is stopped at the
- * timeout counts as not run: nothing says whether it had started.
- */
 export type Outcome = "passed" | "failed" | "not-run";
 
 const reporter = fileURLToPath(new URL("./test-reporter.ts", import.meta.url));
@@ -21,12 +17,6 @@ const testResult: z.ZodType<TestResult> = z.object({
   passed: z.boolean(),
 });
 
-/**
- * Runs the tests titled `names` in one test file of the clone, and returns
- * each one's outcome. Titles match exactly, as a test's innermost title; when
- * several tests share one, it fails if any of them does. Node's name filter
- * never reaches a subtest, so `wholeFile` runs the file without it.
- */
 export async function runTests(
   clone: ThrowawayClone,
   file: string,
@@ -34,7 +24,7 @@ export async function runTests(
   options: { wholeFile: boolean; timeout: number },
 ): Promise<Map<string, Outcome>> {
   const results = join(await mkdtemp(join(clone.temp, "run-")), "results");
-  // A pattern also matches titles it ends, so the results are matched again.
+  // Node's name filter never reaches a subtest, so `wholeFile` runs the file without it.
   const filters = options.wholeFile
     ? []
     : names.map((name) => `--test-name-pattern=${escapeRegExp(name)}$`);
