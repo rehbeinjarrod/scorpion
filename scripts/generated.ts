@@ -4,7 +4,7 @@ import { generateJsonSchemas } from "../src/schemas/index.ts";
 import { buildBundles, bundleDir } from "./bundles.ts";
 
 export type CheckGeneratedInput = {
-  root: string;
+  repoRoot: string;
 };
 
 export type CheckGeneratedOutput = {
@@ -25,12 +25,12 @@ async function freshBuild(): Promise<Map<string, string>> {
 export async function runCheckGenerated(
   input: CheckGeneratedInput,
 ): Promise<CheckGeneratedOutput> {
-  const { root } = input;
+  const { repoRoot } = input;
   const expected = await freshBuild();
 
   async function committedIn(dir: string, extension = ""): Promise<string[]> {
     try {
-      return (await readdir(join(root, dir)))
+      return (await readdir(join(repoRoot, dir)))
         .filter((name) => name.endsWith(extension))
         .map((name) => `${dir}${name}`);
     } catch (error) {
@@ -43,7 +43,7 @@ export async function runCheckGenerated(
   for (const [path, content] of expected) {
     let committed: string;
     try {
-      committed = await readFile(join(root, path), "utf8");
+      committed = await readFile(join(repoRoot, path), "utf8");
     } catch (error) {
       if (!isMissing(error)) throw error;
       problems.push(`${path} is missing`);

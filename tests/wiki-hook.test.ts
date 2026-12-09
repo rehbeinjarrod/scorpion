@@ -3,6 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { text } from "node:stream/consumers";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runWiki } from "../src/wiki/cli.ts";
@@ -786,11 +787,21 @@ describe("wiki hook with only the committed rules file and dashboard", () => {
   }
 });
 
+const wikiScript = fileURLToPath(
+  new URL("../scripts/wiki.ts", import.meta.url),
+);
+const presenceModule = fileURLToPath(
+  new URL("../src/wiki/presence.ts", import.meta.url),
+);
+
 async function scriptWithoutTheLibrary(): Promise<string> {
   const repo = await makeTempFolder("no-library");
-  for (const path of ["scripts/wiki.ts", "src/wiki/presence.ts"]) {
+  for (const [path, source] of [
+    ["scripts/wiki.ts", wikiScript],
+    ["src/wiki/presence.ts", presenceModule],
+  ] as const) {
     await mkdir(dirname(join(repo, path)), { recursive: true });
-    await copyFile(new URL(`../${path}`, import.meta.url), join(repo, path));
+    await copyFile(source, join(repo, path));
   }
   await writeFile(join(repo, "package.json"), '{ "type": "module" }\n');
   return join(repo, "scripts/wiki.ts");
@@ -816,18 +827,27 @@ describe("wiki hook script without a research wiki, the library or its dependenc
   }
 });
 
-test("wiki lint script finishes while its stdin stays open", async () => {
-  const cwd = await makeTestWiki({ "index.md": "# Index\n" });
-  const script = fileURLToPath(new URL("../scripts/wiki.ts", import.meta.url));
-  const child = spawn(process.execPath, [script, "lint"], {
-    cwd,
-    stdio: ["pipe", "ignore", "ignore"],
+describe("wiki lint script", () => {
+  test("finishes while its stdin stays open", async () => {
+    const cwd = await makeTestWiki({ "index.md": "# Index\n" });
+    const child = spawn(process.execPath, [wikiScript, "lint"], {
+      cwd,
+      stdio: ["pipe", "ignore", "pipe"],
+    });
+    const timer = setTimeout(() => child.kill(), 10_000);
+    const stderr = text(child.stderr);
+    const [code, signal] = await once(child, "exit");
+    clearTimeout(timer);
+    child.stdin.end();
+    assert.deepEqual(
+      { code, signal, stderr: await stderr },
+      {
+        code: 0,
+        signal: null,
+        stderr: "",
+      },
+    );
   });
-  const timer = setTimeout(() => child.kill(), 10_000);
-  const [, signal] = await once(child, "exit");
-  clearTimeout(timer);
-  child.stdin.destroy();
-  assert.equal(signal, null);
 });
 
 describe("wiki hook input", () => {

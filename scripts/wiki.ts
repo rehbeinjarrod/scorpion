@@ -12,8 +12,9 @@ const cwd = process.cwd();
 const isHook = args[0] === "hook";
 const stdin = isHook ? await text(process.stdin) : undefined;
 
-async function answerWithoutTheLibraryWhenThereIsNoWiki(
+async function exitWithoutTheLibraryWhenThereIsNoWiki(
   hookArgs: string[],
+  cwd: string,
 ): Promise<void> {
   const { values, positionals } = parseArgs({
     args: hookArgs,
@@ -29,7 +30,7 @@ async function answerWithoutTheLibraryWhenThereIsNoWiki(
   process.exit(0);
 }
 
-if (isHook) await answerWithoutTheLibraryWhenThereIsNoWiki(args.slice(1));
+if (isHook) await exitWithoutTheLibraryWhenThereIsNoWiki(args.slice(1), cwd);
 
 const { runWiki } = await import("../src/wiki/cli.ts");
 const result = await runWiki(

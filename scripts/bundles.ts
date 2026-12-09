@@ -5,13 +5,13 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 
 export const bundleDir = "plugin/dist/";
 
-const entries: Record<string, string> = {
+const entryByBundlePath: Record<string, string> = {
   [`${bundleDir}wiki.mjs`]: "scripts/wiki.ts",
 };
 
 export async function buildBundles(): Promise<Map<string, string>> {
   const bundles = new Map<string, string>();
-  for (const [outfile, entry] of Object.entries(entries)) {
+  for (const [outfile, entry] of Object.entries(entryByBundlePath)) {
     const result = await build({
       absWorkingDir: root,
       entryPoints: [entry],

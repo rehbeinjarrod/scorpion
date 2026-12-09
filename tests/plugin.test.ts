@@ -114,7 +114,7 @@ describe("plugin bundle", () => {
   test("the wiki bundle is the only committed bundle", async () => {
     assert.deepEqual(await readdir(join(pluginRoot, "dist")), ["wiki.mjs"]);
     // Nor does the build make one that isn't committed yet.
-    const { stderr } = await runCheckGenerated({ root: repoRoot });
+    const { stderr } = await runCheckGenerated({ repoRoot });
     assert.doesNotMatch(stderr, /plugin\/dist\/\S+ is missing/);
   });
 

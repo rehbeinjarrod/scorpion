@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { runCheckGenerated } from "./generated.ts";
 
 const result = await runCheckGenerated({
-  root: fileURLToPath(new URL("..", import.meta.url)),
+  repoRoot: fileURLToPath(new URL("..", import.meta.url)),
 });
 process.stdout.write(result.stdout);
 process.stderr.write(result.stderr);
