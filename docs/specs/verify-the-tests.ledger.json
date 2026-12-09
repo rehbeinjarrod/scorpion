@@ -710,13 +710,13 @@
       "mutation": [
         {
           "file": "src/mutate/survivors.ts",
-          "text": "if (status === \"Survived\") return \"survived\";",
-          "replacement": ""
+          "text": "Survived: \"survived\",",
+          "replacement": "Survived: \"detected\","
         },
         {
           "file": "src/mutate/survivors.ts",
-          "text": "if (status === \"NoCoverage\") return \"no-coverage\";",
-          "replacement": ""
+          "text": "NoCoverage: \"no-coverage\",",
+          "replacement": "NoCoverage: \"unscored\","
         },
         {
           "file": "src/mutate/survivors.ts",
@@ -1009,13 +1009,13 @@
         },
         {
           "file": "src/mutate/cli.ts",
-          "text": "score < floor ? 1 : 0",
+          "text": "belowFloor ? 1 : 0",
           "replacement": "0"
         },
         {
           "file": "src/mutate/cli.ts",
-          "text": "score < floor ? 1 : 0",
-          "replacement": "score <= floor ? 1 : 0"
+          "text": "score < floor;",
+          "replacement": "score <= floor;"
         }
       ],
       "evalCase": null

@@ -7,13 +7,8 @@ import { fileURLToPath } from "node:url";
 import * as z from "zod";
 import type { ThrowawayClone } from "../git/clone.ts";
 
-/**
- * StrykerJS didn't finish, e.g. because a test fails with nothing mutated, or
- * its configuration has no floor.
- */
 export class StrykerError extends Error {}
 
-/** The repo's StrykerJS configuration, from its root. */
 const configPath = "stryker.config.json";
 
 const configSchema = z.looseObject({
@@ -50,13 +45,8 @@ const reportSchema = z.object({
 
 export type Mutant = z.infer<typeof mutantSchema>;
 
-/** StrykerJS's JSON report, as far as it is used. */
 export type Report = z.infer<typeof reportSchema>;
 
-/**
- * Runs StrykerJS in the clone on what the `mutate` patterns name. Throws a
- * `StrykerError` when it doesn't finish.
- */
 export async function runStryker(
   clone: ThrowawayClone,
   mutate: readonly string[],
@@ -64,10 +54,6 @@ export async function runStryker(
   return run(clone, mutate, await readConfig(clone));
 }
 
-/**
- * Every mutant in `files`, each with no coverage: it runs one test file, which
- * is empty.
- */
 export async function listMutants(
   clone: ThrowawayClone,
   files: readonly string[],
@@ -79,7 +65,6 @@ export async function listMutants(
   return run(clone, files, { ...config, tap });
 }
 
-/** The lowest score a full run may have: the configuration's `break`. */
 export async function readFloor(clone: ThrowawayClone): Promise<number> {
   return (await readConfig(clone)).thresholds.break;
 }

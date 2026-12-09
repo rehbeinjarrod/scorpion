@@ -9,13 +9,9 @@ import { readFloor, runStryker, StrykerError } from "./stryker.ts";
 import { listSurvivors, mutationScore } from "./survivors.ts";
 
 export type MutateInput = {
-  /** Arguments after the command name, e.g. `["--base", "origin/main"]`. */
   args: readonly string[];
-  /** The repo root. */
   cwd: string;
-  /** The environment git and the tests run in; defaults to `process.env`. */
   env?: NodeJS.ProcessEnv;
-  /** Where the clone goes; defaults to the system temp folder. */
   tempFolder?: string;
 };
 
@@ -39,10 +35,6 @@ checkout never changes. Prints JSON; exits 2 when git or StrykerJS fails, e.g.
 because a test fails with nothing mutated.
 `;
 
-/**
- * The mutate command's entry point. The CLI and tests call this, so it never
- * touches process state: output and the exit code are returned.
- */
 export async function runMutate(input: MutateInput): Promise<MutateOutput> {
   const { cwd, env = process.env, tempFolder = tmpdir() } = input;
   let base: string | undefined;
@@ -62,7 +54,11 @@ export async function runMutate(input: MutateInput): Promise<MutateOutput> {
         const report = await runStryker(clone, wholeScope);
         const score = mutationScore(report);
         const survivors = listSurvivors(report);
-        return output({ score, floor, survivors }, score < floor ? 1 : 0);
+        const belowFloor = score !== undefined && score < floor;
+        return output(
+          { score: score ?? null, floor, survivors },
+          belowFloor ? 1 : 0,
+        );
       }
       const changed = await changedInScope(clone, mergeBase);
       if (changed.size === 0) {

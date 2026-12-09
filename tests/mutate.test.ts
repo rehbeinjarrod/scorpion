@@ -44,7 +44,10 @@ test("knows a child from an adult", () => {
  * A git repo whose `main` holds a source file, with a survivor on line 2, and
  * its test; checked out on a branch. Its floor is `floor`.
  */
-async function makeRepo({ floor = 100 } = {}): Promise<string> {
+async function makeRepo({
+  floor = 100,
+  excludedMutations = [] as string[],
+} = {}): Promise<string> {
   const cwd = await makeTempFolder("mutate");
   git(cwd, "init", "--quiet", "--initial-branch=main");
   git(cwd, "config", "user.name", "Test");
@@ -57,6 +60,7 @@ async function makeRepo({ floor = 100 } = {}): Promise<string> {
       ...config,
       thresholds: { break: floor },
       concurrency: 2,
+      mutator: { excludedMutations },
     }),
     // With one, StrykerJS's sandbox mode crashes on TypeScript 7.
     "tsconfig.json": "{}\n",
@@ -337,8 +341,11 @@ describe("mutate with no base", () => {
    * counting down instead of up never ends, which counts as detected.
    */
   const score = (100 * 10) / 12;
-  const scoredRepo = async (floor: number) => {
-    const cwd = await makeRepo({ floor });
+  const scoredRepo = async (
+    floor: number,
+    excludedMutations: string[] = [],
+  ) => {
+    const cwd = await makeRepo({ floor, excludedMutations });
     await writeFiles(cwd, {
       "src/sum.ts": `export function sum(count: number): number {
   let total = 0;
@@ -368,6 +375,31 @@ test("adds up", () => assert.equal(sum(3), 6));
     assert.deepEqual([result.report.score, result.report.floor], [score, 100]);
     assert.deepEqual(result.touched, []);
     assert.deepEqual(result.left, []);
+  });
+
+  test("leaves a mutant that never ran out of the score", async () => {
+    // StrykerJS ignores the one string mutant, on the line that sets label.
+    const result = await mutate(await scoredRepo(100, ["StringLiteral"]));
+
+    assert.equal(result.exitCode, 1, result.stderr);
+    assert.deepEqual(result.places, ["src/thing.ts:2 survived"]);
+    assert.equal(result.report.score, (100 * 10) / 11);
+  });
+
+  test("exits 0 with no score when nothing in scope can be mutated", async () => {
+    const cwd = await makeRepo();
+    await writeFiles(cwd, {
+      "src/thing.ts": "export type Age = number;\n",
+      "tests/thing.test.ts": `import { test } from "node:test";
+
+test("runs", () => {});
+`,
+    });
+
+    const result = await mutate(cwd);
+
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(result.report, { score: null, floor: 100, survivors: [] });
   });
 
   test("exits 0 when the score is at the floor, though there are survivors", async () => {
