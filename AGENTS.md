@@ -64,7 +64,7 @@ The mutation floor is `thresholds.break` in `stryker.config.json`. Set it from t
 
 Pin every action a workflow uses to a full 40-character commit SHA, with its tag in a trailing comment, e.g. `actions/checkout@<sha> # v7.0.1`, so a moved tag can't change what runs. `npm test` fails on any other pin.
 
-Merge a PR only when CI is green on its head commit, and never push with `--no-verify`. This private repo can't have required status checks, so this rule is what makes CI bind at merge. Going public with required checks retires this rule.
+Never push with `--no-verify`.
 
 ## Conventions
 
