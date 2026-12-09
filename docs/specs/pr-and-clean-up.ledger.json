@@ -252,13 +252,13 @@
       "mutation": [
         {
           "file": "src/temp/sweep.ts",
-          "text": "      if (now.getTime() - stats.mtimeMs < minAgeMs) continue;\n",
+          "text": "      if (now.getTime() - stats.mtimeMs < abandonedAfterMs) continue;\n",
           "replacement": ""
         },
         {
           "file": "src/temp/sweep.ts",
-          "text": "const minAgeMs = 60 * 60 * 1000;",
-          "replacement": "const minAgeMs = 59 * 60 * 1000;"
+          "text": "const abandonedAfterMs = 60 * 60 * 1000;",
+          "replacement": "const abandonedAfterMs = 59 * 60 * 1000;"
         },
         {
           "file": "src/temp/cli.ts",
