@@ -165,7 +165,6 @@ function afterTool(
 function withoutSeeNewer(text: string): string {
   const lines = text.split("\n");
   const body = bodyStart(lines);
-  if (body === undefined) return text;
   const title = lines.findIndex(
     (line, i) => i >= body && line.startsWith("# "),
   );
@@ -175,10 +174,10 @@ function withoutSeeNewer(text: string): string {
   return [...lines.slice(0, title + 1), "", ...lines.slice(end)].join("\n");
 }
 
-function bodyStart(lines: readonly string[]): number | undefined {
+function bodyStart(lines: readonly string[]): number {
   if (lines[0] !== "---") return 0;
   const close = lines.indexOf("---", 1);
-  return close === -1 ? undefined : close + 1;
+  return close === -1 ? lines.length : close + 1;
 }
 
 function deny(reason: string): HookOutput {
