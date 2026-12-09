@@ -2,27 +2,15 @@ import { toString as textOf } from "mdast-util-to-string";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { parseMarkdown } from "../markdown/parse.ts";
 
-/** A spec that has landed in the specs folder, as the check needs it. */
 export type LandedSpec = {
-  /** Its file name, e.g. `spec-lifecycle.md`. */
   name: string;
-  /** Its front matter's `issue`: the spec issue's URL. */
   issue: string;
-  /**
-   * The file name its title gives it, or `undefined` when it has no `#` title.
-   */
   expectedName: string | undefined;
-  /** The numbers of the stories under its User Stories heading. */
   stories: Set<number>;
 };
 
-/** The heading the numbered stories sit under, as landed specs write it. */
 const storiesHeading = "User Stories";
 
-/**
- * Reads a landed spec, or returns null for a Markdown file whose front matter
- * carries no `issue`, such as the folder's rules file.
- */
 export function readLandedSpec(name: string, text: string): LandedSpec | null {
   const front = readFrontMatter(text);
   if (!front.ok || !isMapping(front.data)) return null;
@@ -36,12 +24,6 @@ export function readLandedSpec(name: string, text: string): LandedSpec | null {
   };
 }
 
-/**
- * Names a spec after its first `#` heading, by the closure rule: lowercase,
- * every run of characters other than a–z and 0–9 becomes one hyphen, and
- * hyphens are trimmed from both ends. Works on the heading as written, which
- * is the issue's title.
- */
 function expectedName(text: string): string | undefined {
   const title = parseMarkdown(text).children.find(
     (node) => node.type === "heading" && node.depth === 1,
@@ -56,27 +38,20 @@ function expectedName(text: string): string | undefined {
   return `${slug}.md`;
 }
 
-/**
- * The numbers, as written, of the items of every ordered list under the
- * User Stories heading, up to the next heading of the same or a higher level.
- * Nested lists are not stories.
- */
 function storyNumbers(text: string): Set<number> {
+  const nodes = parseMarkdown(text).children;
+  const start = nodes.findIndex(
+    (node) => node.type === "heading" && textOf(node) === storiesHeading,
+  );
+  const heading = nodes[start];
   const stories = new Set<number>();
-  /** The User Stories heading's level, or 0 until it is reached. */
-  let depth = 0;
-  for (const node of parseMarkdown(text).children) {
-    if (node.type === "heading") {
-      if (node.depth <= depth) break;
-      if (depth === 0 && textOf(node).trim() === storiesHeading) {
-        depth = node.depth;
-      }
-    } else if (depth > 0 && node.type === "list" && node.ordered) {
-      for (const item of node.children) {
-        // The item starts with its number, which may skip or repeat.
-        const written = text.slice(item.position?.start.offset);
-        stories.add(Number.parseInt(written, 10));
-      }
+  if (heading?.type !== "heading") return stories;
+  for (const node of nodes.slice(start + 1)) {
+    if (node.type === "heading" && node.depth <= heading.depth) break;
+    if (node.type !== "list" || !node.ordered) continue;
+    for (const item of node.children) {
+      const written = text.slice(item.position?.start.offset);
+      stories.add(Number.parseInt(written, 10));
     }
   }
   return stories;

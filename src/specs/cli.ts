@@ -10,15 +10,10 @@ import { ledgerNames } from "./ledger.ts";
 import { checkPinned } from "./pinned.ts";
 
 export type SpecsInput = {
-  /** Arguments after the command name, e.g. `["check"]`. */
   args: readonly string[];
-  /** The repo root: relative paths, and test files ledgers name, resolve against it. */
   cwd: string;
-  /** The environment git and named tests run in; defaults to `process.env`. */
   env?: NodeJS.ProcessEnv;
-  /** Where `pinned` puts its clone; defaults to the system temp folder. */
   tempFolder?: string;
-  /** How long `pinned` lets one test file run, in milliseconds; defaults to two minutes. */
   testTimeout?: number;
 };
 
@@ -28,7 +23,6 @@ export type SpecsOutput = {
   stderr: string;
 };
 
-/** The specs folder, from the repo root. */
 const defaultSpecsPath = "docs/specs";
 
 const defaultTestTimeout = 2 * 60 * 1000;
@@ -71,10 +65,6 @@ Commands:
                         2 when git fails, e.g. on an unknown ref.
 `;
 
-/**
- * The specs command's entry point. The CLI and tests call this, so it never
- * touches process state: output and the exit code are returned.
- */
 export async function runSpecs(input: SpecsInput): Promise<SpecsOutput> {
   const [command, ...rest] = input.args;
   switch (command) {
@@ -167,7 +157,6 @@ async function closure(
   }
 }
 
-/** The findings as JSON, with exit 1 when there are any. */
 function report(findings: Finding[]): SpecsOutput {
   return {
     exitCode: findings.length > 0 ? 1 : 0,
@@ -180,13 +169,11 @@ function usageError(reason: string): SpecsOutput {
   return { exitCode: 2, stdout: "", stderr: `${reason}\n\n${usage}` };
 }
 
-/** Reports a failure of git's, and throws any other error on. */
 function gitFailure(error: unknown): SpecsOutput {
   if (!(error instanceof GitError)) throw error;
   return { exitCode: 2, stdout: "", stderr: `${error.message}\n` };
 }
 
-/** What is at the path, or undefined when nothing there can be read. */
 function statIfExists(path: string): Promise<Stats | undefined> {
   return stat(path).catch(() => undefined);
 }

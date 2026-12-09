@@ -13,14 +13,14 @@ import {
 } from "./ledger.ts";
 import { testTitles } from "./test-titles.ts";
 
-export type Finding = {
+export type Finding = LedgerFinding | LandedSpecFinding | ClosureFinding;
+
+type LedgerFinding = {
   rule:
     | "ledger-schema"
     | "test-file"
     | "test-title"
     | "ledger-name"
-    | "ledger-missing"
-    | "spec-name"
     | "story-missing"
     | "story-unknown"
     | "story-part"
@@ -29,30 +29,25 @@ export type Finding = {
     | "mutation-uncaught"
     | "test-catches-nothing"
     | "test-fails"
-    | "test-not-run"
-    | "closure-path";
-  /**
-   * The ledger at fault, for `ledger-missing` and `spec-name` the landed
-   * spec, or for `closure-path` the changed file, from the working folder,
-   * with forward slashes.
-   */
+    | "test-not-run";
   file: string;
-  /** Dotted path to the property at fault, when there is one. */
   property?: string;
   message: string;
 };
 
-/** A landed spec's file name ends with this. */
+type LandedSpecFinding = WholeFileFinding<"ledger-missing" | "spec-name">;
+
+type ClosureFinding = WholeFileFinding<"closure-path">;
+
+type WholeFileFinding<Rule> = {
+  rule: Rule;
+  file: string;
+  property?: never;
+  message: string;
+};
+
 const specSuffix = ".md";
 
-/**
- * Checks every story ledger in `specsDir`. Named test files, and the files
- * mutations change, are read from `cwd`, the repo root their paths start from;
- * nothing is run. A ledger whose `issue` a landed spec in `specsDir` carries
- * is also checked against that spec; any other is in flight, and meets only
- * the every-ledger rules. A landed spec with no ledger beside it, or not named
- * after its title, is a finding too.
- */
 export async function checkSpecs(
   specsDir: string,
   cwd: string,
@@ -60,7 +55,6 @@ export async function checkSpecs(
   const findings: Finding[] = [];
   const names = (await readdir(specsDir)).sort();
   const specs = await readLandedSpecs(specsDir, names);
-  /** The landed specs, by the issue each carries; the first one wins. */
   const landed = new Map<string, LandedSpec>();
   for (const spec of specs) {
     if (!landed.has(spec.issue)) landed.set(spec.issue, spec);
@@ -74,9 +68,7 @@ export async function checkSpecs(
           : `A landed spec is named in kebab-case after its title, so ${spec.name} must be named ${spec.expectedName}`,
     });
   }
-  /** Issues some well-formed ledger carries. */
   const ledgered = new Set<string>();
-  /** Ledgers that break the schema, so carry no issue we can read. */
   const malformed = new Set<string>();
   for (const name of await ledgerNames(specsDir)) {
     const path = join(specsDir, name);
@@ -90,8 +82,6 @@ export async function checkSpecs(
   }
   for (const spec of landed.values()) {
     const expected = ledgerName(spec);
-    // A ledger under the expected name that breaks the schema is already a
-    // finding; don't also call it missing.
     if (ledgered.has(spec.issue) || malformed.has(expected)) continue;
     findings.push({
       rule: "ledger-missing",
@@ -102,7 +92,6 @@ export async function checkSpecs(
   return findings;
 }
 
-/** The landed specs in the folder, by file name. */
 async function readLandedSpecs(
   specsDir: string,
   names: string[],
@@ -116,7 +105,6 @@ async function readLandedSpecs(
   return landed;
 }
 
-/** The rules a ledger meets once its spec has landed. */
 function checkLanded(
   name: string,
   file: string,
@@ -132,7 +120,6 @@ function checkLanded(
       message: `The landed spec ${spec.name} carries this ledger's issue, so the ledger must be named ${expected}`,
     });
   }
-  /** Each story's rows, with their indexes, in ledger order. */
   const rowsByStory = new Map<
     number,
     { index: number; part: string | undefined }[]
@@ -184,10 +171,6 @@ function checkLanded(
   return findings;
 }
 
-/**
- * The rules every ledger meets, landed or in flight, and the ledger itself
- * when it matches the schema.
- */
 async function checkLedger(
   path: string,
   file: string,
@@ -195,7 +178,6 @@ async function checkLedger(
 ): Promise<{ findings: Finding[]; ledger?: StoryLedger }> {
   const { ledger, findings } = await readLedger(path, file);
   if (!ledger) return { findings };
-  /** Each test file's titles, or null when it's missing; read once each. */
   const titlesByFile = new Map<string, Set<string> | null>();
   for (const [r, row] of ledger.rows.entries()) {
     for (const [t, named] of row.tests.entries()) {
@@ -233,7 +215,6 @@ async function checkLedger(
   return { findings, ledger };
 }
 
-/** The file name a landed spec's ledger must have. */
 function ledgerName(spec: LandedSpec): string {
   return `${spec.name.slice(0, -specSuffix.length)}${ledgerSuffix}`;
 }

@@ -1,15 +1,8 @@
 import { branchChanges } from "../git/changes.ts";
 import type { Finding } from "./check.ts";
 
-/** The only folders a closure may change, from the repo root. */
 export const closureFolders = ["docs/specs/", "docs/architecture/decisions/"];
 
-/**
- * Checks a closure branch: diffs `cwd`'s `HEAD` against its merge base with
- * `base` and reports each changed path outside `closureFolders`. Renames are
- * split into a deletion and an addition, so a file moved in from outside is
- * reported by its old path. `env` is the environment git runs in.
- */
 export async function checkClosure(
   cwd: string,
   base: string,

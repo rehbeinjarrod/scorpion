@@ -384,6 +384,7 @@ describe("specs check: every ledger", () => {
       `${title} // the last line`,
       "test ( 'found' )",
       "it(`found`)",
+      't.test("found");',
     ];
     assert.deepEqual(await withoutTitle(sources), []);
   });
@@ -396,6 +397,8 @@ describe("specs check: every ledger", () => {
       'const a = `\ntest("found");\n`;',
       'f(/test("found")/);',
       '/re/.test("found");',
+      '"re".test("found");',
+      '/re/gi.test("found");',
       'assert.it("found");',
       'contest("found");',
       'test; f("found");',
@@ -800,6 +803,22 @@ describe("specs check: a landed spec's ledger", () => {
         "5. As the operator",
       ),
       [landedLedgerPath]: ledger([row(), row({ story: 2 }), row({ story: 5 })]),
+    });
+    const result = await check(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("a nested list's items are not stories, and a story number may repeat", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [specPath]: landedSpec(3)
+        .replace("3. As the operator", "2. As the operator")
+        .replace(
+          "want story 1.",
+          "want story 1.\n   1. A step.\n   7. Another step.",
+        ),
+      [landedLedgerPath]: ledger([row(), row({ story: 2 })]),
     });
     const result = await check(cwd);
     assert.deepEqual(result.findings, []);

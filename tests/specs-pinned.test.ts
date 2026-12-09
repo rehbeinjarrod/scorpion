@@ -212,6 +212,49 @@ describe("specs pinned: what it finds", () => {
     );
   });
 
+  test("tests sharing a title catch a mutation when any one of them fails", async () => {
+    const shared = `import assert from "node:assert/strict";
+import { test } from "node:test";
+import { add } from "../src/thing.js";
+test("shared", () => assert.equal(add(1, 2), 3));
+test("shared", () => {});
+`;
+    const cwd = await makeRepo(
+      [
+        row([], [breakAdd], {
+          tests: [{ file: "tests/shared.test.js", name: "shared" }],
+        }),
+      ],
+      { "tests/shared.test.js": shared },
+    );
+    const result = await pinned(cwd);
+    assert.deepEqual(result.brief, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("a subtest its parent cancels doesn't run", async () => {
+    const orphan = `import { test } from "node:test";
+test("parent", (t) => {
+  t.test("orphan", async () => {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  });
+  throw new Error("the parent fails first");
+});
+`;
+    const cwd = await makeRepo(
+      [
+        row([], [breakAdd], {
+          tests: [{ file: "tests/orphan.test.js", name: "orphan" }],
+        }),
+      ],
+      { "tests/orphan.test.js": orphan },
+    );
+    const result = await pinned(cwd);
+    assert.deepEqual(result.brief, [
+      ["test-not-run", ledgerPath, "rows.0.tests.0"],
+    ]);
+  });
+
   test("a mutation that only stops the test file loading is not caught", async () => {
     const cwd = await makeRepo([
       row(["adds"], [{ ...breakAdd, replacement: "a +" }]),
