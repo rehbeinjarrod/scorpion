@@ -5,7 +5,7 @@ import { mkdir, readdir, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { runCheck } from "../src/check/cli.ts";
+import { hookReadsStdin, runCheck } from "../src/check/cli.ts";
 import { runDocs } from "../src/docs/cli.ts";
 import { runHistory } from "../src/history/cli.ts";
 import { runMutate } from "../src/mutate/cli.ts";
@@ -199,6 +199,11 @@ describe("--help", () => {
       run.sort(),
       commands.map((command) => command.name).sort(),
     );
+  });
+
+  test("check's script reads no stdin for a hook given --help", () => {
+    for (const mode of ["push", "generated"])
+      assert.equal(hookReadsStdin(["hook", mode, "--help"]), false, mode);
   });
 
   test("the hook scripts print their usage on --help without waiting for stdin or looking for a research wiki", {
