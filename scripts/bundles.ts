@@ -1,16 +1,28 @@
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { thirdPartyNotices } from "./notices.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 export const bundleDir = "plugin/dist/";
+export const noticesPath = `${bundleDir}third-party-notices.txt`;
+const pluginLicencePath = "plugin/LICENSE";
 
 const entryByBundlePath: Record<string, string> = {
   [`${bundleDir}wiki.mjs`]: "scripts/wiki.ts",
 };
 
-export async function buildBundles(): Promise<Map<string, string>> {
-  const bundles = new Map<string, string>();
+const packageDirOfInput = /^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//;
+
+export type PluginBuild = {
+  files: Map<string, string>;
+  packageDirs: string[];
+};
+
+export async function buildPlugin(): Promise<PluginBuild> {
+  const files = new Map<string, string>();
+  const packageDirs = new Set<string>();
   for (const [outfile, entry] of Object.entries(entryByBundlePath)) {
     const result = await build({
       absWorkingDir: root,
@@ -22,6 +34,7 @@ export async function buildBundles(): Promise<Map<string, string>> {
       format: "esm",
       target: "node22.18",
       minify: true,
+      metafile: true,
       logLevel: "warning",
       // `yaml` ships CommonJS, whose `require` calls an ESM bundle can't
       // serve without this.
@@ -34,7 +47,14 @@ export async function buildBundles(): Promise<Map<string, string>> {
       throw new Error(
         `${entry} built to ${result.outputFiles.length} files, not one`,
       );
-    bundles.set(outfile, file.text);
+    files.set(outfile, file.text);
+    for (const input of Object.keys(result.metafile.inputs)) {
+      const dir = packageDirOfInput.exec(input)?.[1];
+      if (dir !== undefined) packageDirs.add(root + dir);
+    }
   }
-  return bundles;
+  const dirs = [...packageDirs].sort();
+  files.set(noticesPath, await thirdPartyNotices(dirs));
+  files.set(pluginLicencePath, await readFile(`${root}LICENSE`, "utf8"));
+  return { files, packageDirs: dirs };
 }

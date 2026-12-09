@@ -20,6 +20,10 @@ async function copyOfGenerated(): Promise<string> {
   await cp(join(repoRoot, "plugin", "dist"), join(root, "plugin", "dist"), {
     recursive: true,
   });
+  await cp(
+    join(repoRoot, "plugin", "LICENSE"),
+    join(root, "plugin", "LICENSE"),
+  );
   return root;
 }
 
@@ -87,6 +91,34 @@ describe("check:generated", () => {
     const result = await runCheckGenerated({ repoRoot: root });
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr, /plugin\/dist\/wiki\.mjs is missing/);
+  });
+
+  test("fails when the plugin's licence copy differs from a fresh build", async () => {
+    const root = await copyOfGenerated();
+    await writeFile(join(root, "plugin", "LICENSE"), "edited by hand\n");
+    const result = await runCheckGenerated({ repoRoot: root });
+    assert.equal(result.exitCode, 1);
+    assert.match(result.stderr, /plugin\/LICENSE is out of date/);
+  });
+
+  test("fails when the notices file differs from a fresh build", async () => {
+    const root = await copyOfGenerated();
+    const notices = join(root, "plugin", "dist", "third-party-notices.txt");
+    await writeFile(notices, `${await readFile(notices, "utf8")}\nedit\n`);
+    const result = await runCheckGenerated({ repoRoot: root });
+    assert.equal(result.exitCode, 1);
+    assert.match(
+      result.stderr,
+      /plugin\/dist\/third-party-notices\.txt is out of date/,
+    );
+  });
+
+  test("fails when the plugin's licence copy is missing", async () => {
+    const root = await copyOfGenerated();
+    await rm(join(root, "plugin", "LICENSE"));
+    const result = await runCheckGenerated({ repoRoot: root });
+    assert.equal(result.exitCode, 1);
+    assert.match(result.stderr, /plugin\/LICENSE is missing/);
   });
 
   test("fails when a committed bundle has no entry point", async () => {
