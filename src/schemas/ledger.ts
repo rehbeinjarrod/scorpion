@@ -32,8 +32,24 @@ const rowColumns = {
     description:
       "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)",
   }),
-  evalCase: z.null().meta({ description: "Filled by a later slice" }),
 };
+
+const noEvalCase = z
+  .null({
+    message: "Only an eval-only row is covered by eval cases",
+  })
+  .meta({
+    description: "Null: only an eval-only row is covered by eval cases",
+  });
+
+const evalCaseFolder = repoPath.regex(/^evals\/cases\/[^/\\]+\/[^/\\]+$/, {
+  message: "Must be an eval case folder, evals/cases/<skill>/<case>",
+});
+
+const someEvalCases = z.array(evalCaseFolder).min(1).nullable().meta({
+  description:
+    "The eval case folders tagged with this row's spec and story; null when no case covers it",
+});
 
 const noMutation = z
   .null({ message: "A row that names no tests has no mutations" })
@@ -87,6 +103,7 @@ const ledgerRow = z.discriminatedUnion("class", [
     clause: z.literal(0),
     tests: noTests,
     mutation: noMutation,
+    evalCase: noEvalCase,
   }),
   z
     .strictObject({
@@ -95,6 +112,7 @@ const ledgerRow = z.discriminatedUnion("class", [
       clause: z.union([z.literal(1), z.literal(2)]),
       tests: someTests,
       mutation: someMutations,
+      evalCase: noEvalCase,
     })
     .check(mutationsExactlyWhenTestsNamed)
     .meta(mutationRuleJson),
@@ -105,6 +123,7 @@ const ledgerRow = z.discriminatedUnion("class", [
       clause: z.literal(3),
       tests: someTests,
       mutation: someMutations,
+      evalCase: noEvalCase,
     })
     .check(mutationsExactlyWhenTestsNamed)
     .meta(mutationRuleJson),
@@ -114,6 +133,7 @@ const ledgerRow = z.discriminatedUnion("class", [
     clause: z.literal(4),
     tests: noTests,
     mutation: noMutation,
+    evalCase: someEvalCases,
   }),
 ]);
 

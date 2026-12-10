@@ -40,8 +40,20 @@ A story is pinned when a named deterministic test fails if what the story names 
 _Avoid_: tested, covered (an eval case covers; only a test pins)
 
 **Eval-only story**:
-A story, or part of one, that only an agent's judgement satisfies, so only an eval case can pin it. A story with an eval case is "covered by an eval", never "pinned".
+A story, or part of one, that only an agent's judgement satisfies, so only an eval case can cover it. A story with an eval case is "covered by an eval", never "pinned".
 _Avoid_: untestable story
+
+**Eval case**:
+A scripted run of an agent on a skill, graded on what the agent does, that covers one or more eval-only stories.
+_Avoid_: eval test, test case
+
+**Stale case**:
+An eval case whose inputs changed since its last recorded result, so that result no longer counts until it runs again.
+_Avoid_: outdated case, failing case
+
+**Canary case**:
+The eval case run first in every eval run, to show the run's environment works. When it fails, nothing from the run is recorded.
+_Avoid_: smoke test, health check
 
 **Binding check**:
 A check whose failure stops work from moving on: an agent's turn ending, a push, or a merge. A check that only reports is advisory, not binding.
