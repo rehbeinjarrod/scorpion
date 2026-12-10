@@ -65,7 +65,7 @@ export async function checkSpecs(
       message:
         spec.expectedName === undefined
           ? `The landed spec ${spec.name} has no # title to be named after`
-          : `A landed spec is named in kebab-case after its title, so ${spec.name} must be named ${spec.expectedName}`,
+          : `A landed spec is named in kebab-case after its title, with no number, as its issue is its stable identifier: rename ${spec.name} to ${spec.expectedName}`,
     });
   }
   const ledgered = new Set<string>();

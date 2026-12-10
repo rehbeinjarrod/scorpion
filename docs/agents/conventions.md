@@ -7,7 +7,7 @@ tags: [agents]
 
 # Conventions
 
-This table lists the enforced rules only. Each row is a rule from the root [AGENTS.md](../../AGENTS.md) or the rules files for [architecture](../architecture/AGENTS.md), [specs](../specs/AGENTS.md) and the [research wiki](../research/AGENTS.md), the **enforcer** that holds it (see [CONTEXT.md](../../CONTEXT.md)), and the tests that prove it. Those files say each rule in full, and hold every rule you must judge.
+This table lists the enforced rules only. Each row is a rule from the root [AGENTS.md](../../AGENTS.md) or the rules files for [architecture](../architecture/AGENTS.md), [specs](../specs/AGENTS.md) and the [research wiki](../research/AGENTS.md), the **enforcer** that holds it (see [CONTEXT.md](../../CONTEXT.md)), and the tests that prove it. Those files hold every rule you must judge, and leave out an enforced rule whose check runs by the end of your turn and whose message gives the fix and any reason the rule had.
 
 - **Enforcer**: the one check that fails when the rule is broken, named in code: a `tsc` option, a Biome rule, a script, a hook or a GitHub setting.
 - **Test**: the test that proves the enforcer fails on a violation, as its file and its title, each in code. Separate several with `<br>`. A GitHub setting, which no test reaches, links instead to the comment on one of this repo's issues that shows it read back from GitHub.

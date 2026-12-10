@@ -560,10 +560,6 @@ describe("committed docs", () => {
       assert.match(where(), /^- At closure the spec lands here\b/m);
 
       const landed = markdownSection(rules(), "## A landed spec");
-      assert.match(
-        landed,
-        /Name the file after the spec's title in kebab-case/,
-      );
       for (const [field, holds] of [
         ["type", "`spec`"],
         ["status", "`built`"],
