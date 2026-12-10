@@ -71,9 +71,9 @@ The mutation floor is `thresholds.break` in `stryker.config.json`. Set it from t
 
 ## Conventions
 
-[The conventions table](docs/agents/conventions.md) lists every rule in this file and the rules files, with the enforcer that holds it or "judgement".
+[The conventions table](docs/agents/conventions.md) lists the enforced rules only, from this file and the rules files, each with the enforcer that holds it and the tests that prove it. What you must judge is in this file and the rules files.
 
-When the operator corrects you, fix the mistake, add the rule to the table, and give it the strongest enforcer that works, with a test that proves it fails on a violation. A rule no check can hold is a judgement row.
+When the operator corrects you, fix the mistake and give the rule the strongest enforcer that works, with a test that proves it fails on a violation, and a row in the table. When no check can hold the rule, put it in the nearest rules file.
 
 Give a lifecycle a transition table, like those in `src/history/moves.ts`, only when all three hold:
 
@@ -94,7 +94,7 @@ Give a lifecycle a transition table, like those in `src/history/moves.ts`, only 
 
 Research output is a report: capture it, then ingest it, following [the wiki's rules](docs/research/AGENTS.md).
 
-`docs/research/` is git-ignored except for its rules file and its Obsidian dashboard, `dashboard.base` ([ADR 0002](docs/architecture/decisions/0002-local-only-research-wiki.md)). Its content exists only in this checkout: clones, worktrees and cloud sessions start without it, so carry on from the committed docs when it's missing.
+`docs/research/` is git-ignored except for its rules file and its Obsidian dashboard, `dashboard.base` ([ADR 0002](docs/architecture/decisions/0002-local-only-research-wiki.md)). Never force it past `.gitignore`. Its content exists only in this checkout: clones, worktrees and cloud sessions start without it, so carry on from the committed docs when it's missing.
 
 - Search it by naming the path, e.g. `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders.
 - When a committed doc uses a research finding, restate the finding and cite its primary source.

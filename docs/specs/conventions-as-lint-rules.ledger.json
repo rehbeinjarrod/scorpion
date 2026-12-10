@@ -1260,10 +1260,14 @@
       "tests": [
         {
           "file": "tests/conventions.test.ts",
-          "name": "every row names judgement, or an enforcer and tests that exist"
+          "name": "every row names an enforcer and tests that exist"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md and the conventions table say the table lists enforced rules only"
         }
       ],
-      "deletion": "docs/agents/conventions.md deleted, left with no rows, or holding a row with neither an enforcer nor judgement",
+      "deletion": "docs/agents/conventions.md deleted, left with no rows, or holding a judgement row or a row with no enforcer; or the table's introduction, or the sentence in AGENTS.md that links it, no longer saying it lists enforced rules only",
       "mutation": [
         {
           "file": "docs/agents/conventions.md",
@@ -1272,13 +1276,28 @@
         },
         {
           "file": "docs/agents/conventions.md",
-          "text": "| Before changing an output, read the inputs it traces to | judgement | |",
-          "replacement": "| Before changing an output, read the inputs it traces to | | |"
+          "text": "| Never edit `schemas/` by hand: change `src/schemas/` and build | `npm run check:generated` |",
+          "replacement": "| Never edit `schemas/` by hand: change `src/schemas/` and build | judgement |"
         },
         {
           "file": "docs/agents/conventions.md",
-          "text": "| Before changing an output, read the inputs it traces to | judgement | |",
-          "replacement": "| Before changing an output, read the inputs it traces to | to be decided | |"
+          "text": "| Never edit `schemas/` by hand: change `src/schemas/` and build | `npm run check:generated` |",
+          "replacement": "| Never edit `schemas/` by hand: change `src/schemas/` and build | |"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| Never edit `schemas/` by hand: change `src/schemas/` and build | `npm run check:generated` |",
+          "replacement": "| Never edit `schemas/` by hand: change `src/schemas/` and build | to be decided |"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "This table lists the enforced rules only.",
+          "replacement": "This table lists every rule."
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "lists the enforced rules only, from this file",
+          "replacement": "lists every rule in this file"
         }
       ],
       "evalCase": null
@@ -1289,7 +1308,7 @@
       "class": "eval-only",
       "clause": 4,
       "tests": [],
-      "deletion": "The table leaving out a rule in AGENTS.md or a rules file: what counts as a rule is a judgement",
+      "deletion": "The table leaving out a rule that an enforcer holds, in AGENTS.md or a rules file: what counts as an enforced rule is a judgement",
       "mutation": null,
       "evalCase": null
     },
@@ -1301,7 +1320,7 @@
       "tests": [
         {
           "file": "tests/conventions.test.ts",
-          "name": "every row names judgement, or an enforcer and tests that exist"
+          "name": "every row names an enforcer and tests that exist"
         }
       ],
       "deletion": "A row with an enforcer in the conventions table no longer naming an existing test",
@@ -1346,7 +1365,7 @@
       "tests": [
         {
           "file": "tests/conventions.test.ts",
-          "name": "a row naming neither an enforcer nor judgement fails"
+          "name": "a row with no enforcer fails"
         },
         {
           "file": "tests/conventions.test.ts",
@@ -1358,19 +1377,19 @@
         },
         {
           "file": "tests/conventions.test.ts",
-          "name": "every row names judgement, or an enforcer and tests that exist"
+          "name": "every row names an enforcer and tests that exist"
         }
       ],
-      "deletion": "The table's test passing a row with neither an enforcer nor judgement, an enforcer row with no test, or a named test that doesn't exist",
+      "deletion": "The table's test passing a row with no enforcer, an enforcer row with no test, or a named test that doesn't exist",
       "mutation": [
         {
           "file": "tests/conventions.test.ts",
-          "text": "    if (codeSpans(cells[1]).length === 0)\n",
-          "replacement": "    if (textOf(cells[1]).trim() === \"\")\n"
+          "text": "if (codeSpans(cells[1]).length === 0) problems.push",
+          "replacement": "if (textOf(cells[1]).trim() === \"\") problems.push"
         },
         {
           "file": "tests/conventions.test.ts",
-          "text": "    if (codeSpans(cells[1]).length === 0)\n      problems.push(`${rule}: neither an enforcer nor \"judgement\"`);\n",
+          "text": "    if (codeSpans(cells[1]).length === 0) problems.push(`${rule}: no enforcer`);\n",
           "replacement": ""
         },
         {
@@ -1395,8 +1414,8 @@
         },
         {
           "file": "docs/agents/conventions.md",
-          "text": "| Before changing an output, read the inputs it traces to | judgement | |",
-          "replacement": "| Before changing an output, read the inputs it traces to | | |"
+          "text": "| Never edit `schemas/` by hand: change `src/schemas/` and build | `npm run check:generated` |",
+          "replacement": "| Never edit `schemas/` by hand: change `src/schemas/` and build | |"
         },
         {
           "file": "docs/agents/conventions.md",
@@ -1430,7 +1449,7 @@
         },
         {
           "file": "AGENTS.md",
-          "text": "[The conventions table](docs/agents/conventions.md) lists every rule in this file and the rules files, with the enforcer that holds it or \"judgement\".\n\n",
+          "text": "[The conventions table](docs/agents/conventions.md) lists the enforced rules only, from this file and the rules files, each with the enforcer that holds it and the tests that prove it. What you must judge is in this file and the rules files.\n\n",
           "replacement": ""
         }
       ],
@@ -1444,30 +1463,35 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md says a correction is fixed, added to the conventions table and given the strongest enforcer that works"
+          "name": "the root AGENTS.md says to fix a correction and give its rule an enforcer and a table row, or else the nearest rules file"
         }
       ],
-      "deletion": "AGENTS.md no longer saying a correction is fixed, added to the table and given the strongest enforcer that works",
+      "deletion": "AGENTS.md no longer saying a correction is fixed and given the strongest enforcer that works, with a test that proves it fails on a violation, and a row in the table, or, when no check can hold the rule, put in the nearest rules file",
       "mutation": [
         {
           "file": "AGENTS.md",
-          "text": "fix the mistake, add the rule",
-          "replacement": "add the rule"
-        },
-        {
-          "file": "AGENTS.md",
-          "text": "add the rule to the table, and give it",
-          "replacement": "and give it"
-        },
-        {
-          "file": "AGENTS.md",
-          "text": ", and give it the strongest enforcer that works, with a test that proves it fails on a violation",
-          "replacement": ""
+          "text": "fix the mistake and give the rule",
+          "replacement": "give the rule"
         },
         {
           "file": "AGENTS.md",
           "text": "the strongest enforcer that works",
           "replacement": "an enforcer"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", and a row in the table.",
+          "replacement": "."
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", with a test that proves it fails on a violation,",
+          "replacement": ","
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " When no check can hold the rule, put it in the nearest rules file.",
+          "replacement": ""
         },
         {
           "file": "AGENTS.md",
@@ -1483,7 +1507,7 @@
       "class": "eval-only",
       "clause": 4,
       "tests": [],
-      "deletion": "A corrected agent fixing the mistake, adding the rule to the table and choosing the strongest enforcer that works",
+      "deletion": "A corrected agent fixing the mistake and choosing the strongest enforcer that works and a table row, or the nearest rules file when no check can hold the rule",
       "mutation": null,
       "evalCase": null
     },

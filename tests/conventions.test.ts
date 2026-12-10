@@ -56,12 +56,12 @@ function checkConventions(text: string): { rows: number; problems: string[] } {
     const tests = namedTests(cells[2]);
     if (rule === "") problems.push(`row ${rows}: no rule`);
     if (textOf(cells[1]).trim() === "judgement") {
-      if (textOf(cells[2]).trim() !== "")
-        problems.push(`${rule}: a judgement row names a test`);
+      problems.push(
+        `${rule}: a judgement row; put its rule in the nearest rules file instead`,
+      );
       return;
     }
-    if (codeSpans(cells[1]).length === 0)
-      problems.push(`${rule}: neither an enforcer nor "judgement"`);
+    if (codeSpans(cells[1]).length === 0) problems.push(`${rule}: no enforcer`);
     if (tests.length === 0 && !citesIssueComment(cells[2]))
       problems.push(`${rule}: no test`);
     for (const { file, title } of tests) {
@@ -87,11 +87,11 @@ describe("the conventions table", () => {
       ["| Rule | Enforcer | Test |", "|---|---|---|", ...rows].join("\n"),
     ).problems;
   const thisFile = "`tests/conventions.test.ts`";
-  const existingTest = `${thisFile} \`a row naming neither an enforcer nor judgement fails\``;
+  const existingTest = `${thisFile} \`a row with no enforcer fails\``;
   const evidence =
     "https://github.com/rehbeinjarrod/scorpion/issues/1#issuecomment-1";
 
-  test("every row names judgement, or an enforcer and tests that exist", () => {
+  test("every row names an enforcer and tests that exist", () => {
     const { rows, problems } = checkConventions(
       readFileSync(join(repoRoot, "docs/agents/conventions.md"), "utf8"),
     );
@@ -99,21 +99,28 @@ describe("the conventions table", () => {
     assert.deepEqual(problems, []);
   });
 
-  test("a row with an enforcer and its tests passes, and so does a judgement row", () => {
+  test("a row with an enforcer and its tests passes", () => {
     assert.deepEqual(
       problemsIn(
         `| A | \`lint\` | ${existingTest} |`,
         `| B | \`lint\` | ${existingTest}<br>${existingTest} |`,
-        "| C | judgement | |",
       ),
       [],
     );
   });
 
-  test("a row naming neither an enforcer nor judgement fails", () => {
+  test("a row with no enforcer fails", () => {
     for (const enforcer of ["", "to be decided"]) {
       assert.deepEqual(problemsIn(`| A | ${enforcer} | ${existingTest} |`), [
-        'A: neither an enforcer nor "judgement"',
+        "A: no enforcer",
+      ]);
+    }
+  });
+
+  test("a judgement row fails", () => {
+    for (const cell of ["", existingTest, `[the run](${evidence})`]) {
+      assert.deepEqual(problemsIn(`| A | judgement | ${cell} |`), [
+        "A: a judgement row; put its rule in the nearest rules file instead",
       ]);
     }
   });
@@ -146,12 +153,6 @@ describe("the conventions table", () => {
     }
   });
 
-  test("a judgement row citing evidence fails", () => {
-    assert.deepEqual(problemsIn(`| A | judgement | [the run](${evidence}) |`), [
-      "A: a judgement row names a test",
-    ]);
-  });
-
   test("a row naming a test that doesn't exist fails", () => {
     assert.deepEqual(
       problemsIn(
@@ -164,14 +165,8 @@ describe("the conventions table", () => {
         'A: no test "gone" in tests/conventions.test.ts',
         'B: no test "gone" in tests/gone.test.ts',
         'C: no test "" in tests/conventions.test.ts',
-        'D: no test "a row naming neither an enforcer nor judgement fails tests/conventions.test.ts gone" in tests/conventions.test.ts',
+        'D: no test "a row with no enforcer fails tests/conventions.test.ts gone" in tests/conventions.test.ts',
       ],
     );
-  });
-
-  test("a judgement row naming a test fails", () => {
-    assert.deepEqual(problemsIn(`| A | judgement | ${existingTest} |`), [
-      "A: a judgement row names a test",
-    ]);
   });
 });
