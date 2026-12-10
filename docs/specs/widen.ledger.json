@@ -12,7 +12,7 @@
         },
         {
           "file": "tests/check.test.ts",
-          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check and docs check, in that order"
+          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check, docs check and evals check, in that order"
         }
       ],
       "deletion": "check no longer running check:plugin, or check:plugin no longer running claude plugin validate --strict plugin",
@@ -324,7 +324,7 @@
         },
         {
           "file": "tests/check.test.ts",
-          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check and docs check, in that order"
+          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check, docs check and evals check, in that order"
         },
         {
           "file": "tests/docs-check.test.ts",

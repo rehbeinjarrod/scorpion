@@ -3,14 +3,12 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { parse } from "yaml";
-import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
+import { readCases } from "../src/evals/cases.ts";
 import { type LedgerRow, storyLedger } from "../src/schemas/ledger.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
-const casesFolder = "evals/cases";
 const specsFolder = "docs/specs";
 
 const evalLayerAndEarlier = new Set([
@@ -33,51 +31,6 @@ function storyName(story: number, part = ""): string {
   return `${story}${part}`;
 }
 
-function isMissing(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
-}
-
-async function readDirOrNothing(path: string): Promise<string[]> {
-  try {
-    return (await readdir(path, { withFileTypes: true }))
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort();
-  } catch (error) {
-    if (isMissing(error)) return [];
-    throw error;
-  }
-}
-
-async function readOrNothing(path: string): Promise<string | undefined> {
-  try {
-    return await readFile(path, "utf8");
-  } catch (error) {
-    if (isMissing(error)) return undefined;
-    throw error;
-  }
-}
-
-function tagsOf(data: unknown): string[] {
-  if (!isMapping(data) || !Array.isArray(data.tags)) return [];
-  return data.tags.filter((tag): tag is string => typeof tag === "string");
-}
-
-async function caseTags(
-  root: string,
-  folder: string,
-): Promise<string[] | undefined> {
-  const caseFile = await readOrNothing(join(root, folder, "case.yaml"));
-  const promptFile = await readOrNothing(join(root, folder, "prompt.md"));
-  if (caseFile === undefined && promptFile === undefined) return undefined;
-  const tags = caseFile === undefined ? [] : tagsOf(parse(caseFile));
-  if (promptFile !== undefined) {
-    const frontMatter = readFrontMatter(promptFile);
-    if (frontMatter.ok) tags.push(...tagsOf(frontMatter.data));
-  }
-  return tags;
-}
-
 async function coverageGaps(root: string): Promise<string[]> {
   const gaps: string[] = [];
   const ledgers = new Map<string, LedgerRow[]>();
@@ -91,13 +44,9 @@ async function coverageGaps(root: string): Promise<string[]> {
     ledgers.set(basename(file, ".ledger.json"), rows);
   }
 
-  const cases = new Map<string, string[] | undefined>();
-  for (const skill of await readDirOrNothing(join(root, casesFolder))) {
-    for (const name of await readDirOrNothing(join(root, casesFolder, skill))) {
-      const folder = `${casesFolder}/${skill}/${name}`;
-      cases.set(folder, await caseTags(root, folder));
-    }
-  }
+  const cases = new Map(
+    (await readCases(root)).map((c) => [c.folder, c.tags] as const),
+  );
 
   for (const [slug, rows] of ledgers) {
     const ledger = `${specsFolder}/${slug}.ledger.json`;
@@ -127,7 +76,7 @@ async function coverageGaps(root: string): Promise<string[]> {
     }
   }
 
-  for (const [folder, tags = []] of cases) {
+  for (const [folder, tags] of cases) {
     const stories = tags.filter((tag) => tag.startsWith("story:"));
     if (stories.length === 0) continue;
     const specs = tags.filter((tag) => tag.startsWith("spec:"));

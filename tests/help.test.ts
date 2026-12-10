@@ -7,6 +7,7 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { hookReadsStdin, runCheck } from "../src/check/cli.ts";
 import { runDocs } from "../src/docs/cli.ts";
+import { runEvals } from "../src/evals/cli.ts";
 import { runHistory } from "../src/history/cli.ts";
 import { runMutate } from "../src/mutate/cli.ts";
 import { runSpecs } from "../src/specs/cli.ts";
@@ -58,6 +59,12 @@ const commands: Command[] = [
     run: (args, { root }) => runDocs({ args, repoRoot: root, childEnv: noGit }),
     helpArgs: [["--help"], ["check", "--help"]],
     unknownArgs: [["nonsense"], ["check", "--bogus"]],
+  },
+  {
+    name: "evals",
+    run: (args, { root }) => runEvals({ args, repoRoot: root }),
+    helpArgs: [["--help"], ["check", "--help"], ["stale", "--help"]],
+    unknownArgs: [["nonsense"], ["check", "--bogus"], ["stale", "--bogus"]],
   },
   {
     name: "history",

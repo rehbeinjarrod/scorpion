@@ -1,0 +1,30 @@
+import * as z from "zod";
+
+const hookEntry = z.looseObject({ command: z.string() });
+
+const matcherGroup = z.looseObject({ hooks: z.array(hookEntry) });
+
+const settingsHooks = z.looseObject({
+  hooks: z.record(z.string(), z.array(matcherGroup)).default({}),
+});
+
+type MatcherGroup = z.infer<typeof matcherGroup>;
+
+const wikiHook = /\bscripts\/wiki\.ts hook\b/;
+
+export type EvalPluginHooks = { hooks: Record<string, MatcherGroup[]> };
+
+export function evalPluginHooks(settings: unknown): EvalPluginHooks {
+  const { hooks } = settingsHooks.parse(settings);
+  const kept: Record<string, MatcherGroup[]> = {};
+  for (const [event, groups] of Object.entries(hooks)) {
+    const wikiGroups = groups
+      .map((group) => ({
+        ...group,
+        hooks: group.hooks.filter((hook) => wikiHook.test(hook.command)),
+      }))
+      .filter((group) => group.hooks.length > 0);
+    if (wikiGroups.length > 0) kept[event] = wikiGroups;
+  }
+  return { hooks: kept };
+}

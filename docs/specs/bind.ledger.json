@@ -8,7 +8,7 @@
       "tests": [
         {
           "file": "tests/check.test.ts",
-          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check and docs check, in that order"
+          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check, docs check and evals check, in that order"
         },
         {
           "file": "tests/check.test.ts",

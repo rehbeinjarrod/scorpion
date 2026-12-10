@@ -39,6 +39,11 @@ export const checkSteps: readonly Step[] = [
     command: "npm",
     args: ["run", "docs", "--", "check"],
   },
+  {
+    name: "evals check",
+    command: "npm",
+    args: ["run", "evals", "--", "check"],
+  },
 ];
 
 const usage = `Usage: check
@@ -48,7 +53,7 @@ const usage = `Usage: check
 
 check: runs every step in order, each with its output captured, and never
 stops at a failure: typecheck, lint, test, check:generated, check:plugin,
-specs check and docs check.
+specs check, docs check and evals check.
 Prints each step's output, then a summary line per step. Exits 1 when any
 step failed, 0 when none did. Changes no file, so it leaves out build. Gives
 the same answer in every clone, so it leaves out wiki lint: the research wiki

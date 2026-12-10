@@ -33,7 +33,7 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 
 | Command | Does |
 |---|---|
-| `npm run check` | Runs typecheck, lint, test, `check:generated`, `check:plugin`, `specs check` and `docs check`, and reports each; the `Stop` hook, `pre-push` and CI run it |
+| `npm run check` | Runs typecheck, lint, test, `check:generated`, `check:plugin`, `specs check`, `docs check` and `evals check`, and reports each; the `Stop` hook, `pre-push` and CI run it |
 | `npm run check -- hook` | The repo's Claude Code hooks: `stop` blocks a red turn, `push` a push that skips `pre-push`, and `generated` a hand edit to a generated file |
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm run lint` | Biome check, with this repo's rules in `biome.json`; fails on any warning |
@@ -49,6 +49,8 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 | `npm run history -- check --base <ref>` | Reports each forbidden change to an ADR, a landed spec or the plugin's `version`; CI runs it on every PR |
 | `npm run mutate -- --base <ref>` or `--all` | Lists the mutants no test kills in `src/` outside `src/schemas/`; run it with a base as below, and the weekly workflow runs it with `--all` |
 | `npm run docs -- check` | Checks the links, file names and front matter of the Markdown files git tracks |
+| `npm run evals -- check` | Fails on a missing or orphan entry in `evals/ledger.json`, or a bad tag on an eval case, and lists stale cases |
+| `npm run evals -- stale` | Lists the eval cases whose inputs changed since their recorded result |
 | `npm run temp -- sweep` | Removes the `scorpion-*` folders a killed run of the tests, `specs pinned` or `mutate` left in the system temp folder |
 | `npm run wiki -- lint [<file>]` | Checks the research wiki; `--fix` applies the safe fixes first |
 | `npm run wiki -- review` | Lists what the weekly review of the research wiki settles |

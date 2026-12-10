@@ -21,7 +21,8 @@
     "mutate": "node scripts/mutate.ts",
     "temp": "node scripts/temp.ts",
     "check": "node scripts/check.ts",
-    "prepare": "if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks; fi"
+    "prepare": "if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks; fi",
+    "evals": "node scripts/evals.ts"
   },
   "dependencies": {
     "github-slugger": "2.0.0",

@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The pinned model eval runs use"
+    },
+    "judgeModel": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The pinned model that judges llm graders"
+    },
+    "cases": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^evals\\/cases\\/[^/\\\\]+\\/[^/\\\\]+$"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "hash": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "The case's input hash when it ran"
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The model it ran on"
+              },
+              "judgeModel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The model that judged its llm graders"
+              },
+              "cliVersion": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The claude CLI version that ran it"
+              },
+              "runs": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "description": "How many runs it made"
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Its score across those runs, from 0 to 1"
+              },
+              "costUsd": {
+                "type": "number",
+                "minimum": 0,
+                "description": "A list-price estimate of the runs and their judge calls, not a bill"
+              },
+              "date": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "description": "The day it ran"
+              },
+              "ranOn": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": "local"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/actions\\/runs\\/\\d+$"
+                  }
+                ],
+                "description": "Where it ran: the Actions run URL, or local"
+              }
+            },
+            "required": [
+              "hash",
+              "model",
+              "judgeModel",
+              "cliVersion",
+              "runs",
+              "score",
+              "costUsd",
+              "date",
+              "ranOn"
+            ],
+            "additionalProperties": false,
+            "description": "A case's last recorded result"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "description": "Every eval case's folder, with its last recorded result, or null before it first runs"
+    }
+  },
+  "required": [
+    "model",
+    "judgeModel",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "title": "Eval ledger",
+  "description": "evals/ledger.json: the pinned models, and each eval case's last recorded result with the hash of the inputs it ran on."
+}
