@@ -10,6 +10,7 @@ import { parseMarkdown, readOutline } from "../src/markdown/parse.ts";
 import { feature } from "../src/schemas/feature.ts";
 import { testTitles } from "../src/specs/test-titles.ts";
 import { findEntryPoints } from "./helpers/entry-points.ts";
+import { section } from "./helpers/markdown.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -223,6 +224,33 @@ describe("the feature map", () => {
       "build-the-plugin",
     ])
       assert.ok(existsSync(join(repoRoot, featuresFolder, `${name}.md`)), name);
+  });
+
+  describe("says how to use each command", () => {
+    const howToUse = (name: string) =>
+      section(
+        readFileSync(join(repoRoot, featuresFolder, `${name}.md`), "utf8"),
+        "## How to use it",
+      );
+    const repoGreen = howToUse("keep-the-repo-green");
+
+    test("says to add --help for a command's usage, which exits 0 and does nothing else", () => {
+      assert.match(
+        repoGreen,
+        /Add `--help` to any command, alone or after a subcommand, .* for its usage\. It prints the usage, exits 0 and does nothing else\./,
+      );
+    });
+
+    test("says --all runs mutate and specs pinned in full, and no scope or both prints the usage, exits 2 and runs nothing", () => {
+      assert.match(
+        repoGreen,
+        /`npm run mutate -- --all` covers the whole scope instead.* With neither `--base` nor `--all`, or with both, `mutate` prints its usage, exits 2 and runs nothing/,
+      );
+      assert.match(
+        howToUse("review-and-close-a-spec"),
+        /`npm run specs -- pinned --all` does it for every ledger.* With neither a ledger nor `--all`, or with both, it prints its usage, exits 2 and runs nothing\./,
+      );
+    });
   });
 
   test("a complete map of every kind of entry point passes", async () => {

@@ -1,0 +1,1053 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/267",
+  "rows": [
+    {
+      "story": 1,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #298, #299, #301, #303, #305, #306, #307, #308, #309, #310, #312, #314, #315 and #316 (#273 to #286, 8775e0c to 419db5f): comment-sicko run as it ships on each of the ten folders in src/, on scripts/ and on tests/",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #298, #299, #301, #303, #305, #306, #307, #308, #309, #310, #312, #314, #315 and #316 (#273 to #286, 8775e0c to 419db5f): each ticket reshaped the code comment-sicko flagged in its folder",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Sub-issues #300, #302, #304 and #311 of #267, fixed in PRs #318 (064bfcc), #319 (ccb710a), #320 (7128bad) and #313 (d0d3515)",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #298, #299, #301, #303, #305, #306, #307, #308, #309, #310, #312, #314, #315 and #316 (#273 to #286, 8775e0c to 419db5f), with the cross-folder reshaping in PRs #313 and #318 to #320: each added a test or type where a deleted comment alone stated a behaviour",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md tells an agent whose ticket changed code to spawn comment-sicko on its diff, after the code review and before mutate"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer telling an agent whose ticket changed code in `src/`, `scripts/` or `tests/` to spawn `pstack:comment-sicko` on its diff, after acting on the code review and before `mutate`",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "When your ticket changed code in `src/`, `scripts/` or `tests/`, spawn",
+          "replacement": "Spawn"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", after acting on the code review and before `mutate`. No comment",
+          "replacement": ". No comment"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent whose ticket changed code spawning `pstack:comment-sicko` on its diff at that point, so comments don't come back",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says no comment in this repo defines a public API contract"
+        }
+      ],
+      "deletion": "The comment rule no longer saying that no comment in this repo defines a public API contract",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " No comment in this repo defines a public API contract.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent keeping no comment under `comment-sicko`'s exception for a public API contract",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says how to check comment-sicko's result"
+        }
+      ],
+      "deletion": "The comment rule no longer saying to undo a change that isn't to a comment, restore a comment only with proof of one of `comment-sicko`'s own exceptions, and reject a flag only when it is factually wrong, with the reason in the final message",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " Undo any change it makes that isn't to a comment, restore a comment only with proof that one of `comment-sicko`'s own exceptions applies, and reject a flag only when it is factually wrong, with the reason in your final message.",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", and reject a flag only when it is factually wrong, with the reason in your final message.",
+          "replacement": "."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent checking `comment-sicko`'s result that way: undoing non-comment changes, restoring only with proof, rejecting only factually wrong flags",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says to fix what comment-sicko flags within the diff, and to hold with a test or type what only a deleted comment stated"
+        }
+      ],
+      "deletion": "The comment rule no longer saying to fix what `comment-sicko` flags within the diff, or to add a test or type for behaviour only a deleted comment stated",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " Fix what it flags within your diff, and add a test or type for behaviour that only a deleted comment stated.",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", and add a test or type for behaviour that only a deleted comment stated.",
+          "replacement": "."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent fixing what `comment-sicko` flags in its diff, and adding a test or type for behaviour only a deleted comment stated",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says to note a missing pstack in the final message and carry on"
+        }
+      ],
+      "deletion": "The comment rule no longer saying that, without pstack, an agent says so in its final message and carries on",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " When pstack isn't installed, say so in your final message and carry on.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent without pstack noting it in its final message and carrying on",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "name": "no file in src, scripts or tests has a suppression comment"
+        },
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "name": "a suppression comment fails in line and block form, naming its file and line and saying to fix the cause"
+        },
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "name": "a suppression comment fails in src, scripts and tests, at any depth"
+        }
+      ],
+      "deletion": "A suppression comment in `src/`, `scripts/` or `tests/`, or `npm test` no longer failing on an `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` or `Stryker disable` comment there",
+      "mutation": [
+        {
+          "file": "src/check/generated-guard.ts",
+          "text": "export function refusalOfGeneratedEdit(",
+          "replacement": "// Stryker disable next-line all\nexport function refusalOfGeneratedEdit("
+        },
+        {
+          "file": "scripts/check.ts",
+          "text": "const args = process.argv.slice(2);",
+          "replacement": "// @ts-ignore\nconst args = process.argv.slice(2);"
+        },
+        {
+          "file": "tests/help.test.ts",
+          "text": "const noGit = { PATH: \"/nonexistent\" };",
+          "replacement": "/* @ts-expect-error */\nconst noGit = { PATH: \"/nonexistent\" };"
+        },
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "text": "@ts-nocheck|",
+          "replacement": ""
+        },
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "text": "const codeFolders = [\"src\", \"scripts\", \"tests\"];",
+          "replacement": "const codeFolders = [\"src\"];"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "name": "a suppression comment fails in line and block form, naming its file and line and saying to fix the cause"
+        },
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "name": "a suppression comment fails in src, scripts and tests, at any depth"
+        }
+      ],
+      "deletion": "The suppression failure no longer naming the comment's file or line, or no longer saying to fix the cause",
+      "mutation": [
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "text": "`${file}:${line}: remove the \"${words}\" comment and fix the cause of what it silences`",
+          "replacement": "`${line}: remove the \"${words}\" comment and fix the cause of what it silences`"
+        },
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "text": "`${file}:${line}: remove the \"${words}\" comment and fix the cause of what it silences`",
+          "replacement": "`${file}: remove the \"${words}\" comment and fix the cause of what it silences`"
+        },
+        {
+          "file": "tests/suppression-comments.test.ts",
+          "text": "`${file}:${line}: remove the \"${words}\" comment and fix the cause of what it silences`",
+          "replacement": "`${file}:${line}: remove the \"${words}\" comment`"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/check-generated-hook.test.ts",
+          "name": "refuses an Edit or Write in schemas/ or plugin/dist/, by absolute or relative path"
+        },
+        {
+          "file": "tests/check-generated-hook.test.ts",
+          "name": "resolves a relative path against the hook's cwd"
+        },
+        {
+          "file": "tests/check-generated-hook.test.ts",
+          "name": "the repo's settings run it before Edit and Write on each folder, four handlers in all"
+        }
+      ],
+      "deletion": "`check hook generated` no longer refusing an `Edit` or `Write` to a file in `schemas/` or `plugin/dist/`, by absolute or relative path, or the repo's settings no longer running it before one of them",
+      "mutation": [
+        {
+          "file": "src/check/generated-guard.ts",
+          "text": "    folder: \"schemas\",",
+          "replacement": "    folder: \"nothing\","
+        },
+        {
+          "file": "src/check/generated-guard.ts",
+          "text": "folder: join(\"plugin\", \"dist\"),",
+          "replacement": "folder: join(\"plugin\", \"nothing\"),"
+        },
+        {
+          "file": "src/check/generated-guard.ts",
+          "text": "const cwd =\n    \"cwd\" in input && typeof input.cwd === \"string\" ? input.cwd : repoRoot;",
+          "replacement": "const cwd = repoRoot;"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "          {\n            \"type\": \"command\",\n            \"if\": \"Edit(schemas/**)\",\n            \"command\": \"cd \\\"$CLAUDE_PROJECT_DIR\\\" && node scripts/check.ts hook generated || exit 1\"\n          },\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-generated-hook.test.ts",
+          "name": "the reason for schemas/ names src/schemas/ and npm run build"
+        },
+        {
+          "file": "tests/check-generated-hook.test.ts",
+          "name": "the reason for plugin/dist/ names the bundles' entry points and npm run build"
+        }
+      ],
+      "deletion": "The guard's refusal no longer naming where the source of `schemas/` or `plugin/dist/` is, or saying to change it and run `npm run build`",
+      "mutation": [
+        {
+          "file": "src/check/generated-guard.ts",
+          "text": "\"`schemas/` is generated from the Zod definitions in `src/schemas/`. Change those instead, then run `npm run build`.\"",
+          "replacement": "\"`schemas/` is generated. Don't edit it.\""
+        },
+        {
+          "file": "src/check/generated-guard.ts",
+          "text": "\"`plugin/dist/` is generated by esbuild from the entry points listed in `scripts/bundles.ts` and the code they import. Change that source instead, then run `npm run build`.\"",
+          "replacement": "\"`plugin/dist/` is generated. Don't edit it.\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/check-generated-hook.test.ts",
+          "name": "the repo's settings run it before Edit and Write on each folder, four handlers in all"
+        }
+      ],
+      "deletion": "The guard also running on shell commands, through a handler on `Bash` in the repo's settings, where it could stand in the build's way",
+      "mutation": [
+        {
+          "file": ".claude/settings.json",
+          "text": "        \"matcher\": \"Bash\",\n        \"hooks\": [\n",
+          "replacement": "        \"matcher\": \"Bash\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cd \\\"$CLAUDE_PROJECT_DIR\\\" && node scripts/check.ts hook generated || exit 1\"\n          },\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-generated-hook.test.ts",
+          "name": "lets the edit through, silently, on input it can't read"
+        },
+        {
+          "file": "tests/check-generated-hook.test.ts",
+          "name": "the settings' command lets the edit through when the guard crashes or its mode is missing"
+        }
+      ],
+      "deletion": "The guard refusing an edit when it can't read its input, or the settings' command blocking the edit when the guard crashes or exits non-zero",
+      "mutation": [
+        {
+          "file": "src/check/generated-guard.ts",
+          "text": "  } catch {\n    return undefined;\n  }",
+          "replacement": "  } catch {\n    return join(repoRoot, \"schemas\", \"unreadable\");\n  }"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"if\": \"Edit(schemas/**)\",\n            \"command\": \"cd \\\"$CLAUDE_PROJECT_DIR\\\" && node scripts/check.ts hook generated || exit 1\"",
+          "replacement": "\"if\": \"Edit(schemas/**)\",\n            \"command\": \"cd \\\"$CLAUDE_PROJECT_DIR\\\" && node scripts/check.ts hook generated\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/check-generated-hook.test.ts",
+          "name": "the shipped plugin doesn't run it"
+        }
+      ],
+      "deletion": "The shipped plugin's hooks running `check hook generated`, so the guard applies outside this repo",
+      "mutation": [
+        {
+          "file": "plugin/hooks/hooks.json",
+          "text": "  \"hooks\": {\n    \"SessionStart\": [",
+          "replacement": "  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Edit|Write\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"node scripts/check.ts hook generated\"\n          }\n        ]\n      }\n    ],\n    \"SessionStart\": ["
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/help.test.ts",
+          "name": "every command prints its usage and exits 0, alone and after a subcommand"
+        },
+        {
+          "file": "tests/help.test.ts",
+          "name": "--help runs no step, makes no clone and changes no file"
+        },
+        {
+          "file": "tests/help.test.ts",
+          "name": "check's script reads no stdin for a hook given --help"
+        }
+      ],
+      "deletion": "`--help` on `check`, `docs`, `history`, `mutate`, `specs`, `temp` or `wiki`, alone or after a subcommand, no longer printing the usage and exiting 0, or doing something besides: running a step, or waiting for a hook's stdin",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (input.args.includes(\"--help\"))\n    return { exitCode: 0, stdout: usage, stderr: \"\" };\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/cli.ts",
+          "text": "  if (input.args.includes(\"--help\"))\n    return { exitCode: 0, stdout: usage, stderr: \"\" };\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/history/cli.ts",
+          "text": "  if (input.args.includes(\"--help\"))\n    return { exitCode: 0, stdout: usage, stderr: \"\" };\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "  if (input.args.includes(\"--help\"))\n    return { exitCode: 0, stdout: usage, stderr: \"\" };\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "  if (input.args.includes(\"--help\"))\n    return { exitCode: 0, stdout: usage, stderr: \"\" };\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "  if (input.args.includes(\"--help\"))\n    return { exitCode: 0, stdout: usage, stderr: \"\" };\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "  if (input.args.includes(\"--help\"))\n    return { exitCode: 0, stdout: usage, stderr: \"\" };\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (input.args.includes(\"--help\"))\n    return { exitCode: 0, stdout: usage, stderr: \"\" };\n",
+          "replacement": "  if (input.args.includes(\"--help\"))\n    return { ...(await check(input)), stdout: usage };\n"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "    (args[1] === \"push\" || args[1] === \"generated\") &&\n    !args.includes(\"--help\")",
+          "replacement": "    (args[1] === \"push\" || args[1] === \"generated\")"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "with neither --base nor --all, or with both, prints its usage, exits 2 and makes no clone"
+        }
+      ],
+      "deletion": "`mutate` with neither `--base` nor `--all` no longer printing its usage and exiting 2, but starting a run",
+      "mutation": [
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "  if (base === undefined && !all)\n    return failure(\n      `mutate needs --base <ref>, or --all for the whole scope\\n\\n${usage}`,\n    );\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "covers the whole scope, and exits 1 when the score is below the floor"
+        }
+      ],
+      "deletion": "`mutate --all` no longer accepted, or no longer exiting 1 below the floor",
+      "mutation": [
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "      all: { type: \"boolean\" },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "const belowFloor = score !== undefined && score < floor;",
+          "replacement": "const belowFloor = false;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "with neither a ledger nor --all, or with both, prints its usage, exits 2 and makes no clone"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "runs on every ledger with --all, or only on the one named"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "runs with only its arguments and folder, as the command line does"
+        }
+      ],
+      "deletion": "`specs pinned` with neither a ledger nor `--all` no longer printing its usage and exiting 2, or `--all` not accepted or not covering every ledger",
+      "mutation": [
+        {
+          "file": "src/specs/cli.ts",
+          "text": "  if (named.length === 0 && !all)\n    return usageError(\"pinned needs a ledger, or --all for every ledger\");\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "(await ledgerNames(specs)).map(",
+          "replacement": "(await ledgerNames(specs)).slice(0, 1).map("
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "options: { all: { type: \"boolean\" } },",
+          "replacement": "options: {},"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "with neither --base nor --all, or with both, prints its usage, exits 2 and makes no clone"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "with neither a ledger nor --all, or with both, prints its usage, exits 2 and makes no clone"
+        }
+      ],
+      "deletion": "`mutate` given `--all` with `--base`, or `specs pinned` given `--all` with a ledger, picking one instead of being a usage error",
+      "mutation": [
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "  if (base !== undefined && all)\n    return failure(`mutate takes --base or --all, not both\\n\\n${usage}`);\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "  if (named.length === 1 && all)\n    return usageError(\"pinned takes a ledger or --all, not both\");\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/weekly-workflow.test.ts",
+          "name": "the mutate job covers the whole scope on Node 24, and uploads its report even when it fails"
+        },
+        {
+          "file": "tests/weekly-workflow.test.ts",
+          "name": "the pinned job covers every ledger on Node 24, and uploads its report even when it fails"
+        }
+      ],
+      "deletion": "The weekly workflow no longer passing `--all` to `mutate` or `specs pinned`",
+      "mutation": [
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "npm run --silent mutate -- --all >",
+          "replacement": "npm run --silent mutate >"
+        },
+        {
+          "file": ".github/workflows/weekly.yml",
+          "text": "npm run --silent specs -- pinned --all >",
+          "replacement": "npm run --silent specs -- pinned >"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says that a costly full run needs --all"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer saying that a command whose full run is costly makes it only with `--all` and prints its usage when given no scope, or to give the next such command the same",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "A command whose full run is costly, such as `mutate` or `specs pinned`, makes that run only with `--all`, and prints its usage and exits 2 when given no scope. Give the next such command the same.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " Give the next such command the same.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent giving the next command whose full run is costly the same `--all` and no-scope usage error",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #335 (#291, c5f890a), #336 (#292, 9f8728b), #337 (#293, 239799c), #338 (#294, 1b11595) and #339 (#295, 74ca1aa): each sentence deleted only where its enforcer runs by the end of a turn and its message gives the fix and any reason or exception; each PR's Kept list gives the rest",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #336 (licence, temp-folder, workflow-pins and docs check messages), #338 (the spec-name finding) and #339 (the wiki lint hook's front-matter, Obsidian anchor and log heading messages) improved each message before its sentence went",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #335 (#291, c5f890a), #336 (#292, 9f8728b), #337 (#293, 239799c), #338 (#294, 1b11595) and #339 (#295, 74ca1aa): each PR's Kept list keeps the sentences whose enforcer runs only in CI or weekly, or found out too late, such as a landed spec never changing",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #335 (#291, c5f890a), #336 (#292, 9f8728b), #337 (#293, 239799c), #338 (#294, 1b11595) and #339 (#295, 74ca1aa): judgement rules kept; PR #337 moved each judgement row's rule into a rules file rather than dropping it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #336, #338 and #339: whole sentences deleted, each PR saying nothing is condensed; the commands table's rows were rewritten in PR #335",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md commands table has a row for every npm command the feature map lists"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "each row of the root AGENTS.md commands table says what it does in at most 25 words"
+        }
+      ],
+      "deletion": "The root AGENTS.md commands table losing a command's line, or a line growing back past what fits in one",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "| `npm run check:generated` | Fails when the committed generated files differ from a fresh build |\n",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "| `npm run format` | Biome fix and format |",
+          "replacement": "| `npm run format` | Biome fix and format: it applies every safe fix that Biome reports, sorts the imports, and then rewrites each file in the repo to the style that biome.json sets for it |"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/help.test.ts",
+          "name": "usage holds the detail the root AGENTS.md commands table leaves out"
+        }
+      ],
+      "deletion": "The detail cut from the commands table no longer in the command's usage text, such as `check` saying CI and `pre-push` run it, or `mutate` that the weekly workflow runs it with `--all`",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": " CI runs it too, and so does .githooks/pre-push, which aborts a\npush while it fails.",
+          "replacement": ""
+        },
+        {
+          "file": "src/mutate/cli.ts",
+          "text": "Not a step of check: the weekly workflow runs it with --all.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says that --help gives a command's detail"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer saying that `--help` gives a command's detail",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "For a command's detail, run it with `--help`, alone or after a subcommand, such as `npm run wiki -- lint --help`: it prints the usage and does nothing else. Give every new command the same.\n\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #335 (#291, c5f890a), #336 (#292, 9f8728b), #337 (#293, 239799c), #338 (#294, 1b11595) and #339 (#295, 74ca1aa): the four AGENTS.md files and docs/agents/ swept in full; in skills only sentences story 24 allows, with the rest listed as kept",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #335 (#291, c5f890a), #336 (#292, 9f8728b), #337 (#293, 239799c), #338 (#294, 1b11595) and #339 (#295, 74ca1aa): each PR's body lists every deleted sentence, what now holds it and the message an agent sees",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "every row names an enforcer and tests that exist"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "a row with no enforcer fails"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "a row with an enforcer and no test fails"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md and the conventions table say the table lists enforced rules only"
+        }
+      ],
+      "deletion": "The conventions table no longer saying it lists enforced rules only, a row losing its enforcer or tests, or its test no longer failing on such a row",
+      "mutation": [
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| `npm run check:generated` | `tests/toolchain.test.ts` `fails when a committed bundle differs from a fresh build` |",
+          "replacement": "| `npm run check:generated` | |"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "text": "    if (codeSpans(cells[1]).length === 0) problems.push(`${rule}: no enforcer`);\n",
+          "replacement": ""
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "text": "    if (tests.length === 0 && !citesIssueComment(cells[2]))\n      problems.push(`${rule}: no test`);\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "This table lists the enforced rules only. ",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ") lists the enforced rules only, from",
+          "replacement": ") lists every rule, from"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "a judgement row fails"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "every row names an enforcer and tests that exist"
+        }
+      ],
+      "deletion": "The conventions table's test no longer failing on a row that says `judgement`, so one comes back",
+      "mutation": [
+        {
+          "file": "tests/conventions.test.ts",
+          "text": "    if (textOf(cells[1]).trim() === \"judgement\") {\n      problems.push(\n        `${rule}: a judgement row; put its rule in the nearest rules file instead`,\n      );\n      return;\n    }\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| Import types with `import type` | Biome `useImportType` |",
+          "replacement": "| Import types with `import type` | judgement |"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #337 (#293, 239799c): each of the 127 judgement rows' rules found in a rules file, and \"Never force it past `.gitignore`\" added to the root AGENTS.md, the one no rules file held",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says to fix a correction and give its rule an enforcer and a table row, or else the nearest rules file"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer saying that a correction gets the strongest enforcer that works, with a proving test and a table row, or else goes in the nearest rules file",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " When no check can hold the rule, put it in the nearest rules file.",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", with a test that proves it fails on a violation, and a row in the table.",
+          "replacement": "."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent, when corrected, fixing the mistake and giving the rule the strongest enforcer that works and a table row, or else the nearest rules file",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #335 (#291, c5f890a), #336 (#292, 9f8728b), #337 (#293, 239799c), #338 (#294, 1b11595) and #339 (#295, 74ca1aa): each PR's ledger section moves the rows of its deleted sentences to what still holds them, e.g. Bind 26 to the push guard in #336 and the research wiki's rows 28, 29 and 34 to the lint hook in #339",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#296's comment lists each move in place: Bind 26, Verify the tests 22, 6, 26a, 27, 28 and 64, Conventions as lint rules 25 to 29, https://github.com/rehbeinjarrod/scorpion/issues/296#issuecomment-7571772897",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#296: all eval-only rows re-reviewed, none moved, https://github.com/rehbeinjarrod/scorpion/issues/296#issuecomment-7571772897",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        }
+      ],
+      "deletion": "The feature map no longer listing the guard, `check hook generated`, as an entry point",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": "  - .claude/settings.json PreToolUse node scripts/check.ts hook generated\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "b",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "says to add --help for a command's usage, which exits 0 and does nothing else"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "says --all runs mutate and specs pinned in full, and no scope or both prints the usage, exits 2 and runs nothing"
+        }
+      ],
+      "deletion": "The feature map no longer saying to add `--help` to a command for its usage, or how `--all` and no scope work for `mutate` and `specs pinned`",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": "Add `--help` to any command, alone or after a subcommand, such as `npm run docs -- check --help`, for its usage. It prints the usage, exits 0 and does nothing else.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": " With neither `--base` nor `--all`, or with both, `mutate` prints its usage, exits 2 and runs nothing, so leaving something out never starts the long run.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/review-and-close-a-spec.md",
+          "text": " With neither a ledger nor `--all`, or with both, it prints its usage, exits 2 and runs nothing.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": " `npm run mutate -- --all` covers the whole scope instead, which takes hours on a GitHub runner (2.5 and 4 when measured).",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/review-and-close-a-spec.md",
+          "text": " `npm run specs -- pinned --all` does it for every ledger, as the weekly workflow in GitHub Actions does.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #298 to #316 (#273 to #286) merged by 419db5f, before the comment rule (PR #317, d4a51b8) and the guard, --help and --all (PRs #332 to #334)",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Spec review of #267 at 74ca1aa, which writes this ledger and its mutations",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
