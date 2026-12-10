@@ -18,7 +18,6 @@ function sha256(data: string | Buffer): string {
   return createHash("sha256").update(data).digest("hex");
 }
 
-/** Hashes the files git sees: tracked ones, and untracked ones not ignored. */
 class RepoFiles {
   readonly #root: string;
   readonly #paths: string[];
@@ -40,7 +39,6 @@ class RepoFiles {
     return new RepoFiles(root, paths);
   }
 
-  /** One line per file at or under `path`, with its content's hash. */
   async digest(path: string): Promise<string> {
     const lines = [`${path}:`];
     for (const file of this.#paths) {
@@ -86,7 +84,6 @@ async function sharedDigest(
   return parts.join("\n");
 }
 
-/** Each case's hash of every input that could change its result. */
 export async function caseHashes(
   root: string,
   cases: readonly EvalCase[],

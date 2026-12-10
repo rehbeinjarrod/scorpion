@@ -20,10 +20,6 @@ const wikiHook = /\bscripts\/wiki\.ts hook\b/;
 
 export type EvalPluginHooks = { hooks: Record<string, MatcherGroup[]> };
 
-/**
- * The eval plugin's hooks: the wiki's entries in `.claude/settings.json`.
- * Throws when the settings have no readable hooks.
- */
 export function evalPluginHooks(settings: unknown): EvalPluginHooks {
   const { hooks } = settingsHooks.parse(settings);
   const kept: Record<string, MatcherGroup[]> = {};

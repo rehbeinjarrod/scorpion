@@ -6,7 +6,6 @@ import { readIfPresent, reasonOf, subfolders } from "./files.ts";
 export const casesFolder = "evals/cases";
 
 export type EvalCase = {
-  /** `evals/cases/<skill>/<case>`, from the repo root. */
   folder: string;
   skill: string;
   tags: string[];
@@ -51,10 +50,6 @@ async function caseTags(
   return tags;
 }
 
-/**
- * Every folder `evals/cases/<skill>/<case>` holding a `case.yaml` or
- * `prompt.md`, sorted, with the tags of both.
- */
 export async function readCases(root: string): Promise<EvalCase[]> {
   const cases: EvalCase[] = [];
   for (const skill of await subfolders(join(root, casesFolder))) {

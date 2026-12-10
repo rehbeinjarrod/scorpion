@@ -144,7 +144,6 @@ async function tagFindings(
   return findings;
 }
 
-/** The ledger's damage, and the cases whose recorded hash isn't current. */
 export async function evalState(
   root: string,
   env: NodeJS.ProcessEnv,

@@ -142,7 +142,6 @@ function entry(hash: string) {
   };
 }
 
-/** A repo whose ledger holds a current result for every case. */
 async function makeRecordedRepo(): Promise<string> {
   const root = await makeRepo();
   const current = await stale(root);
