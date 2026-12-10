@@ -1,0 +1,50 @@
+---
+type: feature
+status: current
+date: 2026-12-11
+tags: [feature, tooling, evals]
+entry-points:
+  - npm run evals -- check
+  - npm run evals -- stale
+tests:
+  - file: tests/evals.test.ts
+    name: "lists every case with no result yet, each with its current hash, and exits 0"
+  - file: tests/evals.test.ts
+    name: "a change to a case's own folder makes only that case stale"
+  - file: tests/evals.test.ts
+    name: "a change to a skill's SKILL.md makes only that skill's cases stale"
+  - file: tests/evals.test.ts
+    name: "a change to any skill's description also makes every trigger case stale"
+  - file: tests/evals.test.ts
+    name: "a change to any file the scaffold copies makes every case stale"
+  - file: tests/evals.test.ts
+    name: "a change to the pinned model, judge model or CLI version makes every case stale"
+  - file: tests/evals.test.ts
+    name: "nothing else makes a case stale: a hook the eval plugin leaves out, other files, node_modules or a recorded result"
+  - file: tests/evals.test.ts
+    name: "fails and names a missing entry, an orphan entry and each bad tag"
+  - file: tests/evals.test.ts
+    name: "passes a ledger with an entry for every case and none other, and lists stale cases without failing"
+  - file: tests/check.test.ts
+    name: "are typecheck, lint, test, check:generated, check:plugin, specs check, docs check and evals check, in that order"
+---
+
+# Evaluate the skills
+
+## What you get
+
+A record of how each eval case last scored, and which cases a change needs run again. An eval case is a folder `evals/cases/<skill>/<case>`. `evals/ledger.json` pins the model and judge model, and holds each case's last result with the hash of the inputs it ran on. A case is stale when those inputs have changed since, or it has never run.
+
+A case's hash covers its own folder, its skill's `.claude/skills/<skill>/SKILL.md`, every file the scaffold copies into its workspace, the eval plugin's manifest and hooks, the pinned models and the `claude` CLI version in `package.json`. A case tagged `trigger` also covers every skill's `description`.
+
+## How to use it
+
+- `npm run evals -- stale` lists the stale cases, each with its current hash.
+- `npm run evals -- check` checks the ledger against the cases. It is a step of `npm run check`, in [Keep the repo green](keep-the-repo-green.md).
+
+Add a new case with a `null` entry in `evals/ledger.json`: it stays stale until it runs. Tag a case that covers a story `spec:<slug>` and `story:<n><part>`.
+
+## What you should see
+
+- **From `stale`**: JSON `stale`, each with its `case` and `hash`, and exit 0. It exits 2, saying why, when the ledger or the inputs can't be read.
+- **From `check`**: JSON `findings` and `stale`, and exit 1 when there are any findings: a case with no entry, an entry with no case, or a bad tag. Stale cases are listed and don't fail it.
