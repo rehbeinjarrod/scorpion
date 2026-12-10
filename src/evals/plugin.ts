@@ -1,11 +1,5 @@
 import * as z from "zod";
 
-export const evalPluginManifest = {
-  name: "scorpion-evals",
-  description:
-    "The repo's own skills and the research wiki's hooks, generated for eval runs.",
-};
-
 const hookEntry = z.looseObject({ command: z.string() });
 
 const matcherGroup = z.looseObject({ hooks: z.array(hookEntry) });

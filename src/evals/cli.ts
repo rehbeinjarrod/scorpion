@@ -1,5 +1,4 @@
 import { evalState, ledgerPath } from "./check.ts";
-import { workspaceFiles } from "./workspace.ts";
 
 export type EvalsInput = {
   args: readonly string[];
@@ -17,8 +16,9 @@ const usage = `Usage: evals <command>
 
 An eval case is a folder evals/cases/<skill>/<case> holding a case.yaml or a
 prompt.md. Its hash covers its own folder, its skill's folder
-.claude/skills/<skill>, every file the scaffold copies (${workspaceFiles.map((f) => f.path).join(", ")}),
-the generated eval plugin's manifest and hooks, the model and judge model
+.claude/skills/<skill>, every file the scaffold copies (the list in
+src/evals/workspace.ts), the generated eval plugin's manifest (from src/) and
+hooks (the wiki's, in .claude/settings.json), the model and judge model
 pinned in ${ledgerPath}, and the claude CLI version pinned in package.json.
 A case tagged trigger also hashes every skill's description. Only files git
 sees count: tracked ones, and untracked ones not ignored. A case is stale

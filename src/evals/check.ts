@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import * as z from "zod";
 import { GitError } from "../git/run.ts";
 import { type EvalLedger, evalLedger } from "../schemas/eval-ledger.ts";
 import { CaseFileError, type EvalCase, readCases } from "./cases.ts";
@@ -42,15 +43,12 @@ async function readJson(
   }
 }
 
+const cliPin = z.object({
+  devDependencies: z.object({ [cliPackage]: z.string() }),
+});
+
 function pinnedCli(data: unknown): string | undefined {
-  if (typeof data !== "object" || data === null) return undefined;
-  for (const key of ["devDependencies", "dependencies"]) {
-    const deps: unknown = Reflect.get(data, key);
-    if (typeof deps !== "object" || deps === null) continue;
-    const version: unknown = Reflect.get(deps, cliPackage);
-    if (typeof version === "string") return version;
-  }
-  return undefined;
+  return cliPin.safeParse(data).data?.devDependencies[cliPackage];
 }
 
 async function load(root: string): Promise<Loaded> {
@@ -107,7 +105,7 @@ async function load(root: string): Promise<Loaded> {
   return { ok: true, ledger, cases, inputs: { pins, pluginHooks } };
 }
 
-const storyTag = /^story:\d+[a-z]*$/;
+const storyName = /^\d+[a-z]*$/;
 
 async function tagFindings(
   root: string,
@@ -118,7 +116,7 @@ async function tagFindings(
   const specTags = evalCase.tags.filter((tag) => tag.startsWith("spec:"));
   const storyTags = evalCase.tags.filter((tag) => tag.startsWith("story:"));
   for (const tag of evalCase.tags) {
-    if (tag.startsWith("story:") && !storyTag.test(tag))
+    if (tag.startsWith("story:") && !storyName.test(tag.slice("story:".length)))
       findings.push({
         path,
         message: `bad tag ${tag}: a story tag is story:<n><part>`,
@@ -151,7 +149,7 @@ export async function evalState(
   const loaded = await load(root);
   if (!loaded.ok) return { readable: false, findings: loaded.findings };
   const { ledger, cases, inputs } = loaded;
-  let hashes: Map<string, string>;
+  let hashes: Awaited<ReturnType<typeof caseHashes>>;
   try {
     hashes = await caseHashes(root, cases, inputs, env);
   } catch (error) {
@@ -163,12 +161,11 @@ export async function evalState(
   }
   const findings: Finding[] = [];
   const stale: StaleCase[] = [];
-  for (const evalCase of cases) {
+  for (const { evalCase, hash } of hashes) {
     const path = evalCase.folder;
     if (!Object.hasOwn(ledger.cases, path))
       findings.push({ path, message: `has no entry in ${ledgerPath}` });
     findings.push(...(await tagFindings(root, evalCase)));
-    const hash = hashes.get(path) ?? "";
     if (ledger.cases[path]?.hash !== hash) stale.push({ case: path, hash });
   }
   const folders = new Set(cases.map((c) => c.folder));

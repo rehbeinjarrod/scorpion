@@ -125,6 +125,7 @@ async function stale(root: string): Promise<Stale[]> {
     childEnv: env,
   });
   assert.equal(result.exitCode, 0, result.stderr);
+  assert.equal(result.stderr, "");
   return JSON.parse(result.stdout).stale;
 }
 
@@ -356,6 +357,18 @@ describe("evals stale", () => {
           }),
       ],
       [
+        "a new event with only hooks that aren't the wiki's",
+        async (root: string) => {
+          const path = join(root, ".claude/settings.json");
+          const data = JSON.parse(await readFile(path, "utf8"));
+          data.hooks.SessionEnd = [
+            { hooks: [{ type: "command", command: "x" }] },
+          ];
+          data.hooks.Stop.push({ hooks: [{ type: "command", command: "y" }] });
+          await writeFile(path, JSON.stringify(data));
+        },
+      ],
+      [
         "other files",
         (root: string) =>
           write(root, {
@@ -398,7 +411,41 @@ describe("evals stale", () => {
     });
     assert.equal(result.exitCode, 2);
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /git ls-files/);
+    assert.match(result.stderr, /^\.: git ls-files -z --cached --others/);
+  });
+
+  test("hashes a file the same whether it is committed or untracked", async () => {
+    const root = await makeRecordedRepo();
+    git(root, "add", "--all");
+    git(
+      root,
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@t",
+      "commit",
+      "-qm",
+      "x",
+    );
+    assert.deepEqual(await stale(root), []);
+    await rm(join(root, "scripts/wiki.ts"));
+    assert.deepEqual(
+      (await stale(root)).map((c) => c.case),
+      allCases,
+    );
+  });
+
+  test("ignores stray files beside the case folders, and hashes a skill folder with no SKILL.md", async () => {
+    const root = await makeRecordedRepo();
+    await write(root, {
+      "evals/cases/README.md": "# Cases\n",
+      "evals/cases/wiki-capture/notes.md": "# Notes\n",
+      ".claude/skills/drafts/notes.md": "# Not a skill yet\n",
+    });
+    assert.deepEqual(
+      (await stale(root)).map((c) => c.case),
+      [trigger],
+    );
   });
 });
 
@@ -413,6 +460,7 @@ async function check(root: string) {
     repoRoot: root,
     childEnv: env,
   });
+  assert.equal(result.stderr, "");
   return { ...result, parsed: JSON.parse(result.stdout) as CheckResult };
 }
 
@@ -432,6 +480,7 @@ describe("evals check", () => {
 
   test("fails and names a missing entry, an orphan entry and each bad tag", async () => {
     const gone = "evals/cases/wiki-capture/gone";
+    const alsoGone = "evals/cases/a-skill/gone";
     const { exitCode, parsed } = await check(
       await makeRepo({
         "evals/ledger.json": ledger({
@@ -439,20 +488,23 @@ describe("evals check", () => {
           [capture]: null,
           [trigger]: null,
           [gone]: null,
+          [alsoGone]: null,
         }),
+        [`${canary}/case.yaml`]: "tags: wiki\n",
         [`${answer}/prompt.md`]:
           "---\ntags: [spec:no-such-spec, story:2]\n---\nWhat do we know?\n",
         [`${capture}/case.yaml`]:
-          "tags: [spec:a-spec, spec:a-spec, story:one, story:1b]\n",
-        [`${trigger}/case.yaml`]: "tags: [story:3, trigger]\n",
+          "tags: [1, spec:a-spec, spec:a-spec, story:one, story:a1, story:1b-, story:12b]\n",
+        [`${trigger}/case.yaml`]:
+          "tags: [story:3, trigger, spec:../specs/a-spec, spec:a-spec/../a-spec]\n",
       }),
     );
     assert.equal(exitCode, 1);
     assert.deepEqual(parsed.findings, [
-      {
+      ...["story:one", "story:a1", "story:1b-"].map((tag) => ({
         path: capture,
-        message: "bad tag story:one: a story tag is story:<n><part>",
-      },
+        message: `bad tag ${tag}: a story tag is story:<n><part>`,
+      })),
       {
         path: capture,
         message: "has 2 spec: tags, but a case with story tags has exactly one",
@@ -465,9 +517,17 @@ describe("evals check", () => {
         path: answer,
         message: "bad tag spec:no-such-spec: docs/specs has no such ledger",
       },
+      ...["spec:../specs/a-spec", "spec:a-spec/../a-spec"].map((tag) => ({
+        path: trigger,
+        message: `bad tag ${tag}: docs/specs has no such ledger`,
+      })),
       {
         path: trigger,
-        message: "has 0 spec: tags, but a case with story tags has exactly one",
+        message: "has 2 spec: tags, but a case with story tags has exactly one",
+      },
+      {
+        path: alsoGone,
+        message: "has an entry in evals/ledger.json, but is no eval case",
       },
       {
         path: gone,
@@ -477,17 +537,21 @@ describe("evals check", () => {
   });
 
   test("fails, naming the ledger, when it is missing or breaks its schema", async () => {
-    for (const text of [
-      null,
-      "not json",
-      ledger({ [canary]: { ...entry("abc"), score: 2 } }),
-    ]) {
+    for (const [text, message] of [
+      [null, /^is missing$/],
+      ["not json", /^isn't JSON: \S/],
+      [
+        ledger({ [canary]: { ...entry("abc"), score: 2 } }),
+        /^breaks its schema: cases\.evals\/cases\/canary\/bash-works\.hash: Must be a SHA-256 hex digest; cases\.evals\/cases\/canary\/bash-works\.score: \S/,
+      ],
+    ] as const) {
       const { exitCode, parsed } = await check(
         await makeRepo({ "evals/ledger.json": text }),
       );
       assert.equal(exitCode, 1, String(text));
       assert.equal(parsed.findings.length, 1, String(text));
       assert.equal(parsed.findings[0]?.path, "evals/ledger.json");
+      assert.match(parsed.findings[0]?.message ?? "", message);
       assert.deepEqual(parsed.stale, []);
     }
   });
@@ -510,7 +574,63 @@ describe("evals check", () => {
       await makeRepo({ [`${capture}/case.yaml`]: "tags: [unclosed\n" }),
     );
     assert.equal(exitCode, 1);
+    assert.equal(parsed.findings.length, 1);
     assert.equal(parsed.findings[0]?.path, `${capture}/case.yaml`);
+    assert.match(parsed.findings[0]?.message ?? "", /^isn't YAML: \S/);
+  });
+
+  test("fails, naming the file, on a prompt.md whose front matter isn't YAML, and reads one with none as untagged", async () => {
+    const bad = await check(
+      await makeRepo({ [`${answer}/prompt.md`]: "---\ntags: [x\n---\nAsk.\n" }),
+    );
+    assert.equal(bad.exitCode, 1);
+    assert.deepEqual(
+      bad.parsed.findings.map((f) => f.path),
+      [`${answer}/prompt.md`],
+    );
+    assert.match(
+      bad.parsed.findings[0]?.message ?? "",
+      /^Front matter is not valid YAML: /,
+    );
+    const none = await check(
+      await makeRepo({ [`${answer}/prompt.md`]: "Ask.\n" }),
+    );
+    assert.deepEqual(none.parsed.findings, []);
+    assert.equal(none.exitCode, 0);
+  });
+
+  test("reads no settings file as no hooks, and fails on one it can't read", async () => {
+    const none = await check(await makeRepo({ ".claude/settings.json": null }));
+    assert.deepEqual(none.parsed.findings, []);
+    assert.equal(none.exitCode, 0);
+    for (const [text, message] of [
+      ["{", /^isn't JSON: \S/],
+      ['{"hooks": "x"}', /^has unreadable hooks: \S/],
+    ] as const) {
+      const { exitCode, parsed } = await check(
+        await makeRepo({ ".claude/settings.json": text }),
+      );
+      assert.equal(exitCode, 1, text);
+      assert.deepEqual(
+        parsed.findings.map((f) => f.path),
+        [".claude/settings.json"],
+        text,
+      );
+      assert.match(parsed.findings[0]?.message ?? "", message, text);
+    }
+  });
+
+  test("fails, naming git's failure, when git can't list the files", async () => {
+    const result = await runEvals({
+      args: ["check"],
+      repoRoot: await makeRepo(),
+      childEnv: { PATH: "/nonexistent" },
+    });
+    assert.equal(result.exitCode, 1);
+    assert.match(
+      JSON.parse(result.stdout).findings[0].message,
+      /^git ls-files -z --cached --others/,
+    );
   });
 
   test("passes this repo", async () => {

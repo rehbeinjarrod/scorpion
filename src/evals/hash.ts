@@ -5,7 +5,7 @@ import { listGitPaths } from "../git/run.ts";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import type { EvalCase } from "./cases.ts";
 import { isMissing, readIfPresent, subfolders } from "./files.ts";
-import { type EvalPluginHooks, evalPluginManifest } from "./plugin.ts";
+import type { EvalPluginHooks } from "./plugin.ts";
 import { workspaceFiles } from "./workspace.ts";
 
 export type Pins = { model: string; judgeModel: string; cliVersion: string };
@@ -39,8 +39,8 @@ class RepoFiles {
     return new RepoFiles(root, paths);
   }
 
-  async digest(path: string): Promise<string> {
-    const lines = [`${path}:`];
+  async digest(path: string): Promise<string[]> {
+    const lines: string[] = [];
     for (const file of this.#paths) {
       if (file !== path && !file.startsWith(`${path}/`)) continue;
       let content: Buffer;
@@ -53,57 +53,46 @@ class RepoFiles {
       }
       lines.push(`${file} ${sha256(content)}`);
     }
-    return lines.join("\n");
+    return lines;
   }
 }
 
-async function skillDescriptions(root: string): Promise<string> {
-  const lines: string[] = [];
-  for (const skill of await subfolders(join(root, skillsFolder))) {
-    const text = await readIfPresent(
-      join(root, skillsFolder, skill, "SKILL.md"),
-    );
-    const read = text === undefined ? undefined : readFrontMatter(text);
-    const description =
-      read?.ok && isMapping(read.data) ? read.data.description : undefined;
-    lines.push(`${skill} ${JSON.stringify(description ?? null)}`);
-  }
-  return lines.join("\n");
+async function skillDescriptions(root: string): Promise<unknown[]> {
+  return Promise.all(
+    (await subfolders(join(root, skillsFolder))).map(async (skill) => {
+      const text = await readIfPresent(
+        join(root, skillsFolder, skill, "SKILL.md"),
+      );
+      const read = text === undefined ? undefined : readFrontMatter(text);
+      return [skill, read?.ok && isMapping(read.data) && read.data.description];
+    }),
+  );
 }
 
 export type SharedInputs = { pins: Pins; pluginHooks: EvalPluginHooks };
 
-async function sharedDigest(
-  files: RepoFiles,
-  { pins, pluginHooks }: SharedInputs,
-): Promise<string> {
-  const parts = [JSON.stringify(pins)];
-  for (const { path, hashedAs } of workspaceFiles)
-    parts.push(`${path} ${sha256(await files.digest(hashedAs ?? path))}`);
-  parts.push(JSON.stringify(evalPluginManifest), JSON.stringify(pluginHooks));
-  return parts.join("\n");
-}
-
 export async function caseHashes(
   root: string,
   cases: readonly EvalCase[],
-  inputs: SharedInputs,
+  { pins, pluginHooks }: SharedInputs,
   env: NodeJS.ProcessEnv,
-): Promise<Map<string, string>> {
+): Promise<{ evalCase: EvalCase; hash: string }[]> {
   const files = await RepoFiles.list(root, env);
-  const shared = await sharedDigest(files, inputs);
-  const descriptions = cases.some((c) => c.tags.includes(triggerTag))
-    ? await skillDescriptions(root)
-    : "";
-  const hashes = new Map<string, string>();
-  for (const evalCase of cases) {
-    const parts = [
-      shared,
-      await files.digest(evalCase.folder),
-      await files.digest(`${skillsFolder}/${evalCase.skill}`),
-    ];
-    if (evalCase.tags.includes(triggerTag)) parts.push(descriptions);
-    hashes.set(evalCase.folder, sha256(parts.join("\n\n")));
-  }
-  return hashes;
+  const workspace = await Promise.all(
+    workspaceFiles.map(({ path, hashedAs }) => files.digest(hashedAs ?? path)),
+  );
+  const descriptions = await skillDescriptions(root);
+  return Promise.all(
+    cases.map(async (evalCase) => {
+      const inputs = [
+        pins,
+        workspace,
+        pluginHooks,
+        await files.digest(evalCase.folder),
+        await files.digest(`${skillsFolder}/${evalCase.skill}`),
+        evalCase.tags.includes(triggerTag) && descriptions,
+      ];
+      return { evalCase, hash: sha256(JSON.stringify(inputs)) };
+    }),
+  );
 }
