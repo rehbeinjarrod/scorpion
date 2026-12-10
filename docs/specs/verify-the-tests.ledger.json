@@ -2233,7 +2233,7 @@
       "tests": [
         {
           "file": "tests/conventions.test.ts",
-          "name": "every row names judgement, or an enforcer and tests that exist"
+          "name": "every row names an enforcer and tests that exist"
         }
       ],
       "deletion": "A row for one of this slice's rules in the conventions table no longer naming its enforcer, or a test that exists",
@@ -2262,7 +2262,7 @@
       "class": "eval-only",
       "clause": 4,
       "tests": [],
-      "deletion": "The table leaving out one of this slice's rules: what counts as a rule is a judgement, as in story 25 of Conventions as lint rules",
+      "deletion": "The table leaving out one of this slice's enforced rules: what counts as an enforced rule is a judgement, as in story 25 of Conventions as lint rules",
       "mutation": null,
       "evalCase": null
     },

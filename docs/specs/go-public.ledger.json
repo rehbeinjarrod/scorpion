@@ -548,7 +548,7 @@
       "tests": [
         {
           "file": "tests/conventions.test.ts",
-          "name": "every row names judgement, or an enforcer and tests that exist"
+          "name": "every row names an enforcer and tests that exist"
         }
       ],
       "deletion": "The merge rule's row in the conventions table no longer naming the ruleset as its enforcer",

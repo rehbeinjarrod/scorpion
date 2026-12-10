@@ -302,12 +302,29 @@ describe("committed docs", () => {
     );
   });
 
-  test("the root AGENTS.md says a correction is fixed, added to the conventions table and given the strongest enforcer that works", () => {
+  test("the root AGENTS.md and the conventions table say the table lists enforced rules only", () => {
+    const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
+    const table = readFileSync(
+      join(repoRoot, "docs/agents/conventions.md"),
+      "utf8",
+    );
+
+    assert.match(
+      markdownSection(agents, "## Conventions"),
+      /^\[The conventions table\]\(docs\/agents\/conventions\.md\) lists the enforced rules only\b/m,
+    );
+    assert.match(
+      markdownSection(table, "# Conventions"),
+      /^This table lists the enforced rules only\. /m,
+    );
+  });
+
+  test("the root AGENTS.md says to fix a correction and give its rule an enforcer and a table row, or else the nearest rules file", () => {
     const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
 
     assert.match(
       markdownSection(agents, "## Conventions"),
-      /^When the operator corrects you, fix the mistake, add the rule to the table, and give it the strongest enforcer that works\b/m,
+      /^When the operator corrects you, fix the mistake and give the rule the strongest enforcer that works, with a test that proves it fails on a violation, and a row in the table\. When no check can hold the rule, put it in the nearest rules file\.$/m,
     );
   });
 
