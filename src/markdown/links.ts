@@ -125,7 +125,7 @@ export function describeLinkProblem(
     case "obsidian-anchor":
       return {
         rule: "obsidian-anchor",
-        message: `Obsidian doesn't resolve "#${problem.anchor}" to the heading "${problem.heading.text}" on line ${problem.heading.line}; link a heading whose GitHub and Obsidian anchors are the same, such as a single word`,
+        message: `Obsidian doesn't resolve "#${problem.anchor}" to the heading "${problem.heading.text}" on line ${problem.heading.line}; link a heading whose GitHub and Obsidian anchors are the same, such as a single word, or link the file and name the heading in words`,
       };
   }
 }

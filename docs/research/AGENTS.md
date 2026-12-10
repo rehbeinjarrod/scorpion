@@ -80,7 +80,7 @@ A project's `goal` is one fixed link to the build outcome it serves, and nothing
 - a spec's GitHub issue URL, such as `https://github.com/rehbeinjarrod/scorpion/issues/1`; or
 - a relative path from the page to a requirement, an ADR or a landed spec, such as `../../requirements/capture-requirements.md`, `../../architecture/decisions/0003-zod-as-the-schema-source.md` or `../../specs/research-wiki.md`.
 
-It names the outcome and never tracks progress towards it, so it doesn't change as the build moves on. Lint reports a goal that isn't such a link, prose such as "…still to build" included.
+It names the outcome and never tracks progress towards it, so it doesn't change as the build moves on.
 
 ## Filing and moves (PARA)
 
@@ -119,7 +119,7 @@ Link with Markdown links and relative paths ([ADR 0001](../architecture/decision
 - **GitHub** gives each heading a slug: lowercased, punctuation other than `-` and `_` removed, spaces turned into `-`, and a repeated slug suffixed `-1`, `-2` and so on ([github-slugger](https://github.com/Flet/github-slugger)). An `#anchor` must equal one of the target file's slugs.
 - **Obsidian** has no slugs. It decodes the link with `decodeURI`, then compares the fragment with each heading after both go through its `stripHeading` and are lowercased: the ASCII characters ``!"#$%&()*+,.:;<=>?@^`{|}~/[]\`` and line breaks become spaces, runs of whitespace collapse to one, and the ends are trimmed. The first heading in the file that matches wins, and there is no `-1` suffix for duplicates ([`stripHeading` in obsidian.d.ts](https://github.com/obsidianmd/obsidian-api/blob/master/obsidian.d.ts); confirmed against the matching code shipped in Obsidian 1.15.1 desktop). Obsidian does not accept GitHub slugs ([feature request](https://forum.obsidian.md/t/support-gfm-style-kebab-case-heading-slug-anchor-targets/30350)).
 
-So a GitHub slug works in Obsidian only when it reaches the same heading there, which in practice means the heading is a single word, or words joined by `-` or `_`, and is the first heading with that text. To link a longer heading, link its file and name the heading in words. This was confirmed for Obsidian 1.15.1 on desktop only; mobile and later versions are unverified, so re-check `stripHeading` after Obsidian upgrades.
+This was confirmed for Obsidian 1.15.1 on desktop only; mobile and later versions are unverified, so re-check `stripHeading` after Obsidian upgrades.
 
 Lint checks the links in pages, the index and the log. It skips links inside sources, because sources never change.
 
@@ -131,13 +131,7 @@ Committed docs outside the wiki (the Markdown files git tracks or would track) n
 
 ## Log
 
-Every entry opens with a heading in exactly this form, so that `grep "^## \[" docs/research/log.md | tail -5` lists the last five:
-
-```markdown
-## [YYYY-MM-DD] <operation> | <Title>
-```
-
-The operations are `source`, `ingest`, `query`, `lint`, `review`, `move` and `promote`. The body holds whichever of these bullets apply, each a list of relative links unless it says otherwise:
+An entry's body holds whichever of these bullets apply, each a list of relative links unless it says otherwise:
 
 - **Source**: the source the operation read.
 - **Pages**: the pages it created or changed, each followed by `(new)` or `(updated)`, or a page a rejected draft removed, named in code and followed by `(removed)`.

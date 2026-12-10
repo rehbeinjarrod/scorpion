@@ -863,14 +863,23 @@
         {
           "file": "tests/wiki-hook.test.ts",
           "name": "returns the edited page's findings to Claude"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "names the property a front-matter finding is on"
         }
       ],
-      "deletion": "The page-lint hook no longer returning an edited page's findings",
+      "deletion": "The page-lint hook no longer returning an edited page's findings, or no longer naming the property a front-matter finding is on",
       "mutation": [
         {
           "file": "src/wiki/hook.ts",
           "text": "if (findings.length === 0) return {};",
           "replacement": "return {};"
+        },
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "? ` (${finding.property})`",
+          "replacement": "? \"\""
         }
       ],
       "evalCase": null
@@ -1130,9 +1139,13 @@
         {
           "file": "tests/wiki-structure.test.ts",
           "name": "a project with no goal and an archived page with no archive date are reported"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "the page lint runs after Edit and Write under the wiki"
         }
       ],
-      "deletion": "Lint stops enforcing a project's goal or an archived page's archive date",
+      "deletion": "Lint stops enforcing a project's goal or an archived page's archive date, or the page-lint hook no longer running lint after an Edit or Write under the wiki",
       "mutation": [
         {
           "file": "src/wiki/structure.ts",
@@ -1143,6 +1156,16 @@
           "file": "src/wiki/structure.ts",
           "text": "  archives: {\n    property: \"archived\",\n    message: \"A page in archives needs the date it was archived\",\n  },\n",
           "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"if\": \"Edit(docs/research/**)\"",
+          "replacement": "\"if\": \"Edit(docs/elsewhere/**)\""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"if\": \"Write(docs/research/**)\"",
+          "replacement": "\"if\": \"Write(docs/elsewhere/**)\""
         }
       ],
       "evalCase": null
@@ -1163,9 +1186,13 @@
         {
           "file": "tests/wiki-links.test.ts",
           "name": "an anchor Obsidian can't resolve to the same heading is reported"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "the page lint runs after Edit and Write under the wiki"
         }
       ],
-      "deletion": "Lint stops checking relative links, anchors, or anchors Obsidian resolves differently",
+      "deletion": "Lint stops checking relative links, anchors, or anchors Obsidian resolves differently, or its message for the last no longer offers linking the file and naming the heading in words, or the page-lint hook no longer running lint after an Edit or Write under the wiki",
       "mutation": [
         {
           "file": "src/markdown/links.ts",
@@ -1181,6 +1208,21 @@
           "file": "src/markdown/links.ts",
           "text": "if (obsidianHeading(headings, link.obsidianAnchor) !== heading) {",
           "replacement": "if (false) {"
+        },
+        {
+          "file": "src/markdown/links.ts",
+          "text": ", or link the file and name the heading in words",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"if\": \"Edit(docs/research/**)\"",
+          "replacement": "\"if\": \"Edit(docs/elsewhere/**)\""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"if\": \"Write(docs/research/**)\"",
+          "replacement": "\"if\": \"Write(docs/elsewhere/**)\""
         }
       ],
       "evalCase": null
@@ -1291,14 +1333,33 @@
         {
           "file": "tests/wiki-structure.test.ts",
           "name": "headings in another format or with an unknown operation are reported"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "the page lint runs after Edit and Write under the wiki"
         }
       ],
-      "deletion": "Lint stops checking log headings' format and operation",
+      "deletion": "Lint stops checking log headings' format and operation, or its message no longer says the format lets grep list the last five entries, or the page-lint hook no longer running lint after an Edit or Write under the wiki",
       "mutation": [
         {
           "file": "src/wiki/structure.ts",
           "text": "    ...checkLogHeadings(wiki, log),\n",
           "replacement": ""
+        },
+        {
+          "file": "src/wiki/structure.ts",
+          "text": ", so that \\`grep \"^## \\\\[\" docs/research/log.md | tail -5\\` lists the last five entries",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"if\": \"Edit(docs/research/**)\"",
+          "replacement": "\"if\": \"Edit(docs/elsewhere/**)\""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"if\": \"Write(docs/research/**)\"",
+          "replacement": "\"if\": \"Write(docs/elsewhere/**)\""
         }
       ],
       "evalCase": null

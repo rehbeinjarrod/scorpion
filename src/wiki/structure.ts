@@ -190,7 +190,7 @@ function checkLogHeadings(wiki: WikiFiles, log: LogEntry[]): Finding[] {
       rule: "log-heading",
       file,
       line: entry.line,
-      message: `"${entry.heading}" isn't a log heading: write "## [YYYY-MM-DD] <operation> | <Title>", where the operation is one of ${logOperations.join(", ")}`,
+      message: `"${entry.heading}" isn't a log heading: write "## [YYYY-MM-DD] <operation> | <Title>", where the operation is one of ${logOperations.join(", ")}, so that \`grep "^## \\[" docs/research/log.md | tail -5\` lists the last five entries`,
     }));
 }
 

@@ -179,7 +179,7 @@ describe("docs check: links", () => {
     ]);
     assert.equal(
       findings[0]?.message,
-      'Obsidian doesn\'t resolve "#set-up-first" to the heading "Set up: first" on line 9; link a heading whose GitHub and Obsidian anchors are the same, such as a single word',
+      'Obsidian doesn\'t resolve "#set-up-first" to the heading "Set up: first" on line 9; link a heading whose GitHub and Obsidian anchors are the same, such as a single word, or link the file and name the heading in words',
     );
   });
 

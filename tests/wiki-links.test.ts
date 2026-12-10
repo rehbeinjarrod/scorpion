@@ -275,6 +275,10 @@ describe("wiki lint: anchors that Obsidian resolves differently", () => {
       found.map((f) => f.link),
       ["#drafts-and-disputes", "#whats-new", "#notes-1"],
     );
+    assert.match(
+      found[0]?.message ?? "",
+      /; link a heading whose GitHub and Obsidian anchors are the same, such as a single word, or link the file and name the heading in words$/,
+    );
   });
 });
 
