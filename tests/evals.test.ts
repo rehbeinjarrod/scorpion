@@ -5,6 +5,7 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runEvals } from "../src/evals/cli.ts";
 import { workspaceFiles } from "../src/evals/workspace.ts";
+import { cleanEnv, git } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -90,7 +91,10 @@ const baseFiles: Record<string, string> = {
     Object.fromEntries(allCases.map((path) => [path, null])),
   ),
   "README.md": "# A repo\n",
+  ".gitignore": "node_modules/\n*.swp\n",
 };
+
+const env = cleanEnv();
 
 async function write(root: string, files: Record<string, string>) {
   for (const [path, text] of Object.entries(files)) {
@@ -103,6 +107,7 @@ async function makeRepo(
   files: Record<string, string | null> = {},
 ): Promise<string> {
   const root = await makeTempFolder("evals");
+  git(root, "init", "--quiet");
   await write(root, baseFiles);
   for (const [path, text] of Object.entries(files)) {
     if (text === null) await rm(join(root, path), { recursive: true });
@@ -114,7 +119,11 @@ async function makeRepo(
 type Stale = { case: string; hash: string };
 
 async function stale(root: string): Promise<Stale[]> {
-  const result = await runEvals({ args: ["stale"], repoRoot: root });
+  const result = await runEvals({
+    args: ["stale"],
+    repoRoot: root,
+    childEnv: env,
+  });
   assert.equal(result.exitCode, 0, result.stderr);
   return JSON.parse(result.stdout).stale;
 }
@@ -203,7 +212,7 @@ describe("evals stale", () => {
     );
   });
 
-  test("a change to a skill's SKILL.md makes only that skill's cases stale", async () => {
+  test("a change to a skill's folder makes only that skill's cases stale", async () => {
     assert.deepEqual(
       await staleAfter((root) =>
         edit(
@@ -220,6 +229,14 @@ describe("evals stale", () => {
         edit(root, ".claude/skills/wiki-query/SKILL.md", "Do it.", "Do."),
       ),
       [trigger, answer].sort(),
+    );
+    assert.deepEqual(
+      await staleAfter((root) =>
+        write(root, {
+          ".claude/skills/wiki-capture/references/rules.md": "# Rules\n",
+        }),
+      ),
+      [capture],
     );
   });
 
@@ -247,6 +264,21 @@ describe("evals stale", () => {
 
   test("a change to any file the scaffold copies makes every case stale", async () => {
     const lockfile = "package-lock.json";
+    assert.deepEqual(
+      workspaceFiles.map((f) => f.path),
+      [
+        "docs/research/AGENTS.md",
+        "docs/templates/docs/research-clipping-clipper.json",
+        "docs/templates/docs/research-report.md",
+        "docs/templates/docs/wiki-page.md",
+        "evals/fixtures/wiki",
+        "package.json",
+        lockfile,
+        "scripts",
+        "src",
+        "node_modules",
+      ],
+    );
     for (const { path, hashedAs } of workspaceFiles) {
       const hashed = hashedAs ?? path;
       const file =
@@ -333,6 +365,7 @@ describe("evals stale", () => {
             "docs/specs/a-spec.md": "# A spec\n",
             "docs/research/raw/2026-12-11-a-report.md": "# Report\n",
             "node_modules/yaml/index.js": "export const x = 1;\n",
+            "src/wiki/lint.ts.swp": "ignored\n",
           }),
       ],
       [
@@ -347,10 +380,26 @@ describe("evals stale", () => {
 
   test("exits 2 and says why when the ledger can't be read", async () => {
     const root = await makeRepo({ "evals/ledger.json": null });
-    const result = await runEvals({ args: ["stale"], repoRoot: root });
+    const result = await runEvals({
+      args: ["stale"],
+      repoRoot: root,
+      childEnv: env,
+    });
     assert.equal(result.exitCode, 2);
     assert.equal(result.stdout, "");
     assert.match(result.stderr, /evals\/ledger\.json/);
+  });
+
+  test("exits 2 and says why when git can't list the files", async () => {
+    const root = await makeRepo();
+    const result = await runEvals({
+      args: ["stale"],
+      repoRoot: root,
+      childEnv: { PATH: "/nonexistent" },
+    });
+    assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /git ls-files/);
   });
 });
 
@@ -360,7 +409,11 @@ type CheckResult = {
 };
 
 async function check(root: string) {
-  const result = await runEvals({ args: ["check"], repoRoot: root });
+  const result = await runEvals({
+    args: ["check"],
+    repoRoot: root,
+    childEnv: env,
+  });
   return { ...result, parsed: JSON.parse(result.stdout) as CheckResult };
 }
 

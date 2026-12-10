@@ -12,7 +12,7 @@ tests:
   - file: tests/evals.test.ts
     name: "a change to a case's own folder makes only that case stale"
   - file: tests/evals.test.ts
-    name: "a change to a skill's SKILL.md makes only that skill's cases stale"
+    name: "a change to a skill's folder makes only that skill's cases stale"
   - file: tests/evals.test.ts
     name: "a change to any skill's description also makes every trigger case stale"
   - file: tests/evals.test.ts
@@ -20,11 +20,15 @@ tests:
   - file: tests/evals.test.ts
     name: "a change to the pinned model, judge model or CLI version makes every case stale"
   - file: tests/evals.test.ts
+    name: "a change to the eval plugin's hooks makes every case stale"
+  - file: tests/evals.test.ts
     name: "nothing else makes a case stale: a hook the eval plugin leaves out, other files, node_modules or a recorded result"
   - file: tests/evals.test.ts
     name: "fails and names a missing entry, an orphan entry and each bad tag"
   - file: tests/evals.test.ts
     name: "passes a ledger with an entry for every case and none other, and lists stale cases without failing"
+  - file: tests/help.test.ts
+    name: "every command prints its usage and exits 0, alone and after a subcommand"
   - file: tests/check.test.ts
     name: "are typecheck, lint, test, check:generated, check:plugin, specs check, docs check and evals check, in that order"
 ---
@@ -35,7 +39,7 @@ tests:
 
 A record of how each eval case last scored, and which cases a change needs run again. An eval case is a folder `evals/cases/<skill>/<case>`. `evals/ledger.json` pins the model and judge model, and holds each case's last result with the hash of the inputs it ran on. A case is stale when those inputs have changed since, or it has never run.
 
-A case's hash covers its own folder, its skill's `.claude/skills/<skill>/SKILL.md`, every file the scaffold copies into its workspace, the eval plugin's manifest and hooks, the pinned models and the `claude` CLI version in `package.json`. A case tagged `trigger` also covers every skill's `description`.
+A case's hash covers its own folder, its skill's folder in `.claude/skills/`, every file the scaffold copies into its workspace, the eval plugin's manifest and hooks, the pinned models and the `claude` CLI version in `package.json`. A case tagged `trigger` also covers every skill's `description`, so tag every trigger case `trigger`. Only files git sees count: tracked ones, and untracked ones not ignored.
 
 ## How to use it
 

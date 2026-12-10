@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { listGitPaths } from "../git/run.ts";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
-import { type EvalCase, readIfPresent, subfolders } from "./cases.ts";
+import type { EvalCase } from "./cases.ts";
+import { isMissing, readIfPresent, subfolders } from "./files.ts";
 import { type EvalPluginHooks, evalPluginManifest } from "./plugin.ts";
 import { workspaceFiles } from "./workspace.ts";
 
@@ -16,32 +18,45 @@ function sha256(data: string | Buffer): string {
   return createHash("sha256").update(data).digest("hex");
 }
 
-async function filesUnder(root: string, path: string): Promise<string[]> {
-  try {
-    const entries = await readdir(join(root, path), {
-      recursive: true,
-      withFileTypes: true,
-    });
-    return entries
-      .filter((entry) => entry.isFile())
-      .map((entry) =>
-        relative(root, join(entry.parentPath, entry.name)).split(sep).join("/"),
-      )
-      .sort();
-  } catch (error) {
-    const code = error instanceof Error && "code" in error ? error.code : "";
-    if (code === "ENOENT") return [];
-    if (code === "ENOTDIR") return [path];
-    throw error;
+/** Hashes the files git sees: tracked ones, and untracked ones not ignored. */
+class RepoFiles {
+  readonly #root: string;
+  readonly #paths: string[];
+  constructor(root: string, paths: string[]) {
+    this.#root = root;
+    this.#paths = [...new Set(paths)].sort();
   }
-}
 
-/** One line per file under `path`, with its content's hash; none if absent. */
-async function digestOf(root: string, path: string): Promise<string> {
-  const lines = [`${path}:`];
-  for (const file of await filesUnder(root, path))
-    lines.push(`${file} ${sha256(await readFile(join(root, file)))}`);
-  return lines.join("\n");
+  static async list(root: string, env: NodeJS.ProcessEnv): Promise<RepoFiles> {
+    const paths = await listGitPaths(
+      root,
+      env,
+      "ls-files",
+      "-z",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+    );
+    return new RepoFiles(root, paths);
+  }
+
+  /** One line per file at or under `path`, with its content's hash. */
+  async digest(path: string): Promise<string> {
+    const lines = [`${path}:`];
+    for (const file of this.#paths) {
+      if (file !== path && !file.startsWith(`${path}/`)) continue;
+      let content: Buffer;
+      try {
+        content = await readFile(join(this.#root, file));
+      } catch (error) {
+        // git still lists a tracked file deleted from the checkout.
+        if (isMissing(error)) continue;
+        throw error;
+      }
+      lines.push(`${file} ${sha256(content)}`);
+    }
+    return lines.join("\n");
+  }
 }
 
 async function skillDescriptions(root: string): Promise<string> {
@@ -61,12 +76,12 @@ async function skillDescriptions(root: string): Promise<string> {
 export type SharedInputs = { pins: Pins; pluginHooks: EvalPluginHooks };
 
 async function sharedDigest(
-  root: string,
+  files: RepoFiles,
   { pins, pluginHooks }: SharedInputs,
 ): Promise<string> {
   const parts = [JSON.stringify(pins)];
   for (const { path, hashedAs } of workspaceFiles)
-    parts.push(`${path} ${sha256(await digestOf(root, hashedAs ?? path))}`);
+    parts.push(`${path} ${sha256(await files.digest(hashedAs ?? path))}`);
   parts.push(JSON.stringify(evalPluginManifest), JSON.stringify(pluginHooks));
   return parts.join("\n");
 }
@@ -76,8 +91,10 @@ export async function caseHashes(
   root: string,
   cases: readonly EvalCase[],
   inputs: SharedInputs,
+  env: NodeJS.ProcessEnv,
 ): Promise<Map<string, string>> {
-  const shared = await sharedDigest(root, inputs);
+  const files = await RepoFiles.list(root, env);
+  const shared = await sharedDigest(files, inputs);
   const descriptions = cases.some((c) => c.tags.includes(triggerTag))
     ? await skillDescriptions(root)
     : "";
@@ -85,8 +102,8 @@ export async function caseHashes(
   for (const evalCase of cases) {
     const parts = [
       shared,
-      await digestOf(root, evalCase.folder),
-      await digestOf(root, `${skillsFolder}/${evalCase.skill}/SKILL.md`),
+      await files.digest(evalCase.folder),
+      await files.digest(`${skillsFolder}/${evalCase.skill}`),
     ];
     if (evalCase.tags.includes(triggerTag)) parts.push(descriptions);
     hashes.set(evalCase.folder, sha256(parts.join("\n\n")));

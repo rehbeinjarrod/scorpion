@@ -1,11 +1,8 @@
 import { join } from "node:path";
+import { GitError } from "../git/run.ts";
 import { type EvalLedger, evalLedger } from "../schemas/eval-ledger.ts";
-import {
-  CaseFileError,
-  type EvalCase,
-  readCases,
-  readIfPresent,
-} from "./cases.ts";
+import { CaseFileError, type EvalCase, readCases } from "./cases.ts";
+import { readIfPresent, reasonOf } from "./files.ts";
 import { caseHashes, type SharedInputs } from "./hash.ts";
 import { type EvalPluginHooks, evalPluginHooks } from "./plugin.ts";
 
@@ -28,15 +25,20 @@ type Loaded =
 async function readJson(
   root: string,
   path: string,
+  ifMissing?: unknown,
 ): Promise<{ ok: true; data: unknown } | { ok: false; finding: Finding }> {
   const text = await readIfPresent(join(root, path));
   if (text === undefined)
-    return { ok: false, finding: { path, message: "is missing" } };
+    return ifMissing === undefined
+      ? { ok: false, finding: { path, message: "is missing" } }
+      : { ok: true, data: ifMissing };
   try {
     return { ok: true, data: JSON.parse(text) };
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return { ok: false, finding: { path, message: `isn't JSON: ${reason}` } };
+    return {
+      ok: false,
+      finding: { path, message: `isn't JSON: ${reasonOf(error)}` },
+    };
   }
 }
 
@@ -76,19 +78,16 @@ async function load(root: string): Promise<Loaded> {
     });
   const settingsPath = ".claude/settings.json";
   let pluginHooks: EvalPluginHooks = { hooks: {} };
-  if ((await readIfPresent(join(root, settingsPath))) !== undefined) {
-    const settings = await readJson(root, settingsPath);
-    if (!settings.ok) findings.push(settings.finding);
-    else {
-      try {
-        pluginHooks = evalPluginHooks(settings.data);
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        findings.push({
-          path: settingsPath,
-          message: `has unreadable hooks: ${reason}`,
-        });
-      }
+  const settings = await readJson(root, settingsPath, {});
+  if (!settings.ok) findings.push(settings.finding);
+  else {
+    try {
+      pluginHooks = evalPluginHooks(settings.data);
+    } catch (error) {
+      findings.push({
+        path: settingsPath,
+        message: `has unreadable hooks: ${reasonOf(error)}`,
+      });
     }
   }
   let cases: EvalCase[] = [];
@@ -146,11 +145,23 @@ async function tagFindings(
 }
 
 /** The ledger's damage, and the cases whose recorded hash isn't current. */
-export async function evalState(root: string): Promise<EvalState> {
+export async function evalState(
+  root: string,
+  env: NodeJS.ProcessEnv,
+): Promise<EvalState> {
   const loaded = await load(root);
   if (!loaded.ok) return { readable: false, findings: loaded.findings };
   const { ledger, cases, inputs } = loaded;
-  const hashes = await caseHashes(root, cases, inputs);
+  let hashes: Map<string, string>;
+  try {
+    hashes = await caseHashes(root, cases, inputs, env);
+  } catch (error) {
+    if (!(error instanceof GitError)) throw error;
+    return {
+      readable: false,
+      findings: [{ path: ".", message: error.message }],
+    };
+  }
   const findings: Finding[] = [];
   const stale: StaleCase[] = [];
   for (const evalCase of cases) {

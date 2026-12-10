@@ -1,7 +1,7 @@
-import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
+import { readIfPresent, reasonOf, subfolders } from "./files.ts";
 
 export const casesFolder = "evals/cases";
 
@@ -17,31 +17,6 @@ export class CaseFileError extends Error {
   constructor(path: string, reason: string) {
     super(reason);
     this.path = path;
-  }
-}
-
-function isMissing(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
-}
-
-export async function subfolders(path: string): Promise<string[]> {
-  try {
-    return (await readdir(path, { withFileTypes: true }))
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort();
-  } catch (error) {
-    if (isMissing(error)) return [];
-    throw error;
-  }
-}
-
-export async function readIfPresent(path: string): Promise<string | undefined> {
-  try {
-    return await readFile(path, "utf8");
-  } catch (error) {
-    if (isMissing(error)) return undefined;
-    throw error;
   }
 }
 
@@ -64,10 +39,7 @@ async function caseTags(
     try {
       tags.push(...tagsOf(parse(caseFile)));
     } catch (error) {
-      throw new CaseFileError(
-        casePath,
-        `isn't YAML: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      throw new CaseFileError(casePath, `isn't YAML: ${reasonOf(error)}`);
     }
   }
   if (promptFile !== undefined) {
