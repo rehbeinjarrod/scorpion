@@ -11,8 +11,6 @@ This folder holds **landed specs**: the fixed record of each spec once it is bui
 
 ## A landed spec
 
-Name the file after the spec's title in kebab-case, with no number, e.g. `spec-lifecycle.md`. The issue is the stable identifier.
-
 Open it with this front matter:
 
 | Field | Holds |

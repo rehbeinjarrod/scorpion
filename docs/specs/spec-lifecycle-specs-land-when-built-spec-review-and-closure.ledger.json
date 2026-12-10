@@ -261,7 +261,7 @@
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
         }
       ],
-      "deletion": "specs check no longer reporting a landed spec named other than its title's kebab-case slug, such as with its issue number, or the Stop hook, pre-push or CI no longer running check",
+      "deletion": "specs check no longer reporting a landed spec named other than its title's kebab-case slug, such as with its issue number, its message no longer saying the issue is the stable identifier, or the Stop hook, pre-push or CI no longer running check",
       "mutation": [
         {
           "file": "src/specs/check.ts",
@@ -272,6 +272,11 @@
           "file": "src/specs/check.ts",
           "text": "if (spec.name === spec.expectedName) continue;",
           "replacement": "if (spec.name.replace(/^\\d+-/, \"\") === spec.expectedName) continue;"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": ", with no number, as its issue is its stable identifier",
+          "replacement": ""
         },
         {
           "file": ".claude/settings.json",
@@ -374,11 +379,6 @@
         {
           "file": "docs/specs/AGENTS.md",
           "text": "  - lands the spec here from the issue's final text, with the front matter above, and commits its ledger beside it;\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/specs/AGENTS.md",
-          "text": "Name the file after the spec's title in kebab-case, with no number, e.g. `spec-lifecycle.md`. The issue is the stable identifier.\n",
           "replacement": ""
         },
         {

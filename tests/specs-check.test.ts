@@ -650,7 +650,12 @@ describe("specs check: a landed spec's ledger", () => {
       result.findings.map((f) => [f.rule, f.file]),
       [["spec-name", "docs/specs/99-a-landed-spec.md"]],
     );
-    assert.match(result.findings[0]?.message ?? "", / a-landed-spec\.md/);
+    const message = result.findings[0]?.message ?? "";
+    assert.match(message, /rename 99-a-landed-spec\.md to a-landed-spec\.md/);
+    assert.match(
+      message,
+      /with no number, as its issue is its stable identifier/,
+    );
   });
 
   test("a landed spec's title makes its name with each run of other characters as one hyphen", async () => {
