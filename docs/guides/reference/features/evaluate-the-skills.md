@@ -6,6 +6,7 @@ tags: [feature, tooling, evals]
 entry-points:
   - npm run evals -- check
   - npm run evals -- stale
+  - npm run evals -- scaffold
 tests:
   - file: tests/evals.test.ts
     name: "lists every case with no result yet, each with its current hash, and exits 0"
@@ -27,6 +28,14 @@ tests:
     name: "fails and names a missing entry, an orphan entry and each bad tag"
   - file: tests/evals.test.ts
     name: "passes a ledger with an entry for every case and none other, and lists stale cases without failing"
+  - file: tests/evals.test.ts
+    name: "lays every file on the list the hash reads into the workspace, the fixture wiki as docs/research"
+  - file: tests/evals.test.ts
+    name: "copies from node_modules only the production packages the lockfile lists"
+  - file: tests/evals.test.ts
+    name: "lays a case's overlay files over the base"
+  - file: tests/evals.test.ts
+    name: "gives a wiki on which npm run wiki -- lint passes, in this repo"
   - file: tests/help.test.ts
     name: "every command prints its usage and exits 0, alone and after a subcommand"
   - file: tests/check.test.ts
@@ -46,9 +55,14 @@ A case's hash covers its own folder, its skill's folder in `.claude/skills/`, ev
 - `npm run evals -- stale` lists the stale cases, each with its current hash.
 - `npm run evals -- check` checks the ledger against the cases. It is a step of `npm run check`, in [Keep the repo green](keep-the-repo-green.md).
 
+Each case runs in a workspace that `scaffold` lays: the shared fixture wiki in `evals/fixtures/wiki/` as `docs/research/`, the wiki's rules file and templates, the repo's `package.json`, lockfile, `src/` and `scripts/`, and the production packages in `node_modules`, so `npm run wiki` works there as in the repo. It reads the same list of files the hash does, in `src/evals/workspace.ts`. Then it lays the case's own files from its `workspace/` folder over them, at the same paths, so `workspace/docs/research/raw/x.md` adds a source to the wiki. A case's `scaffold_script` runs it from the repo root.
+
+- `npm run evals -- scaffold <case> <workspace>` lays a case's workspace.
+
 Add a new case with a `null` entry in `evals/ledger.json`: it stays stale until it runs. Tag a case that covers a story `spec:<slug>` and `story:<n><part>`.
 
 ## What you should see
 
 - **From `stale`**: JSON `stale`, each with its `case` and `hash`, and exit 0. It exits 2, saying why, when the ledger or the inputs can't be read.
+- **From `scaffold`**: nothing printed, and exit 0. It exits 2, saying why, on a missing case, a workspace that isn't an empty folder, or when git fails.
 - **From `check`**: JSON `findings` and `stale`, and exit 1 when there are any findings: a case with no entry, an entry with no case, or a bad tag. Stale cases are listed and don't fail it.

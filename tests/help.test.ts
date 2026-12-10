@@ -63,8 +63,18 @@ const commands: Command[] = [
   {
     name: "evals",
     run: (args, { root }) => runEvals({ args, repoRoot: root }),
-    helpArgs: [["--help"], ["check", "--help"], ["stale", "--help"]],
-    unknownArgs: [["nonsense"], ["check", "--bogus"], ["stale", "--bogus"]],
+    helpArgs: [
+      ["--help"],
+      ["check", "--help"],
+      ["stale", "--help"],
+      ["scaffold", "--help"],
+    ],
+    unknownArgs: [
+      ["nonsense"],
+      ["check", "--bogus"],
+      ["stale", "--bogus"],
+      ["scaffold", "--bogus"],
+    ],
   },
   {
     name: "history",

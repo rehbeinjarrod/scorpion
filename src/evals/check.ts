@@ -3,15 +3,13 @@ import * as z from "zod";
 import { GitError } from "../git/run.ts";
 import { type EvalLedger, evalLedger } from "../schemas/eval-ledger.ts";
 import { CaseFileError, type EvalCase, readCases } from "./cases.ts";
-import { readIfPresent, reasonOf } from "./files.ts";
+import { type Finding, readIfPresent, readJson } from "./files.ts";
 import { caseHashes, type SharedInputs } from "./hash.ts";
-import { type EvalPluginHooks, evalPluginHooks } from "./plugin.ts";
+import { type EvalPluginHooks, readEvalPluginHooks } from "./plugin.ts";
 
 export const ledgerPath = "evals/ledger.json";
 
 const cliPackage = "@anthropic-ai/claude-code";
-
-export type Finding = { path: string; message: string };
 
 export type StaleCase = { case: string; hash: string };
 
@@ -22,26 +20,6 @@ export type EvalState =
 type Loaded =
   | { ok: true; ledger: EvalLedger; cases: EvalCase[]; inputs: SharedInputs }
   | { ok: false; findings: Finding[] };
-
-async function readJson(
-  root: string,
-  path: string,
-  ifMissing?: unknown,
-): Promise<{ ok: true; data: unknown } | { ok: false; finding: Finding }> {
-  const text = await readIfPresent(join(root, path));
-  if (text === undefined)
-    return ifMissing === undefined
-      ? { ok: false, finding: { path, message: "is missing" } }
-      : { ok: true, data: ifMissing };
-  try {
-    return { ok: true, data: JSON.parse(text) };
-  } catch (error) {
-    return {
-      ok: false,
-      finding: { path, message: `isn't JSON: ${reasonOf(error)}` },
-    };
-  }
-}
 
 const cliPin = z.object({
   devDependencies: z.object({ [cliPackage]: z.string() }),
@@ -74,20 +52,10 @@ async function load(root: string): Promise<Loaded> {
       path: "package.json",
       message: `pins no ${cliPackage} version`,
     });
-  const settingsPath = ".claude/settings.json";
   let pluginHooks: EvalPluginHooks = { hooks: {} };
-  const settings = await readJson(root, settingsPath, {});
-  if (!settings.ok) findings.push(settings.finding);
-  else {
-    try {
-      pluginHooks = evalPluginHooks(settings.data);
-    } catch (error) {
-      findings.push({
-        path: settingsPath,
-        message: `has unreadable hooks: ${reasonOf(error)}`,
-      });
-    }
-  }
+  const hooks = await readEvalPluginHooks(root);
+  if (hooks.ok) pluginHooks = hooks.hooks;
+  else findings.push(hooks.finding);
   let cases: EvalCase[] = [];
   try {
     cases = await readCases(root);
