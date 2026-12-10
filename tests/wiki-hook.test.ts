@@ -492,6 +492,34 @@ describe("wiki hook lint", () => {
     }
   });
 
+  test("names the property a front-matter finding is on", async () => {
+    const cwd = await makeTestWiki({
+      "projects/p.md": markdown(
+        `
+type: wiki
+kind: concept
+status: current
+date: ${date}
+updated: ${date}
+sources: []
+raw: [../raw/2026-12-04-one.md]
+goal: still to build
+tags: []
+`,
+        "# P\n",
+      ),
+    });
+    const result = await hook(
+      cwd,
+      "lint",
+      postToolUse(cwd, "docs/research/projects/p.md"),
+    );
+    assert.match(
+      result.json.reason,
+      /\n- front-matter \(goal\): Must be one fixed link: /,
+    );
+  });
+
   test("returns the findings in the index and the log", async () => {
     const cwd = await makeTestWiki({
       "index.md": "# Index\n\n[Gone](areas/gone.md)\n",
@@ -993,12 +1021,14 @@ describe("wiki hook registration in .claude/settings.json", () => {
       const ifs = await conditionsRunning("PreToolUse", tool, "guard");
       assert.ok(ifs.includes(`${tool}(docs/research/raw/**)`), String(ifs));
     });
+  }
 
-    test(`the page lint runs after ${tool} under the wiki`, async () => {
+  test("the page lint runs after Edit and Write under the wiki", async () => {
+    for (const tool of ["Edit", "Write"]) {
       const ifs = await conditionsRunning("PostToolUse", tool, "lint");
       assert.ok(ifs.includes(`${tool}(docs/research/**)`), String(ifs));
-    });
-  }
+    }
+  });
 
   test("the guard runs before Edit and Write on an archived page", async () => {
     for (const tool of ["Edit", "Write"]) {

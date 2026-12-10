@@ -504,7 +504,7 @@ describe("wiki lint: log headings", () => {
     );
     assert.equal(
       findings[6]?.message,
-      '"## [2026-12-05] query |" isn\'t a log heading: write "## [YYYY-MM-DD] <operation> | <Title>", where the operation is one of source, ingest, query, lint, review, move, promote',
+      '"## [2026-12-05] query |" isn\'t a log heading: write "## [YYYY-MM-DD] <operation> | <Title>", where the operation is one of source, ingest, query, lint, review, move, promote, so that `grep "^## \\[" docs/research/log.md | tail -5` lists the last five entries',
     );
   });
 
