@@ -5,6 +5,7 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
+import { type LedgerRow, storyLedger } from "../src/schemas/ledger.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -12,7 +13,7 @@ const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const casesFolder = "evals/cases";
 const specsFolder = "docs/specs";
 
-const needNoCase = new Set([
+const evalLayerAndEarlier = new Set([
   "bind",
   "conventions-as-lint-rules",
   "eval-layer",
@@ -26,17 +27,14 @@ const needNoCase = new Set([
   "widen",
 ]);
 
-type Row = {
-  story: number;
-  part?: string;
-  class: string;
-  evalCase: string[] | null;
-};
-
 const storyTag = /^story:(\d+)([a-z]*)$/;
 
 function storyName(story: number, part = ""): string {
   return `${story}${part}`;
+}
+
+function isMissing(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === "ENOENT";
 }
 
 async function readDirOrNothing(path: string): Promise<string[]> {
@@ -45,16 +43,18 @@ async function readDirOrNothing(path: string): Promise<string[]> {
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
       .sort();
-  } catch {
-    return [];
+  } catch (error) {
+    if (isMissing(error)) return [];
+    throw error;
   }
 }
 
 async function readOrNothing(path: string): Promise<string | undefined> {
   try {
     return await readFile(path, "utf8");
-  } catch {
-    return undefined;
+  } catch (error) {
+    if (isMissing(error)) return undefined;
+    throw error;
   }
 }
 
@@ -80,13 +80,13 @@ async function caseTags(
 
 async function coverageGaps(root: string): Promise<string[]> {
   const gaps: string[] = [];
-  const ledgers = new Map<string, Row[]>();
+  const ledgers = new Map<string, LedgerRow[]>();
   const specFiles = await readdir(join(root, specsFolder));
   for (const file of specFiles
     .filter((f) => f.endsWith(".ledger.json"))
     .sort()) {
-    const { rows } = JSON.parse(
-      await readFile(join(root, specsFolder, file), "utf8"),
+    const { rows } = storyLedger.parse(
+      JSON.parse(await readFile(join(root, specsFolder, file), "utf8")),
     );
     ledgers.set(basename(file, ".ledger.json"), rows);
   }
@@ -106,7 +106,7 @@ async function coverageGaps(root: string): Promise<string[]> {
       if (
         row.class === "eval-only" &&
         row.evalCase === null &&
-        !needNoCase.has(slug)
+        !evalLayerAndEarlier.has(slug)
       ) {
         gaps.push(
           `${ledger}: story ${story} is eval-only and names no eval case`,

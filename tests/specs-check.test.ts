@@ -190,29 +190,30 @@ describe("specs check: every ledger", () => {
   test("an evalCase that is empty, isn't a case folder, or sits on a row that isn't eval-only breaks the schema", async () => {
     const folder = "evals/cases/wiki-capture/report";
     const evalOnly = { class: "eval-only", clause: 4, tests: [] };
+    const rows = [
+      row({ ...evalOnly, evalCase: [] }),
+      row({ ...evalOnly, story: 2, evalCase: ["evals/cases/report"] }),
+      row({ ...evalOnly, story: 3, evalCase: [`${folder}/case.yaml`] }),
+      row({ ...evalOnly, story: 4, evalCase: ["tests/cases/a/b"] }),
+      row({ ...evalOnly, story: 5, evalCase: ["evals/cases/../a/b"] }),
+      row({ story: 6, evalCase: [folder] }),
+      row({ story: 7, class: "enforcer", clause: 3, evalCase: [folder] }),
+      row({
+        story: 8,
+        class: "done",
+        clause: 0,
+        tests: [],
+        evalCase: [folder],
+      }),
+    ];
     const cwd = await makeRepo({
       "tests/thing.test.ts": testFile,
-      [ledgerPath]: ledger([
-        row({ ...evalOnly, evalCase: [] }),
-        row({ ...evalOnly, story: 2, evalCase: ["evals/cases/report"] }),
-        row({ ...evalOnly, story: 3, evalCase: [`${folder}/case.yaml`] }),
-        row({ ...evalOnly, story: 4, evalCase: ["tests/cases/a/b"] }),
-        row({ ...evalOnly, story: 5, evalCase: ["evals/cases/../a/b"] }),
-        row({ story: 6, evalCase: [folder] }),
-        row({ story: 7, class: "enforcer", clause: 3, evalCase: [folder] }),
-        row({
-          story: 8,
-          class: "done",
-          clause: 0,
-          tests: [],
-          evalCase: [folder],
-        }),
-      ]),
+      [ledgerPath]: ledger(rows),
     });
     const result = await check(cwd);
     assert.equal(result.exitCode, 1);
     const properties = result.findings.map((f) => f.property);
-    for (let i = 0; i < 8; i++) {
+    for (const i of rows.keys()) {
       assert.ok(
         properties.some((p) => p?.startsWith(`rows.${i}.evalCase`)),
         `row ${i}: ${properties.join()}`,

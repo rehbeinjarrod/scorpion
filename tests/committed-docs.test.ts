@@ -442,7 +442,7 @@ describe("committed docs", () => {
     test("an eval-only row's evalCase lists the eval cases tagged with its spec and story, or is null", () =>
       assert.match(
         section("The story ledger"),
-        /An `eval-only` row's `evalCase` lists the eval case folders under `evals\/cases\/` that carry the tags `spec:<spec-slug>` and `story:<n><part>`, or is null when no case covers it\. Every other row's `evalCase` is null\./,
+        /An `eval-only` row's `evalCase` lists the eval case folders under `evals\/cases\/` that carry the tags `spec:<spec-slug>` and `story:<n><part>` in their `case\.yaml` or `prompt\.md` front matter, or is null when no case covers it\. Every other row's `evalCase` is null\./,
       ));
 
     test("the rule sits under spec review, its clauses applied in order with the first match deciding", () => {
