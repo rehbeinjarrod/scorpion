@@ -2192,6 +2192,7 @@
     },
     {
       "story": 55,
+      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -2255,6 +2256,16 @@
           "replacement": "description: Research wiki query, answering a question from the wiki's compiled pages with a link to every page used. Any researcher may start it.\n"
         }
       ],
+      "evalCase": null
+    },
+    {
+      "story": 55,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent not starting capture, ingest or query on a request that matches it, or starting one on a near-miss",
+      "mutation": null,
       "evalCase": null
     },
     {

@@ -32,7 +32,7 @@ Open it with this front matter:
 A spec review checks the whole spec, from its issue, against the code on `main`, using its sub-issues and PRs only as pointers. The operator runs it with the [`spec-review` skill](../../.claude/skills/spec-review/SKILL.md). Two reviewers run side by side with fresh context:
 
 - **Conformance**: does the code do what each story and decision asks? It reports missing or partial behaviour, scope creep and behaviour built wrong, quoting the spec line.
-- **Coverage**: for each story, which deterministic test would fail if the behaviour were removed? A story with no such test is a finding, even when the code works. Stories only an eval could cover are listed, but are not findings until an evals framework exists.
+- **Coverage**: for each story, which deterministic test would fail if the behaviour were removed? A story with no such test is a finding, even when the code works. An `eval-only` story with no eval case is a finding for a spec that lands after [Eval layer](https://github.com/rehbeinjarrod/scorpion/issues/346). For Eval layer and the specs that landed before it, such stories are listed, not raised.
 
 A survivor that `npm run mutate` lists is never a finding, on either axis: it is a question about the tests, answered while its ticket is built, and each review could raise new ones without end.
 
@@ -52,6 +52,8 @@ The operator's merge of the closure PR is the acceptance. To reject an ADR, the 
 Every spec has a **story ledger** at `docs/specs/<spec-slug>.ledger.json`, where `<spec-slug>` is the landed spec's file name without `.md`, so the two sit side by side. It records how each story is pinned: one row per story, or per part of a split story, with its class, its clause, the tests that pin it and the deletion they catch.
 
 A row that names tests also holds **mutations**, at least one: runnable versions of its `deletion`, each with a `file`, the exact `text` to change, which appears once in that file, and its `replacement`. `npm run specs -- pinned <ledger>`, or `--all` for every ledger, proves the row with them: its named tests must catch every mutation between them, and each test at least one. A test catches a mutation only by running and failing, so one that stops the test file loading, makes it hang or only fails a hook isn't caught. A row that names no tests has `mutation` null, and is skipped.
+
+An `eval-only` row's `evalCase` lists the eval case folders under `evals/cases/` that carry the tags `spec:<spec-slug>` and `story:<n><part>`, or is null when no case covers it. Every other row's `evalCase` is null.
 
 A **fair** mutation removes what `deletion` describes and no more. Correct one that isn't, even when the tests catch it, so that no row passes by breaking something else, such as the file's syntax. A fair mutation that the named tests miss is a coverage finding: fix the test, not the mutation. When the operator waives that finding, the review drops the mutation from the ledger, and each test that then catches nothing, so that `specs pinned` can pass; the waived sub-issue records the gap.
 

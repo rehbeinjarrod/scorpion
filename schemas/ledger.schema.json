@@ -30,10 +30,6 @@
                 "minLength": 1,
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
               },
-              "evalCase": {
-                "type": "null",
-                "description": "Filled by a later slice"
-              },
               "class": {
                 "type": "string",
                 "const": "done"
@@ -69,16 +65,20 @@
               "mutation": {
                 "type": "null",
                 "description": "Null: a row that names no tests has no mutations"
+              },
+              "evalCase": {
+                "type": "null",
+                "description": "Null: only an eval-only row is covered by eval cases"
               }
             },
             "required": [
               "story",
               "deletion",
-              "evalCase",
               "class",
               "clause",
               "tests",
-              "mutation"
+              "mutation",
+              "evalCase"
             ],
             "additionalProperties": false
           },
@@ -100,10 +100,6 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
-              },
-              "evalCase": {
-                "type": "null",
-                "description": "Filled by a later slice"
               },
               "class": {
                 "type": "string",
@@ -181,16 +177,20 @@
                   }
                 ],
                 "description": "Runnable versions of the deletion, which the row's tests must catch; null only when the row names no tests"
+              },
+              "evalCase": {
+                "type": "null",
+                "description": "Null: only an eval-only row is covered by eval cases"
               }
             },
             "required": [
               "story",
               "deletion",
-              "evalCase",
               "class",
               "clause",
               "tests",
-              "mutation"
+              "mutation",
+              "evalCase"
             ],
             "additionalProperties": false,
             "if": {
@@ -233,10 +233,6 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
-              },
-              "evalCase": {
-                "type": "null",
-                "description": "Filled by a later slice"
               },
               "class": {
                 "type": "string",
@@ -306,16 +302,20 @@
                   }
                 ],
                 "description": "Runnable versions of the deletion, which the row's tests must catch; null only when the row names no tests"
+              },
+              "evalCase": {
+                "type": "null",
+                "description": "Null: only an eval-only row is covered by eval cases"
               }
             },
             "required": [
               "story",
               "deletion",
-              "evalCase",
               "class",
               "clause",
               "tests",
-              "mutation"
+              "mutation",
+              "evalCase"
             ],
             "additionalProperties": false,
             "if": {
@@ -359,10 +359,6 @@
                 "minLength": 1,
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
               },
-              "evalCase": {
-                "type": "null",
-                "description": "Filled by a later slice"
-              },
               "class": {
                 "type": "string",
                 "const": "eval-only"
@@ -398,16 +394,39 @@
               "mutation": {
                 "type": "null",
                 "description": "Null: a row that names no tests has no mutations"
+              },
+              "evalCase": {
+                "anyOf": [
+                  {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "allOf": [
+                        {
+                          "pattern": "^(?!\\/)(?![A-Za-z]:)(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$)).+$"
+                        },
+                        {
+                          "pattern": "^evals\\/cases\\/[^/\\\\]+\\/[^/\\\\]+$"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The eval case folders tagged with this row's spec and story; null when no case covers it"
               }
             },
             "required": [
               "story",
               "deletion",
-              "evalCase",
               "class",
               "clause",
               "tests",
-              "mutation"
+              "mutation",
+              "evalCase"
             ],
             "additionalProperties": false
           }

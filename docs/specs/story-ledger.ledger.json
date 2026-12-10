@@ -547,8 +547,8 @@
         },
         {
           "file": "src/schemas/ledger.ts",
-          "text": "  evalCase: z.null().meta({ description: \"Filled by a later slice\" }),\n",
-          "replacement": ""
+          "text": "    mutation: noMutation,\n    evalCase: someEvalCases,\n",
+          "replacement": "    mutation: noMutation,\n"
         },
         {
           "file": "src/schemas/ledger.ts",
@@ -562,13 +562,13 @@
         },
         {
           "file": "src/schemas/ledger.ts",
-          "text": "evalCase: z.null().meta(",
-          "replacement": "evalCase: z.null().optional().meta("
+          "text": "  })\n  .meta({\n    description: \"Null: only an eval-only row is covered by eval cases\",",
+          "replacement": "  })\n  .optional()\n  .meta({\n    description: \"Null: only an eval-only row is covered by eval cases\","
         },
         {
           "file": "src/schemas/ledger.ts",
-          "text": "evalCase: z.null().meta(",
-          "replacement": "evalCase: z.unknown().meta("
+          "text": "const noEvalCase = z\n  .null({",
+          "replacement": "const noEvalCase = z\n  .unknown({"
         },
         {
           "file": "src/schemas/ledger.ts",
@@ -622,7 +622,7 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "eval-only rows are listed in the coverage report, not raised as findings"
+          "name": "eval-only rows are listed in the coverage report, and only a later spec's row with no eval case is raised as a finding"
         },
         {
           "file": "tests/spec-review-skill.test.ts",
@@ -633,8 +633,8 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "listed by story: they aren't findings until an evals framework exists.",
-          "replacement": "listed by story: these are findings too."
+          "text": "listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer, as `docs/specs/AGENTS.md` says, and the rest aren't findings.",
+          "replacement": "listed by story with their eval cases: these are all findings."
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
@@ -697,8 +697,8 @@
         },
         {
           "file": "src/schemas/ledger.ts",
-          "text": "  evalCase: z.null().meta({ description: \"Filled by a later slice\" }),\n",
-          "replacement": ""
+          "text": "      clause: z.union([z.literal(1), z.literal(2)]),\n      tests: someTests,\n      mutation: someMutations,\n      evalCase: noEvalCase,\n",
+          "replacement": "      clause: z.union([z.literal(1), z.literal(2)]),\n      tests: someTests,\n      mutation: someMutations,\n"
         },
         {
           "file": "schemas/ledger.schema.json",
@@ -1461,24 +1461,24 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "eval-only rows are listed in the coverage report, not raised as findings"
+          "name": "eval-only rows are listed in the coverage report, and only a later spec's row with no eval case is raised as a finding"
         }
       ],
       "deletion": "The skill no longer listing eval-only rows apart from findings",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "listed by story: they aren't findings until an evals framework exists.",
-          "replacement": "listed by story: these are findings too."
+          "text": "listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer, as `docs/specs/AGENTS.md` says, and the rest aren't findings.",
+          "replacement": "listed by story with their eval cases: these are all findings."
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "; (b) the `eval-only` rows, listed by story: they aren't findings until an evals framework exists",
+          "text": "; (b) the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer, as `docs/specs/AGENTS.md` says, and the rest aren't findings",
           "replacement": ""
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": ", the coverage report's eval-only rows listed but not counted as findings",
+          "text": ", the coverage report's eval-only rows listed, and counted as findings only where the brief raised them",
           "replacement": ""
         }
       ],
@@ -1755,7 +1755,7 @@
         },
         {
           "file": "CONTEXT.md",
-          "text": "**Eval-only story**:\nA story, or part of one, that only an agent's judgement satisfies, so only an eval case can pin it. A story with an eval case is \"covered by an eval\", never \"pinned\".\n_Avoid_: untestable story\n\n",
+          "text": "**Eval-only story**:\nA story, or part of one, that only an agent's judgement satisfies, so only an eval case can cover it. A story with an eval case is \"covered by an eval\", never \"pinned\".\n_Avoid_: untestable story\n\n",
           "replacement": ""
         }
       ],

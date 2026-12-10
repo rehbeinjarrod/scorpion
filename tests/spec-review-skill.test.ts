@@ -74,14 +74,18 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     );
   });
 
-  test("eval-only rows are listed in the coverage report, not raised as findings", () => {
+  test("eval-only rows are listed in the coverage report, and only a later spec's row with no eval case is raised as a finding", () => {
     assert.match(
       coverageBrief(),
-      /the `eval-only` rows, listed by story: they aren't findings/,
+      /the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer, as `docs\/specs\/AGENTS\.md` says, and the rest aren't findings/,
+    );
+    assert.match(
+      coverageBrief(),
+      /has `evalCase` null, except an `eval-only` row, whose `evalCase` lists the folders under `evals\/cases\/` tagged with its spec and story/,
     );
     assert.match(
       section("## 6. Aggregate"),
-      /the coverage report's eval-only rows listed but not counted as findings/,
+      /the coverage report's eval-only rows listed, and counted as findings only where the brief raised them/,
     );
   });
 

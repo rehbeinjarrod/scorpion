@@ -430,6 +430,21 @@ describe("committed docs", () => {
         .split(new RegExp(`^${n}\\. `, "m"))[1]
         ?.split(/^\d\. /m)[0] ?? "";
 
+    test("an eval-only story with no eval case is a coverage finding only for specs that land after Eval layer", () => {
+      const review = rules().split("## Spec review and closure\n")[1] ?? "";
+
+      assert.match(
+        review,
+        /An `eval-only` story with no eval case is a finding for a spec that lands after \[Eval layer\]\(https:\/\/github\.com\/rehbeinjarrod\/scorpion\/issues\/346\)\. For Eval layer and the specs that landed before it, such stories are listed, not raised\./,
+      );
+    });
+
+    test("an eval-only row's evalCase lists the eval cases tagged with its spec and story, or is null", () =>
+      assert.match(
+        section("The story ledger"),
+        /An `eval-only` row's `evalCase` lists the eval case folders under `evals\/cases\/` that carry the tags `spec:<spec-slug>` and `story:<n><part>`, or is null when no case covers it\. Every other row's `evalCase` is null\./,
+      ));
+
     test("the rule sits under spec review, its clauses applied in order with the first match deciding", () => {
       const review = rules().split("## Spec review and closure\n")[1] ?? "";
 
@@ -662,7 +677,25 @@ describe("committed docs", () => {
     test("CONTEXT.md defines Eval-only story under Building the product", () =>
       assertDefines(
         "Eval-only story",
-        /only an agent's judgement satisfies, so only an eval case can pin it/i,
+        /only an agent's judgement satisfies, so only an eval case can cover it/i,
+      ));
+
+    test("CONTEXT.md defines Eval case under Building the product", () =>
+      assertDefines(
+        "Eval case",
+        /^A scripted run of an agent on a skill, graded on what the agent does, that covers one or more eval-only stories\.$/,
+      ));
+
+    test("CONTEXT.md defines Stale case under Building the product", () =>
+      assertDefines(
+        "Stale case",
+        /^An eval case whose inputs changed since its last recorded result, so that result no longer counts until it runs again\.$/,
+      ));
+
+    test("CONTEXT.md defines Canary case under Building the product", () =>
+      assertDefines(
+        "Canary case",
+        /^The eval case run first in every eval run, to show the run's environment works\. When it fails, nothing from the run is recorded\.$/,
       ));
 
     test('CONTEXT.md reserves "pinned" for a deterministic test and "covered by an eval" for an eval case', () => {

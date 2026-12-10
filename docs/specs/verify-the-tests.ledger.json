@@ -334,8 +334,8 @@
         },
         {
           "file": "schemas/ledger.schema.json",
-          "text": "\"type\": \"null\",\n                \"description\": \"Null: a row that names no tests has no mutations\"\n              }\n            },\n            \"required\": [\n              \"story\",\n              \"deletion\",\n              \"evalCase\",\n              \"class\",\n              \"clause\",\n              \"tests\",\n              \"mutation\"\n            ],\n            \"additionalProperties\": false\n          }\n        ]",
-          "replacement": "\"type\": \"array\",\n                \"description\": \"Null: a row that names no tests has no mutations\"\n              }\n            },\n            \"required\": [\n              \"story\",\n              \"deletion\",\n              \"evalCase\",\n              \"class\",\n              \"clause\",\n              \"tests\",\n              \"mutation\"\n            ],\n            \"additionalProperties\": false\n          }\n        ]"
+          "text": "\"type\": \"null\",\n                \"description\": \"Null: a row that names no tests has no mutations\"\n              },\n              \"evalCase\": {\n                \"anyOf\": [",
+          "replacement": "\"type\": \"array\",\n                \"description\": \"Null: a row that names no tests has no mutations\"\n              },\n              \"evalCase\": {\n                \"anyOf\": ["
         }
       ],
       "evalCase": null
