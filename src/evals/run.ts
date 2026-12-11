@@ -21,7 +21,11 @@ export const gatedTools = ["Bash", "Write", "Edit", "WebFetch", "WebSearch"];
 
 const pinnedClaude = "node_modules/.bin/claude";
 
-export type RunScope = { stale: boolean; glob: string | undefined };
+export type RunOptions = {
+  stale: boolean;
+  glob: string | undefined;
+  noSkillArm: boolean;
+};
 
 const runResult = z.looseObject({
   error: z.string().nullish(),
@@ -109,6 +113,7 @@ async function runCase(
   root: string,
   evalCase: EvalCase,
   ledger: EvalLedger,
+  noSkillArm: boolean,
   env: NodeJS.ProcessEnv,
 ): Promise<Outcome> {
   const target = join(
@@ -135,6 +140,8 @@ async function runCase(
         ledger.judgeModel,
         "--max-cost-usd",
         String(maxCostUsd),
+        "--ablation",
+        noSkillArm ? "with-without" : "none",
         ...grants(evalCase),
         "--json",
       ],
@@ -173,7 +180,7 @@ async function writeLedger(root: string, ledger: EvalLedger): Promise<void> {
 
 export async function runCases(
   root: string,
-  scope: RunScope,
+  options: RunOptions,
   env: NodeJS.ProcessEnv,
 ): Promise<EvalsOutput> {
   const state = await evalState(root, env);
@@ -186,10 +193,11 @@ export async function runCases(
   const canaries = cases.filter((c) => c.evalCase.tags.includes(canaryTag));
   if (canaries.length === 0)
     return refuse(`${casesFolder} has no canary case, tagged ${canaryTag}`);
-  const matched = cases.filter(matches(scope.glob));
-  if (matched.length === 0) return refuse(`${scope.glob} matches no eval case`);
+  const matched = cases.filter(matches(options.glob));
+  if (matched.length === 0)
+    return refuse(`${options.glob} matches no eval case`);
   const picked = matched.filter(
-    ({ evalCase }) => !scope.stale || stale.has(evalCase.folder),
+    ({ evalCase }) => !options.stale || stale.has(evalCase.folder),
   );
   const recorded: { case: string; score: number }[] = [];
   const rerun: { case: string; reason: string }[] = [];
@@ -218,7 +226,13 @@ export async function runCases(
     ranOn: ranOn(env),
   });
   for (const hashed of canaries) {
-    const outcome = await runCase(root, hashed.evalCase, ledger, env);
+    const outcome = await runCase(
+      root,
+      hashed.evalCase,
+      ledger,
+      options.noSkillArm,
+      env,
+    );
     if (!outcome.ok || outcome.score < 1)
       return {
         exitCode: 1,
@@ -234,7 +248,13 @@ export async function runCases(
   for (const hashed of picked) {
     if (canaries.includes(hashed)) continue;
     const folder = hashed.evalCase.folder;
-    const outcome = await runCase(root, hashed.evalCase, ledger, env);
+    const outcome = await runCase(
+      root,
+      hashed.evalCase,
+      ledger,
+      options.noSkillArm,
+      env,
+    );
     if (!outcome.ok) {
       rerun.push({ case: folder, reason: outcome.reason });
       continue;

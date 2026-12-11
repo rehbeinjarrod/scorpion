@@ -1,0 +1,83 @@
+name: Evals
+
+# Runs eval cases on the operator's Claude subscription, so it starts only by
+# hand, from main, once the evals environment's reviewer approves. It lands the
+# ledger update through a PR, since main takes no direct push.
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "stale: the stale cases. case: the cases the glob matches. all: every case."
+        type: choice
+        options: [stale, case, all]
+        default: stale
+      case:
+        description: "A <skill>/<case> glob: the cases to run with case, or the stale ones to run with stale."
+        type: string
+        default: ""
+      no_skill_arm:
+        description: "Also run each case with no plugin. Only the baseline needs it, and it doubles the cost."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    if: github.ref == 'refs/heads/main' && github.repository == 'rehbeinjarrod/scorpion'
+    runs-on: ubuntu-latest
+    environment: evals
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      # The claude CLI's Bash sandbox on Linux.
+      - run: sudo apt-get update && sudo apt-get install --yes bubblewrap socat
+      - run: npm ci
+      # With an ANTHROPIC_API_KEY set, claude would use it over this token.
+      - env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          SCOPE: ${{ inputs.scope }}
+          CASE: ${{ inputs.case }}
+          NO_SKILL_ARM: ${{ inputs.no_skill_arm }}
+        run: |
+          args=()
+          if [ "$SCOPE" != case ]; then args+=("--$SCOPE"); fi
+          if [ -n "$CASE" ]; then args+=(--case "$CASE"); fi
+          if [ "$NO_SKILL_ARM" = true ]; then args+=(--no-skill-arm); fi
+          npm run evals -- run "${args[@]}"
+      # So a red pre-push check below loses no paid result.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evals-ledger
+          path: evals/ledger.json
+      - if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- evals/ledger.json; then exit 0; fi
+          branch="evals-ledger-$GITHUB_RUN_ID"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --quiet --create "$branch"
+          git commit --quiet --message "Record the eval results of Actions run $GITHUB_RUN_ID" -- evals/ledger.json
+          git push --quiet origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Record the eval results of Actions run $GITHUB_RUN_ID" \
+            --body "The ledger update from $run_url. CI doesn't start on a PR the job opens: close and reopen it to run CI."
