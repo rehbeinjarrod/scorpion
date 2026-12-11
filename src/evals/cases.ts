@@ -24,14 +24,14 @@ function tagsOf(data: unknown): string[] {
   return data.tags.filter((tag): tag is string => typeof tag === "string");
 }
 
-export async function isEvalCase(
+export async function caseFile(
   root: string,
   folder: string,
-): Promise<boolean> {
+): Promise<string | undefined> {
   for (const file of ["case.yaml", "prompt.md"])
     if ((await readIfPresent(join(root, folder, file))) !== undefined)
-      return true;
-  return false;
+      return file;
+  return undefined;
 }
 
 async function caseTags(

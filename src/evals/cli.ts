@@ -1,9 +1,18 @@
 import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { GitError } from "../git/run.ts";
-import { casesFolder, isEvalCase } from "./cases.ts";
+import { caseFile, casesFolder } from "./cases.ts";
 import { evalState, ledgerPath } from "./check.ts";
+import { evalPluginFolder } from "./plugin.ts";
 import { RepoFiles } from "./repo-files.ts";
+import {
+  canaryTag,
+  grantedTools,
+  maxCostUsd,
+  type RunScope,
+  runCases,
+} from "./run.ts";
 import { overlayFolder, scaffold } from "./workspace.ts";
 
 export type EvalsInput = {
@@ -51,13 +60,47 @@ Commands:
           scaffold_script runs it from the repo root. Exits 2, saying why, on
           a missing case, a workspace that isn't an empty folder, or when git
           fails.
+  run --stale [--case <glob>] | --case <glob> | --all
+          Run eval cases and record their results. Needs a scope, and with
+          none prints this and exits 2:
+            --stale        the stale cases; with --case, those it matches
+            --case <glob>  the cases whose <skill>/<case> the glob matches
+            --all          every case, and takes no other scope
+          Generates the eval plugin into ${evalPluginFolder}, with every case in
+          its evals/, then runs each case on its own, with the claude CLI
+          pinned in node_modules, never a global one: claude plugin eval
+          <case file> --scaffold --trust-plugin --no-publish --model <model>
+          --judge-model <judge model> --max-cost-usd ${maxCostUsd} --allow-tools
+          ${grantedTools.join(" ")} --json, with the models pinned in
+          ${ledgerPath}. First it runs every case tagged ${canaryTag}: when one
+          doesn't score 1 on a clean run, it exits 1 and records nothing.
+          A case whose run ends partial, skips its paid graders, has a run
+          that ended on an error (a usage or rate limit included), or prints
+          no readable result keeps its entry unchanged and is listed to
+          rerun. Every other case's entry gets its hash, the models, the CLI
+          version, its runs, score and costUsd, today's date, and where it
+          ran: the Actions run URL on GitHub Actions, or local. Prints JSON
+          recorded, each with its case and score, and rerun, each with its
+          case and reason. Exits 1 when any case is listed to rerun or
+          scored below 1. Exits 2, saying why, when evals check finds
+          anything, there is no canary case, --case matches no case, or git
+          fails.
 `;
 
 export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
-  if (input.args.includes("--help"))
-    return { exitCode: 0, stdout: usage, stderr: "" };
   const [command, ...rest] = input.args;
+  if (input.args.includes("--help"))
+    return {
+      exitCode: 0,
+      stdout: usage,
+      stderr: "",
+    };
   const env = input.childEnv ?? process.env;
+  if (command === "run") {
+    const scope = runScope(rest);
+    if (scope === undefined) return { exitCode: 2, stdout: "", stderr: usage };
+    return runCases(input.repoRoot, scope, env);
+  }
   if (command !== "scaffold" && rest.length > 0)
     return { exitCode: 2, stdout: "", stderr: usage };
   switch (command) {
@@ -70,6 +113,27 @@ export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
     default:
       return { exitCode: 2, stdout: "", stderr: usage };
   }
+}
+
+function runScope(args: readonly string[]): RunScope | undefined {
+  let values: { all?: boolean; stale?: boolean; case?: string };
+  try {
+    ({ values } = parseArgs({
+      args: [...args],
+      options: {
+        all: { type: "boolean" },
+        stale: { type: "boolean" },
+        case: { type: "string" },
+      },
+    }));
+  } catch {
+    return undefined;
+  }
+  if (values.all)
+    return values.stale || values.case ? undefined : { kind: "all" };
+  if (values.stale) return { kind: "stale", glob: values.case };
+  if (values.case !== undefined) return { kind: "case", glob: values.case };
+  return undefined;
 }
 
 const caseFolder = new RegExp(`^${casesFolder}/[^/.][^/]*/[^/.][^/]*$`);
@@ -87,7 +151,7 @@ async function scaffoldCase(
     !caseFolder.test(evalCase)
   )
     return { exitCode: 2, stdout: "", stderr: usage };
-  if (!(await isEvalCase(repoRoot, evalCase)))
+  if ((await caseFile(repoRoot, evalCase)) === undefined)
     return refuse(
       `${evalCase}: is no eval case: it has no case.yaml or prompt.md`,
     );

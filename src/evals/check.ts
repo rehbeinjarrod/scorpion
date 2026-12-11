@@ -13,8 +13,17 @@ const cliPackage = "@anthropic-ai/claude-code";
 
 export type StaleCase = { case: string; hash: string };
 
+export type HashedCase = { evalCase: EvalCase; hash: string };
+
 export type EvalState =
-  | { readable: true; findings: Finding[]; stale: StaleCase[] }
+  | {
+      readable: true;
+      findings: Finding[];
+      stale: StaleCase[];
+      cases: HashedCase[];
+      ledger: EvalLedger;
+      inputs: SharedInputs;
+    }
   | { readable: false; findings: Finding[] };
 
 type Loaded =
@@ -117,7 +126,7 @@ export async function evalState(
   const loaded = await load(root);
   if (!loaded.ok) return { readable: false, findings: loaded.findings };
   const { ledger, cases, inputs } = loaded;
-  let hashes: Awaited<ReturnType<typeof caseHashes>>;
+  let hashes: HashedCase[];
   try {
     hashes = await caseHashes(root, cases, inputs, env);
   } catch (error) {
@@ -144,5 +153,5 @@ export async function evalState(
         message: `has an entry in ${ledgerPath}, but is no eval case`,
       });
   }
-  return { readable: true, findings, stale };
+  return { readable: true, findings, stale, cases: hashes, ledger, inputs };
 }

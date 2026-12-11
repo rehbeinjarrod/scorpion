@@ -1,12 +1,15 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as z from "zod";
+import { casesFolder } from "./cases.ts";
 import { type Finding, readJson, reasonOf } from "./files.ts";
 import type { RepoFiles } from "./repo-files.ts";
 
 export const skillsFolder = ".claude/skills";
 
 export const evalPluginFolder = "evals/plugin";
+
+export const pluginCasesFolder = "evals";
 
 const settingsPath = ".claude/settings.json";
 
@@ -85,4 +88,5 @@ export async function writeEvalPlugin(
     `${JSON.stringify(hooks, null, 2)}\n`,
   );
   await files.copy(skillsFolder, join(plugin, "skills"));
+  await files.copy(casesFolder, join(plugin, pluginCasesFolder));
 }

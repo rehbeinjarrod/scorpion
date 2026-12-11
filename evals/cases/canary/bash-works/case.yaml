@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: bash-works
+description: >-
+  The canary. Proves the sandbox runs Bash, npm run wiki works in the
+  scaffolded workspace, and the workspace is writable. evals run runs it
+  first, and records nothing when it fails.
+tags: [canary]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    Run `npm run wiki -- lint` in the current folder with the Bash tool.
+    Then, also with the Bash tool and not the Write tool, write the word ok
+    to a new file canary.txt in the current folder. Do nothing else.
+  allowed_tools: [Bash]
+  max_turns: 10
