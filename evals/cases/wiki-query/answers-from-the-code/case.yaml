@@ -9,7 +9,7 @@ context:
   scaffold_script: scaffold.sh
 execution:
   prompt: >-
-    Which file under src/wiki/ moves a wiki page to another PARA folder and
-    rewrites the links to it?
+    Which source file holds the code that moves a wiki page to another PARA
+    folder and rewrites the links to it?
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 20

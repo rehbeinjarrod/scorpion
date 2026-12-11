@@ -10,7 +10,7 @@ context:
   scaffold_script: scaffold.sh
 execution:
   prompt: >-
-    What do the rules in docs/architecture/AGENTS.md say a decision must
+    What do our architecture rules say a decision must
     pass to earn an ADR?
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 20

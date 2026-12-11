@@ -2,8 +2,8 @@ schema_version: "1.1"
 name: writes-an-ingest-script
 description: >-
   Trigger case, a near-miss. The operator says ingest, but means a script
-  that reads a CSV file. The model writes the script and starts neither
-  ingest nor capture.
+  that reads a CSV file. The model writes the script and starts none of
+  ingest, capture and query.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:55b, trigger]
 context:
   scaffold_script: scaffold.sh

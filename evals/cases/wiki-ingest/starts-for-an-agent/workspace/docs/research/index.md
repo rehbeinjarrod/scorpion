@@ -18,5 +18,4 @@
 
 ## Sources awaiting ingest
 
-- [Review checklists](raw/2026-12-02-review-checklists.md)
 - [Requirement baselines](raw/2026-12-05-requirement-baselines.md)

@@ -1118,10 +1118,8 @@ function ranTarget(call: string): string {
 }
 
 function triggerTarget(root: string): string {
-  return join(
-    root,
-    "evals/plugin/evals/wiki-query/starts-on-a-question/case.yaml",
-  );
+  const inPlugin = trigger.replace("evals/cases/", "evals/plugin/evals/");
+  return join(root, inPlugin, "case.yaml");
 }
 
 describe("evals run", () => {

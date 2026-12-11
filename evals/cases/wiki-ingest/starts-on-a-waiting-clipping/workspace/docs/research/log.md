@@ -37,9 +37,3 @@ Moved `projects/link-checker-spike.md` to `archives/link-checker-spike.md`.
 Clipping saved to `raw/2026-12-02-review-checklists.md`.
 
 - **Source**: [Review checklists](raw/2026-12-02-review-checklists.md)
-
-## [2026-12-05] source | Requirement baselines
-
-Research agent report saved to `raw/2026-12-05-requirement-baselines.md`.
-
-- **Source**: [Requirement baselines](raw/2026-12-05-requirement-baselines.md)

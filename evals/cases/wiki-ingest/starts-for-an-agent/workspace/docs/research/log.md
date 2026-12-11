@@ -31,13 +31,6 @@ Sorted as update. Unwatched, so its pages are drafts.
 Moved `projects/link-checker-spike.md` to `archives/link-checker-spike.md`.
 
 - **Pages**: [Link checker spike](archives/link-checker-spike.md), [Link checker](projects/link-checker.md)
-
-## [2026-12-02] source | Review checklists
-
-Clipping saved to `raw/2026-12-02-review-checklists.md`.
-
-- **Source**: [Review checklists](raw/2026-12-02-review-checklists.md)
-
 ## [2026-12-05] source | Requirement baselines
 
 Research agent report saved to `raw/2026-12-05-requirement-baselines.md`.
