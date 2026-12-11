@@ -1,6 +1,7 @@
 import { cp, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import * as z from "zod";
+import { markWorkspace } from "../git/workspace-mark.ts";
 import { isMissing } from "./files.ts";
 import type { RepoFiles } from "./repo-files.ts";
 
@@ -64,6 +65,7 @@ export async function scaffold(
   caseFolder: string,
   workspace: string,
 ): Promise<void> {
+  await markWorkspace(workspace);
   for (const { path, copiedTo, productionPackagesFrom } of workspaceFiles) {
     if (productionPackagesFrom === undefined)
       await files.copy(path, join(workspace, copiedTo ?? path));

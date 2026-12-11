@@ -744,6 +744,7 @@ describe("evals scaffold", () => {
         .filter((file) => file.startsWith("node_modules/"))
         .sort(),
       [
+        "node_modules/.scorpion-workspace",
         "node_modules/yaml/index.js",
         "node_modules/yaml/node_modules/tiny/index.js",
       ],

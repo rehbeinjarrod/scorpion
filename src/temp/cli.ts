@@ -1,4 +1,5 @@
 import { tmpdir } from "node:os";
+import { reasonOf } from "./errors.ts";
 import { sweepTemp } from "./sweep.ts";
 
 export type TempInput = {
@@ -18,10 +19,18 @@ const usage = `Usage: temp sweep
 
 sweep: removes the scorpion-* folders a killed run of the tests, specs pinned
 or mutate left in the system temp folder. Only folders directly in it,
-owned by the current user and last modified at least an hour ago go; files,
-symbolic links and everything else stay. Prints as JSON the folders removed and those it couldn't remove, each
-with the reason, and exits 1 when there are any of those; a folder already
-gone isn't one. Exits 2 when the temp folder can't be read.
+owned by the current user and last modified at least an hour ago go.
+
+Also removes the workspaces evals scaffold laid anywhere under the temp
+folder, once nothing in one has changed for an hour. It knows them by the
+mark scaffold leaves, looks only in folders the current user owns, and passes
+over a folder it can't read. One inside a scorpion-* folder goes only with
+that folder.
+
+Files, symbolic links and everything else stay. Prints as JSON the folders
+and workspaces removed and those it couldn't remove, each with the reason,
+and exits 1 when there are any of those; one already gone isn't one. Exits 2
+when the temp folder can't be read.
 `;
 
 export async function runTemp(input: TempInput): Promise<TempOutput> {
@@ -50,7 +59,6 @@ export async function runTemp(input: TempInput): Promise<TempOutput> {
       stderr: "",
     };
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return { exitCode: 2, stdout: "", stderr: `${reason}\n` };
+    return { exitCode: 2, stdout: "", stderr: `${reasonOf(error)}\n` };
   }
 }

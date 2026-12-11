@@ -3,18 +3,21 @@ import { spawnSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import {
   chmod,
+  lutimes,
   mkdir,
   readdir,
   symlink,
   utimes,
   writeFile,
 } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { runEvals } from "../src/evals/cli.ts";
+import { workspaceFiles } from "../src/evals/workspace.ts";
 import { runTemp, type TempInput } from "../src/temp/cli.ts";
-import { cleanEnv } from "./helpers/git.ts";
+import { cleanEnv, git } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -193,5 +196,185 @@ describe("temp sweep", () => {
       failed: [],
     });
     assert.ok((await readdir(temp)).includes("scorpion-new"));
+  });
+});
+
+const evalCase = "evals/cases/a-skill/a-case";
+
+async function makeEvalsRepo(): Promise<string> {
+  const root = await makeTempFolder("sweep-repo");
+  git(root, "init", "--quiet");
+  const files = [
+    ...workspaceFiles
+      .filter((file) => file.productionPackagesFrom === undefined)
+      .map(({ path }) => (path.includes(".") ? path : `${path}/file.md`)),
+    `${evalCase}/case.yaml`,
+  ];
+  for (const file of files) {
+    await mkdir(dirname(join(root, file)), { recursive: true });
+    await writeFile(join(root, file), '{ "packages": {} }\n');
+  }
+  return root;
+}
+
+async function setModified(path: string, modified: Date) {
+  for (const name of await readdir(path, { recursive: true }))
+    await lutimes(join(path, name), modified, modified);
+  await utimes(path, modified, modified);
+}
+
+async function layWorkspace(path: string, modified = anHourAgo) {
+  await mkdir(path, { recursive: true });
+  const result = await runEvals({
+    args: ["scaffold", evalCase, path],
+    repoRoot: await makeEvalsRepo(),
+    childEnv: cleanEnv(),
+  });
+  assert.deepEqual(result, { exitCode: 0, stdout: "", stderr: "" });
+  await setModified(path, modified);
+}
+
+describe("temp sweep of the workspaces evals scaffold lays", () => {
+  test("removes workspaces an hour old, at the top of the temp folder and nested in it, and reports them", async () => {
+    const temp = await makeTempFolder("sweep");
+    const top = join(temp, "workspace");
+    const nested = join(temp, "claude", "session", "ws", "a-case");
+    await layWorkspace(top);
+    await layWorkspace(nested);
+    const result = await sweep(temp);
+    assert.deepEqual(result.json, { removed: [nested, top], failed: [] });
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.stderr, "");
+    assert.deepEqual(await readdir(temp), ["claude"]);
+    assert.deepEqual(await readdir(dirname(nested)), []);
+  });
+
+  test("removes a workspace whose scaffold was cut short", async () => {
+    const temp = await makeTempFolder("sweep");
+    const workspace = join(temp, "workspace");
+    await mkdir(workspace);
+    const root = await makeEvalsRepo();
+    await writeFile(join(root, "package-lock.json"), "not JSON");
+    await assert.rejects(
+      runEvals({
+        args: ["scaffold", evalCase, workspace],
+        repoRoot: root,
+        childEnv: cleanEnv(),
+      }),
+    );
+    await setModified(workspace, anHourAgo);
+    assert.deepEqual((await sweep(temp)).json.removed, [workspace]);
+  });
+
+  test("leaves a workspace where only a nested file changed within the hour", async () => {
+    const temp = await makeTempFolder("sweep");
+    const workspace = join(temp, "workspace");
+    await layWorkspace(workspace);
+    const nested = join(workspace, "docs", "research", "file.md");
+    await utimes(nested, underAnHourAgo, underAnHourAgo);
+    await assertLeaves(temp, ["workspace"]);
+    assert.ok(existsSync(nested));
+  });
+
+  test("leaves a folder with no mark, however old", async () => {
+    const temp = await makeTempFolder("sweep");
+    const longAgo = new Date("2020-01-01");
+    await makeFolder(join(temp, "project", "node_modules", "yaml"), longAgo);
+    await setModified(join(temp, "project"), longAgo);
+    await assertLeaves(temp, ["project"]);
+    assert.ok(existsSync(join(temp, "project", "node_modules", "yaml")));
+  });
+
+  test("leaves a workspace another user owns", async () => {
+    const temp = await makeTempFolder("sweep");
+    await layWorkspace(join(temp, "workspace"));
+    const uid = (process.getuid?.() ?? 0) + 1;
+    await assertLeaves(temp, ["workspace"], { uid });
+  });
+
+  test("leaves a workspace reached only through a symbolic link, at any depth", async () => {
+    const temp = await makeTempFolder("sweep");
+    const outside = await makeTempFolder("sweep-outside");
+    const workspace = join(outside, "workspace");
+    await layWorkspace(workspace);
+    await symlink(outside, join(temp, "to-its-parent"));
+    await symlink(workspace, join(temp, "to-it"));
+    await mkdir(join(temp, "folder"));
+    await symlink(workspace, join(temp, "folder", "to-it"));
+    await setModified(temp, anHourAgo);
+    await assertLeaves(temp, ["folder", "to-it", "to-its-parent"]);
+    assert.ok(existsSync(join(workspace, "package.json")));
+  });
+
+  test("leaves a folder whose node_modules links to a workspace's", async () => {
+    const temp = await makeTempFolder("sweep");
+    const workspace = join(await makeTempFolder("sweep-outside"), "workspace");
+    await layWorkspace(workspace);
+    const project = join(temp, "project");
+    await makeFolder(project);
+    await symlink(
+      join(workspace, "node_modules"),
+      join(project, "node_modules"),
+    );
+    await setModified(project, anHourAgo);
+    await assertLeaves(temp, ["project"]);
+  });
+
+  test("leaves a workspace in a scorpion-* folder that is itself less than an hour old", async () => {
+    const temp = await makeTempFolder("sweep");
+    const running = join(temp, "scorpion-running");
+    await layWorkspace(join(running, "workspace"));
+    await utimes(running, underAnHourAgo, underAnHourAgo);
+    await assertLeaves(temp, ["scorpion-running"]);
+    assert.deepEqual(await readdir(running), ["workspace"]);
+  });
+
+  test("passes over folders it can't read, and sweeps the rest", {
+    skip: process.getuid?.() === 0 && "root can read anything",
+  }, async () => {
+    const temp = await makeTempFolder("sweep");
+    const unreadable = join(temp, "claude", "a-unreadable");
+    const unsearchable = join(temp, "claude", "b-unsearchable");
+    await layWorkspace(join(unreadable, "workspace"));
+    await layWorkspace(join(unsearchable, "workspace"));
+    const workspace = join(temp, "claude", "workspace");
+    await layWorkspace(workspace);
+    await chmod(unreadable, 0o300);
+    await chmod(unsearchable, 0o600);
+
+    const result = await sweep(temp).finally(async () => {
+      await chmod(unreadable, 0o700);
+      await chmod(unsearchable, 0o700);
+    });
+    assert.deepEqual(result.json, { removed: [workspace], failed: [] });
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("reports a workspace it couldn't remove, or whose age it can't tell, removes the rest and exits 1", {
+    skip: process.getuid?.() === 0 && "root can remove anything",
+  }, async () => {
+    const temp = await makeTempFolder("sweep");
+    const stuck = join(temp, "a-stuck");
+    const unknown = join(temp, "b-unknown");
+    const workspace = join(temp, "c-workspace");
+    for (const path of [stuck, unknown, workspace]) await layWorkspace(path);
+    const locked = [join(stuck, "src"), join(unknown, "src")] as const;
+    await chmod(locked[0], 0o500);
+    await chmod(locked[1], 0);
+
+    const result = await sweep(temp).finally(async () => {
+      for (const path of locked) await chmod(path, 0o700);
+    });
+    assert.deepEqual(result.json.removed, [workspace]);
+    const { failed } = result.json as {
+      failed: { folder: string; reason: string }[];
+    };
+    assert.deepEqual(
+      failed.map(({ folder }) => folder),
+      [stuck, unknown],
+    );
+    for (const { reason } of failed) assert.match(reason, /EACCES/);
+    assert.equal(result.exitCode, 1);
+    assert.ok(existsSync(join(unknown, "package.json")));
   });
 });
