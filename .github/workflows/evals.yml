@@ -1,8 +1,5 @@
 name: Evals
 
-# Runs eval cases on the operator's Claude subscription, so it starts only by
-# hand, from main, once the evals environment's reviewer approves. It lands the
-# ledger update through a PR, since main takes no direct push.
 on:
   workflow_dispatch:
     inputs:
@@ -23,10 +20,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: evals
-  cancel-in-progress: false
-
 defaults:
   run:
     shell: bash
@@ -41,6 +34,8 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -60,8 +55,8 @@ jobs:
           if [ -n "$CASE" ]; then args+=(--case "$CASE"); fi
           if [ "$NO_SKILL_ARM" = true ]; then args+=(--no-skill-arm); fi
           npm run evals -- run "${args[@]}"
-      # So a red pre-push check below loses no paid result.
-      - if: ${{ !cancelled() }}
+      - name: Keep the ledger in case the push's check rejects it
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: evals-ledger
@@ -77,6 +72,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --quiet --create "$branch"
           git commit --quiet --message "Record the eval results of Actions run $GITHUB_RUN_ID" -- evals/ledger.json
+          gh auth setup-git
           git push --quiet origin "$branch"
           gh pr create --base main --head "$branch" \
             --title "Record the eval results of Actions run $GITHUB_RUN_ID" \

@@ -59,7 +59,6 @@ async function stepRunning(command: RegExp): Promise<Step> {
   return step;
 }
 
-/** A GitHub Actions expression, as the workflow writes it. */
 function expression(body: string): string {
   return `\${{ ${body} }}`;
 }
@@ -81,16 +80,22 @@ function runScript(
   return { status: result.status, stderr: result.stderr };
 }
 
-/** A folder holding a fake command that logs its arguments and exits with the code in `<name>-exit`, if any. */
-async function fakeBin(name: string): Promise<string> {
+async function fakeBin(
+  name: string,
+  exitCodes: Record<string, number> = {},
+): Promise<string> {
   const bin = await makeTempFolder(`evals-workflow-${name}`);
+  const exits = Object.entries(exitCodes)
+    .map(
+      ([command, code]) => `if [ "$1" = ${command} ]; then exit ${code}; fi\n`,
+    )
+    .join("");
   await writeFile(
     join(bin, name),
     `#!/bin/sh
 for arg in "$@"; do printf '[%s]' "$arg" >> "$0.log"; done
 echo >> "$0.log"
-if [ -e "$0-exit" ]; then exit "$(cat "$0-exit")"; fi
-`,
+${exits}`,
   );
   await chmod(join(bin, name), 0o755);
   return bin;
@@ -120,7 +125,7 @@ describe("the evals workflow", () => {
     assert.equal(inputs.no_skill_arm?.default, false);
   });
 
-  test("has one job, in the evals environment, that runs only from main in this repo and never beside another run", async () => {
+  test("has one job, in the evals environment, that runs only from main in this repo", async () => {
     const workflow = await readWorkflow();
     const job = await onlyJob();
     assert.equal(job.environment, "evals");
@@ -133,14 +138,12 @@ describe("the evals workflow", () => {
       contents: "write",
       "pull-requests": "write",
     });
-    assert.deepEqual(workflow.concurrency, {
-      group: "evals",
-      "cancel-in-progress": false,
-    });
+    // A group would keep one pending run, so a second start would drop a queued paid run.
+    assert.equal(workflow.concurrency, undefined);
     assert.equal(workflow.defaults?.run?.shell, "bash");
   });
 
-  test("sets no ANTHROPIC_API_KEY, and gives the subscription token from the environment secret to the evals run step alone", async () => {
+  test("sets no ANTHROPIC_API_KEY, gives the subscription token from the environment secret to the evals run step alone, and leaves no write token in .git/config", async () => {
     const text = await readFile(workflowPath, "utf8");
     const workflow = await readWorkflow();
     const job = await onlyJob();
@@ -157,6 +160,10 @@ describe("the evals workflow", () => {
       expression("secrets.CLAUDE_CODE_OAUTH_TOKEN"),
     );
     assert.equal(text.match(/secrets\./g)?.length, 1);
+    const checkout = job.steps.find((s) =>
+      s.uses?.startsWith("actions/checkout@"),
+    );
+    assert.equal(checkout?.with?.["persist-credentials"], false);
   });
 
   test("installs bubblewrap and socat and the packages, on Node 24, before running the cases", async () => {
@@ -221,8 +228,7 @@ describe("the evals workflow", () => {
   test("fails when evals run exits non-zero, and then still lands whatever the run recorded", async () => {
     const step = await evalsStep();
     for (const code of ["1", "2"]) {
-      const bin = await fakeBin("npm");
-      await writeFile(join(bin, "npm-exit"), code);
+      const bin = await fakeBin("npm", { run: Number(code) });
       const result = runScript(step.run ?? "", bin, {
         SCOPE: "stale",
         CASE: "",
@@ -252,12 +258,7 @@ describe("the evals workflow", () => {
     const { clone, remote, bin } = await ledgerRepo();
     await writeFile(join(clone, "evals/ledger.json"), '{"cases":{"a":1}}\n');
     await writeFile(join(clone, "stray.txt"), "left by a case\n");
-    const result = runScript(step.run ?? "", clone, {
-      GITHUB_RUN_ID: "42",
-      GITHUB_SERVER_URL: "https://github.com",
-      GITHUB_REPOSITORY: "owner/repo",
-      PATH: `${bin}:${process.env.PATH}`,
-    });
+    const result = runScript(step.run ?? "", clone, runnerEnv(bin));
     assert.equal(result.status, 0, result.stderr);
     const branch = "evals-ledger-42";
     assert.equal(
@@ -272,7 +273,8 @@ describe("the evals workflow", () => {
       git(remote, "log", "-1", "--format=%an <%ae>%n%s", branch),
       /^github-actions\[bot\] <41898282\+github-actions\[bot\]@users\.noreply\.github\.com>\n.*42/,
     );
-    const [call, ...more] = await logOf(bin, "gh");
+    const [setup, call, ...more] = await logOf(bin, "gh");
+    assert.equal(setup, "[auth][setup-git]");
     assert.deepEqual(more, []);
     assert.match(call ?? "", /^\[pr\]\[create\]/);
     assert.match(call ?? "", /\[--base\]\[main\]/);
@@ -286,12 +288,7 @@ describe("the evals workflow", () => {
   test("pushes nothing and opens no PR when the run left the ledger unchanged", async () => {
     const step = await ledgerStep();
     const { clone, remote, bin } = await ledgerRepo();
-    const result = runScript(step.run ?? "", clone, {
-      GITHUB_RUN_ID: "42",
-      GITHUB_SERVER_URL: "https://github.com",
-      GITHUB_REPOSITORY: "owner/repo",
-      PATH: `${bin}:${process.env.PATH}`,
-    });
+    const result = runScript(step.run ?? "", clone, runnerEnv(bin));
     assert.equal(result.status, 0, result.stderr);
     assert.equal(git(remote, "branch", "--list", "evals-ledger-*"), "");
     assert.deepEqual(await logOf(bin, "gh"), []);
@@ -299,21 +296,43 @@ describe("the evals workflow", () => {
 
   test("fails when the push or the PR fails", async () => {
     const step = await ledgerStep();
-    const { clone, bin } = await ledgerRepo();
-    await writeFile(join(bin, "gh-exit"), "1");
+    const unpushed = await ledgerRepo();
+    git(
+      unpushed.clone,
+      "remote",
+      "set-url",
+      "origin",
+      join(unpushed.remote, "gone"),
+    );
+    await writeFile(
+      join(unpushed.clone, "evals/ledger.json"),
+      '{"cases":{"a":1}}\n',
+    );
+    const push = runScript(
+      step.run ?? "",
+      unpushed.clone,
+      runnerEnv(unpushed.bin),
+    );
+    assert.notEqual(push.status, 0);
+    assert.deepEqual(await logOf(unpushed.bin, "gh"), ["[auth][setup-git]"]);
+
+    const { clone, bin } = await ledgerRepo({ pr: 1 });
     await writeFile(join(clone, "evals/ledger.json"), '{"cases":{"a":1}}\n');
-    const result = runScript(step.run ?? "", clone, {
-      GITHUB_RUN_ID: "42",
-      GITHUB_SERVER_URL: "https://github.com",
-      GITHUB_REPOSITORY: "owner/repo",
-      PATH: `${bin}:${process.env.PATH}`,
-    });
-    assert.equal(result.status, 1);
+    const pr = runScript(step.run ?? "", clone, runnerEnv(bin));
+    assert.equal(pr.status, 1);
   });
 });
 
-/** A clone of a bare remote whose main holds a ledger, as the job's checkout leaves it, and a fake gh. */
-async function ledgerRepo(): Promise<{
+function runnerEnv(bin: string): Record<string, string> {
+  return {
+    GITHUB_RUN_ID: "42",
+    GITHUB_SERVER_URL: "https://github.com",
+    GITHUB_REPOSITORY: "owner/repo",
+    PATH: `${bin}:${process.env.PATH}`,
+  };
+}
+
+async function ledgerRepo(ghExitCodes: Record<string, number> = {}): Promise<{
   clone: string;
   remote: string;
   bin: string;
@@ -338,5 +357,5 @@ async function ledgerRepo(): Promise<{
   );
   git(clone, "remote", "add", "origin", remote);
   git(clone, "push", "--quiet", "origin", "main");
-  return { clone, remote, bin: await fakeBin("gh") };
+  return { clone, remote, bin: await fakeBin("gh", ghExitCodes) };
 }

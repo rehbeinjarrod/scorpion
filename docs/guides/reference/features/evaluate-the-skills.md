@@ -60,15 +60,21 @@ tests:
   - file: tests/evals-workflow.test.ts
     name: "starts only by hand, running the stale cases unless told a case glob or all, and the no-skill arm only when asked"
   - file: tests/evals-workflow.test.ts
-    name: "has one job, in the evals environment, that runs only from main in this repo and never beside another run"
+    name: "has one job, in the evals environment, that runs only from main in this repo"
   - file: tests/evals-workflow.test.ts
-    name: "sets no ANTHROPIC_API_KEY, and gives the subscription token from the environment secret to the evals run step alone"
+    name: "sets no ANTHROPIC_API_KEY, gives the subscription token from the environment secret to the evals run step alone, and leaves no write token in .git/config"
   - file: tests/evals-workflow.test.ts
     name: "passes the chosen scope and case glob to evals run, and --no-skill-arm only when asked"
   - file: tests/evals-workflow.test.ts
     name: "fails when evals run exits non-zero, and then still lands whatever the run recorded"
   - file: tests/evals-workflow.test.ts
     name: "commits the ledger update to a branch of its own and opens a PR for it to main"
+  - file: tests/evals-workflow.test.ts
+    name: "installs bubblewrap and socat and the packages, on Node 24, before running the cases"
+  - file: tests/evals-workflow.test.ts
+    name: "pushes nothing and opens no PR when the run left the ledger unchanged"
+  - file: tests/evals-workflow.test.ts
+    name: "fails when the push or the PR fails"
   - file: tests/evals.test.ts
     name: "with no scope prints its usage and exits 2, as with --all and another scope or a bad option"
   - file: tests/evals.test.ts
@@ -98,7 +104,7 @@ Each case runs in a workspace that `scaffold` lays: the shared fixture wiki in `
 
 - `npm run evals -- run --stale` runs the stale cases and records their results in `evals/ledger.json`. `--case <glob>` runs the cases whose `<skill>/<case>` it matches, alone or with `--stale`, and `--all` runs every case. With none of them it runs nothing, so a paid run never starts by accident. Each case runs with the plugin only; `--no-skill-arm` also runs it with no plugin, to score it against a no-skill baseline. That doubles the cost, so only the baseline run uses it.
 
-- The **Evals** workflow in GitHub Actions runs `evals run` on the operator's Claude subscription. Start it by hand, from `main`; it waits for the `evals` environment's reviewer. It runs the stale cases unless you choose `case` with a glob, or `all`, and runs the no-skill arm only when you tick it. It authenticates with the `evals` environment's `CLAUDE_CODE_OAUTH_TOKEN` secret, from `claude setup-token`, and sets no `ANTHROPIC_API_KEY`, which would win over the token. It installs `bubblewrap` and `socat` for the CLI's Bash sandbox. Whatever the run recorded, even when it fails, it keeps `evals/ledger.json` as an artifact and opens a PR with it to `main` from an `evals-ledger-<run id>` branch. CI doesn't start on a PR the job opens: close and reopen it to run CI. The job fails when `evals run` does.
+- The **Evals** workflow in GitHub Actions runs `evals run` on the operator's Claude subscription. Start it by hand, from `main`; it waits for the `evals` environment's reviewer. It runs the stale cases unless you choose `case` with a glob, or `all`, and runs the no-skill arm only when you tick it. It authenticates with the `evals` environment's `CLAUDE_CODE_OAUTH_TOKEN` secret, from `claude setup-token`, and sets no `ANTHROPIC_API_KEY`, which would win over the token. It installs `bubblewrap` and `socat` for the CLI's Bash sandbox, and leaves no token with write access in `.git/config` while the cases run. Whatever the run recorded, even when it fails, it keeps `evals/ledger.json` as an artifact and opens a PR with it to `main` from an `evals-ledger-<run id>` branch. CI doesn't start on a PR the job opens: close and reopen it to run CI. The job fails when `evals run` does.
 
 `run` generates the eval plugin into the git-ignored `evals/plugin/`, with every case in its `evals/` folder, and runs each case there with the `claude` CLI pinned in `node_modules`, never a global one. It passes `--scaffold`, `--trust-plugin`, `--no-publish`, `--json`, the pinned `--model` and `--judge-model`, and `--max-cost-usd 10` as a size guard on each case, not on the whole run. It grants each case, with `--allow-tools`, only the gated tools its own `allowed_tools` lists, such as `Bash`, `Write` or `Edit`, since `allowed_tools` can't grant those itself. Runs count against the Claude account's usage. It first runs the canary case, `evals/cases/canary/bash-works`, tagged `canary` and with no story tag: it runs `npm run wiki -- lint` ([Keep the wiki sound](keep-the-wiki-sound.md)) and writes a file through Bash. When the canary fails, nothing is recorded; when the scope picks no case, not even the canary runs. Each result is saved as soon as its case ends. A case's `scaffold_script` finds the repo from its own place in `evals/plugin/evals/<skill>/<case>/`, as the canary's `scaffold.sh` does.
 

@@ -113,7 +113,7 @@ async function runCase(
   root: string,
   evalCase: EvalCase,
   ledger: EvalLedger,
-  noSkillArm: boolean,
+  options: RunOptions,
   env: NodeJS.ProcessEnv,
 ): Promise<Outcome> {
   const target = join(
@@ -141,7 +141,7 @@ async function runCase(
         "--max-cost-usd",
         String(maxCostUsd),
         "--ablation",
-        noSkillArm ? "with-without" : "none",
+        options.noSkillArm ? "with-without" : "none",
         ...grants(evalCase),
         "--json",
       ],
@@ -226,13 +226,7 @@ export async function runCases(
     ranOn: ranOn(env),
   });
   for (const hashed of canaries) {
-    const outcome = await runCase(
-      root,
-      hashed.evalCase,
-      ledger,
-      options.noSkillArm,
-      env,
-    );
+    const outcome = await runCase(root, hashed.evalCase, ledger, options, env);
     if (!outcome.ok || outcome.score < 1)
       return {
         exitCode: 1,
@@ -248,13 +242,7 @@ export async function runCases(
   for (const hashed of picked) {
     if (canaries.includes(hashed)) continue;
     const folder = hashed.evalCase.folder;
-    const outcome = await runCase(
-      root,
-      hashed.evalCase,
-      ledger,
-      options.noSkillArm,
-      env,
-    );
+    const outcome = await runCase(root, hashed.evalCase, ledger, options, env);
     if (!outcome.ok) {
       rerun.push({ case: folder, reason: outcome.reason });
       continue;
