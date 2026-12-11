@@ -16,7 +16,7 @@ A requirements management product, built by agents from the docs in this repo.
 | `docs/templates/product/` | output | Templates the product ships; tests read them in place as fixtures |
 | `docs/guides/` | output | Diátaxis: `tutorials/`, `how-to/`, `reference/`, `explanation/`. `reference/features/` is the feature map: one file per feature, with its entry points and the tests that pin it |
 | `schemas/` | generated output | JSON Schemas (2020-12) for front matter, generated from the Zod definitions in `src/schemas/` ([ADR 0003](docs/architecture/decisions/0003-zod-as-the-schema-source.md)). |
-| `src/`, `scripts/` | output | Product code, including the shared wiki library in `src/wiki/` and the Markdown parsing, link and heading-anchor checking, and front-matter reading it shares with the always-run checks in `src/markdown/`, and the code commands share for running git in `src/git/`; thin repo scripts such as `scripts/wiki.ts` |
+| `src/`, `scripts/` | output | Product code, including the shared wiki library in `src/wiki/` and the Markdown parsing, link and heading-anchor checking, and front-matter reading it shares with the always-run checks in `src/markdown/`, and the code commands share for running git and naming or marking temporary folders in `src/git/`; thin repo scripts such as `scripts/wiki.ts` |
 | `tests/` | output | Deterministic pass/fail tests |
 | `evals/` | output | Scored evals of the product's LLM behaviour: cases in `cases/`, the fixture wiki they share in `fixtures/wiki/`, results in `ledger.json`, and the generated, git-ignored eval plugin in `plugin/` |
 | `plugin/` | output | Shipped Agent Skills in `skills/<name>/SKILL.md`, with their `claude plugin eval` cases in `evals/`; hooks in `hooks/`; generated bundles in `dist/` |

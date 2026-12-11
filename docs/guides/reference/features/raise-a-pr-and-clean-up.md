@@ -44,7 +44,7 @@ A finished ticket taken to an open PR, and everything it left behind tidied up o
 
 Only the operator can start either skill. `/pr` pushes through the checks in [Keep the repo green](keep-the-repo-green.md).
 
-To remove only leftover temporary folders, run `npm run temp -- sweep`. It removes the `scorpion-*` folders that killed runs left behind, and the workspaces `evals scaffold` laid ([Evaluate the skills](evaluate-the-skills.md)) anywhere under the system temp folder, once nothing in them has changed for an hour.
+To remove only leftover temporary folders, run `npm run temp -- sweep`. It removes the `scorpion-*` folders that killed runs left behind, and the workspaces `evals scaffold` laid ([Evaluate the skills](evaluate-the-skills.md)) anywhere under the system temp folder, once nothing in them has changed for an hour. A workspace inside a `scorpion-*` folder goes only with that folder.
 
 ## What you should see
 

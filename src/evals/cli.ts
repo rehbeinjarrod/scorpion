@@ -59,8 +59,11 @@ Commands:
           scaffold_script runs it from the repo root. Marks the workspace, so
           that temp sweep removes one under the system temp folder once
           nothing in it has changed for an hour; delete one laid anywhere
-          else by hand. Exits 2, saying why, on a missing case, a workspace
-          that isn't an empty folder, or when git fails.
+          else by hand. Don't lay one in a scorpion-* folder directly in the
+          temp folder, or name it so: temp sweep removes that folder by its
+          own age, even when a file in it changed since. Exits 2, saying why,
+          on a missing case, a workspace that isn't an empty folder, or when
+          git fails.
   run (--stale [--case <glob>] | --case <glob> | --all) [--no-skill-arm]
           Run eval cases and record their results. Needs a scope, and with
           none prints this and exits 2:

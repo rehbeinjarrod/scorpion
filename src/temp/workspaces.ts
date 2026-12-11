@@ -7,13 +7,13 @@ import type { SweepResult } from "./sweep.ts";
 
 export async function sweepWorkspaces(
   tempFolder: string,
-  abandonedSinceMs: number,
+  cutoffMs: number,
   uid: number,
 ): Promise<SweepResult> {
   const result: SweepResult = { removed: [], failed: [] };
   for (const folder of await findWorkspaces(tempFolder, uid)) {
     try {
-      if (await changedAfter(folder, abandonedSinceMs)) continue;
+      if (await changedAfter(folder, cutoffMs)) continue;
       await rm(folder, { recursive: true });
       result.removed.push(folder);
     } catch (error) {
@@ -63,11 +63,11 @@ async function isOwnedBy(folder: string, uid: number): Promise<boolean> {
   return stats?.uid === uid;
 }
 
-async function changedAfter(path: string, timeMs: number): Promise<boolean> {
+async function changedAfter(path: string, cutoffMs: number): Promise<boolean> {
   const stats = await lstat(path);
-  if (stats.mtimeMs > timeMs) return true;
+  if (stats.mtimeMs > cutoffMs) return true;
   if (!stats.isDirectory()) return false;
   for (const name of await readdir(path))
-    if (await changedAfter(join(path, name), timeMs)) return true;
+    if (await changedAfter(join(path, name), cutoffMs)) return true;
   return false;
 }
