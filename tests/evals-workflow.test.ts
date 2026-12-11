@@ -268,7 +268,7 @@ describe("the evals workflow", () => {
     const { steps } = await onlyJob();
     const evals = await evalsStep();
     assert.ok(
-      steps.findIndex((s) => s.with?.name === "evals-results") >
+      steps.findIndex((s) => s.name === upload.name) >
         steps.findIndex((s) => s.run === evals.run),
     );
   });

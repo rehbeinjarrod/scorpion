@@ -48,6 +48,8 @@ tests:
   - file: tests/evals.test.ts
     name: "removes the TMPDIR it gave claude after a failed run too"
   - file: tests/evals.test.ts
+    name: "keeps a case's result when its TMPDIR can't be removed"
+  - file: tests/evals.test.ts
     name: "says in its help where the run folder goes, and why"
   - file: tests/evals.test.ts
     name: "leaves a case unchanged and lists it to rerun when its run ends on an error, partial or skipped paid graders, or prints no result"
@@ -120,7 +122,7 @@ Each case runs in a workspace that `scaffold` lays: the shared fixture wiki in `
 
 `run` generates the eval plugin into the git-ignored `evals/plugin/`, with every case in its `evals/` folder, and runs each case there with the `claude` CLI pinned in `node_modules`, never a global one. It passes `--scaffold`, `--trust-plugin`, `--no-publish`, `--json`, the pinned `--model` and `--judge-model`, and `--max-cost-usd 10` as a size guard on each case, not on the whole run. It grants each case, with `--allow-tools`, only the gated tools its own `allowed_tools` lists, such as `Bash`, `Write` or `Edit`, since `allowed_tools` can't grant those itself. Runs count against the Claude account's usage. It first runs the canary case, `evals/cases/canary/bash-works`, tagged `canary` and with no story tag: it runs `npm run wiki -- lint` ([Keep the wiki sound](keep-the-wiki-sound.md)) and writes a file through Bash. When the canary fails, nothing is recorded, and a canary that scored below 1 has its failed graders named; when the scope picks no case, not even the canary runs. Each result is saved as soon as its case ends. A case's `scaffold_script` finds the repo from its own place in `evals/plugin/evals/<skill>/<case>/`, as the canary's `scaffold.sh` does.
 
-Each `claude` gets a fresh `TMPDIR`, `~/.scorpion-evals-*`, removed when it ends. The CLI lays the workspace there, and its sandbox denies Bash all writes to `/tmp`, `/var/tmp` and `/dev/shm`, so in the system temp folder the workspace would be read-only. A killed run can leave its folder behind: delete it by hand. The CLI writes its result files, with each grader's verdict, to `evals/plugin/evals/results/`, which the next run removes.
+Each `claude` gets a fresh `TMPDIR`, `~/.scorpion-evals-*`, removed when it ends. The CLI lays the workspace there, and its sandbox denies Bash all writes to `/tmp`, `/var/tmp` and `/dev/shm`, so in the system temp folder the workspace would be read-only. A killed run, or a failed removal, leaves the folder behind: delete it by hand. The CLI writes its result files, with each grader's verdict, to `evals/plugin/evals/results/`, which the next run removes.
 
 Add a new case with a `null` entry in `evals/ledger.json`: it stays stale until it runs. The CLI stops each run after 300 seconds unless the case sets `timeout_seconds`, and a run that times out isn't recorded, so give a case with 60 or more `max_turns` at least 900. Tag a case that covers a story `spec:<slug>` and `story:<n><part>`.
 

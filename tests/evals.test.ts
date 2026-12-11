@@ -1049,9 +1049,10 @@ case_dir=$(dirname "$3")
 name="$(basename "$(dirname "$case_dir")")__$(basename "$case_dir")"
 printf '%s\\n' "$*" >> "$here/claude-calls.log"
 printf '%s\\n' "$CHILD_ENV_MARK" >> "$here/claude-env.log"
-printf '%s\\n' "$TMPDIR" >> "$here/claude-tmpdir.log"
+printf '%s\\n' "$TMPDIR" >> "$here/claude-temp-folders.log"
 mkdir "$TMPDIR/claude-eval-1" && echo left > "$TMPDIR/claude-eval-1/behind.txt"
 if [ -e "$here/claude-results/$name.stderr" ]; then cat "$here/claude-results/$name.stderr" >&2; fi
+if [ -e "$here/claude-results/$name.lock" ]; then chmod 555 "$TMPDIR/claude-eval-1"; fi
 if [ -e "$here/claude-results/$name.uninstall" ]; then rm "$0"; fi
 cat "$here/claude-results/$name.json"
 `;
@@ -1112,7 +1113,7 @@ async function calls(root: string): Promise<string[]> {
 }
 
 async function tempFoldersGiven(root: string): Promise<string[]> {
-  const log = await readFile(join(root, "claude-tmpdir.log"), "utf8");
+  const log = await readFile(join(root, "claude-temp-folders.log"), "utf8");
   return log.split("\n").filter(Boolean);
 }
 
@@ -1398,6 +1399,21 @@ describe("evals run", () => {
       help,
       /denies Bash all writes to \/tmp, \/var\/tmp and \/dev\/shm/,
     );
+  });
+
+  test("keeps a case's result when its TMPDIR can't be removed", async () => {
+    const root = await makeRunRepo({ [capture]: {} });
+    await write(root, { "claude-results/wiki-capture__report.lock": "" });
+    const home = await makeTempFolder("evals-locked-home");
+    const result = await run(root, ["--case", "wiki-capture/report"], {
+      HOME: home,
+    });
+    const left = await readdir(home);
+    for (const folder of left)
+      await chmod(join(home, folder, "claude-eval-1"), 0o755);
+    assert.equal(left.length, 1);
+    assert.equal(result.exitCode, 0, result.stdout);
+    assert.notEqual((await ledgerCases(root))[capture], null);
   });
 
   test("removes the TMPDIR it gave claude after a failed run too", async () => {

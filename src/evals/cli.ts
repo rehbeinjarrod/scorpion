@@ -14,7 +14,7 @@ import {
   maxCostUsd,
   type RunOptions,
   runCases,
-  runFolderPrefix,
+  tempFolderPrefix,
 } from "./run.ts";
 import { overlayFolder, scaffold } from "./workspace.ts";
 
@@ -82,13 +82,13 @@ Commands:
           and passes no --allow-tools when it lists none. First it runs every case tagged ${canaryTag}: when one
           doesn't score 1 on a clean run, it exits 1 and records nothing,
           naming each grader that failed when it scored below 1.
-          Gives each claude a fresh TMPDIR, ~/${runFolderPrefix}*, and removes it
+          Gives each claude a fresh TMPDIR, ~/${tempFolderPrefix}*, and removes it
           when that claude ends. claude lays the workspace there, and its
           sandbox denies Bash all writes to /tmp, /var/tmp and /dev/shm, so in
           the system temp folder the workspace would be read-only. A killed
-          run can leave its folder behind: delete it by hand. claude writes
-          its result files to ${evalPluginFolder}/${pluginCasesFolder}/results/, which the next run
-          removes.
+          run, or a failed removal, leaves the folder behind: delete it by
+          hand. claude writes its result files to
+          ${evalPluginFolder}/${pluginCasesFolder}/results/, which the next run removes.
           A case whose run ends partial, skips its paid graders, has a run
           that ended on an error (a usage or rate limit included), or prints
           no readable result keeps its entry unchanged and is listed to

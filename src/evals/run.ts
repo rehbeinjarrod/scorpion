@@ -21,7 +21,7 @@ export const maxCostUsd = 10;
 
 export const gatedTools = ["Bash", "Write", "Edit", "WebFetch", "WebSearch"];
 
-export const runFolderPrefix = ".scorpion-evals-";
+export const tempFolderPrefix = ".scorpion-evals-";
 
 const pinnedClaude = "node_modules/.bin/claude";
 
@@ -122,17 +122,20 @@ function evalCli(
   });
 }
 
-async function withRunFolder<T>(
+async function withTempFolder<T>(
   env: NodeJS.ProcessEnv,
   use: (env: NodeJS.ProcessEnv) => Promise<T>,
 ): Promise<T> {
   // The sandbox denies Bash all writes to /tmp, /var/tmp and /dev/shm, even to
   // the workspace that claude plugin eval lays in its temp folder.
-  const folder = await mkdtemp(join(env.HOME ?? homedir(), runFolderPrefix));
+  const folder = await mkdtemp(join(env.HOME ?? homedir(), tempFolderPrefix));
   try {
     return await use({ ...env, TMPDIR: folder });
   } finally {
-    await rm(folder, { recursive: true, force: true, maxRetries: 3 });
+    // Throwing here would discard the result of a paid run.
+    await rm(folder, { recursive: true, force: true, maxRetries: 3 }).catch(
+      () => {},
+    );
   }
 }
 
@@ -183,7 +186,9 @@ async function runCase(
   ];
   let output: { stdout: string; stderr: string };
   try {
-    output = await withRunFolder(env, (runEnv) => evalCli(root, args, runEnv));
+    output = await withTempFolder(env, (caseEnv) =>
+      evalCli(root, args, caseEnv),
+    );
   } catch (error) {
     return { ok: false, reason: `the CLI couldn't start: ${reasonOf(error)}` };
   }
