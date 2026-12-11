@@ -113,7 +113,8 @@ const baseFiles: Record<string, string> = {
     "---\ntags: [spec:a-spec, story:2]\n---\nWhat do we know?\n",
   [`${trigger}/case.yaml`]:
     'schema_version: "1.1"\ntags: [spec:a-spec, story:3, trigger]\n',
-  [`${canary}/case.yaml`]: 'schema_version: "1.1"\ntags: [canary]\n',
+  [`${canary}/case.yaml`]:
+    'schema_version: "1.1"\ntags: [canary]\nexecution:\n  allowed_tools: [Bash]\n',
   "evals/ledger.json": ledger(
     Object.fromEntries(allCases.map((path) => [path, null])),
   ),
@@ -1027,6 +1028,7 @@ here=$(cd "$(dirname "$0")/../.." && pwd)
 case_dir=$(dirname "$3")
 name="$(basename "$(dirname "$case_dir")")__$(basename "$case_dir")"
 printf '%s\\n' "$*" >> "$here/claude-calls.log"
+if [ -e "$here/claude-results/$name.uninstall" ]; then rm "$0"; fi
 cat "$here/claude-results/$name.json"
 `;
 
@@ -1117,8 +1119,9 @@ describe("evals run", () => {
     for (const call of made)
       assert.match(
         call,
-        /^plugin eval \S+ --scaffold --trust-plugin --no-publish --model claude-sonnet-5-5 --judge-model claude-haiku-5-5 --max-cost-usd 10 --allow-tools Bash Write Edit --json$/,
+        /^plugin eval \S+ --scaffold --trust-plugin --no-publish --model claude-sonnet-5-5 --judge-model claude-haiku-5-5 --max-cost-usd 10 (--allow-tools .* )?--json$/,
       );
+    assert.match(made[0] ?? "", / --allow-tools Bash --json$/);
     assert.equal(
       await readFile(join(root, "global-calls.log"), "utf8").catch(() => ""),
       "",
@@ -1147,6 +1150,74 @@ describe("evals run", () => {
       answer,
       trigger,
     ]);
+  });
+
+  test("grants each case only the gated tools its own allowed_tools lists", async () => {
+    const root = await makeRunRepo(
+      { [capture]: {}, [answer]: {}, [trigger]: {} },
+      {
+        [`${capture}/case.yaml`]:
+          'schema_version: "1.1"\ntags: [spec:a-spec, story:1b]\nexecution:\n  allowed_tools: [Read, Skill, Write, "Bash(npm run wiki *)"]\n',
+        [`${answer}/prompt.md`]:
+          "---\ntags: [spec:a-spec, story:2]\nallowed_tools: [Read, Edit]\n---\nWhat do we know?\n",
+      },
+    );
+    const result = await run(root, ["--all"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const made = await calls(root);
+    const grant = (call: string | undefined) =>
+      call?.match(/--allow-tools (.*) --json$/)?.[1];
+    assert.equal(grant(made[1]), "Write Bash(npm run wiki *)");
+    assert.equal(grant(made[2]), "Edit");
+    assert.equal(grant(made[3]), undefined);
+  });
+
+  test("runs nothing, not even the canary, when the scope picks no case", async () => {
+    const root = await makeRunRepo({});
+    const current = await stale(root);
+    await write(root, {
+      "evals/ledger.json": ledger(
+        Object.fromEntries(current.map((c) => [c.case, entry(c.hash)])),
+      ),
+    });
+    const before = await readFile(join(root, "evals/ledger.json"), "utf8");
+    const result = await run(root, ["--stale"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), { recorded: [], rerun: [] });
+    assert.deepEqual(await calls(root), []);
+    assert.equal(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      before,
+    );
+  });
+
+  test("exits 2 and says why when the pinned CLI isn't installed", async () => {
+    const root = await makeRunRepo({ [capture]: {} });
+    await rm(join(root, "node_modules/.bin/claude"));
+    const result = await run(root, ["--all"]);
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /node_modules\/\.bin\/claude/);
+    assert.equal(
+      await readFile(join(root, "global-calls.log"), "utf8").catch(() => ""),
+      "",
+    );
+  });
+
+  test("keeps what it recorded, and lists the rest to rerun, when the CLI can't start partway", async () => {
+    const root = await makeRunRepo({ [capture]: {}, [answer]: {} });
+    await write(root, { "claude-results/wiki-capture__report.uninstall": "" });
+    const result = await run(root, ["--all"]);
+    assert.equal(result.exitCode, 1);
+    const cases = await ledgerCases(root);
+    assert.notEqual(cases[canary], null);
+    assert.notEqual(cases[capture], null);
+    assert.equal(cases[answer], null);
+    const out = JSON.parse(result.stdout);
+    assert.deepEqual(
+      out.rerun.map((r: { case: string }) => r.case),
+      [answer, trigger],
+    );
+    assert.match(out.rerun[0].reason, /couldn't start/);
   });
 
   test("generates the eval plugin with every case in its eval folder", async () => {

@@ -1,12 +1,13 @@
 import { spawn } from "node:child_process";
-import { writeFile } from "node:fs/promises";
+import { access, writeFile } from "node:fs/promises";
 import { join, matchesGlob } from "node:path";
 import * as z from "zod";
 import { GitError } from "../git/run.ts";
 import type { EvalLedger } from "../schemas/eval-ledger.ts";
-import { caseFile, casesFolder } from "./cases.ts";
+import { casesFolder, type EvalCase } from "./cases.ts";
 import { evalState, type HashedCase, ledgerPath } from "./check.ts";
 import { reasonOf } from "./files.ts";
+import { type EvalsOutput, refuse } from "./output.ts";
 import {
   evalPluginFolder,
   pluginCasesFolder,
@@ -18,7 +19,7 @@ export const canaryTag = "canary";
 
 export const maxCostUsd = 10;
 
-export const grantedTools = ["Bash", "Write", "Edit"];
+export const gatedTools = ["Bash", "Write", "Edit", "WebFetch", "WebSearch"];
 
 const pinnedClaude = "node_modules/.bin/claude";
 
@@ -26,12 +27,6 @@ export type RunScope =
   | { kind: "all" }
   | { kind: "stale"; glob: string | undefined }
   | { kind: "case"; glob: string };
-
-export type RunOutcome = {
-  exitCode: number;
-  stdout: string;
-  stderr: string;
-};
 
 const runResult = z.looseObject({
   error: z.string().nullish(),
@@ -41,24 +36,22 @@ const runResult = z.looseObject({
 const evalResult = z.looseObject({
   partial: z.boolean().optional(),
   costUsd: z.number().nonnegative(),
-  cases: z
-    .array(
-      z.looseObject({
-        aggregates: z.looseObject({ score: z.number().min(0).max(1) }),
-        arms: z.looseObject({
-          with: z.array(runResult).min(1),
-          without: z.array(runResult).optional(),
-        }),
+  cases: z.tuple([
+    z.looseObject({
+      aggregates: z.looseObject({ score: z.number().min(0).max(1) }),
+      arms: z.looseObject({
+        with: z.array(runResult).min(1),
+        without: z.array(runResult).optional(),
       }),
-    )
-    .length(1),
+    }),
+  ]),
 });
 
 type Outcome =
   | { ok: true; score: number; runs: number; costUsd: number }
   | { ok: false; reason: string };
 
-function judge(stdout: string): Outcome {
+function readOutcome(stdout: string): Outcome {
   let parsed: z.infer<typeof evalResult>;
   try {
     parsed = evalResult.parse(JSON.parse(stdout));
@@ -70,7 +63,6 @@ function judge(stdout: string): Outcome {
   }
   if (parsed.partial) return { ok: false, reason: "ended partial" };
   const [result] = parsed.cases;
-  if (result === undefined) return { ok: false, reason: "ran no case" };
   const runs = [...result.arms.with, ...(result.arms.without ?? [])];
   const error = runs.find((run) => run.error)?.error;
   if (error) return { ok: false, reason: `a run ended on an error: ${error}` };
@@ -108,44 +100,58 @@ function evalCli(
   });
 }
 
+function caseName(folder: string): string {
+  return folder.slice(`${casesFolder}/`.length);
+}
+
+function grants(evalCase: EvalCase): string[] {
+  const granted = evalCase.allowedTools.filter((tool) =>
+    gatedTools.includes(tool.replace(/\(.*$/, "")),
+  );
+  return granted.length > 0 ? ["--allow-tools", ...granted] : [];
+}
+
 async function runCase(
   root: string,
-  folder: string,
+  evalCase: EvalCase,
   ledger: EvalLedger,
   env: NodeJS.ProcessEnv,
 ): Promise<Outcome> {
-  const file = await caseFile(root, folder);
   const target = join(
     root,
     evalPluginFolder,
     pluginCasesFolder,
-    folder.slice(`${casesFolder}/`.length),
-    file ?? "case.yaml",
+    caseName(evalCase.folder),
+    evalCase.file,
   );
-  const { stdout, stderr } = await evalCli(
-    root,
-    [
-      "plugin",
-      "eval",
-      target,
-      "--scaffold",
-      "--trust-plugin",
-      "--no-publish",
-      "--model",
-      ledger.model,
-      "--judge-model",
-      ledger.judgeModel,
-      "--max-cost-usd",
-      String(maxCostUsd),
-      "--allow-tools",
-      ...grantedTools,
-      "--json",
-    ],
-    env,
-  );
-  const outcome = judge(stdout);
-  if (!outcome.ok && stderr.trim() !== "")
-    return { ok: false, reason: `${outcome.reason}\n${stderr.trim()}` };
+  let output: { stdout: string; stderr: string };
+  try {
+    output = await evalCli(
+      root,
+      [
+        "plugin",
+        "eval",
+        target,
+        "--scaffold",
+        "--trust-plugin",
+        "--no-publish",
+        "--model",
+        ledger.model,
+        "--judge-model",
+        ledger.judgeModel,
+        "--max-cost-usd",
+        String(maxCostUsd),
+        ...grants(evalCase),
+        "--json",
+      ],
+      env,
+    );
+  } catch (error) {
+    return { ok: false, reason: `the CLI couldn't start: ${reasonOf(error)}` };
+  }
+  const outcome = readOutcome(output.stdout);
+  if (!outcome.ok && output.stderr.trim() !== "")
+    return { ok: false, reason: `${outcome.reason}\n${output.stderr.trim()}` };
   return outcome;
 }
 
@@ -170,11 +176,7 @@ function ranOn(env: NodeJS.ProcessEnv): string {
     : "local";
 }
 
-function refuse(reason: string): RunOutcome {
-  return { exitCode: 2, stdout: "", stderr: `${reason}\n` };
-}
-
-function chosen(
+function pickCases(
   cases: readonly HashedCase[],
   stale: ReadonlySet<string>,
   scope: RunScope,
@@ -184,16 +186,26 @@ function chosen(
     if (scope.kind === "stale" && !stale.has(evalCase.folder)) return false;
     return (
       scope.glob === undefined ||
-      matchesGlob(evalCase.folder.slice(`${casesFolder}/`.length), scope.glob)
+      matchesGlob(caseName(evalCase.folder), scope.glob)
     );
   });
+}
+
+async function writeLedger(root: string, ledger: EvalLedger): Promise<void> {
+  const cases = Object.fromEntries(
+    Object.entries(ledger.cases).sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+  await writeFile(
+    join(root, ledgerPath),
+    `${JSON.stringify({ ...ledger, cases }, null, 2)}\n`,
+  );
 }
 
 export async function runCases(
   root: string,
   scope: RunScope,
   env: NodeJS.ProcessEnv,
-): Promise<RunOutcome> {
+): Promise<EvalsOutput> {
   const state = await evalState(root, env);
   if (!state.readable || state.findings.length > 0)
     return refuse(
@@ -204,9 +216,22 @@ export async function runCases(
   const canaries = cases.filter((c) => c.evalCase.tags.includes(canaryTag));
   if (canaries.length === 0)
     return refuse(`${casesFolder} has no canary case, tagged ${canaryTag}`);
-  const picked = chosen(cases, stale, scope);
+  const picked = pickCases(cases, stale, scope);
   if (scope.kind === "case" && picked.length === 0)
     return refuse(`${scope.glob} matches no eval case`);
+  const recorded: { case: string; score: number }[] = [];
+  const rerun: { case: string; reason: string }[] = [];
+  const report = (exitCode: number): EvalsOutput => ({
+    exitCode,
+    stdout: `${JSON.stringify({ recorded, rerun }, null, 2)}\n`,
+    stderr: "",
+  });
+  if (picked.length === 0) return report(0);
+  try {
+    await access(join(root, pinnedClaude));
+  } catch {
+    return refuse(`${pinnedClaude} is missing: run npm install`);
+  }
   let files: RepoFiles;
   try {
     files = await RepoFiles.list(root, env);
@@ -216,7 +241,7 @@ export async function runCases(
   }
   await writeEvalPlugin(root, inputs.pluginHooks, files);
 
-  const result = (hashed: HashedCase, outcome: Outcome & { ok: true }) => ({
+  const entryFor = (hashed: HashedCase, outcome: Outcome & { ok: true }) => ({
     hash: hashed.hash,
     model: ledger.model,
     judgeModel: ledger.judgeModel,
@@ -227,11 +252,8 @@ export async function runCases(
     date: today(),
     ranOn: ranOn(env),
   });
-  const recorded: { case: string; score: number }[] = [];
-  const rerun: { case: string; reason: string }[] = [];
-  const updated = { ...ledger.cases };
   for (const hashed of canaries) {
-    const outcome = await runCase(root, hashed.evalCase.folder, ledger, env);
+    const outcome = await runCase(root, hashed.evalCase, ledger, env);
     if (!outcome.ok || outcome.score < 1)
       return {
         exitCode: 1,
@@ -240,31 +262,22 @@ export async function runCases(
           outcome.ok ? `it scored ${outcome.score}` : outcome.reason
         }\n`,
       };
-    updated[hashed.evalCase.folder] = result(hashed, outcome);
+    ledger.cases[hashed.evalCase.folder] = entryFor(hashed, outcome);
     recorded.push({ case: hashed.evalCase.folder, score: outcome.score });
   }
+  await writeLedger(root, ledger);
   for (const hashed of picked) {
     if (canaries.includes(hashed)) continue;
     const folder = hashed.evalCase.folder;
-    const outcome = await runCase(root, folder, ledger, env);
+    const outcome = await runCase(root, hashed.evalCase, ledger, env);
     if (!outcome.ok) {
       rerun.push({ case: folder, reason: outcome.reason });
       continue;
     }
-    updated[folder] = result(hashed, outcome);
+    ledger.cases[folder] = entryFor(hashed, outcome);
     recorded.push({ case: folder, score: outcome.score });
+    await writeLedger(root, ledger);
   }
-  const sorted = Object.fromEntries(
-    Object.entries(updated).sort(([a], [b]) => (a < b ? -1 : 1)),
-  );
-  await writeFile(
-    join(root, ledgerPath),
-    `${JSON.stringify({ ...ledger, cases: sorted }, null, 2)}\n`,
-  );
   const failed = recorded.some((r) => r.score < 1);
-  return {
-    exitCode: rerun.length > 0 || failed ? 1 : 0,
-    stdout: `${JSON.stringify({ recorded, rerun }, null, 2)}\n`,
-    stderr: "",
-  };
+  return report(rerun.length > 0 || failed ? 1 : 0);
 }

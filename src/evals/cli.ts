@@ -4,11 +4,12 @@ import { parseArgs } from "node:util";
 import { GitError } from "../git/run.ts";
 import { caseFile, casesFolder } from "./cases.ts";
 import { evalState, ledgerPath } from "./check.ts";
+import { type EvalsOutput, refuse } from "./output.ts";
 import { evalPluginFolder } from "./plugin.ts";
 import { RepoFiles } from "./repo-files.ts";
 import {
   canaryTag,
-  grantedTools,
+  gatedTools,
   maxCostUsd,
   type RunScope,
   runCases,
@@ -21,11 +22,7 @@ export type EvalsInput = {
   childEnv?: NodeJS.ProcessEnv;
 };
 
-export type EvalsOutput = {
-  exitCode: number;
-  stdout: string;
-  stderr: string;
-};
+export type { EvalsOutput } from "./output.ts";
 
 const usage = `Usage: evals <command>
 
@@ -71,8 +68,11 @@ Commands:
           pinned in node_modules, never a global one: claude plugin eval
           <case file> --scaffold --trust-plugin --no-publish --model <model>
           --judge-model <judge model> --max-cost-usd ${maxCostUsd} --allow-tools
-          ${grantedTools.join(" ")} --json, with the models pinned in
-          ${ledgerPath}. First it runs every case tagged ${canaryTag}: when one
+          <tools> --json, with the models pinned in ${ledgerPath}. The
+          --max-cost-usd is a size guard on each case, not on the run. It
+          grants a case only the tools its own allowed_tools lists from
+          ${gatedTools.join(", ")}, which allowed_tools can't grant itself,
+          and passes no --allow-tools when it lists none. First it runs every case tagged ${canaryTag}: when one
           doesn't score 1 on a clean run, it exits 1 and records nothing.
           A case whose run ends partial, skips its paid graders, has a run
           that ended on an error (a usage or rate limit included), or prints
@@ -83,8 +83,11 @@ Commands:
           recorded, each with its case and score, and rerun, each with its
           case and reason. Exits 1 when any case is listed to rerun or
           scored below 1. Exits 2, saying why, when evals check finds
-          anything, there is no canary case, --case matches no case, or git
-          fails.
+          anything, there is no canary case, --case matches no case, the
+          pinned CLI isn't installed, or git fails. A case the CLI can't
+          start for is listed to rerun, and what ran before it stays
+          recorded. Runs nothing, not even
+          the canary, when the scope picks no case.
 `;
 
 export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
@@ -167,10 +170,6 @@ async function scaffoldCase(
   }
   await scaffold(repoRoot, files, evalCase, target);
   return { exitCode: 0, stdout: "", stderr: "" };
-}
-
-function refuse(reason: string): EvalsOutput {
-  return { exitCode: 2, stdout: "", stderr: `${reason}\n` };
 }
 
 async function isEmptyFolder(path: string): Promise<boolean> {
