@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Runs from evals/plugin/evals/<skill>/<case>/ in the generated eval plugin.
 set -euo pipefail
 case_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-repo=$(cd "$case_dir/../../../../.." && pwd)
+repo=$case_dir
+until [[ -f "$repo/scripts/evals.ts" ]]; do
+  [[ "$repo" != / ]] || { echo "no repo holding scripts/evals.ts above $case_dir" >&2; exit 1; }
+  repo=$(dirname "$repo")
+done
 skill=$(basename "$(dirname "$case_dir")")
 workspace=$PWD
 cd "$repo"
