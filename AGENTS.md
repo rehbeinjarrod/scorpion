@@ -18,7 +18,7 @@ A requirements management product, built by agents from the docs in this repo.
 | `schemas/` | generated output | JSON Schemas (2020-12) for front matter, generated from the Zod definitions in `src/schemas/` ([ADR 0003](docs/architecture/decisions/0003-zod-as-the-schema-source.md)). |
 | `src/`, `scripts/` | output | Product code, including the shared wiki library in `src/wiki/` and the Markdown parsing, link and heading-anchor checking, and front-matter reading it shares with the always-run checks in `src/markdown/`, and the code commands share for running git in `src/git/`; thin repo scripts such as `scripts/wiki.ts` |
 | `tests/` | output | Deterministic pass/fail tests |
-| `evals/` | output | Scored evals of the product's LLM behaviour |
+| `evals/` | output | Scored evals of the product's LLM behaviour: cases in `cases/`, the fixture wiki they share in `fixtures/wiki/`, results in `ledger.json`, and the generated, git-ignored eval plugin in `plugin/` |
 | `plugin/` | output | Shipped Agent Skills in `skills/<name>/SKILL.md`, with their `claude plugin eval` cases in `evals/`; hooks in `hooks/`; generated bundles in `dist/` |
 | `.claude/skills/` | tooling | Skills for building and maintaining this repo |
 | `.githooks/` | tooling | Git hooks for this repo: `pre-push` runs `npm run check`. `npm install` installs them through `prepare` |
@@ -51,6 +51,7 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 | `npm run docs -- check` | Checks the links, file names and front matter of the Markdown files git tracks |
 | `npm run evals -- check` | Fails on a missing or orphan entry in `evals/ledger.json`, or a bad tag on an eval case, and lists stale cases |
 | `npm run evals -- stale` | Lists the eval cases whose inputs changed since their recorded result |
+| `npm run evals -- scaffold <case> <workspace>` | Lays an eval case's workspace: the fixture wiki, the repo's tooling and the case's own files |
 | `npm run temp -- sweep` | Removes the `scorpion-*` folders a killed run of the tests, `specs pinned` or `mutate` left in the system temp folder |
 | `npm run wiki -- lint [<file>]` | Checks the research wiki; `--fix` applies the safe fixes first |
 | `npm run wiki -- review` | Lists what the weekly review of the research wiki settles |

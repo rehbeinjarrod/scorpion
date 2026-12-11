@@ -9,8 +9,9 @@ docs/.obsidian/workspace.json
 docs/.obsidian/workspaces.json
 docs/.obsidian/appearance.json
 
-# Plugin eval run output
+# Plugin eval run output, and the eval plugin generated from .claude/
 plugin/evals/results/
+evals/plugin/
 
 node_modules/
 .DS_Store

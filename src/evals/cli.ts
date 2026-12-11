@@ -1,4 +1,10 @@
+import { readdir } from "node:fs/promises";
+import { resolve } from "node:path";
+import { GitError } from "../git/run.ts";
+import { casesFolder, isEvalCase } from "./cases.ts";
 import { evalState, ledgerPath } from "./check.ts";
+import { RepoFiles } from "./repo-files.ts";
+import { overlayFolder, scaffold } from "./workspace.ts";
 
 export type EvalsInput = {
   args: readonly string[];
@@ -34,21 +40,78 @@ Commands:
           exits 1 when there are any findings. A step of check.
   stale   List the stale cases, each with its current hash, as JSON. Exits
           0; exits 2 when the inputs can't be read, saying why.
+  scaffold <case> <workspace>
+          Lay a case's workspace: every file on the list in
+          src/evals/workspace.ts, the fixture wiki evals/fixtures/wiki as
+          docs/research, and from node_modules only the production packages
+          package-lock.json lists; then the case's own files from
+          <case>/${overlayFolder}/, over them. Reads the same files git sees as
+          the hash. <case> is a folder ${casesFolder}/<skill>/<case> holding a
+          case.yaml or a prompt.md, and <workspace> an empty folder. A case's
+          scaffold_script runs it from the repo root. Exits 2, saying why, on
+          a missing case, a workspace that isn't an empty folder, or when git
+          fails.
 `;
 
 export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
   if (input.args.includes("--help"))
     return { exitCode: 0, stdout: usage, stderr: "" };
   const [command, ...rest] = input.args;
-  if (rest.length > 0) return { exitCode: 2, stdout: "", stderr: usage };
+  const env = input.childEnv ?? process.env;
+  if (command !== "scaffold" && rest.length > 0)
+    return { exitCode: 2, stdout: "", stderr: usage };
   switch (command) {
     case "check":
-      return check(input.repoRoot, input.childEnv ?? process.env);
+      return check(input.repoRoot, env);
     case "stale":
-      return stale(input.repoRoot, input.childEnv ?? process.env);
+      return stale(input.repoRoot, env);
+    case "scaffold":
+      return scaffoldCase(input.repoRoot, rest, env);
     default:
       return { exitCode: 2, stdout: "", stderr: usage };
   }
+}
+
+const caseFolder = new RegExp(`^${casesFolder}/[^/.][^/]*/[^/.][^/]*$`);
+
+async function scaffoldCase(
+  repoRoot: string,
+  args: readonly string[],
+  env: NodeJS.ProcessEnv,
+): Promise<EvalsOutput> {
+  const [evalCase, workspace, ...extra] = args;
+  if (
+    evalCase === undefined ||
+    workspace === undefined ||
+    extra.length > 0 ||
+    !caseFolder.test(evalCase)
+  )
+    return { exitCode: 2, stdout: "", stderr: usage };
+  if (!(await isEvalCase(repoRoot, evalCase)))
+    return refuse(
+      `${evalCase}: is no eval case: it has no case.yaml or prompt.md`,
+    );
+  const target = resolve(repoRoot, workspace);
+  if (!(await isEmptyFolder(target)))
+    return refuse(`${workspace}: isn't an empty folder`);
+  let files: RepoFiles;
+  try {
+    files = await RepoFiles.list(repoRoot, env);
+  } catch (error) {
+    if (!(error instanceof GitError)) throw error;
+    return refuse(error.message);
+  }
+  await scaffold(repoRoot, files, evalCase, target);
+  return { exitCode: 0, stdout: "", stderr: "" };
+}
+
+function refuse(reason: string): EvalsOutput {
+  return { exitCode: 2, stdout: "", stderr: `${reason}\n` };
+}
+
+async function isEmptyFolder(path: string): Promise<boolean> {
+  const entries = await readdir(path).catch(() => undefined);
+  return entries?.length === 0;
 }
 
 async function check(
