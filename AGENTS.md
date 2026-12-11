@@ -16,7 +16,7 @@ A requirements management product, built by agents from the docs in this repo.
 | `docs/templates/product/` | output | Templates the product ships; tests read them in place as fixtures |
 | `docs/guides/` | output | Diátaxis: `tutorials/`, `how-to/`, `reference/`, `explanation/`. `reference/features/` is the feature map: one file per feature, with its entry points and the tests that pin it |
 | `schemas/` | generated output | JSON Schemas (2020-12) for front matter, generated from the Zod definitions in `src/schemas/` ([ADR 0003](docs/architecture/decisions/0003-zod-as-the-schema-source.md)). |
-| `src/`, `scripts/` | output | Product code, including the shared wiki library in `src/wiki/` and the Markdown parsing, link and heading-anchor checking, and front-matter reading it shares with the always-run checks in `src/markdown/`, and the code commands share for running git in `src/git/`; thin repo scripts such as `scripts/wiki.ts` |
+| `src/`, `scripts/` | output | Product code, including the shared wiki library in `src/wiki/` and the Markdown parsing, link and heading-anchor checking, and front-matter reading it shares with the always-run checks in `src/markdown/`, and the code commands share for running git and naming or marking temporary folders in `src/git/`; thin repo scripts such as `scripts/wiki.ts` |
 | `tests/` | output | Deterministic pass/fail tests |
 | `evals/` | output | Scored evals of the product's LLM behaviour: cases in `cases/`, the fixture wiki they share in `fixtures/wiki/`, results in `ledger.json`, and the generated, git-ignored eval plugin in `plugin/` |
 | `plugin/` | output | Shipped Agent Skills in `skills/<name>/SKILL.md`, with their `claude plugin eval` cases in `evals/`; hooks in `hooks/`; generated bundles in `dist/` |
@@ -53,7 +53,7 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 | `npm run evals -- stale` | Lists the eval cases whose inputs changed since their recorded result |
 | `npm run evals -- scaffold <case> <workspace>` | Lays an eval case's workspace: the fixture wiki, the repo's tooling and the case's own files |
 | `npm run evals -- run --stale`, `--case <glob>` or `--all` | Runs the canary case, then the chosen eval cases, on the pinned `claude`, and records their results in `evals/ledger.json` |
-| `npm run temp -- sweep` | Removes the `scorpion-*` folders a killed run of the tests, `specs pinned` or `mutate` left in the system temp folder |
+| `npm run temp -- sweep` | Removes the `scorpion-*` folders killed runs left in the system temp folder, and the workspaces `evals scaffold` laid anywhere under it |
 | `npm run wiki -- lint [<file>]` | Checks the research wiki; `--fix` applies the safe fixes first |
 | `npm run wiki -- review` | Lists what the weekly review of the research wiki settles |
 | `npm run wiki -- move <page> <folder>` | Moves a wiki page to another PARA folder, changing nothing without `--apply` |

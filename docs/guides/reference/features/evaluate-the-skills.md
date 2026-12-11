@@ -114,7 +114,7 @@ A case's hash covers its own folder, its skill's folder in `.claude/skills/`, ev
 
 Each case runs in a workspace that `scaffold` lays: the shared fixture wiki in `evals/fixtures/wiki/` as `docs/research/`, the wiki's rules file and templates, the ADR rules, the requirement and ADR templates, the repo's `package.json`, lockfile, `src/` and `scripts/`, and the production packages in `node_modules`, so `npm run wiki` works there as in the repo. It reads the same list of files the hash does, in `src/evals/workspace.ts`. Then it lays the case's own files from its `workspace/` folder over them, at the same paths, so `workspace/docs/research/raw/x.md` adds a source to the wiki. A case's `scaffold_script` runs it from the repo root.
 
-- `npm run evals -- scaffold <case> <workspace>` lays a case's workspace.
+- `npm run evals -- scaffold <case> <workspace>` lays a case's workspace. It marks the workspace, so `npm run temp -- sweep` ([Raise a PR and clean up](raise-a-pr-and-clean-up.md)) removes it from the system temp folder once nothing in it has changed for an hour. Delete one laid anywhere else by hand.
 
 - `npm run evals -- run --stale` runs the stale cases and records their results in `evals/ledger.json`. `--case <glob>` runs the cases whose `<skill>/<case>` it matches, alone or with `--stale`, and `--all` runs every case. With none of them it runs nothing, so a paid run never starts by accident. Each case runs with the plugin only; `--no-skill-arm` also runs it with no plugin, to score it against a no-skill baseline. That doubles the cost, so only the baseline run uses it. A case tagged `trigger` runs with the plugin only even then, because the CLI leaves graders on the `Skill` tool unscored when there is a second arm.
 

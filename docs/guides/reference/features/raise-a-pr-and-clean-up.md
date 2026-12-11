@@ -24,6 +24,10 @@ tests:
     name: "it ends by reporting what it updated, deleted, closed, left and couldn't do"
   - file: tests/temp-sweep.test.ts
     name: "removes scorpion-* folders an hour old, with what they hold, and reports them"
+  - file: tests/temp-sweep.test.ts
+    name: "removes workspaces an hour old, at the top of the temp folder and nested in it, and reports them"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves a workspace where only a nested file changed within the hour"
 ---
 
 # Raise a PR and clean up
@@ -40,10 +44,10 @@ A finished ticket taken to an open PR, and everything it left behind tidied up o
 
 Only the operator can start either skill. `/pr` pushes through the checks in [Keep the repo green](keep-the-repo-green.md).
 
-To remove only the temporary folders that killed runs left behind, run `npm run temp -- sweep`.
+To remove only leftover temporary folders, run `npm run temp -- sweep`. It removes the `scorpion-*` folders that killed runs left behind, and the workspaces `evals scaffold` laid ([Evaluate the skills](evaluate-the-skills.md)) anywhere under the system temp folder, once nothing in them has changed for an hour. A workspace inside a `scorpion-*` folder goes only with that folder.
 
 ## What you should see
 
 - **From `/pr`**: the URL of a PR that closes the ticket, and whether Auto-fix is on. When any eval cases are stale, the PR body lists them under `## Stale evals`, for you to run once with `npm run evals -- run --stale`, as in [Evaluate the skills](evaluate-the-skills.md). If it stops first, it says why, such as a blocked ticket or unrelated edits.
 - **From `/clean-up`**: `main` up to date, the merged branch deleted and the ticket closed, then a report that also lists anything it left. It deletes nothing that holds unmerged work.
-- **From the sweep**: JSON lists of the folders it removed and those it couldn't, and exit 1 when there are any of those.
+- **From the sweep**: JSON lists of the folders and workspaces it removed and those it couldn't, and exit 1 when there are any of those.

@@ -1,6 +1,8 @@
 import { lstat, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { sweptFolderPrefix } from "../git/clone.ts";
+import { isMissing, reasonOf } from "./errors.ts";
+import { sweepWorkspaces } from "./workspaces.ts";
 
 export type SweepResult = {
   removed: string[];
@@ -26,13 +28,17 @@ export async function sweepTemp(
       result.removed.push(folder);
     } catch (error) {
       if (isMissing(error)) continue;
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = reasonOf(error);
       result.failed.push({ folder, reason });
     }
   }
-  return result;
-}
-
-function isMissing(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
+  const workspaces = await sweepWorkspaces(
+    tempFolder,
+    now.getTime() - abandonedAfterMs,
+    uid,
+  );
+  return {
+    removed: [...result.removed, ...workspaces.removed],
+    failed: [...result.failed, ...workspaces.failed],
+  };
 }

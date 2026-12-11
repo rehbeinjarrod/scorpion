@@ -1,0 +1,76 @@
+import { lstat, readdir, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { sweptFolderPrefix } from "../git/clone.ts";
+import { isMarkedWorkspace } from "../git/workspace-mark.ts";
+import { isMissing, reasonOf } from "./errors.ts";
+import type { SweepResult } from "./sweep.ts";
+
+export async function sweepWorkspaces(
+  tempFolder: string,
+  cutoffMs: number,
+  uid: number,
+): Promise<SweepResult> {
+  const result: SweepResult = { removed: [], failed: [] };
+  for (const folder of await findWorkspaces(tempFolder, uid)) {
+    try {
+      if (await changedAfter(folder, cutoffMs)) continue;
+      await rm(folder, { recursive: true });
+      result.removed.push(folder);
+    } catch (error) {
+      if (isMissing(error)) continue;
+      result.failed.push({ folder, reason: reasonOf(error) });
+    }
+  }
+  return result;
+}
+
+async function findWorkspaces(
+  tempFolder: string,
+  uid: number,
+): Promise<string[]> {
+  const found: string[] = [];
+  for (const name of await readableSubfolders(tempFolder)) {
+    if (goesByItsOwnAge(name)) continue;
+    found.push(...(await workspacesIn(join(tempFolder, name), uid)));
+  }
+  return found;
+}
+
+function goesByItsOwnAge(topLevelName: string): boolean {
+  return topLevelName.startsWith(sweptFolderPrefix);
+}
+
+async function workspacesIn(folder: string, uid: number): Promise<string[]> {
+  if (!(await isOwnedBy(folder, uid))) return [];
+  if (await isMarkedWorkspace(folder)) return [folder];
+  const found: string[] = [];
+  for (const name of await readableSubfolders(folder))
+    found.push(...(await workspacesIn(join(folder, name), uid)));
+  return found;
+}
+
+async function readableSubfolders(folder: string): Promise<string[]> {
+  try {
+    const entries = await readdir(folder, { withFileTypes: true });
+    return entries
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+async function isOwnedBy(folder: string, uid: number): Promise<boolean> {
+  const stats = await lstat(folder).catch(() => undefined);
+  return stats?.uid === uid;
+}
+
+async function changedAfter(path: string, cutoffMs: number): Promise<boolean> {
+  const stats = await lstat(path);
+  if (stats.mtimeMs > cutoffMs) return true;
+  if (!stats.isDirectory()) return false;
+  for (const name of await readdir(path))
+    if (await changedAfter(join(path, name), cutoffMs)) return true;
+  return false;
+}
