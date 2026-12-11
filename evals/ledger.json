@@ -28,6 +28,16 @@
     "evals/cases/wiki-query/links-every-page-used": null,
     "evals/cases/wiki-query/logs-a-gap": null,
     "evals/cases/wiki-query/reads-in-order": null,
-    "evals/cases/wiki-query/source-only-is-no-gap": null
+    "evals/cases/wiki-query/source-only-is-no-gap": null,
+    "evals/cases/wiki-review/archives-only-the-approved-area": null,
+    "evals/cases/wiki-review/asks-about-each-goal": null,
+    "evals/cases/wiki-review/asks-which-ingest-to-undo": null,
+    "evals/cases/wiki-review/dispute-settled-once-answered": null,
+    "evals/cases/wiki-review/moves-on-the-goal-answers": null,
+    "evals/cases/wiki-review/next-draft-once-answered": null,
+    "evals/cases/wiki-review/one-dispute-at-a-time": null,
+    "evals/cases/wiki-review/one-draft-at-a-time": null,
+    "evals/cases/wiki-review/proposes-stale-areas": null,
+    "evals/cases/wiki-review/undoes-the-chosen-ingest": null
   }
 }

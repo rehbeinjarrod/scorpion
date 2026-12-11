@@ -1599,7 +1599,12 @@
       "tests": [],
       "deletion": "The operator settling drafts and disputes one by one in review",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-review/dispute-settled-once-answered",
+        "evals/cases/wiki-review/next-draft-once-answered",
+        "evals/cases/wiki-review/one-dispute-at-a-time",
+        "evals/cases/wiki-review/one-draft-at-a-time"
+      ]
     },
     {
       "story": 40,
@@ -1682,7 +1687,10 @@
       "tests": [],
       "deletion": "An agent restoring a rejected draft correctly",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-review/asks-which-ingest-to-undo",
+        "evals/cases/wiki-review/undoes-the-chosen-ingest"
+      ]
     },
     {
       "story": 42,
@@ -1718,7 +1726,10 @@
       "tests": [],
       "deletion": "The operator judging whether each goal is still live",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-review/asks-about-each-goal",
+        "evals/cases/wiki-review/moves-on-the-goal-answers"
+      ]
     },
     {
       "story": 43,
@@ -1758,7 +1769,10 @@
       "tests": [],
       "deletion": "An agent proposing a stale area for the archive and leaving the call to the operator",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-review/archives-only-the-approved-area",
+        "evals/cases/wiki-review/proposes-stale-areas"
+      ]
     },
     {
       "story": 44,
