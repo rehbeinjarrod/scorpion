@@ -42,6 +42,16 @@ tests:
   - file: tests/evals.test.ts
     name: "on a failed canary, runs nothing else, records nothing and exits 1"
   - file: tests/evals.test.ts
+    name: "names each scored grader that failed in any run of a canary that scores below 1"
+  - file: tests/evals.test.ts
+    name: "gives each run of claude a fresh TMPDIR in the home folder, outside /tmp, /var/tmp and /dev/shm"
+  - file: tests/evals.test.ts
+    name: "removes the TMPDIR it gave claude after a failed run too"
+  - file: tests/evals.test.ts
+    name: "keeps a case's result when its TMPDIR can't be removed"
+  - file: tests/evals.test.ts
+    name: "says in its help where the run folder goes, and why"
+  - file: tests/evals.test.ts
     name: "leaves a case unchanged and lists it to rerun when its run ends on an error, partial or skipped paid graders, or prints no result"
   - file: tests/evals.test.ts
     name: "records a failing case's score and exits 1"
@@ -69,6 +79,8 @@ tests:
     name: "passes the chosen scope and case glob to evals run, and --no-skill-arm only when asked"
   - file: tests/evals-workflow.test.ts
     name: "fails when evals run exits non-zero, and then still lands whatever the run recorded"
+  - file: tests/evals-workflow.test.ts
+    name: "keeps the eval result files as an artifact, whether or not the run passed"
   - file: tests/evals-workflow.test.ts
     name: "commits the ledger update to a branch of its own and opens a PR for it to main"
   - file: tests/evals-workflow.test.ts
@@ -106,9 +118,11 @@ Each case runs in a workspace that `scaffold` lays: the shared fixture wiki in `
 
 - `npm run evals -- run --stale` runs the stale cases and records their results in `evals/ledger.json`. `--case <glob>` runs the cases whose `<skill>/<case>` it matches, alone or with `--stale`, and `--all` runs every case. With none of them it runs nothing, so a paid run never starts by accident. Each case runs with the plugin only; `--no-skill-arm` also runs it with no plugin, to score it against a no-skill baseline. That doubles the cost, so only the baseline run uses it. A case tagged `trigger` runs with the plugin only even then, because the CLI leaves graders on the `Skill` tool unscored when there is a second arm.
 
-- The **Evals** workflow in GitHub Actions runs `evals run` on the operator's Claude subscription. Start it by hand, from `main`; it waits for the `evals` environment's reviewer. It runs the stale cases unless you choose `case` with a glob, or `all`, and runs the no-skill arm only when you tick it. It authenticates with the `evals` environment's `CLAUDE_CODE_OAUTH_TOKEN` secret, from `claude setup-token`, and sets no `ANTHROPIC_API_KEY`, which would win over the token. It installs `bubblewrap` and `socat` for the CLI's Bash sandbox, and leaves no token with write access in `.git/config` while the cases run. Whatever the run recorded, even when it fails, it keeps `evals/ledger.json` as an artifact and opens a PR with it to `main` from an `evals-ledger-<run id>` branch. CI doesn't start on a PR the job opens: close and reopen it to run CI. The job fails when `evals run` does.
+- The **Evals** workflow in GitHub Actions runs `evals run` on the operator's Claude subscription. Start it by hand, from `main`; it waits for the `evals` environment's reviewer. It runs the stale cases unless you choose `case` with a glob, or `all`, and runs the no-skill arm only when you tick it. It authenticates with the `evals` environment's `CLAUDE_CODE_OAUTH_TOKEN` secret, from `claude setup-token`, and sets no `ANTHROPIC_API_KEY`, which would win over the token. It installs `bubblewrap` and `socat` for the CLI's Bash sandbox, and leaves no token with write access in `.git/config` while the cases run. Whatever the run recorded, even when it fails, it keeps `evals/ledger.json` as an artifact and opens a PR with it to `main` from an `evals-ledger-<run id>` branch. It also keeps the CLI's result files as the `evals-results` artifact, so you can read why a case failed. CI doesn't start on a PR the job opens: close and reopen it to run CI. The job fails when `evals run` does.
 
-`run` generates the eval plugin into the git-ignored `evals/plugin/`, with every case in its `evals/` folder, and runs each case there with the `claude` CLI pinned in `node_modules`, never a global one. It passes `--scaffold`, `--trust-plugin`, `--no-publish`, `--json`, the pinned `--model` and `--judge-model`, and `--max-cost-usd 10` as a size guard on each case, not on the whole run. It grants each case, with `--allow-tools`, only the gated tools its own `allowed_tools` lists, such as `Bash`, `Write` or `Edit`, since `allowed_tools` can't grant those itself. Runs count against the Claude account's usage. It first runs the canary case, `evals/cases/canary/bash-works`, tagged `canary` and with no story tag: it runs `npm run wiki -- lint` ([Keep the wiki sound](keep-the-wiki-sound.md)) and writes a file through Bash. When the canary fails, nothing is recorded; when the scope picks no case, not even the canary runs. Each result is saved as soon as its case ends. A case's `scaffold_script` finds the repo from its own place in `evals/plugin/evals/<skill>/<case>/`, as the canary's `scaffold.sh` does.
+`run` generates the eval plugin into the git-ignored `evals/plugin/`, with every case in its `evals/` folder, and runs each case there with the `claude` CLI pinned in `node_modules`, never a global one. It passes `--scaffold`, `--trust-plugin`, `--no-publish`, `--json`, the pinned `--model` and `--judge-model`, and `--max-cost-usd 10` as a size guard on each case, not on the whole run. It grants each case, with `--allow-tools`, only the gated tools its own `allowed_tools` lists, such as `Bash`, `Write` or `Edit`, since `allowed_tools` can't grant those itself. Runs count against the Claude account's usage. It first runs the canary case, `evals/cases/canary/bash-works`, tagged `canary` and with no story tag: it runs `npm run wiki -- lint` ([Keep the wiki sound](keep-the-wiki-sound.md)) and writes a file through Bash. When the canary fails, nothing is recorded, and a canary that scored below 1 has its failed graders named; when the scope picks no case, not even the canary runs. Each result is saved as soon as its case ends. A case's `scaffold_script` finds the repo from its own place in `evals/plugin/evals/<skill>/<case>/`, as the canary's `scaffold.sh` does.
+
+Each `claude` gets a fresh `TMPDIR`, `~/.scorpion-evals-*`, removed when it ends. The CLI lays the workspace there, and its sandbox denies Bash all writes to `/tmp`, `/var/tmp` and `/dev/shm`, so in the system temp folder the workspace would be read-only. A killed run, or a failed removal, leaves the folder behind: delete it by hand. The CLI writes its result files, with each grader's verdict, to `evals/plugin/evals/results/`, which the next run removes.
 
 Add a new case with a `null` entry in `evals/ledger.json`: it stays stale until it runs. The CLI stops each run after 300 seconds unless the case sets `timeout_seconds`, and a run that times out isn't recorded, so give a case with 60 or more `max_turns` at least 900. Tag a case that covers a story `spec:<slug>` and `story:<n><part>`.
 

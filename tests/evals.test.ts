@@ -9,6 +9,7 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -1005,6 +1006,8 @@ type Canned = {
   error?: string;
   skippedPaidGraders?: boolean;
   withoutError?: string;
+  graders?: { name: string; passed: boolean; scored?: boolean }[][];
+  withoutGraders?: { name: string; passed: boolean }[];
 };
 
 function canned(name: string, result: Canned = {}): string {
@@ -1014,6 +1017,7 @@ function canned(name: string, result: Canned = {}): string {
     ...(i === 0 && result.skippedPaidGraders
       ? { skippedPaidGraders: true }
       : {}),
+    ...(result.graders ? { graders: result.graders[i] } : {}),
   }));
   return JSON.stringify({
     schemaVersion: 1,
@@ -1026,7 +1030,13 @@ function canned(name: string, result: Canned = {}): string {
         aggregates: { score: result.score ?? 1 },
         arms: {
           with: runs,
-          without: [{ score: 0, error: result.withoutError ?? null }],
+          without: [
+            {
+              score: 0,
+              error: result.withoutError ?? null,
+              graders: result.withoutGraders ?? [],
+            },
+          ],
         },
       },
     ],
@@ -1039,7 +1049,10 @@ case_dir=$(dirname "$3")
 name="$(basename "$(dirname "$case_dir")")__$(basename "$case_dir")"
 printf '%s\\n' "$*" >> "$here/claude-calls.log"
 printf '%s\\n' "$CHILD_ENV_MARK" >> "$here/claude-env.log"
+printf '%s\\n' "$TMPDIR" >> "$here/claude-temp-folders.log"
+mkdir "$TMPDIR/claude-eval-1" && echo left > "$TMPDIR/claude-eval-1/behind.txt"
 if [ -e "$here/claude-results/$name.stderr" ]; then cat "$here/claude-results/$name.stderr" >&2; fi
+if [ -e "$here/claude-results/$name.lock" ]; then chmod 555 "$TMPDIR/claude-eval-1"; fi
 if [ -e "$here/claude-results/$name.uninstall" ]; then rm "$0"; fi
 cat "$here/claude-results/$name.json"
 `;
@@ -1070,7 +1083,7 @@ async function makeRunRepo(
 async function run(
   root: string,
   args: string[],
-  extraEnv: Record<string, string> = {},
+  extraEnv: NodeJS.ProcessEnv = {},
 ) {
   const globalBin = await makeTempFolder("evals-global-bin");
   await writeFile(join(globalBin, "claude"), globalClaude);
@@ -1078,13 +1091,16 @@ async function run(
   const result = await runEvals({
     args: ["run", ...args],
     repoRoot: root,
-    childEnv: cleanEnv({
-      PATH: `${globalBin}:${process.env.PATH}`,
-      GLOBAL_CLAUDE_LOG: join(root, "global-calls.log"),
-      GITHUB_ACTIONS: "",
-      CHILD_ENV_MARK: "passed",
+    childEnv: {
+      ...cleanEnv({
+        HOME: await makeTempFolder("evals-home"),
+        PATH: `${globalBin}:${process.env.PATH}`,
+        GLOBAL_CLAUDE_LOG: join(root, "global-calls.log"),
+        GITHUB_ACTIONS: "",
+        CHILD_ENV_MARK: "passed",
+      }),
       ...extraEnv,
-    }),
+    },
   });
   return result;
 }
@@ -1094,6 +1110,17 @@ async function calls(root: string): Promise<string[]> {
     () => "",
   );
   return log.split("\n").filter(Boolean);
+}
+
+async function tempFoldersGiven(root: string): Promise<string[]> {
+  const log = await readFile(join(root, "claude-temp-folders.log"), "utf8");
+  return log.split("\n").filter(Boolean);
+}
+
+async function removeLeftInRealHome(root: string): Promise<void> {
+  for (const folder of await tempFoldersGiven(root))
+    if (folder.startsWith(join(homedir(), ".scorpion-evals-")))
+      await rm(folder, { recursive: true, force: true });
 }
 
 async function ledgerCases(root: string): Promise<Record<string, unknown>> {
@@ -1326,6 +1353,101 @@ describe("evals run", () => {
     );
   });
 
+  test("names each scored grader that failed in any run of a canary that scores below 1", async () => {
+    const root = await makeRunRepo({
+      [canary]: {
+        score: 0.75,
+        runs: 2,
+        graders: [
+          [
+            { name: "ran-the-lint", passed: true },
+            { name: "wrote-the-file", passed: false },
+            { name: "only-an-indicator", passed: false, scored: false },
+          ],
+          [
+            { name: "wrote-the-file", passed: false, scored: true },
+            { name: "wrote-through-bash", passed: false },
+          ],
+        ],
+        withoutGraders: [{ name: "failed-without-the-plugin", passed: false }],
+      },
+    });
+    const result = await run(root, ["--all", "--no-skill-arm"]);
+    assert.equal(result.exitCode, 1);
+    assert.match(
+      result.stderr,
+      /nothing recorded: it scored 0\.75, failing wrote-the-file, wrote-through-bash\n$/,
+    );
+  });
+
+  test("gives each run of claude a fresh TMPDIR in the home folder, outside /tmp, /var/tmp and /dev/shm", async () => {
+    const root = await makeRunRepo({ [capture]: {} });
+    const args = ["--case", "wiki-capture/report"];
+    try {
+      assert.equal((await run(root, args, { HOME: undefined })).exitCode, 0);
+      const home = await makeTempFolder("evals-other-home");
+      assert.equal((await run(root, args, { HOME: home })).exitCode, 0);
+      const given = await tempFoldersGiven(root);
+      assert.equal(new Set(given).size, 4);
+      assert.deepEqual(given.map(dirname), [homedir(), homedir(), home, home]);
+      for (const folder of given.slice(0, 2)) {
+        assert.doesNotMatch(folder, /^\/(tmp|var\/tmp|dev\/shm)(\/|$)/);
+        await assert.rejects(readdir(folder), { code: "ENOENT" });
+      }
+      assert.deepEqual(await readdir(home), []);
+    } finally {
+      await removeLeftInRealHome(root);
+    }
+  });
+
+  test("says in its help where the run folder goes, and why", async () => {
+    const root = await makeTempFolder("evals-help");
+    const { stdout } = await run(root, ["--help"]);
+    const help = stdout.replace(/\s+/g, " ");
+    assert.match(help, /fresh TMPDIR, ~\/\.scorpion-evals-\*/);
+    assert.match(
+      help,
+      /denies Bash all writes to \/tmp, \/var\/tmp and \/dev\/shm/,
+    );
+  });
+
+  test("keeps a case's result when its TMPDIR can't be removed", async () => {
+    const root = await makeRunRepo({ [capture]: {} });
+    await write(root, { "claude-results/wiki-capture__report.lock": "" });
+    const home = await makeTempFolder("evals-locked-home");
+    const result = await run(root, ["--case", "wiki-capture/report"], {
+      HOME: home,
+    });
+    const left = await readdir(home);
+    for (const folder of left)
+      await chmod(join(home, folder, "claude-eval-1"), 0o755);
+    assert.equal(left.length, 1);
+    assert.equal(result.exitCode, 0, result.stdout);
+    assert.notEqual((await ledgerCases(root))[capture], null);
+  });
+
+  test("removes the TMPDIR it gave claude after a failed run too", async () => {
+    const failures: [Record<string, Canned | string>, number][] = [
+      [{ [canary]: { score: 0 } }, 1],
+      [{ [capture]: { error: "API Error: 429" } }, 2],
+      [{ [capture]: "not json" }, 2],
+    ];
+    for (const [results, runs] of failures) {
+      const root = await makeRunRepo(results);
+      const home = await makeTempFolder("evals-failed-home");
+      const args = ["--case", "wiki-capture/report"];
+      assert.equal((await run(root, args, { HOME: home })).exitCode, 1);
+      assert.equal((await tempFoldersGiven(root)).length, runs);
+      assert.deepEqual(await readdir(home), []);
+    }
+    const root = await makeRunRepo({});
+    await write(root, { "claude-results/canary__bash-works.uninstall": "" });
+    const home = await makeTempFolder("evals-unstarted-home");
+    const result = await run(root, ["--all"], { HOME: home });
+    assert.match(JSON.parse(result.stdout).rerun[0].reason, /couldn't start/);
+    assert.deepEqual(await readdir(home), []);
+  });
+
   test("a canary that ends on an error or partial fails the run too", async () => {
     for (const bad of [{ error: "API Error: 429" }, { partial: true }]) {
       const root = await makeRunRepo({ [canary]: bad, [capture]: {} });
@@ -1377,6 +1499,15 @@ describe("evals run", () => {
       },
       { costUsd: 1, cases: [{ aggregates: { score: 1 }, arms: {} }] },
       { costUsd: 1, cases: [{ aggregates: { score: 1 }, arms: { with: [] } }] },
+      {
+        costUsd: 1,
+        cases: [
+          {
+            aggregates: { score: 1 },
+            arms: { with: [{ graders: [{ name: "no-verdict" }] }] },
+          },
+        ],
+      },
     ];
     for (const shape of shapes) {
       const root = await makeRunRepo({ [capture]: JSON.stringify(shape) });

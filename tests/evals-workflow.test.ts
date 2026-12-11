@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
+import { evalPluginFolder, pluginCasesFolder } from "../src/evals/plugin.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
@@ -65,6 +66,16 @@ function expression(body: string): string {
 
 const evalsStep = () => stepRunning(/npm run evals -- run/);
 const ledgerStep = () => stepRunning(/gh pr create/);
+
+async function uploadOf(artifact: string): Promise<Step> {
+  const step = (await onlyJob()).steps.find(
+    (s) =>
+      s.uses?.startsWith("actions/upload-artifact@") &&
+      s.with?.name === artifact,
+  );
+  assert.ok(step, artifact);
+  return step;
+}
 
 /** Runs a step's script as GitHub does under `shell: bash`. */
 function runScript(
@@ -242,14 +253,24 @@ describe("the evals workflow", () => {
     const at = (s: Step) => steps.findIndex((t) => t.run === s.run);
     assert.ok(at(ledger) > at(step));
     assert.equal(ledger.if, expression("!cancelled()"));
-    const upload = steps.find((s) =>
-      s.uses?.startsWith("actions/upload-artifact@"),
+    const upload = await uploadOf("evals-ledger");
+    assert.equal(upload.if, expression("!cancelled()"));
+    assert.equal(upload.with?.path, "evals/ledger.json");
+  });
+
+  test("keeps the eval result files as an artifact, whether or not the run passed", async () => {
+    const upload = await uploadOf("evals-results");
+    assert.equal(upload.if, expression("!cancelled()"));
+    assert.equal(
+      upload.with?.path,
+      `${evalPluginFolder}/${pluginCasesFolder}/results/`,
     );
-    assert.equal(upload?.if, expression("!cancelled()"));
-    assert.deepEqual(upload?.with, {
-      name: "evals-ledger",
-      path: "evals/ledger.json",
-    });
+    const { steps } = await onlyJob();
+    const evals = await evalsStep();
+    assert.ok(
+      steps.findIndex((s) => s.name === upload.name) >
+        steps.findIndex((s) => s.run === evals.run),
+    );
   });
 
   test("commits the ledger update to a branch of its own and opens a PR for it to main", async () => {
