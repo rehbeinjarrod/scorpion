@@ -190,7 +190,7 @@ describe("the evals workflow", () => {
     assert.ok(install >= 0 && install < ci && ci < evals, runs.join("\n---\n"));
   });
 
-  test("checks that bwrap starts before running the cases, and lifts the AppArmor user namespace restriction only when it can't", async () => {
+  test("checks that a user namespace starts inside bwrap before running the cases, and lifts the AppArmor restrictions on it only when one can't", async () => {
     const step = await stepRunning(/\bbwrap\b/);
     const runs = (await onlyJob()).steps.flatMap((s) => (s.run ? [s.run] : []));
     const install = runs.findIndex((r) => /apt-get install/.test(r));
@@ -199,9 +199,11 @@ describe("the evals workflow", () => {
     assert.ok(install < at && at < evals, runs.join("\n---\n"));
     const lift = [
       "[sysctl][-w][kernel.apparmor_restrict_unprivileged_userns=0]",
+      "[apparmor_parser][-R][/etc/apparmor.d/bwrap-userns-restrict]",
     ];
     const scenarios: {
       bwrap: string;
+      sudoExits?: Record<string, number>;
       exitCode: number;
       sudoCalls: string[];
       probes: number;
@@ -214,9 +216,16 @@ describe("the evals workflow", () => {
         probes: 2,
       },
       { bwrap: "exit 1", exitCode: 1, sudoCalls: lift, probes: 2 },
+      {
+        bwrap: "exit 1",
+        sudoExits: { apparmor_parser: 1 },
+        exitCode: 1,
+        sudoCalls: lift,
+        probes: 2,
+      },
     ];
-    for (const { bwrap, exitCode, sudoCalls, probes } of scenarios) {
-      const bin = await fakeBin("sudo");
+    for (const { bwrap, sudoExits, exitCode, sudoCalls, probes } of scenarios) {
+      const bin = await fakeBin("sudo", sudoExits);
       await writeFile(
         join(bin, "bwrap"),
         `#!/bin/sh
@@ -231,7 +240,16 @@ ${bwrap}
       });
       assert.equal(result.status === 0 ? 0 : 1, exitCode, bwrap);
       assert.deepEqual(await logOf(bin, "sudo"), sudoCalls, bwrap);
-      assert.equal((await logOf(bin, "bwrap")).length, probes, bwrap);
+      const probed = await logOf(bin, "bwrap");
+      assert.equal(probed.length, probes, bwrap);
+      for (const args of probed) {
+        assert.match(args, /\[--proc\]\[\/proc\]/, bwrap);
+        assert.match(
+          args,
+          /\[--\]\[unshare\]\[--user\]\[--map-root-user\]\[true\]$/,
+          bwrap,
+        );
+      }
     }
   });
 

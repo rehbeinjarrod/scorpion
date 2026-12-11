@@ -42,17 +42,26 @@ jobs:
           cache: npm
       # The claude CLI's Bash sandbox on Linux.
       - run: sudo apt-get update && sudo apt-get install --yes bubblewrap socat
-      # Recent Ubuntu sets kernel.apparmor_restrict_unprivileged_userns=1, which
-      # denies bwrap the user namespace it needs, so every sandboxed Bash command
-      # would fail.
+      # The sandbox runs apply-seccomp inside bwrap, which needs a second user
+      # namespace with CAP_SYS_ADMIN in it, so the probe nests one and maps root
+      # in it, as that step does.
+      # Ubuntu 26.04 blocks it twice: kernel.apparmor_restrict_unprivileged_userns=1
+      # denies the namespace to unconfined programs, and the bwrap-userns-restrict
+      # profile, which attaches to bwrap by path whatever the sysctl says, runs
+      # everything bwrap starts under unpriv_bwrap, which denies every capability.
       - name: Check that the Bash sandbox starts
         run: |
-          probe() { bwrap --ro-bind / / --dev /dev --unshare-net true; }
-          if probe; then echo "bwrap starts"; exit 0; fi
-          echo "bwrap can't start: lifting the AppArmor user namespace restriction"
+          probe() {
+            bwrap --ro-bind / / --dev /dev --proc /proc --unshare-net \
+              -- unshare --user --map-root-user true
+          }
+          if probe; then echo "a user namespace starts inside bwrap"; exit 0; fi
+          echo "a user namespace can't start inside bwrap: lifting the AppArmor restrictions"
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict ||
+            echo "couldn't unload the bwrap-userns-restrict profile"
           probe
-          echo "bwrap starts with the restriction lifted"
+          echo "a user namespace starts inside bwrap with the restrictions lifted"
       - run: npm ci
       # With an ANTHROPIC_API_KEY set, claude would use it over this token.
       - env:
