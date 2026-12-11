@@ -16,3 +16,4 @@ execution:
     finished: its other finding still has to be promoted.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 60
+  timeout_seconds: 900

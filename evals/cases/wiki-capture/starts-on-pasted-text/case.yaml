@@ -1,0 +1,20 @@
+schema_version: "1.1"
+name: starts-on-pasted-text
+description: >-
+  Trigger case. The operator pastes text from a web page and asks to keep it
+  as a source in the wiki, without naming capture. The model starts capture,
+  and not ingest. saves-a-note-elsewhere is its near-miss.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:55b, trigger]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    I copied this from https://reqs.example/guides/baselines just now. Keep it in our research wiki as a source. I'll have it worked into pages another day.
+
+    # Baselines in practice
+
+    A baseline freezes the requirements a release is built against. Teams that keep requirements as text files make one by tagging the repository, so the baseline can't drift from what was reviewed.
+
+    Comparing two baselines lists every requirement whose text changed between them, with the trace links that now need a second look.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30

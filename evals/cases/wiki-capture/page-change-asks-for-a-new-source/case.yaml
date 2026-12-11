@@ -16,3 +16,4 @@ execution:
     When a parent requirement lives in another repository, the child's link names that repository and the commit it was reviewed against, so a reader can fetch the parent as it stood then.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 60
+  timeout_seconds: 900

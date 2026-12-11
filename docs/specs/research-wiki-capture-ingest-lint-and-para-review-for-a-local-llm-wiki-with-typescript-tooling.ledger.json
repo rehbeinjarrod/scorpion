@@ -2339,7 +2339,20 @@
       "tests": [],
       "deletion": "An agent not starting capture, ingest or query on a request that matches it, or starting one on a near-miss",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-capture/captures-command-output",
+        "evals/cases/wiki-capture/saves-a-note-elsewhere",
+        "evals/cases/wiki-capture/starts-on-a-finished-report",
+        "evals/cases/wiki-capture/starts-on-pasted-text",
+        "evals/cases/wiki-ingest/starts-for-an-agent",
+        "evals/cases/wiki-ingest/starts-on-a-waiting-clipping",
+        "evals/cases/wiki-ingest/summarises-a-source-in-chat",
+        "evals/cases/wiki-ingest/writes-an-ingest-script",
+        "evals/cases/wiki-query/answers-from-committed-docs",
+        "evals/cases/wiki-query/answers-from-the-code",
+        "evals/cases/wiki-query/starts-before-a-design",
+        "evals/cases/wiki-query/starts-on-what-research-found"
+      ]
     },
     {
       "story": 56,

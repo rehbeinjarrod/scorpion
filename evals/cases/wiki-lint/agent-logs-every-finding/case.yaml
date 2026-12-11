@@ -16,3 +16,4 @@ execution:
     Lint the research wiki.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 60
+  timeout_seconds: 900

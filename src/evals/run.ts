@@ -6,6 +6,7 @@ import type { EvalLedger } from "../schemas/eval-ledger.ts";
 import { casesFolder, type EvalCase } from "./cases.ts";
 import { evalState, type HashedCase, ledgerPath } from "./check.ts";
 import { reasonOf } from "./files.ts";
+import { triggerTag } from "./hash.ts";
 import { type EvalsOutput, refuse } from "./output.ts";
 import {
   evalPluginFolder,
@@ -141,7 +142,9 @@ async function runCase(
         "--max-cost-usd",
         String(maxCostUsd),
         "--ablation",
-        options.noSkillArm ? "with-without" : "none",
+        options.noSkillArm && !evalCase.tags.includes(triggerTag)
+          ? "with-without"
+          : "none",
         ...grants(evalCase),
         "--json",
       ],

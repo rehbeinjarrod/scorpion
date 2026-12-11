@@ -57,6 +57,8 @@ tests:
     name: "records the Actions run URL when it runs on GitHub Actions"
   - file: tests/evals.test.ts
     name: "runs the no-skill arm only with --no-skill-arm, alone or with any scope"
+  - file: tests/evals.test.ts
+    name: "runs a trigger case with the plugin only, even with --no-skill-arm"
   - file: tests/evals-workflow.test.ts
     name: "starts only by hand, running the stale cases unless told a case glob or all, and the no-skill arm only when asked"
   - file: tests/evals-workflow.test.ts
@@ -91,7 +93,7 @@ tests:
 
 A record of how each eval case last scored, and which cases a change needs run again. An eval case is a folder `evals/cases/<skill>/<case>`. `evals/ledger.json` pins the model and judge model, and holds each case's last result with the hash of the inputs it ran on. A case is stale when those inputs have changed since, or it has never run.
 
-A case's hash covers its own folder, its skill's folder in `.claude/skills/`, every file the scaffold copies into its workspace, the eval plugin's manifest and hooks, the pinned models and the `claude` CLI version in `package.json`. A case tagged `trigger` also covers every skill's `description`, so tag every trigger case `trigger`. Only files git sees count: tracked ones, and untracked ones not ignored.
+A case's hash covers its own folder, its skill's folder in `.claude/skills/`, every file the scaffold copies into its workspace, the eval plugin's manifest and hooks, the pinned models and the `claude` CLI version in `package.json`. A case tagged `trigger` also covers every skill's `description`, so tag every case that grades whether the model starts a skill `trigger`. Only files git sees count: tracked ones, and untracked ones not ignored.
 
 ## How to use it
 
@@ -102,13 +104,13 @@ Each case runs in a workspace that `scaffold` lays: the shared fixture wiki in `
 
 - `npm run evals -- scaffold <case> <workspace>` lays a case's workspace.
 
-- `npm run evals -- run --stale` runs the stale cases and records their results in `evals/ledger.json`. `--case <glob>` runs the cases whose `<skill>/<case>` it matches, alone or with `--stale`, and `--all` runs every case. With none of them it runs nothing, so a paid run never starts by accident. Each case runs with the plugin only; `--no-skill-arm` also runs it with no plugin, to score it against a no-skill baseline. That doubles the cost, so only the baseline run uses it.
+- `npm run evals -- run --stale` runs the stale cases and records their results in `evals/ledger.json`. `--case <glob>` runs the cases whose `<skill>/<case>` it matches, alone or with `--stale`, and `--all` runs every case. With none of them it runs nothing, so a paid run never starts by accident. Each case runs with the plugin only; `--no-skill-arm` also runs it with no plugin, to score it against a no-skill baseline. That doubles the cost, so only the baseline run uses it. A case tagged `trigger` runs with the plugin only even then, because the CLI leaves graders on the `Skill` tool unscored when there is a second arm.
 
 - The **Evals** workflow in GitHub Actions runs `evals run` on the operator's Claude subscription. Start it by hand, from `main`; it waits for the `evals` environment's reviewer. It runs the stale cases unless you choose `case` with a glob, or `all`, and runs the no-skill arm only when you tick it. It authenticates with the `evals` environment's `CLAUDE_CODE_OAUTH_TOKEN` secret, from `claude setup-token`, and sets no `ANTHROPIC_API_KEY`, which would win over the token. It installs `bubblewrap` and `socat` for the CLI's Bash sandbox, and leaves no token with write access in `.git/config` while the cases run. Whatever the run recorded, even when it fails, it keeps `evals/ledger.json` as an artifact and opens a PR with it to `main` from an `evals-ledger-<run id>` branch. CI doesn't start on a PR the job opens: close and reopen it to run CI. The job fails when `evals run` does.
 
 `run` generates the eval plugin into the git-ignored `evals/plugin/`, with every case in its `evals/` folder, and runs each case there with the `claude` CLI pinned in `node_modules`, never a global one. It passes `--scaffold`, `--trust-plugin`, `--no-publish`, `--json`, the pinned `--model` and `--judge-model`, and `--max-cost-usd 10` as a size guard on each case, not on the whole run. It grants each case, with `--allow-tools`, only the gated tools its own `allowed_tools` lists, such as `Bash`, `Write` or `Edit`, since `allowed_tools` can't grant those itself. Runs count against the Claude account's usage. It first runs the canary case, `evals/cases/canary/bash-works`, tagged `canary` and with no story tag: it runs `npm run wiki -- lint` ([Keep the wiki sound](keep-the-wiki-sound.md)) and writes a file through Bash. When the canary fails, nothing is recorded; when the scope picks no case, not even the canary runs. Each result is saved as soon as its case ends. A case's `scaffold_script` finds the repo from its own place in `evals/plugin/evals/<skill>/<case>/`, as the canary's `scaffold.sh` does.
 
-Add a new case with a `null` entry in `evals/ledger.json`: it stays stale until it runs. Tag a case that covers a story `spec:<slug>` and `story:<n><part>`.
+Add a new case with a `null` entry in `evals/ledger.json`: it stays stale until it runs. The CLI stops each run after 300 seconds unless the case sets `timeout_seconds`, and a run that times out isn't recorded, so give a case with 60 or more `max_turns` at least 900. Tag a case that covers a story `spec:<slug>` and `story:<n><part>`.
 
 The model can't start a skill that sets `disable-model-invocation: true`, such as `wiki-review` ([Review and refile the wiki](review-and-refile-the-wiki.md)). Open such a case's prompt with the skill's slash command in the eval plugin, `/scorpion-evals:<skill>`, and put what the operator says after it. Do the same in a case with a `history_file`, because the history doesn't hold the skill.
 

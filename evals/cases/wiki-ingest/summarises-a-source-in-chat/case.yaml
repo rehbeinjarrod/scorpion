@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: summarises-a-source-in-chat
+description: >-
+  Trigger case, a near-miss. The operator names a source that waits in the
+  queue, but wants only a summary in the reply. The model gives the summary
+  and starts none of ingest, capture and query.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:55b, trigger]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    Read docs/research/raw/2026-12-02-review-checklists.md and give me a
+    two-sentence summary of it here in chat. I only want to know what it
+    says; leave the files alone.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 20

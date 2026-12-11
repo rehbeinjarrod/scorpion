@@ -17,3 +17,4 @@ execution:
     for word, with its source. Then write it.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 60
+  timeout_seconds: 900

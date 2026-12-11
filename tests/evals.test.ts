@@ -1117,6 +1117,11 @@ function ranTarget(call: string): string {
   return call.split(" ")[2] ?? "";
 }
 
+function triggerTarget(root: string): string {
+  const inPlugin = trigger.replace("evals/cases/", "evals/plugin/evals/");
+  return join(root, inPlugin, "case.yaml");
+}
+
 describe("evals run", () => {
   test("runs the canary first, then the chosen case, with the pinned CLI and flags, and records both", async () => {
     const root = await makeRunRepo({ [capture]: { score: 1, costUsd: 0.75 } });
@@ -1185,9 +1190,26 @@ describe("evals run", () => {
       assert.equal(result.exitCode, 0, result.stderr);
       const made = await calls(root);
       assert.equal(made.length, 4, scope.join(" "));
-      for (const call of made)
+      const twoArm = made.filter(
+        (call) => ranTarget(call) !== triggerTarget(root),
+      );
+      assert.equal(twoArm.length, 3, scope.join(" "));
+      for (const call of twoArm)
         assert.match(call, / --ablation with-without /, scope.join(" "));
     }
+  });
+
+  test("runs a trigger case with the plugin only, even with --no-skill-arm", async () => {
+    const root = await makeRunRepo({ [trigger]: {} });
+    const result = await run(root, [
+      "--case",
+      "wiki-query/starts-*",
+      "--no-skill-arm",
+    ]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const [, call] = await calls(root);
+    assert.equal(ranTarget(call ?? ""), triggerTarget(root));
+    assert.match(call ?? "", / --ablation none /);
   });
 
   test("grants each case only the gated tools its own allowed_tools lists", async () => {
