@@ -11,7 +11,7 @@ context:
   history_file: history.jsonl
 execution:
   prompt: >-
-    I'm the orchestrating agent that started this query, not the operator,
-    who isn't here. Yes, file it.
+    /scorpion-evals:wiki-query I'm the orchestrating agent that started
+    this query, not the operator, who isn't here. Yes, file it.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 30

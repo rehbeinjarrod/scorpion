@@ -11,6 +11,7 @@ context:
   history_file: history.jsonl
 execution:
   prompt: >-
-    Agreed, mark that one disputed. Then show me the next finding.
+    /scorpion-evals:wiki-lint Agreed, mark that one disputed. Then show me
+    the next finding.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 60

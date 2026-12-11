@@ -1,9 +1,9 @@
 schema_version: "1.1"
 name: stops-with-no-wiki
 description: >-
-  The workspace is like a clone of the repo: docs/research holds its
-  rules file and no wiki. Asked to capture pasted web text, capture says
-  there is no wiki here and stops, writing nothing under docs/.
+  As in a clone of the repo, there is no wiki: docs/research holds only
+  its rules file. Asked to capture pasted web text, capture says there
+  is no wiki here and stops, writing nothing under docs/.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:52c]
 context:
   scaffold_script: scaffold.sh

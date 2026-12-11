@@ -57,7 +57,7 @@ Clipping saved to `raw/2026-12-09-trace-links-in-text-files-version-2.md`.
 
 ## [2026-12-09] ingest | Trace links in text files, version 2
 
-Sorted as new. Watched by the operator.
+Sorted as update. Watched by the operator.
 
 - **Source**: [Trace links in text files, version 2](raw/2026-12-09-trace-links-in-text-files-version-2.md)
 - **Pages**: [Trace links in text files, version 2](resources/trace-links-version-2.md) (new)
