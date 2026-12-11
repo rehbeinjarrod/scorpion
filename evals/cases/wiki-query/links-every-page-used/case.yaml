@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: links-every-page-used
+description: >-
+  A question in two halves, each answered by a finding only one page
+  holds: the count of tools is on the link checker page, and clearing a
+  mark at both ends is on the suspect links page. The answer links both
+  pages by their paths from the repo root.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:24b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    Two things from the research wiki, please. How many of the tools we
+    compared store a trace link only in the child? And once a link is
+    marked suspect, does the mark have to be cleared at both ends?
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
