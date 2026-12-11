@@ -122,6 +122,12 @@ function evalCli(
   });
 }
 
+async function removeIfPossible(folder: string): Promise<void> {
+  try {
+    await rm(folder, { recursive: true, force: true, maxRetries: 3 });
+  } catch {}
+}
+
 async function withTempFolder<T>(
   env: NodeJS.ProcessEnv,
   use: (env: NodeJS.ProcessEnv) => Promise<T>,
@@ -132,10 +138,7 @@ async function withTempFolder<T>(
   try {
     return await use({ ...env, TMPDIR: folder });
   } finally {
-    // Throwing here would discard the result of a paid run.
-    await rm(folder, { recursive: true, force: true, maxRetries: 3 }).catch(
-      () => {},
-    );
+    await removeIfPossible(folder);
   }
 }
 
