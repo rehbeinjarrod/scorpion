@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import {
   chmod,
+  cp,
   lutimes,
   mkdir,
   readdir,
@@ -376,5 +377,30 @@ describe("temp sweep of the workspaces evals scaffold lays", () => {
     for (const { reason } of failed) assert.match(reason, /EACCES/);
     assert.equal(result.exitCode, 1);
     assert.ok(existsSync(join(unknown, "package.json")));
+  });
+
+  test("reports workspaces in name order, and doesn't count one already gone as a failure, or as removed", async () => {
+    const temp = await makeTempFolder("sweep");
+    const laid = join(await makeTempFolder("sweep-laid"), "workspace");
+    await layWorkspace(laid);
+    const workspaces = Array.from({ length: 100 }, (_, i) =>
+      join(temp, `workspace-${String(i).padStart(3, "0")}`),
+    );
+    for (const workspace of workspaces.toReversed())
+      await cp(laid, workspace, { recursive: true });
+    await setModified(temp, anHourAgo);
+    const [firstByName, lastByName] = [workspaces[0], workspaces.at(-1)];
+    assert.ok(firstByName && lastByName);
+
+    const sweeping = sweep(temp);
+    await untilGoneOrSettled(firstByName, sweeping);
+    rmSync(lastByName, { recursive: true });
+
+    const result = await sweeping;
+    assert.deepEqual(result.json, {
+      removed: workspaces.slice(0, -1),
+      failed: [],
+    });
+    assert.equal(result.exitCode, 0);
   });
 });
