@@ -190,6 +190,51 @@ describe("the evals workflow", () => {
     assert.ok(install >= 0 && install < ci && ci < evals, runs.join("\n---\n"));
   });
 
+  test("checks that bwrap starts before running the cases, and lifts the AppArmor user namespace restriction only when it can't", async () => {
+    const step = await stepRunning(/\bbwrap\b/);
+    const runs = (await onlyJob()).steps.flatMap((s) => (s.run ? [s.run] : []));
+    const install = runs.findIndex((r) => /apt-get install/.test(r));
+    const at = runs.indexOf(step.run ?? "");
+    const evals = runs.findIndex((r) => /npm run evals -- run/.test(r));
+    assert.ok(install < at && at < evals, runs.join("\n---\n"));
+    const lift = [
+      "[sysctl][-w][kernel.apparmor_restrict_unprivileged_userns=0]",
+    ];
+    const scenarios: {
+      bwrap: string;
+      exitCode: number;
+      sudoCalls: string[];
+      probes: number;
+    }[] = [
+      { bwrap: "exit 0", exitCode: 0, sudoCalls: [], probes: 1 },
+      {
+        bwrap: '[ -e "$(dirname "$0")/sudo.log" ] || exit 1',
+        exitCode: 0,
+        sudoCalls: lift,
+        probes: 2,
+      },
+      { bwrap: "exit 1", exitCode: 1, sudoCalls: lift, probes: 2 },
+    ];
+    for (const { bwrap, exitCode, sudoCalls, probes } of scenarios) {
+      const bin = await fakeBin("sudo");
+      await writeFile(
+        join(bin, "bwrap"),
+        `#!/bin/sh
+for arg in "$@"; do printf '[%s]' "$arg" >> "$0.log"; done
+echo >> "$0.log"
+${bwrap}
+`,
+      );
+      await chmod(join(bin, "bwrap"), 0o755);
+      const result = runScript(step.run ?? "", bin, {
+        PATH: `${bin}:${process.env.PATH}`,
+      });
+      assert.equal(result.status === 0 ? 0 : 1, exitCode, bwrap);
+      assert.deepEqual(await logOf(bin, "sudo"), sudoCalls, bwrap);
+      assert.equal((await logOf(bin, "bwrap")).length, probes, bwrap);
+    }
+  });
+
   test("passes the chosen scope and case glob to evals run, and --no-skill-arm only when asked", async () => {
     const step = await evalsStep();
     assert.deepEqual(

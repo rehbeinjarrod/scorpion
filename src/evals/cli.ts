@@ -6,15 +6,17 @@ import { caseFile, casesFolder } from "./cases.ts";
 import { evalState, ledgerPath } from "./check.ts";
 import { triggerTag } from "./hash.ts";
 import { type EvalsOutput, refuse } from "./output.ts";
-import { evalPluginFolder, pluginCasesFolder } from "./plugin.ts";
+import { evalPluginFolder } from "./plugin.ts";
 import { RepoFiles } from "./repo-files.ts";
 import {
   canaryTag,
   gatedTools,
   maxCostUsd,
   type RunOptions,
+  resultsFolder,
   runCases,
   tempFolderPrefix,
+  tracesFolder,
 } from "./run.ts";
 import { overlayFolder, scaffold } from "./workspace.ts";
 
@@ -80,8 +82,8 @@ Commands:
           <case file> --scaffold --trust-plugin --no-publish --model <model>
           --judge-model <judge model> --max-cost-usd ${maxCostUsd} --ablation
           none (with-without with --no-skill-arm, unless tagged ${triggerTag})
-          --allow-tools <tools> --json, with the models pinned in ${ledgerPath}. The
-          --max-cost-usd is a size guard on each case, not on the run. It
+          --keep-temp --allow-tools <tools> --json, with the models pinned
+          in ${ledgerPath}. The --max-cost-usd is a size guard on each case, not on the run. It
           grants a case only the tools its own allowed_tools lists from
           ${gatedTools.join(", ")}, which allowed_tools can't grant itself,
           and passes no --allow-tools when it lists none. First it runs every case tagged ${canaryTag}: when one
@@ -90,10 +92,15 @@ Commands:
           Gives each claude a fresh TMPDIR, ~/${tempFolderPrefix}*, and removes it
           when that claude ends. claude lays the workspace there, and its
           sandbox denies Bash all writes to /tmp, /var/tmp and /dev/shm, so in
-          the system temp folder the workspace would be read-only. A killed
-          run, or a failed removal, leaves the folder behind: delete it by
-          hand. claude writes its result files to
-          ${evalPluginFolder}/${pluginCasesFolder}/results/, which the next run removes.
+          the system temp folder the workspace would be read-only. With
+          --keep-temp, claude leaves each run's folder, its trace.jsonl
+          included, in the TMPDIR. Before removing the TMPDIR, after a failed
+          run too, it copies every trace.jsonl in it to
+          ${tracesFolder}/<skill>/<case>/, at the same path below the
+          TMPDIR. claude seals each folder it keeps, so it restores the
+          owner's permissions first. A killed run, or a failed removal,
+          leaves the folder behind: run chmod -R u+rwx on it, then delete it. claude writes its result files to
+          ${resultsFolder}/, which the next run removes.
           A case whose run ends partial, skips its paid graders, has a run
           that ended on an error (a usage or rate limit included), or prints
           no readable result keeps its entry unchanged and is listed to

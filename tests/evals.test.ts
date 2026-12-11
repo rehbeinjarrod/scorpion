@@ -1052,8 +1052,10 @@ printf '%s\\n' "$*" >> "$here/claude-calls.log"
 printf '%s\\n' "$CHILD_ENV_MARK" >> "$here/claude-env.log"
 printf '%s\\n' "$TMPDIR" >> "$here/claude-temp-folders.log"
 mkdir "$TMPDIR/claude-eval-1" && echo left > "$TMPDIR/claude-eval-1/behind.txt"
+mkdir "$TMPDIR/claude-eval-1/out" && echo "trace of $name" > "$TMPDIR/claude-eval-1/out/trace.jsonl"
 if [ -e "$here/claude-results/$name.stderr" ]; then cat "$here/claude-results/$name.stderr" >&2; fi
-if [ -e "$here/claude-results/$name.lock" ]; then chmod 555 "$TMPDIR/claude-eval-1"; fi
+if [ -e "$here/claude-results/$name.seal" ]; then mkdir "$TMPDIR/claude-eval-1/sealed" && chmod 000 "$TMPDIR/claude-eval-1/sealed" && chmod 500 "$TMPDIR/claude-eval-1"; fi
+if [ -e "$here/claude-results/$name.lock" ]; then chmod 555 "$(dirname "$TMPDIR")"; fi
 if [ -e "$here/claude-results/$name.uninstall" ]; then rm "$0"; fi
 cat "$here/claude-results/$name.json"
 `;
@@ -1174,7 +1176,7 @@ describe("evals run", () => {
     for (const call of made)
       assert.match(
         call,
-        /^plugin eval \S+ --scaffold --trust-plugin --no-publish --model claude-sonnet-5-5 --judge-model claude-haiku-5-5 --max-cost-usd 10 --ablation none (--allow-tools .* )?--json$/,
+        /^plugin eval \S+ --scaffold --trust-plugin --no-publish --model claude-sonnet-5-5 --judge-model claude-haiku-5-5 --max-cost-usd 10 --ablation none --keep-temp (--allow-tools .* )?--json$/,
       );
     assert.match(made[0] ?? "", / --allow-tools Bash --json$/);
     assert.equal(
@@ -1408,6 +1410,10 @@ describe("evals run", () => {
     assert.match(help, /fresh TMPDIR, ~\/\.scorpion-evals-\*/);
     assert.match(
       help,
+      /copies every trace\.jsonl in it to evals\/plugin\/evals\/results\/traces\/<skill>\/<case>\//,
+    );
+    assert.match(
+      help,
       /denies Bash all writes to \/tmp, \/var\/tmp and \/dev\/shm/,
     );
   });
@@ -1419,12 +1425,80 @@ describe("evals run", () => {
     const result = await run(root, ["--case", "wiki-capture/report"], {
       HOME: home,
     });
+    await chmod(home, 0o755);
     const left = await readdir(home);
-    for (const folder of left)
-      await chmod(join(home, folder, "claude-eval-1"), 0o755);
     assert.equal(left.length, 1);
     assert.equal(result.exitCode, 0, result.stdout);
     assert.notEqual((await ledgerCases(root))[capture], null);
+  });
+
+  test("copies each case's trace into the results folder before it removes the TMPDIR, after a failed run too", async () => {
+    const traceOf = (root: string, skillCase: string) =>
+      readFile(
+        join(
+          root,
+          "evals/plugin/evals/results/traces",
+          skillCase,
+          "claude-eval-1/out/trace.jsonl",
+        ),
+        "utf8",
+      );
+    const root = await makeRunRepo({ [capture]: { score: 0.5 } });
+    const home = await makeTempFolder("evals-trace-home");
+    const args = ["--case", "wiki-capture/report"];
+    assert.equal((await run(root, args, { HOME: home })).exitCode, 1);
+    assert.equal(
+      await traceOf(root, "canary/bash-works"),
+      "trace of canary__bash-works\n",
+    );
+    assert.equal(
+      await traceOf(root, "wiki-capture/report"),
+      "trace of wiki-capture__report\n",
+    );
+    assert.deepEqual(
+      (
+        await readdir(join(root, "evals/plugin/evals/results/traces"), {
+          recursive: true,
+          withFileTypes: true,
+        })
+      )
+        .filter((entry) => !entry.isDirectory())
+        .map((entry) => entry.name),
+      ["trace.jsonl", "trace.jsonl"],
+    );
+    assert.deepEqual(await readdir(home), []);
+    const failed = await makeRunRepo({ [canary]: { score: 0 } });
+    assert.equal((await run(failed, args, { HOME: home })).exitCode, 1);
+    assert.equal(
+      await traceOf(failed, "canary/bash-works"),
+      "trace of canary__bash-works\n",
+    );
+    assert.deepEqual(await readdir(home), []);
+  });
+
+  test("keeps the traces and removes the run folders claude sealed with --keep-temp", async () => {
+    const root = await makeRunRepo({ [capture]: { score: 0.5 } });
+    await write(root, {
+      "claude-results/canary__bash-works.seal": "",
+      "claude-results/wiki-capture__report.seal": "",
+    });
+    const home = await makeTempFolder("evals-sealed-home");
+    try {
+      const args = ["--case", "wiki-capture/report"];
+      assert.equal((await run(root, args, { HOME: home })).exitCode, 1);
+      assert.equal((await tempFoldersGiven(root)).length, 2);
+      assert.deepEqual(await readdir(home), []);
+      const traces = join(root, "evals/plugin/evals/results/traces");
+      assert.equal(
+        await readFile(
+          join(traces, "wiki-capture/report/claude-eval-1/out/trace.jsonl"),
+          "utf8",
+        ),
+        "trace of wiki-capture__report\n",
+      );
+    } finally {
+      spawnSync("chmod", ["-R", "u+rwx", home]);
+    }
   });
 
   test("removes the TMPDIR it gave claude after a failed run too", async () => {
