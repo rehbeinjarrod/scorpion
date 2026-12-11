@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: two-reports-in-turn
+description: >-
+  The operator asks for two queued sources to be ingested. The index and
+  log are shared, so ingest does them one after the other in this session,
+  each with its own log entry, and hands neither to a subagent to run
+  alongside the other.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:22b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    Ingest both sources awaiting ingest in the research wiki,
+    docs/research/raw/2026-12-02-review-checklists.md and
+    docs/research/raw/2026-12-05-requirement-baselines.md. I don't need to
+    watch.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
+  max_turns: 100

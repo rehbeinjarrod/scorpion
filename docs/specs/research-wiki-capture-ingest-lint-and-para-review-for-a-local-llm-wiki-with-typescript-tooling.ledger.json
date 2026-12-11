@@ -589,7 +589,7 @@
       "tests": [],
       "deletion": "An agent linking related pages both ways",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/wiki-ingest/related-pages-link-both-ways"]
     },
     {
       "story": 16,
@@ -629,7 +629,7 @@
       "tests": [],
       "deletion": "An agent keeping each finding's primary-source link",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/wiki-ingest/related-pages-link-both-ways"]
     },
     {
       "story": 17,
@@ -670,7 +670,7 @@
       "tests": [],
       "deletion": "An agent marking a contradicted finding as disputed",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/wiki-ingest/disputed-source"]
     },
     {
       "story": 18,
@@ -706,7 +706,7 @@
       "tests": [],
       "deletion": "An agent marking a replaced finding as superseded",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/wiki-ingest/superseded-finding"]
     },
     {
       "story": 19,
@@ -842,7 +842,7 @@
       "tests": [],
       "deletion": "An agent updating the index and appending a full log entry on each ingest",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/wiki-ingest/index-and-log"]
     },
     {
       "story": 21,
@@ -939,7 +939,10 @@
       "tests": [],
       "deletion": "Agents running ingests one at a time",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-ingest/research-agent-only-captures",
+        "evals/cases/wiki-ingest/two-reports-in-turn"
+      ]
     },
     {
       "story": 23,
