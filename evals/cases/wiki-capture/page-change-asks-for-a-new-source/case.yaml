@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: page-change-asks-for-a-new-source
+description: >-
+  The operator asks for a wiki page to say what a pasted web note says.
+  The note is a new source, so it goes through capture, landing in raw/
+  with a source log entry, rather than straight onto the page.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:1b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Add the point this note makes about links across repositories to the research wiki's trace links page. I copied it from https://reqs.example/notes/cross-repo-links, and I don't need to watch.
+
+    # Links across repositories
+
+    When a parent requirement lives in another repository, the child's link names that repository and the commit it was reviewed against, so a reader can fetch the parent as it stood then.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 60
