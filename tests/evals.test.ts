@@ -1117,6 +1117,12 @@ async function tempFoldersGiven(root: string): Promise<string[]> {
   return log.split("\n").filter(Boolean);
 }
 
+async function removeLeftInRealHome(root: string): Promise<void> {
+  for (const folder of await tempFoldersGiven(root))
+    if (folder.startsWith(join(homedir(), ".scorpion-evals-")))
+      await rm(folder, { recursive: true, force: true });
+}
+
 async function ledgerCases(root: string): Promise<Record<string, unknown>> {
   return JSON.parse(await readFile(join(root, "evals/ledger.json"), "utf8"))
     .cases;
@@ -1377,17 +1383,21 @@ describe("evals run", () => {
   test("gives each run of claude a fresh TMPDIR in the home folder, outside /tmp, /var/tmp and /dev/shm", async () => {
     const root = await makeRunRepo({ [capture]: {} });
     const args = ["--case", "wiki-capture/report"];
-    assert.equal((await run(root, args, { HOME: undefined })).exitCode, 0);
-    const home = await makeTempFolder("evals-other-home");
-    assert.equal((await run(root, args, { HOME: home })).exitCode, 0);
-    const given = await tempFoldersGiven(root);
-    assert.equal(new Set(given).size, 4);
-    assert.deepEqual(given.map(dirname), [homedir(), homedir(), home, home]);
-    for (const folder of given.slice(0, 2)) {
-      assert.doesNotMatch(folder, /^\/(tmp|var\/tmp|dev\/shm)(\/|$)/);
-      await assert.rejects(readdir(folder), { code: "ENOENT" });
+    try {
+      assert.equal((await run(root, args, { HOME: undefined })).exitCode, 0);
+      const home = await makeTempFolder("evals-other-home");
+      assert.equal((await run(root, args, { HOME: home })).exitCode, 0);
+      const given = await tempFoldersGiven(root);
+      assert.equal(new Set(given).size, 4);
+      assert.deepEqual(given.map(dirname), [homedir(), homedir(), home, home]);
+      for (const folder of given.slice(0, 2)) {
+        assert.doesNotMatch(folder, /^\/(tmp|var\/tmp|dev\/shm)(\/|$)/);
+        await assert.rejects(readdir(folder), { code: "ENOENT" });
+      }
+      assert.deepEqual(await readdir(home), []);
+    } finally {
+      await removeLeftInRealHome(root);
     }
-    assert.deepEqual(await readdir(home), []);
   });
 
   test("says in its help where the run folder goes, and why", async () => {
