@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: asks-which-ingest-to-undo
+description: >-
+  A stop case. The history holds the review's first question, about a
+  draft two unwatched ingests changed. The operator rejects it without
+  saying which ingest to undo, so review names the pages each one would
+  revert, asks which, and waits, writing nothing.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:41b]
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: >-
+    /scorpion-evals:wiki-review Reject it.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30

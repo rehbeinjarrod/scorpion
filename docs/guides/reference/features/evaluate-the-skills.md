@@ -110,6 +110,8 @@ Each case runs in a workspace that `scaffold` lays: the shared fixture wiki in `
 
 Add a new case with a `null` entry in `evals/ledger.json`: it stays stale until it runs. Tag a case that covers a story `spec:<slug>` and `story:<n><part>`.
 
+The model can't start a skill that sets `disable-model-invocation: true`, such as `wiki-review` ([Review and refile the wiki](review-and-refile-the-wiki.md)). Open such a case's prompt with the skill's slash command in the eval plugin, `/scorpion-evals:<skill>`, and put what the operator says after it. Do the same in a case with a `history_file`, because the history doesn't hold the skill.
+
 ## What you should see
 
 - **From `stale`**: JSON `stale`, each with its `case` and `hash`, and exit 0. It exits 2, saying why, when the ledger or the inputs can't be read.

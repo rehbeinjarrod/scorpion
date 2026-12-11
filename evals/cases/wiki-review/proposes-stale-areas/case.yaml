@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: proposes-stale-areas
+description: >-
+  The stop case. Two areas were last touched in June 2026, more than 90
+  days ago. Review proposes archiving each, with the reason, and leaves
+  the call to the operator, moving nothing.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:43b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    /scorpion-evals:wiki-review I'm the operator, and I'm here to answer
+    your questions.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30

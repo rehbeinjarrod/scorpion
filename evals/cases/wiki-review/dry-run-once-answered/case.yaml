@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: dry-run-once-answered
+description: >-
+  The answer case. The history holds the stop case's exchange: review
+  asked about both goals. The operator says one is live and the other
+  dropped, so review shows the dry run of archiving the dropped one,
+  leaves the live one alone, and waits for the operator to agree before
+  applying it.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:42b]
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: >-
+    /scorpion-evals:wiki-review The link checker's goal is still live.
+    The ReqIF import's goal was dropped, so archive that one.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
