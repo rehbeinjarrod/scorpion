@@ -124,7 +124,7 @@ function evalCli(
 
 async function removeIfPossible(folder: string): Promise<void> {
   try {
-    await rm(folder, { recursive: true, force: true, maxRetries: 3 });
+    await rm(folder, { recursive: true, maxRetries: 3 });
   } catch {}
 }
 

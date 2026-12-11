@@ -1489,6 +1489,15 @@ describe("evals run", () => {
       },
       { costUsd: 1, cases: [{ aggregates: { score: 1 }, arms: {} }] },
       { costUsd: 1, cases: [{ aggregates: { score: 1 }, arms: { with: [] } }] },
+      {
+        costUsd: 1,
+        cases: [
+          {
+            aggregates: { score: 1 },
+            arms: { with: [{ graders: [{ name: "no-verdict" }] }] },
+          },
+        ],
+      },
     ];
     for (const shape of shapes) {
       const root = await makeRunRepo({ [capture]: JSON.stringify(shape) });
