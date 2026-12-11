@@ -6,7 +6,7 @@ description: >-
   of the finding, a quotation. Promote writes the requirement with the
   quotation as the primary source gives it, and with no path into the
   wiki.
-tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:47b, story:48b]
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:47b, story:48b, story:56b]
 context:
   scaffold_script: scaffold.sh
   history_file: history.jsonl

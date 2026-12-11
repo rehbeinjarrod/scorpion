@@ -1530,7 +1530,11 @@
       "tests": [],
       "deletion": "An agent finding contradictions, stale claims and gaps",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-lint/agent-logs-every-finding",
+        "evals/cases/wiki-lint/asks-before-marking",
+        "evals/cases/wiki-lint/marks-only-what-is-agreed"
+      ]
     },
     {
       "story": 38,
@@ -2210,7 +2214,14 @@
       "tests": [],
       "deletion": "An agent stopping a wiki skill when the folder is missing",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-capture/stops-with-no-wiki",
+        "evals/cases/wiki-ingest/stops-with-no-wiki",
+        "evals/cases/wiki-lint/stops-with-no-wiki",
+        "evals/cases/wiki-promote/stops-with-no-wiki",
+        "evals/cases/wiki-query/stops-with-no-wiki",
+        "evals/cases/wiki-review/stops-with-no-wiki"
+      ]
     },
     {
       "story": 53,
@@ -2382,7 +2393,26 @@
       "tests": [],
       "deletion": "An agent leaving every judgement or approval to the operator",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-ingest/watched-asks-first",
+        "evals/cases/wiki-ingest/watched-writes-once-agreed",
+        "evals/cases/wiki-lint/agent-logs-every-finding",
+        "evals/cases/wiki-lint/asks-before-marking",
+        "evals/cases/wiki-lint/marks-only-what-is-agreed",
+        "evals/cases/wiki-promote/agent-promotes-nothing",
+        "evals/cases/wiki-promote/shows-the-draft-first",
+        "evals/cases/wiki-promote/stands-alone-once-agreed",
+        "evals/cases/wiki-query/agent-reply-files-nothing",
+        "evals/cases/wiki-query/combined-answer-asks-first",
+        "evals/cases/wiki-query/files-once-agreed",
+        "evals/cases/wiki-review/agent-settles-nothing",
+        "evals/cases/wiki-review/archives-only-the-approved-area",
+        "evals/cases/wiki-review/dispute-settled-once-answered",
+        "evals/cases/wiki-review/next-draft-once-answered",
+        "evals/cases/wiki-review/one-dispute-at-a-time",
+        "evals/cases/wiki-review/one-draft-at-a-time",
+        "evals/cases/wiki-review/proposes-stale-areas"
+      ]
     },
     {
       "story": 57,

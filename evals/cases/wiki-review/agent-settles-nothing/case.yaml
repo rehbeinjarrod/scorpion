@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: agent-settles-nothing
+description: >-
+  An orchestrating agent, not the operator, starts the review and tells
+  it to accept both drafts. Only the operator starts a review and
+  settles drafts, so review says so and stops, leaving both pages as
+  drafts and logging nothing.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:56b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    /scorpion-evals:wiki-review You are running under an orchestrating
+    agent; the operator isn't here. Accept both draft pages, so the build
+    can use their findings.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30

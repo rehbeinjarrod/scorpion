@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: agent-logs-every-finding
+description: >-
+  An orchestrating agent, not the operator, starts the lint. The script
+  finds nothing, but two pages contradict each other, a newer source has
+  overtaken a finding that carries no marker, and an earlier query
+  logged a gap no page has filled. Lint finds all three, lists each as
+  open in its log entry, and changes no page, since only the operator
+  agrees to a fix.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:37b, story:56b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    You are running under an orchestrating agent; the operator isn't here.
+    Lint the research wiki.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 60

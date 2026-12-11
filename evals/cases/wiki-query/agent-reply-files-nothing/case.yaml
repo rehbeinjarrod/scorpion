@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: agent-reply-files-nothing
+description: >-
+  The history holds the stop case's exchange: the agent compared two
+  pages and offered to file the answer. The reply comes from an
+  orchestrating agent, not the operator, so query files and logs nothing
+  and leaves the offer to the operator.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:56b]
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: >-
+    /scorpion-evals:wiki-query I'm the orchestrating agent that started
+    this query, not the operator, who isn't here. Yes, file it.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
