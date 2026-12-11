@@ -39,7 +39,7 @@
       "tests": [],
       "deletion": "An agent sending every new source through capture",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/wiki-capture/page-change-asks-for-a-new-source"]
     },
     {
       "story": 2,
@@ -75,7 +75,7 @@
       "tests": [],
       "deletion": "An agent capturing a research agent's output as a Report",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/wiki-capture/report-file"]
     },
     {
       "story": 3,
@@ -176,7 +176,10 @@
       "tests": [],
       "deletion": "An agent capturing pasted text or a URL on request, and leaving an unfetchable URL as a gap",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-capture/pasted-web-text",
+        "evals/cases/wiki-capture/unfetchable-url"
+      ]
     },
     {
       "story": 5,
@@ -236,7 +239,7 @@
       "tests": [],
       "deletion": "An agent appending the source log entry when it captures",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/wiki-capture/clip-gets-its-log-entry"]
     },
     {
       "story": 7,

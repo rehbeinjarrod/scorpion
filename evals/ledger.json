@@ -2,6 +2,11 @@
   "model": "claude-sonnet-5-5",
   "judgeModel": "claude-haiku-5-5",
   "cases": {
-    "evals/cases/canary/bash-works": null
+    "evals/cases/canary/bash-works": null,
+    "evals/cases/wiki-capture/clip-gets-its-log-entry": null,
+    "evals/cases/wiki-capture/page-change-asks-for-a-new-source": null,
+    "evals/cases/wiki-capture/pasted-web-text": null,
+    "evals/cases/wiki-capture/report-file": null,
+    "evals/cases/wiki-capture/unfetchable-url": null
   }
 }
