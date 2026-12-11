@@ -7,6 +7,16 @@
     "evals/cases/wiki-capture/page-change-asks-for-a-new-source": null,
     "evals/cases/wiki-capture/pasted-web-text": null,
     "evals/cases/wiki-capture/report-file": null,
-    "evals/cases/wiki-capture/unfetchable-url": null
+    "evals/cases/wiki-capture/unfetchable-url": null,
+    "evals/cases/wiki-ingest/disputed-source": null,
+    "evals/cases/wiki-ingest/filed-under-its-project": null,
+    "evals/cases/wiki-ingest/named-source": null,
+    "evals/cases/wiki-ingest/no-goal-no-project": null,
+    "evals/cases/wiki-ingest/no-new-material": null,
+    "evals/cases/wiki-ingest/report-follow-up": null,
+    "evals/cases/wiki-ingest/shows-the-queue": null,
+    "evals/cases/wiki-ingest/unwatched-pages-are-drafts": null,
+    "evals/cases/wiki-ingest/watched-asks-first": null,
+    "evals/cases/wiki-ingest/watched-writes-once-agreed": null
   }
 }

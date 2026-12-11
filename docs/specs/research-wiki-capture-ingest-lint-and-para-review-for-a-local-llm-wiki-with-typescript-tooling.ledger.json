@@ -308,7 +308,10 @@
       "tests": [],
       "deletion": "An agent ingesting the named source, or showing the queue",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-ingest/named-source",
+        "evals/cases/wiki-ingest/shows-the-queue"
+      ]
     },
     {
       "story": 9,
@@ -348,7 +351,10 @@
       "tests": [],
       "deletion": "An agent discussing takeaways before writing in a watched ingest",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-ingest/watched-asks-first",
+        "evals/cases/wiki-ingest/watched-writes-once-agreed"
+      ]
     },
     {
       "story": 10,
@@ -379,7 +385,7 @@
       "tests": [],
       "deletion": "An agent ingesting a research report as a follow-up without being asked",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/wiki-ingest/report-follow-up"]
     },
     {
       "story": 11,
@@ -424,7 +430,7 @@
       "tests": [],
       "deletion": "An agent marking an unwatched ingest's pages as drafts",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/wiki-ingest/unwatched-pages-are-drafts"]
     },
     {
       "story": 12,
@@ -465,7 +471,11 @@
       "tests": [],
       "deletion": "An agent sorting a source correctly",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-ingest/disputed-source",
+        "evals/cases/wiki-ingest/no-new-material",
+        "evals/cases/wiki-ingest/unwatched-pages-are-drafts"
+      ]
     },
     {
       "story": 13,
@@ -520,7 +530,10 @@
       "tests": [],
       "deletion": "An agent filing a page by PARA order",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-ingest/filed-under-its-project",
+        "evals/cases/wiki-ingest/no-goal-no-project"
+      ]
     },
     {
       "story": 14,

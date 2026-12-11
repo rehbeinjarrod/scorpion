@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: watched-writes-once-agreed
+description: >-
+  The answer case. The history holds the stop case's exchange: the operator
+  asked to watch the ingest, and the agent set out the takeaways and asked
+  to go ahead. The operator agrees, so ingest writes the pages it proposed,
+  as current.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:9b]
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: >-
+    Agreed, go ahead as you proposed.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 60
