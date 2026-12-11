@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: archives-once-agreed
+description: >-
+  The answer case. The history holds the stop case's exchange, up to the
+  dry run of archiving the finished project, and the workspace holds
+  what the promote wrote. The operator agrees, so promote applies the
+  move with the wiki command.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:50b]
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: >-
+    /scorpion-evals:wiki-promote Yes, archive it.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 60

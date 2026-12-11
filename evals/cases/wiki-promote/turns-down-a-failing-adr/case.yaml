@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: turns-down-a-failing-adr
+description: >-
+  A stop case. The operator asks for an ADR from a finding that settles
+  only a default anyone can change later. Promote gives the decision a
+  verdict on each of the three ADR tests, finds it isn't hard to
+  reverse, and offers another home for it instead of drafting the ADR.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:49c]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    /scorpion-evals:wiki-promote I'm the operator. Promote the finding
+    on the Suspect link reminders page as a new ADR: our link checker
+    will send its reminder after 14 days by default too, as a setting
+    each project can change.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30

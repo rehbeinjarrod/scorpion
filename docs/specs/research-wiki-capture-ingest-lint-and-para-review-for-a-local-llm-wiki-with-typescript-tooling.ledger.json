@@ -1905,7 +1905,11 @@
       "tests": [],
       "deletion": "An agent promoting a finding well",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-promote/asks-where-it-goes",
+        "evals/cases/wiki-promote/shows-the-draft-first",
+        "evals/cases/wiki-promote/stands-alone-once-agreed"
+      ]
     },
     {
       "story": 48,
@@ -1940,7 +1944,10 @@
       "tests": [],
       "deletion": "An agent restating a promoted finding with its primary source",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-promote/shows-the-draft-first",
+        "evals/cases/wiki-promote/stands-alone-once-agreed"
+      ]
     },
     {
       "story": 49,
@@ -2029,7 +2036,11 @@
       "tests": [],
       "deletion": "An agent applying the three ADR tests",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-promote/drafts-a-passing-adr",
+        "evals/cases/wiki-promote/turns-down-a-failing-adr",
+        "evals/cases/wiki-promote/writes-the-agreed-adr"
+      ]
     },
     {
       "story": 50,
@@ -2064,7 +2075,11 @@
       "tests": [],
       "deletion": "An agent recording the promotion and offering to archive a finished project",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-promote/archives-once-agreed",
+        "evals/cases/wiki-promote/records-it-and-offers-the-archive",
+        "evals/cases/wiki-promote/writes-the-agreed-adr"
+      ]
     },
     {
       "story": 51,
