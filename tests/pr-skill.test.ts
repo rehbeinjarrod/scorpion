@@ -235,6 +235,31 @@ describe("raising the PR with the pr skill", () => {
     );
   });
 
+  test("the PR body lists the branch's stale eval cases from evals stale, on a new PR or a reused one", () => {
+    const open = pr();
+
+    assert.match(open, /npm run evals -- stale/);
+    assert.match(open, /^## Stale evals$/m);
+    assert.match(
+      open,
+      /When it needs either section below, `## Survivors` or `## Stale evals`, add or update it, and remove one it no longer needs\./,
+    );
+    assert.match(
+      open,
+      /run on the ticket branch after step 4's push: list the `case` path of each entry in its `stale` array, those already stale on `main` included, so that the operator runs them once, from the PR/,
+    );
+    assert.match(open, /When the array is empty, leave the section out\./);
+    assert.match(
+      open,
+      /When it exits 2, say in the section that the stale cases couldn't be listed, and why\./,
+    );
+  });
+
+  test("it lists stale eval cases but never runs them", () => {
+    assert.match(pr(), /List them only: running them is the operator's\./);
+    assert.doesNotMatch(skill(), /evals -- run|evals run/);
+  });
+
   test("it never runs mutate itself", () => {
     assert.match(skill(), /Never run `mutate` here/);
     assert.doesNotMatch(skill(), /npm run mutate/);

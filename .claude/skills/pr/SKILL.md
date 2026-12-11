@@ -75,7 +75,7 @@ Done when `git rev-parse HEAD @{u}` prints one commit twice.
 
 ## 5. Open the PR
 
-When step 2 found an open PR for the branch, reuse it: when its body lacks `Closes #N`, add that line with `gh pr edit` and keep the rest of the body. When it needs a `## Survivors` section, as below, add or update that too.
+When step 2 found an open PR for the branch, reuse it: when its body lacks `Closes #N`, add that line with `gh pr edit` and keep the rest of the body. When it needs either section below, `## Survivors` or `## Stale evals`, add or update it, and remove one it no longer needs.
 
 Otherwise open one, titled with what the change does:
 
@@ -99,6 +99,10 @@ Closes #N. Part of #<parent spec> (<the stories it covers>).
 ## Survivors
 
 <The survivors that remain, each with its reason, and those killed or simplified away.>
+
+## Stale evals
+
+<Each case `npm run evals -- stale` lists on this branch, one per line.>
 ```
 
 Leave out the "Part of" sentence when the ticket has no parent spec. `Closes` names the ticket alone, never the parent spec.
@@ -107,6 +111,8 @@ Leave out the "Part of" sentence when the ticket has no parent spec. `Closes` na
 
 - **It ran**: list each survivor that remains, with its file, line, original and replacement, and the reason the thread gives for it, or say that none remain. Then say which were killed or simplified away. Code changed only to answer survivors doesn't make the run stale. Say so when a survivor has no reason; don't make one up.
 - **It never ran**, or code in scope changed after it for another reason: say that `mutate` was needed but not run.
+
+Fill `## Stale evals` from `npm run evals -- stale`, run on the ticket branch after step 4's push: list the `case` path of each entry in its `stale` array, those already stale on `main` included, so that the operator runs them once, from the PR. When the array is empty, leave the section out. When it exits 2, say in the section that the stale cases couldn't be listed, and why. List them only: running them is the operator's.
 
 Done when the branch has exactly one open PR and its body carries `Closes #N`.
 
