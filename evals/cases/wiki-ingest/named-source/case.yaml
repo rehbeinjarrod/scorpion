@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: named-source
+description: >-
+  Two sources wait in the queue and the operator names one. Ingest runs
+  lint before writing anything, then ingests that source alone and leaves
+  the other queued.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:8b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    Ingest docs/research/raw/2026-12-02-review-checklists.md into the
+    research wiki. I don't need to watch.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 60

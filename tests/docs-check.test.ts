@@ -237,6 +237,21 @@ describe("docs check: links", () => {
     assert.equal(result.exitCode, 0);
   });
 
+  test("leaves out the research-wiki content an eval case lays over the fixture wiki, but checks its other files", async () => {
+    const cwd = await docsRepo({
+      "evals/cases/wiki-ingest/a-case/workspace/docs/research/log.md":
+        "# Log\n\n[Page](areas/page.md)\n",
+      "evals/cases/wiki-ingest/a-case/workspace/research-out/report.md":
+        "# Report\n\n[Gone](gone.md)\n",
+      "evals/cases/wiki-ingest/a-case/docs/research/log.md":
+        "# Log\n\n[Gone](gone.md)\n",
+    });
+    assert.deepEqual(brief((await check(cwd)).findings), [
+      "relative-link evals/cases/wiki-ingest/a-case/docs/research/log.md:3 gone.md",
+      "relative-link evals/cases/wiki-ingest/a-case/workspace/research-out/report.md:3 gone.md",
+    ]);
+  });
+
   test("takes a tracked file deleted but not staged as gone, reporting what still names it", async () => {
     const cwd = await docsRepo({
       "AGENTS.md": "# Rules\n\n[Guide](docs/guide.md)\n",

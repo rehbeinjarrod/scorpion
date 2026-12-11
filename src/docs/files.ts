@@ -4,6 +4,8 @@ const researchFolder = "docs/research/";
 
 const researchRulesFile = "docs/research/AGENTS.md";
 
+const evalCaseOverlay = /^evals\/cases\/[^/]+\/[^/]+\/workspace\//;
+
 export type RepoFiles = {
   trackedFilesAndFolders: ReadonlySet<string>;
   committedDocs: string[];
@@ -39,6 +41,7 @@ function isMarkdown(path: string): boolean {
   return /\.md$/i.test(path);
 }
 
-function isResearchWikiContent(path: string): boolean {
+function isResearchWikiContent(repoPath: string): boolean {
+  const path = repoPath.replace(evalCaseOverlay, "");
   return path.startsWith(researchFolder) && path !== researchRulesFile;
 }
