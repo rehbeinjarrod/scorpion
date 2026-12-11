@@ -68,12 +68,16 @@ const commands: Command[] = [
       ["check", "--help"],
       ["stale", "--help"],
       ["scaffold", "--help"],
+      ["run", "--help"],
+      ["run", "--all", "--help"],
     ],
     unknownArgs: [
       ["nonsense"],
       ["check", "--bogus"],
       ["stale", "--bogus"],
       ["scaffold", "--bogus"],
+      ["run", "--bogus"],
+      ["run"],
     ],
   },
   {

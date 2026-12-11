@@ -8,8 +8,12 @@ export const casesFolder = "evals/cases";
 export type EvalCase = {
   folder: string;
   skill: string;
+  file: CaseFileName;
   tags: string[];
+  allowedTools: string[];
 };
+
+type CaseFileName = "case.yaml" | "prompt.md";
 
 export class CaseFileError extends Error {
   readonly path: string;
@@ -19,45 +23,61 @@ export class CaseFileError extends Error {
   }
 }
 
+function strings(list: unknown): string[] {
+  return Array.isArray(list)
+    ? list.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
 function tagsOf(data: unknown): string[] {
-  if (!isMapping(data) || !Array.isArray(data.tags)) return [];
-  return data.tags.filter((tag): tag is string => typeof tag === "string");
+  return isMapping(data) ? strings(data.tags) : [];
 }
 
-export async function isEvalCase(
+export async function caseFile(
   root: string,
   folder: string,
-): Promise<boolean> {
-  for (const file of ["case.yaml", "prompt.md"])
+): Promise<CaseFileName | undefined> {
+  for (const file of ["case.yaml", "prompt.md"] as const)
     if ((await readIfPresent(join(root, folder, file))) !== undefined)
-      return true;
-  return false;
+      return file;
+  return undefined;
 }
 
-async function caseTags(
+type CaseData = Omit<EvalCase, "folder" | "skill">;
+
+async function caseData(
   root: string,
   folder: string,
-): Promise<string[] | undefined> {
+): Promise<CaseData | undefined> {
   const casePath = `${folder}/case.yaml`;
   const promptPath = `${folder}/prompt.md`;
   const caseFile = await readIfPresent(join(root, casePath));
   const promptFile = await readIfPresent(join(root, promptPath));
   if (caseFile === undefined && promptFile === undefined) return undefined;
   const tags: string[] = [];
+  const allowedTools: string[] = [];
   if (caseFile !== undefined) {
+    let data: unknown;
     try {
-      tags.push(...tagsOf(parse(caseFile)));
+      data = parse(caseFile);
     } catch (error) {
       throw new CaseFileError(casePath, `isn't YAML: ${reasonOf(error)}`);
     }
+    tags.push(...tagsOf(data));
+    if (isMapping(data) && isMapping(data.execution))
+      allowedTools.push(...strings(data.execution.allowed_tools));
   }
   if (promptFile !== undefined) {
     const frontMatter = readFrontMatter(promptFile);
-    if (frontMatter.ok) tags.push(...tagsOf(frontMatter.data));
-    else if (promptFile.startsWith("---"))
+    if (frontMatter.ok) {
+      tags.push(...tagsOf(frontMatter.data));
+      if (isMapping(frontMatter.data))
+        allowedTools.push(...strings(frontMatter.data.allowed_tools));
+    } else if (promptFile.startsWith("---"))
       throw new CaseFileError(promptPath, frontMatter.message);
   }
-  return tags;
+  const file = caseFile === undefined ? "prompt.md" : "case.yaml";
+  return { file, tags, allowedTools };
 }
 
 export async function readCases(root: string): Promise<EvalCase[]> {
@@ -65,8 +85,8 @@ export async function readCases(root: string): Promise<EvalCase[]> {
   for (const skill of await subfolders(join(root, casesFolder))) {
     for (const name of await subfolders(join(root, casesFolder, skill))) {
       const folder = `${casesFolder}/${skill}/${name}`;
-      const tags = await caseTags(root, folder);
-      if (tags !== undefined) cases.push({ folder, skill, tags });
+      const data = await caseData(root, folder);
+      if (data !== undefined) cases.push({ folder, skill, ...data });
     }
   }
   return cases;

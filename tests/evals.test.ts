@@ -1,13 +1,23 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
 import { runEvals } from "../src/evals/cli.ts";
 import { readEvalPluginHooks, writeEvalPlugin } from "../src/evals/plugin.ts";
 import { RepoFiles } from "../src/evals/repo-files.ts";
 import { workspaceFiles } from "../src/evals/workspace.ts";
+import { readFrontMatter } from "../src/markdown/front-matter.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 import { readTree } from "./helpers/test-wiki.ts";
@@ -103,7 +113,8 @@ const baseFiles: Record<string, string> = {
     "---\ntags: [spec:a-spec, story:2]\n---\nWhat do we know?\n",
   [`${trigger}/case.yaml`]:
     'schema_version: "1.1"\ntags: [spec:a-spec, story:3, trigger]\n',
-  [`${canary}/case.yaml`]: 'schema_version: "1.1"\ntags: [canary]\n',
+  [`${canary}/case.yaml`]:
+    'schema_version: "1.1"\ntags: [canary]\nexecution:\n  allowed_tools: [Bash]\n',
   "evals/ledger.json": ledger(
     Object.fromEntries(allCases.map((path) => [path, null])),
   ),
@@ -861,7 +872,7 @@ async function writePlugin(root: string) {
 }
 
 describe("the eval plugin", () => {
-  test("writes every skill, a manifest and only the wiki's hooks into evals/plugin, as a valid plugin", async () => {
+  test("writes every skill, every case, a manifest and only the wiki's hooks into evals/plugin, as a valid plugin", async () => {
     const root = await makeRepo({
       ".claude/skills/wiki-capture/references/rules.md": "# Rules\n",
       ".claude/skills/wiki-capture/SKILL.md.swp": "ignored\n",
@@ -886,7 +897,15 @@ describe("the eval plugin", () => {
       "hooks/hooks.json": hooks,
       ...rest
     } = plugin;
-    assert.deepEqual(rest, skills);
+    const cases = Object.fromEntries(
+      Object.entries(repo)
+        .filter(([file]) => file.startsWith("evals/cases/"))
+        .map(([file, text]) => [
+          `evals/${file.slice("evals/cases/".length)}`,
+          text,
+        ]),
+    );
+    assert.deepEqual(rest, { ...skills, ...cases });
     assert.match(JSON.parse(manifest ?? "{}").name, /^[a-z-]+$/);
     assert.deepEqual(JSON.parse(hooks ?? "{}"), {
       hooks: {
@@ -907,7 +926,7 @@ describe("the eval plugin", () => {
     await rm(join(root, ".claude/skills/wiki-query"), { recursive: true });
     const plugin = await writePlugin(root);
     assert.equal(
-      Object.keys(plugin).some((file) => file.includes("wiki-query")),
+      Object.keys(plugin).some((file) => file.startsWith("skills/wiki-query")),
       false,
     );
     assert.ok("skills/wiki-capture/SKILL.md" in plugin);
@@ -969,5 +988,595 @@ describe("the eval plugin", () => {
       { cwd: repoRoot, env },
     );
     assert.equal(ignored.status, 0);
+  });
+});
+
+type Canned = {
+  score?: number;
+  runs?: number;
+  costUsd?: number;
+  partial?: boolean;
+  error?: string;
+  skippedPaidGraders?: boolean;
+  withoutError?: string;
+};
+
+function canned(name: string, result: Canned = {}): string {
+  const runs = Array.from({ length: result.runs ?? 3 }, (_, i) => ({
+    score: result.score ?? 1,
+    error: i === 0 ? (result.error ?? null) : null,
+    ...(i === 0 && result.skippedPaidGraders
+      ? { skippedPaidGraders: true }
+      : {}),
+  }));
+  return JSON.stringify({
+    schemaVersion: 1,
+    ...(result.partial ? { partial: true, partialReason: "cost_ceiling" } : {}),
+    costUsd: result.costUsd ?? 0.5,
+    claudeVersion: "2.1.337",
+    cases: [
+      {
+        name,
+        aggregates: { score: result.score ?? 1 },
+        arms: {
+          with: runs,
+          without: [{ score: 0, error: result.withoutError ?? null }],
+        },
+      },
+    ],
+  });
+}
+
+const fakeClaude = `#!/bin/sh
+here=$(cd "$(dirname "$0")/../.." && pwd)
+case_dir=$(dirname "$3")
+name="$(basename "$(dirname "$case_dir")")__$(basename "$case_dir")"
+printf '%s\\n' "$*" >> "$here/claude-calls.log"
+printf '%s\\n' "$CHILD_ENV_MARK" >> "$here/claude-env.log"
+if [ -e "$here/claude-results/$name.stderr" ]; then cat "$here/claude-results/$name.stderr" >&2; fi
+if [ -e "$here/claude-results/$name.uninstall" ]; then rm "$0"; fi
+cat "$here/claude-results/$name.json"
+`;
+
+const globalClaude = `#!/bin/sh
+echo global >> "$GLOBAL_CLAUDE_LOG"
+exit 1
+`;
+
+async function makeRunRepo(
+  results: Record<string, Canned | string>,
+  files: Record<string, string | null> = {},
+): Promise<string> {
+  const root = await makeRepo(files);
+  await write(root, { "node_modules/.bin/claude": fakeClaude });
+  await chmod(join(root, "node_modules/.bin/claude"), 0o755);
+  const all = { [canary]: {}, ...results };
+  for (const [evalCase, result] of Object.entries(all)) {
+    const [, , skillName, name] = evalCase.split("/");
+    await write(root, {
+      [`claude-results/${skillName}__${name}.json`]:
+        typeof result === "string" ? result : canned(name ?? "", result),
+    });
+  }
+  return root;
+}
+
+async function run(
+  root: string,
+  args: string[],
+  extraEnv: Record<string, string> = {},
+) {
+  const globalBin = await makeTempFolder("evals-global-bin");
+  await writeFile(join(globalBin, "claude"), globalClaude);
+  await chmod(join(globalBin, "claude"), 0o755);
+  const result = await runEvals({
+    args: ["run", ...args],
+    repoRoot: root,
+    childEnv: cleanEnv({
+      PATH: `${globalBin}:${process.env.PATH}`,
+      GLOBAL_CLAUDE_LOG: join(root, "global-calls.log"),
+      GITHUB_ACTIONS: "",
+      CHILD_ENV_MARK: "passed",
+      ...extraEnv,
+    }),
+  });
+  return result;
+}
+
+async function calls(root: string): Promise<string[]> {
+  const log = await readFile(join(root, "claude-calls.log"), "utf8").catch(
+    () => "",
+  );
+  return log.split("\n").filter(Boolean);
+}
+
+async function ledgerCases(root: string): Promise<Record<string, unknown>> {
+  return JSON.parse(await readFile(join(root, "evals/ledger.json"), "utf8"))
+    .cases;
+}
+
+function localDate(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+async function hashOf(root: string, evalCase: string): Promise<string> {
+  const found = (await stale(root)).find((c) => c.case === evalCase);
+  assert.ok(found, evalCase);
+  return found.hash;
+}
+
+function ranTarget(call: string): string {
+  return call.split(" ")[2] ?? "";
+}
+
+describe("evals run", () => {
+  test("runs the canary first, then the chosen case, with the pinned CLI and flags, and records both", async () => {
+    const root = await makeRunRepo({ [capture]: { score: 1, costUsd: 0.75 } });
+    const captureHash = await hashOf(root, capture);
+    const canaryHash = await hashOf(root, canary);
+    const result = await run(root, ["--case", "wiki-capture/*"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    assert.match(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      /\}\n$/,
+    );
+    assert.equal(
+      await readFile(join(root, "claude-env.log"), "utf8"),
+      "passed\npassed\n",
+    );
+    const made = await calls(root);
+    assert.deepEqual(made.map(ranTarget), [
+      join(root, "evals/plugin/evals/canary/bash-works/case.yaml"),
+      join(root, "evals/plugin/evals/wiki-capture/report/case.yaml"),
+    ]);
+    for (const call of made)
+      assert.match(
+        call,
+        /^plugin eval \S+ --scaffold --trust-plugin --no-publish --model claude-sonnet-5-5 --judge-model claude-haiku-5-5 --max-cost-usd 10 (--allow-tools .* )?--json$/,
+      );
+    assert.match(made[0] ?? "", / --allow-tools Bash --json$/);
+    assert.equal(
+      await readFile(join(root, "global-calls.log"), "utf8").catch(() => ""),
+      "",
+    );
+    const cases = await ledgerCases(root);
+    assert.deepEqual(cases[capture], {
+      ...entry(captureHash),
+      costUsd: 0.75,
+      date: localDate(),
+    });
+    assert.deepEqual(cases[canary], {
+      ...entry(canaryHash),
+      costUsd: 0.5,
+      date: localDate(),
+    });
+    assert.equal(cases[answer], null);
+    assert.equal(cases[trigger], null);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      recorded: [
+        { case: canary, score: 1 },
+        { case: capture, score: 1 },
+      ],
+      rerun: [],
+    });
+    assert.deepEqual(await stale(root).then((s) => s.map((c) => c.case)), [
+      answer,
+      trigger,
+    ]);
+  });
+
+  test("grants each case only the gated tools its own allowed_tools lists", async () => {
+    const root = await makeRunRepo(
+      { [capture]: {}, [answer]: {}, [trigger]: {} },
+      {
+        [`${capture}/case.yaml`]:
+          'schema_version: "1.1"\ntags: [spec:a-spec, story:1b]\nexecution:\n  allowed_tools: [Read, Skill, Write, "Bash(npm run wiki *)"]\n',
+        [`${answer}/prompt.md`]:
+          "---\ntags: [spec:a-spec, story:2]\nallowed_tools: [Read, Edit, WebFetch, WebSearch]\n---\nWhat do we know?\n",
+        [`${trigger}/case.yaml`]:
+          'schema_version: "1.1"\ntags: [spec:a-spec, story:3, trigger]\nexecution:\n  allowed_tools: Bash\n',
+      },
+    );
+    const result = await run(root, ["--all"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const made = await calls(root);
+    const grant = (call: string | undefined) =>
+      call?.match(/--allow-tools (.*) --json$/)?.[1];
+    assert.equal(grant(made[1]), "Write Bash(npm run wiki *)");
+    assert.equal(grant(made[2]), "Edit WebFetch WebSearch");
+    assert.equal(grant(made[3]), undefined);
+  });
+
+  test("runs nothing, not even the canary, when the scope picks no case", async () => {
+    const root = await makeRunRepo({});
+    const current = await stale(root);
+    await write(root, {
+      "evals/ledger.json": ledger(
+        Object.fromEntries(current.map((c) => [c.case, entry(c.hash)])),
+      ),
+    });
+    const before = await readFile(join(root, "evals/ledger.json"), "utf8");
+    const result = await run(root, ["--stale"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), { recorded: [], rerun: [] });
+    assert.deepEqual(await calls(root), []);
+    assert.equal(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      before,
+    );
+  });
+
+  test("exits 2 and says why when the pinned CLI isn't installed", async () => {
+    const root = await makeRunRepo({ [capture]: {} });
+    await rm(join(root, "node_modules/.bin/claude"));
+    const result = await run(root, ["--all"]);
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /node_modules\/\.bin\/claude/);
+    assert.equal(
+      await readFile(join(root, "global-calls.log"), "utf8").catch(() => ""),
+      "",
+    );
+  });
+
+  test("keeps what it recorded, and lists the rest to rerun, when the CLI can't start partway", async () => {
+    const root = await makeRunRepo({ [capture]: {}, [answer]: {} });
+    await write(root, { "claude-results/wiki-capture__report.uninstall": "" });
+    const result = await run(root, ["--all"]);
+    assert.equal(result.exitCode, 1);
+    const cases = await ledgerCases(root);
+    assert.notEqual(cases[canary], null);
+    assert.notEqual(cases[capture], null);
+    assert.equal(cases[answer], null);
+    const out = JSON.parse(result.stdout);
+    assert.deepEqual(
+      out.rerun.map((r: { case: string }) => r.case),
+      [answer, trigger],
+    );
+    assert.match(out.rerun[0].reason, /couldn't start/);
+  });
+
+  test("generates the eval plugin with every case in its eval folder", async () => {
+    const root = await makeRunRepo({ [capture]: {} });
+    await run(root, ["--case", "wiki-capture/report"]);
+    const plugin = await readTree(join(root, evalPlugin));
+    assert.ok(".claude-plugin/plugin.json" in plugin);
+    assert.ok("skills/wiki-capture/SKILL.md" in plugin);
+    for (const evalCase of allCases)
+      assert.ok(
+        Object.keys(plugin).some((file) =>
+          file.startsWith(`evals/${evalCase.slice("evals/cases/".length)}/`),
+        ),
+        evalCase,
+      );
+  });
+
+  test("records a failing case's score and exits 1", async () => {
+    const root = await makeRunRepo({ [capture]: { score: 2 / 3 } });
+    const result = await run(root, ["--case", "wiki-capture/report"]);
+    assert.equal(result.exitCode, 1);
+    const cases = await ledgerCases(root);
+    assert.equal((cases[capture] as { score: number }).score, 2 / 3);
+    assert.deepEqual(JSON.parse(result.stdout).recorded[1], {
+      case: capture,
+      score: 2 / 3,
+    });
+  });
+
+  test("on a failed canary, runs nothing else, records nothing and exits 1", async () => {
+    const root = await makeRunRepo({ [canary]: { score: 0 }, [capture]: {} });
+    const before = await readFile(join(root, "evals/ledger.json"), "utf8");
+    const result = await run(root, ["--all"]);
+    assert.equal(result.exitCode, 1);
+    assert.match(
+      result.stderr,
+      /canary.*bash-works.*nothing recorded: it scored 0\n$/,
+    );
+    assert.equal(result.stdout, "");
+    assert.equal((await calls(root)).length, 1);
+    assert.equal(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      before,
+    );
+  });
+
+  test("a canary that ends on an error or partial fails the run too", async () => {
+    for (const bad of [{ error: "API Error: 429" }, { partial: true }]) {
+      const root = await makeRunRepo({ [canary]: bad, [capture]: {} });
+      const result = await run(root, ["--case", "wiki-capture/report"]);
+      assert.equal(result.exitCode, 1);
+      assert.deepEqual(await ledgerCases(root).then((c) => c[canary]), null);
+    }
+  });
+
+  test("leaves a case unchanged and lists it to rerun when its run ends on an error, partial or skipped paid graders, or prints no result", async () => {
+    const root = await makeRunRepo({
+      [capture]: { error: "API Error: usage limit reached" },
+      [answer]: { partial: true },
+      [trigger]: { skippedPaidGraders: true },
+    });
+    const result = await run(root, ["--all"]);
+    assert.equal(result.exitCode, 1);
+    const cases = await ledgerCases(root);
+    assert.equal(cases[capture], null);
+    assert.equal(cases[answer], null);
+    assert.equal(cases[trigger], null);
+    assert.notEqual(cases[canary], null);
+    const out = JSON.parse(result.stdout);
+    assert.deepEqual(
+      out.rerun.map((r: { case: string }) => r.case),
+      [capture, answer, trigger],
+    );
+    for (const r of out.rerun) assert.match(r.reason, /\S/);
+  });
+
+  test("lists a case to rerun when a run of its no-skill arm ends on an error", async () => {
+    const root = await makeRunRepo({
+      [capture]: { withoutError: "API Error: 529" },
+    });
+    const result = await run(root, ["--case", "wiki-capture/report"]);
+    assert.equal(result.exitCode, 1);
+    assert.equal((await ledgerCases(root))[capture], null);
+    assert.match(JSON.parse(result.stdout).rerun[0].reason, /API Error: 529/);
+  });
+
+  test("lists a case to rerun, with the CLI's stderr, when the result isn't the expected shape", async () => {
+    const shapes = [
+      {},
+      { costUsd: 1, cases: [] },
+      { costUsd: 1, cases: [{ arms: { with: [{ error: null }] } }] },
+      {
+        costUsd: 1,
+        cases: [{ aggregates: { score: 2 }, arms: { with: [{}] } }],
+      },
+      { costUsd: 1, cases: [{ aggregates: { score: 1 }, arms: {} }] },
+      { costUsd: 1, cases: [{ aggregates: { score: 1 }, arms: { with: [] } }] },
+    ];
+    for (const shape of shapes) {
+      const root = await makeRunRepo({ [capture]: JSON.stringify(shape) });
+      await write(root, {
+        "claude-results/wiki-capture__report.stderr": "boom\n",
+      });
+      const result = await run(root, ["--case", "wiki-capture/report"]);
+      assert.equal(result.exitCode, 1, JSON.stringify(shape));
+      assert.equal((await ledgerCases(root))[capture], null);
+      assert.match(
+        JSON.parse(result.stdout).rerun[0].reason,
+        /^printed no readable result: .+\nboom$/s,
+      );
+    }
+  });
+
+  test("lists a case to rerun when the CLI prints no readable result", async () => {
+    const root = await makeRunRepo({ [capture]: "not json" });
+    const result = await run(root, ["--case", "wiki-capture/report"]);
+    assert.equal(result.exitCode, 1);
+    assert.equal((await ledgerCases(root))[capture], null);
+    assert.deepEqual(
+      JSON.parse(result.stdout).rerun.map((r: { case: string }) => r.case),
+      [capture],
+    );
+  });
+
+  test("keeps a case's earlier entry when its rerun fails on infrastructure", async () => {
+    const root = await makeRunRepo({ [capture]: { partial: true } });
+    const old = { ...entry("a".repeat(64)), score: 0.5 };
+    await write(root, {
+      "evals/ledger.json": ledger({
+        ...Object.fromEntries(allCases.map((path) => [path, null])),
+        [capture]: old,
+      }),
+    });
+    await run(root, ["--case", "wiki-capture/report"]);
+    assert.deepEqual((await ledgerCases(root))[capture], old);
+  });
+
+  test("records the Actions run URL when it runs on GitHub Actions", async () => {
+    const root = await makeRunRepo({ [capture]: {} });
+    const result = await run(root, ["--case", "wiki-capture/report"], {
+      GITHUB_ACTIONS: "true",
+      GITHUB_SERVER_URL: "https://github.com",
+      GITHUB_REPOSITORY: "rehbeinjarrod/scorpion",
+      GITHUB_RUN_ID: "123",
+    });
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(
+      ((await ledgerCases(root).then((c) => c[capture])) as { ranOn: string })
+        .ranOn,
+      "https://github.com/rehbeinjarrod/scorpion/actions/runs/123",
+    );
+    await run(root, ["--case", "wiki-capture/report"], {
+      GITHUB_SERVER_URL: "https://github.com",
+      GITHUB_REPOSITORY: "rehbeinjarrod/scorpion",
+      GITHUB_RUN_ID: "123",
+    });
+    assert.equal(
+      ((await ledgerCases(root).then((c) => c[capture])) as { ranOn: string })
+        .ranOn,
+      "local",
+    );
+  });
+
+  test("--stale runs only the stale cases, and --all every case, the canary once and first", async () => {
+    const root = await makeRunRepo({
+      [capture]: {},
+      [answer]: {},
+      [trigger]: {},
+    });
+    const captureHash = await hashOf(root, capture);
+    await write(root, {
+      "evals/ledger.json": ledger({
+        ...Object.fromEntries(allCases.map((path) => [path, null])),
+        [capture]: entry(captureHash),
+      }),
+    });
+    const fresh = await run(root, ["--stale"]);
+    assert.equal(fresh.exitCode, 0, fresh.stderr);
+    const caseOf = (call: string) =>
+      ranTarget(call).split("/").slice(-3, -1).join("/");
+    assert.deepEqual((await calls(root)).map(caseOf), [
+      "canary/bash-works",
+      "wiki-query/answer",
+      "wiki-query/starts-on-a-question",
+    ]);
+    await rm(join(root, "claude-calls.log"));
+    const all = await run(root, ["--all"]);
+    assert.equal(all.exitCode, 0, all.stderr);
+    assert.deepEqual((await calls(root)).map(caseOf), [
+      "canary/bash-works",
+      "wiki-capture/report",
+      "wiki-query/answer",
+      "wiki-query/starts-on-a-question",
+    ]);
+  });
+
+  test("--case runs a case whose recorded result is current", async () => {
+    const root = await makeRunRepo({ [capture]: {} });
+    const captureHash = await hashOf(root, capture);
+    await write(root, {
+      "evals/ledger.json": ledger({
+        ...Object.fromEntries(allCases.map((path) => [path, null])),
+        [capture]: { ...entry(captureHash), score: 0.5 },
+      }),
+    });
+    const result = await run(root, ["--case", "wiki-capture/report"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(
+      ((await ledgerCases(root))[capture] as { score: number }).score,
+      1,
+    );
+  });
+
+  test("runs a prompt.md case through its prompt.md", async () => {
+    const root = await makeRunRepo({ [answer]: {} });
+    await run(root, ["--case", "wiki-query/answer"]);
+    assert.equal(
+      ranTarget((await calls(root))[1] ?? ""),
+      join(root, "evals/plugin/evals/wiki-query/answer/prompt.md"),
+    );
+  });
+
+  test("with no scope prints its usage and exits 2, as with --all and another scope or a bad option", async () => {
+    const root = await makeRunRepo({});
+    for (const args of [
+      [],
+      ["--all", "--stale"],
+      ["--all", "--case", "wiki-query/*"],
+      ["--case"],
+      ["--stale", "extra"],
+      ["--runs", "1"],
+    ]) {
+      const result = await run(root, args);
+      assert.equal(result.exitCode, 2, args.join(" "));
+      assert.match(result.stderr, /^Usage: evals/, args.join(" "));
+      assert.match(
+        result.stderr,
+        /Bash, Write, Edit, WebFetch, WebSearch/,
+        args.join(" "),
+      );
+    }
+    assert.deepEqual(await calls(root), []);
+  });
+
+  test("exits 2 and says why when --case matches no case, there is no canary, or evals check fails", async () => {
+    const none = await run(await makeRunRepo({}), ["--case", "nope/*"]);
+    assert.equal(none.exitCode, 2);
+    assert.match(none.stderr, /nope\/\* matches no eval case/);
+    const noCanary = await makeRunRepo({}, { [canary]: null });
+    await write(noCanary, {
+      "evals/ledger.json": ledger(
+        Object.fromEntries(
+          allCases.filter((c) => c !== canary).map((path) => [path, null]),
+        ),
+      ),
+    });
+    const missing = await run(noCanary, ["--all"]);
+    assert.equal(missing.exitCode, 2);
+    assert.match(missing.stderr, /no canary case/);
+    const broken = await makeRunRepo({}, { "evals/ledger.json": ledger({}) });
+    const failing = await run(broken, ["--all"]);
+    assert.equal(failing.exitCode, 2);
+    assert.match(failing.stderr, /has no entry in evals\/ledger\.json/);
+    assert.deepEqual(await calls(broken), []);
+  });
+});
+
+describe("the canary case", () => {
+  const committed = "evals/cases/canary/bash-works";
+
+  test("is committed, tagged canary with no story or spec tag, and grades Bash running the wiki's lint and writing a file", async () => {
+    const caseYaml = parse(
+      await readFile(join(repoRoot, committed, "case.yaml"), "utf8"),
+    );
+    assert.deepEqual(caseYaml.tags, ["canary"]);
+    assert.match(caseYaml.execution.prompt, /npm run wiki -- lint/);
+    const graders = await Promise.all(
+      (await readdir(join(repoRoot, committed, "graders"))).map(
+        async (file) => {
+          const read = readFrontMatter(
+            await readFile(join(repoRoot, committed, "graders", file), "utf8"),
+          );
+          assert.ok(read.ok, file);
+          return read.data as Record<string, unknown>;
+        },
+      ),
+    );
+    assert.ok(graders.some((g) => g.type === "file_exists"));
+    assert.ok(
+      graders.some(
+        (g) =>
+          g.type === "tool_used" &&
+          g.tool === "Bash" &&
+          /npm run wiki -- lint/.test(String(g.input_match)),
+      ),
+    );
+    const ledgerJson = JSON.parse(
+      await readFile(join(repoRoot, "evals/ledger.json"), "utf8"),
+    );
+    assert.ok(Object.hasOwn(ledgerJson.cases, committed));
+  });
+
+  test("its scaffold script, run from the generated eval plugin, lays a workspace on which npm run wiki -- lint passes", async () => {
+    const root = await makeTempFolder("evals-canary");
+    git(root, "init", "--quiet");
+    const paths = [
+      ...workspaceFiles
+        .filter((file) => file.productionPackagesFrom === undefined)
+        .map((file) => file.path),
+      ".claude",
+      committed,
+    ];
+    for (const file of git(
+      repoRoot,
+      "ls-files",
+      "-z",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+      "--",
+      ...paths,
+    )
+      .split("\0")
+      .filter(Boolean))
+      await write(root, {
+        [file]: await readFile(join(repoRoot, file), "utf8"),
+      });
+    await symlink(join(repoRoot, "node_modules"), join(root, "node_modules"));
+    await writePlugin(root);
+    const workspace = await makeTempFolder("evals-canary-workspace");
+    const scaffolded = spawnSync(
+      "bash",
+      [join(root, evalPlugin, "evals/canary/bash-works/scaffold.sh")],
+      { cwd: workspace, env, encoding: "utf8" },
+    );
+    assert.equal(scaffolded.status, 0, scaffolded.stderr);
+    const lint = spawnSync("npm", ["run", "--silent", "wiki", "--", "lint"], {
+      cwd: workspace,
+      env: cleanEnv({ NODE_ENV: "production" }),
+      encoding: "utf8",
+    });
+    assert.equal(lint.status, 0, `${lint.stdout}${lint.stderr}`);
   });
 });

@@ -7,6 +7,7 @@ entry-points:
   - npm run evals -- check
   - npm run evals -- stale
   - npm run evals -- scaffold
+  - npm run evals -- run
 tests:
   - file: tests/evals.test.ts
     name: "lists every case with no result yet, each with its current hash, and exits 0"
@@ -36,6 +37,28 @@ tests:
     name: "lays a case's overlay files over the base"
   - file: tests/evals.test.ts
     name: "gives a wiki on which npm run wiki -- lint passes, in this repo"
+  - file: tests/evals.test.ts
+    name: "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
+  - file: tests/evals.test.ts
+    name: "on a failed canary, runs nothing else, records nothing and exits 1"
+  - file: tests/evals.test.ts
+    name: "leaves a case unchanged and lists it to rerun when its run ends on an error, partial or skipped paid graders, or prints no result"
+  - file: tests/evals.test.ts
+    name: "records a failing case's score and exits 1"
+  - file: tests/evals.test.ts
+    name: "keeps a case's earlier entry when its rerun fails on infrastructure"
+  - file: tests/evals.test.ts
+    name: "keeps what it recorded, and lists the rest to rerun, when the CLI can't start partway"
+  - file: tests/evals.test.ts
+    name: "grants each case only the gated tools its own allowed_tools lists"
+  - file: tests/evals.test.ts
+    name: "runs nothing, not even the canary, when the scope picks no case"
+  - file: tests/evals.test.ts
+    name: "records the Actions run URL when it runs on GitHub Actions"
+  - file: tests/evals.test.ts
+    name: "with no scope prints its usage and exits 2, as with --all and another scope or a bad option"
+  - file: tests/evals.test.ts
+    name: "its scaffold script, run from the generated eval plugin, lays a workspace on which npm run wiki -- lint passes"
   - file: tests/help.test.ts
     name: "every command prints its usage and exits 0, alone and after a subcommand"
   - file: tests/check.test.ts
@@ -59,10 +82,15 @@ Each case runs in a workspace that `scaffold` lays: the shared fixture wiki in `
 
 - `npm run evals -- scaffold <case> <workspace>` lays a case's workspace.
 
+- `npm run evals -- run --stale` runs the stale cases and records their results in `evals/ledger.json`. `--case <glob>` runs the cases whose `<skill>/<case>` it matches, alone or with `--stale`, and `--all` runs every case. With none of them it runs nothing, so a paid run never starts by accident.
+
+`run` generates the eval plugin into the git-ignored `evals/plugin/`, with every case in its `evals/` folder, and runs each case there with the `claude` CLI pinned in `node_modules`, never a global one. It passes `--scaffold`, `--trust-plugin`, `--no-publish`, `--json`, the pinned `--model` and `--judge-model`, and `--max-cost-usd 10` as a size guard on each case, not on the whole run. It grants each case, with `--allow-tools`, only the gated tools its own `allowed_tools` lists, such as `Bash`, `Write` or `Edit`, since `allowed_tools` can't grant those itself. Runs count against the Claude account's usage. It first runs the canary case, `evals/cases/canary/bash-works`, tagged `canary` and with no story tag: it runs `npm run wiki -- lint` ([Keep the wiki sound](keep-the-wiki-sound.md)) and writes a file through Bash. When the canary fails, nothing is recorded; when the scope picks no case, not even the canary runs. Each result is saved as soon as its case ends. A case's `scaffold_script` finds the repo from its own place in `evals/plugin/evals/<skill>/<case>/`, as the canary's `scaffold.sh` does.
+
 Add a new case with a `null` entry in `evals/ledger.json`: it stays stale until it runs. Tag a case that covers a story `spec:<slug>` and `story:<n><part>`.
 
 ## What you should see
 
 - **From `stale`**: JSON `stale`, each with its `case` and `hash`, and exit 0. It exits 2, saying why, when the ledger or the inputs can't be read.
 - **From `scaffold`**: nothing printed, and exit 0. It exits 2, saying why, on a missing case, a workspace that isn't an empty folder, or when git fails.
+- **From `run`**: JSON `recorded`, each case with its score, and `rerun`, each case with the reason its result wasn't recorded: a run that ended `partial`, skipped its paid graders, ended on an error such as a usage or rate limit, or printed no readable result. Rerun those. It exits 1 when any case is listed to rerun or scored below 1, or the canary failed; 2, saying why, with no scope, when `evals check` finds anything, `--case` matches nothing, or the pinned CLI isn't installed.
 - **From `check`**: JSON `findings` and `stale`, and exit 1 when there are any findings: a case with no entry, an entry with no case, or a bad tag. Stale cases are listed and don't fail it.

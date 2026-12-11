@@ -1,5 +1,7 @@
 {
   "model": "claude-sonnet-5-5",
   "judgeModel": "claude-haiku-5-5",
-  "cases": {}
+  "cases": {
+    "evals/cases/canary/bash-works": null
+  }
 }
