@@ -1135,7 +1135,7 @@ describe("evals run", () => {
     for (const call of made)
       assert.match(
         call,
-        /^plugin eval \S+ --scaffold --trust-plugin --no-publish --model claude-sonnet-5-5 --judge-model claude-haiku-5-5 --max-cost-usd 10 (--allow-tools .* )?--json$/,
+        /^plugin eval \S+ --scaffold --trust-plugin --no-publish --model claude-sonnet-5-5 --judge-model claude-haiku-5-5 --max-cost-usd 10 --ablation none (--allow-tools .* )?--json$/,
       );
     assert.match(made[0] ?? "", / --allow-tools Bash --json$/);
     assert.equal(
@@ -1166,6 +1166,22 @@ describe("evals run", () => {
       answer,
       trigger,
     ]);
+  });
+
+  test("runs the no-skill arm only with --no-skill-arm, alone or with any scope", async () => {
+    for (const scope of [["--all"], ["--stale"], ["--case", "wiki-*/*"]]) {
+      const root = await makeRunRepo({
+        [capture]: {},
+        [answer]: {},
+        [trigger]: {},
+      });
+      const result = await run(root, [...scope, "--no-skill-arm"]);
+      assert.equal(result.exitCode, 0, result.stderr);
+      const made = await calls(root);
+      assert.equal(made.length, 4, scope.join(" "));
+      for (const call of made)
+        assert.match(call, / --ablation with-without /, scope.join(" "));
+    }
   });
 
   test("grants each case only the gated tools its own allowed_tools lists", async () => {
@@ -1467,6 +1483,8 @@ describe("evals run", () => {
       ["--case"],
       ["--stale", "extra"],
       ["--runs", "1"],
+      ["--no-skill-arm"],
+      ["--no-skill-arm", "--case"],
     ]) {
       const result = await run(root, args);
       assert.equal(result.exitCode, 2, args.join(" "));

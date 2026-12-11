@@ -11,7 +11,7 @@ import {
   canaryTag,
   gatedTools,
   maxCostUsd,
-  type RunScope,
+  type RunOptions,
   runCases,
 } from "./run.ts";
 import { overlayFolder, scaffold } from "./workspace.ts";
@@ -57,18 +57,21 @@ Commands:
           scaffold_script runs it from the repo root. Exits 2, saying why, on
           a missing case, a workspace that isn't an empty folder, or when git
           fails.
-  run --stale [--case <glob>] | --case <glob> | --all
+  run (--stale [--case <glob>] | --case <glob> | --all) [--no-skill-arm]
           Run eval cases and record their results. Needs a scope, and with
           none prints this and exits 2:
             --stale        the stale cases; with --case, those it matches
             --case <glob>  the cases whose <skill>/<case> the glob matches
             --all          every case, and takes no other scope
+          With --no-skill-arm, each case also runs with no plugin, to show
+          what the skills add to its score. That doubles the cost, and only
+          the baseline run needs it.
           Generates the eval plugin into ${evalPluginFolder}, with every case in
           its evals/, then runs each case on its own, with the claude CLI
           pinned in node_modules, never a global one: claude plugin eval
           <case file> --scaffold --trust-plugin --no-publish --model <model>
-          --judge-model <judge model> --max-cost-usd ${maxCostUsd} --allow-tools
-          <tools> --json, with the models pinned in ${ledgerPath}. The
+          --judge-model <judge model> --max-cost-usd ${maxCostUsd} --ablation
+          none (with-without with --no-skill-arm) --allow-tools <tools> --json, with the models pinned in ${ledgerPath}. The
           --max-cost-usd is a size guard on each case, not on the run. It
           grants a case only the tools its own allowed_tools lists from
           ${gatedTools.join(", ")}, which allowed_tools can't grant itself,
@@ -100,9 +103,10 @@ export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
     };
   const env = input.childEnv ?? process.env;
   if (command === "run") {
-    const scope = runScope(rest);
-    if (scope === undefined) return { exitCode: 2, stdout: "", stderr: usage };
-    return runCases(input.repoRoot, scope, env);
+    const options = runOptions(rest);
+    if (options === undefined)
+      return { exitCode: 2, stdout: "", stderr: usage };
+    return runCases(input.repoRoot, options, env);
   }
   if (command !== "scaffold" && rest.length > 0)
     return { exitCode: 2, stdout: "", stderr: usage };
@@ -118,8 +122,13 @@ export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
   }
 }
 
-function runScope(args: readonly string[]): RunScope | undefined {
-  let values: { all?: boolean; stale?: boolean; case?: string };
+function runOptions(args: readonly string[]): RunOptions | undefined {
+  let values: {
+    all?: boolean;
+    stale?: boolean;
+    case?: string;
+    "no-skill-arm"?: boolean;
+  };
   try {
     ({ values } = parseArgs({
       args: [...args],
@@ -127,18 +136,20 @@ function runScope(args: readonly string[]): RunScope | undefined {
         all: { type: "boolean" },
         stale: { type: "boolean" },
         case: { type: "string" },
+        "no-skill-arm": { type: "boolean" },
       },
     }));
   } catch {
     return undefined;
   }
   const stale = values.stale ?? false;
+  const noSkillArm = values["no-skill-arm"] ?? false;
   if (values.all)
     return stale || values.case !== undefined
       ? undefined
-      : { stale, glob: undefined };
+      : { stale, glob: undefined, noSkillArm };
   if (!stale && values.case === undefined) return undefined;
-  return { stale, glob: values.case };
+  return { stale, glob: values.case, noSkillArm };
 }
 
 const caseFolder = new RegExp(`^${casesFolder}/[^/.][^/]*/[^/.][^/]*$`);
