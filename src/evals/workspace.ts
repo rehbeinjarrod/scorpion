@@ -11,7 +11,10 @@ export type WorkspaceFile = {
 };
 
 export const workspaceFiles: readonly WorkspaceFile[] = [
+  { path: "docs/architecture/AGENTS.md" },
   { path: "docs/research/AGENTS.md" },
+  { path: "docs/templates/docs/adr.md" },
+  { path: "docs/templates/docs/requirement.md" },
   { path: "docs/templates/docs/research-clipping-clipper.json" },
   { path: "docs/templates/docs/research-report.md" },
   { path: "docs/templates/docs/wiki-page.md" },

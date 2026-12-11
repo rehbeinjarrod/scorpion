@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: shows-the-draft-first
+description: >-
+  The stop case. The history holds the operator's finding and promote's
+  question. The operator chooses a new requirement, so promote shows a
+  draft that restates the finding in its own words beside its primary
+  source, and waits for the operator to agree before writing it.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:47b, story:48b]
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: >-
+    /scorpion-evals:wiki-promote A new requirement.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30

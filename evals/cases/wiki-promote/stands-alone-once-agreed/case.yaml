@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: stands-alone-once-agreed
+description: >-
+  The answer case. The history holds the stop cases' exchanges, up to
+  the draft requirement. The operator agrees, and asks for one more part
+  of the finding, a quotation. Promote writes the requirement with the
+  quotation as the primary source gives it, and with no path into the
+  wiki.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:47b, story:48b]
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: >-
+    /scorpion-evals:wiki-promote Agreed, with one addition: under Need,
+    quote the guide's sentence that says what a suspect mark is, word
+    for word, with its source. Then write it.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 60

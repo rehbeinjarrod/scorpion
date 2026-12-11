@@ -98,7 +98,7 @@ A case's hash covers its own folder, its skill's folder in `.claude/skills/`, ev
 - `npm run evals -- stale` lists the stale cases, each with its current hash.
 - `npm run evals -- check` checks the ledger against the cases. It is a step of `npm run check`, in [Keep the repo green](keep-the-repo-green.md).
 
-Each case runs in a workspace that `scaffold` lays: the shared fixture wiki in `evals/fixtures/wiki/` as `docs/research/`, the wiki's rules file and templates, the repo's `package.json`, lockfile, `src/` and `scripts/`, and the production packages in `node_modules`, so `npm run wiki` works there as in the repo. It reads the same list of files the hash does, in `src/evals/workspace.ts`. Then it lays the case's own files from its `workspace/` folder over them, at the same paths, so `workspace/docs/research/raw/x.md` adds a source to the wiki. A case's `scaffold_script` runs it from the repo root.
+Each case runs in a workspace that `scaffold` lays: the shared fixture wiki in `evals/fixtures/wiki/` as `docs/research/`, the wiki's rules file and templates, the ADR rules, the requirement and ADR templates, the repo's `package.json`, lockfile, `src/` and `scripts/`, and the production packages in `node_modules`, so `npm run wiki` works there as in the repo. It reads the same list of files the hash does, in `src/evals/workspace.ts`. Then it lays the case's own files from its `workspace/` folder over them, at the same paths, so `workspace/docs/research/raw/x.md` adds a source to the wiki. A case's `scaffold_script` runs it from the repo root.
 
 - `npm run evals -- scaffold <case> <workspace>` lays a case's workspace.
 

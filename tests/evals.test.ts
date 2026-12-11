@@ -94,7 +94,10 @@ const baseFiles: Record<string, string> = {
   "node_modules/typescript/index.js": "export {};\n",
   "src/wiki/lint.ts": "export const lint = 1;\n",
   "scripts/wiki.ts": "lint();\n",
+  "docs/architecture/AGENTS.md": "# Architecture\n",
   "docs/research/AGENTS.md": "# Research wiki\n",
+  "docs/templates/docs/adr.md": "---\ntype: adr\n---\n",
+  "docs/templates/docs/requirement.md": "---\ntype: requirement\n---\n",
   "docs/templates/docs/wiki-page.md": "---\ntype: wiki-page\n---\n",
   "docs/templates/docs/research-report.md": "# Report\n",
   "docs/templates/docs/research-clipping-clipper.json": "{}\n",
@@ -295,7 +298,10 @@ describe("evals stale", () => {
     assert.deepEqual(
       workspaceFiles.map((f) => f.path),
       [
+        "docs/architecture/AGENTS.md",
         "docs/research/AGENTS.md",
+        "docs/templates/docs/adr.md",
+        "docs/templates/docs/requirement.md",
         "docs/templates/docs/research-clipping-clipper.json",
         "docs/templates/docs/research-report.md",
         "docs/templates/docs/wiki-page.md",
