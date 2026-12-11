@@ -998,6 +998,7 @@ type Canned = {
   partial?: boolean;
   error?: string;
   skippedPaidGraders?: boolean;
+  withoutError?: string;
 };
 
 function canned(name: string, result: Canned = {}): string {
@@ -1017,7 +1018,10 @@ function canned(name: string, result: Canned = {}): string {
       {
         name,
         aggregates: { score: result.score ?? 1 },
-        arms: { with: runs, without: [] },
+        arms: {
+          with: runs,
+          without: [{ score: 0, error: result.withoutError ?? null }],
+        },
       },
     ],
   });
@@ -1028,6 +1032,8 @@ here=$(cd "$(dirname "$0")/../.." && pwd)
 case_dir=$(dirname "$3")
 name="$(basename "$(dirname "$case_dir")")__$(basename "$case_dir")"
 printf '%s\\n' "$*" >> "$here/claude-calls.log"
+printf '%s\\n' "$CHILD_ENV_MARK" >> "$here/claude-env.log"
+if [ -e "$here/claude-results/$name.stderr" ]; then cat "$here/claude-results/$name.stderr" >&2; fi
 if [ -e "$here/claude-results/$name.uninstall" ]; then rm "$0"; fi
 cat "$here/claude-results/$name.json"
 `;
@@ -1070,6 +1076,7 @@ async function run(
       PATH: `${globalBin}:${process.env.PATH}`,
       GLOBAL_CLAUDE_LOG: join(root, "global-calls.log"),
       GITHUB_ACTIONS: "",
+      CHILD_ENV_MARK: "passed",
       ...extraEnv,
     }),
   });
@@ -1111,6 +1118,15 @@ describe("evals run", () => {
     const canaryHash = await hashOf(root, canary);
     const result = await run(root, ["--case", "wiki-capture/*"]);
     assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    assert.match(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      /\}\n$/,
+    );
+    assert.equal(
+      await readFile(join(root, "claude-env.log"), "utf8"),
+      "passed\npassed\n",
+    );
     const made = await calls(root);
     assert.deepEqual(made.map(ranTarget), [
       join(root, "evals/plugin/evals/canary/bash-works/case.yaml"),
@@ -1159,7 +1175,9 @@ describe("evals run", () => {
         [`${capture}/case.yaml`]:
           'schema_version: "1.1"\ntags: [spec:a-spec, story:1b]\nexecution:\n  allowed_tools: [Read, Skill, Write, "Bash(npm run wiki *)"]\n',
         [`${answer}/prompt.md`]:
-          "---\ntags: [spec:a-spec, story:2]\nallowed_tools: [Read, Edit]\n---\nWhat do we know?\n",
+          "---\ntags: [spec:a-spec, story:2]\nallowed_tools: [Read, Edit, WebFetch, WebSearch]\n---\nWhat do we know?\n",
+        [`${trigger}/case.yaml`]:
+          'schema_version: "1.1"\ntags: [spec:a-spec, story:3, trigger]\nexecution:\n  allowed_tools: Bash\n',
       },
     );
     const result = await run(root, ["--all"]);
@@ -1168,7 +1186,7 @@ describe("evals run", () => {
     const grant = (call: string | undefined) =>
       call?.match(/--allow-tools (.*) --json$/)?.[1];
     assert.equal(grant(made[1]), "Write Bash(npm run wiki *)");
-    assert.equal(grant(made[2]), "Edit");
+    assert.equal(grant(made[2]), "Edit WebFetch WebSearch");
     assert.equal(grant(made[3]), undefined);
   });
 
@@ -1252,7 +1270,11 @@ describe("evals run", () => {
     const before = await readFile(join(root, "evals/ledger.json"), "utf8");
     const result = await run(root, ["--all"]);
     assert.equal(result.exitCode, 1);
-    assert.match(result.stderr, /canary.*bash-works.*nothing recorded/);
+    assert.match(
+      result.stderr,
+      /canary.*bash-works.*nothing recorded: it scored 0\n$/,
+    );
+    assert.equal(result.stdout, "");
     assert.equal((await calls(root)).length, 1);
     assert.equal(
       await readFile(join(root, "evals/ledger.json"), "utf8"),
@@ -1288,6 +1310,43 @@ describe("evals run", () => {
       [capture, answer, trigger],
     );
     for (const r of out.rerun) assert.match(r.reason, /\S/);
+  });
+
+  test("lists a case to rerun when a run of its no-skill arm ends on an error", async () => {
+    const root = await makeRunRepo({
+      [capture]: { withoutError: "API Error: 529" },
+    });
+    const result = await run(root, ["--case", "wiki-capture/report"]);
+    assert.equal(result.exitCode, 1);
+    assert.equal((await ledgerCases(root))[capture], null);
+    assert.match(JSON.parse(result.stdout).rerun[0].reason, /API Error: 529/);
+  });
+
+  test("lists a case to rerun, with the CLI's stderr, when the result isn't the expected shape", async () => {
+    const shapes = [
+      {},
+      { costUsd: 1, cases: [] },
+      { costUsd: 1, cases: [{ arms: { with: [{ error: null }] } }] },
+      {
+        costUsd: 1,
+        cases: [{ aggregates: { score: 2 }, arms: { with: [{}] } }],
+      },
+      { costUsd: 1, cases: [{ aggregates: { score: 1 }, arms: {} }] },
+      { costUsd: 1, cases: [{ aggregates: { score: 1 }, arms: { with: [] } }] },
+    ];
+    for (const shape of shapes) {
+      const root = await makeRunRepo({ [capture]: JSON.stringify(shape) });
+      await write(root, {
+        "claude-results/wiki-capture__report.stderr": "boom\n",
+      });
+      const result = await run(root, ["--case", "wiki-capture/report"]);
+      assert.equal(result.exitCode, 1, JSON.stringify(shape));
+      assert.equal((await ledgerCases(root))[capture], null);
+      assert.match(
+        JSON.parse(result.stdout).rerun[0].reason,
+        /^printed no readable result: .+\nboom$/s,
+      );
+    }
   });
 
   test("lists a case to rerun when the CLI prints no readable result", async () => {
@@ -1328,6 +1387,16 @@ describe("evals run", () => {
         .ranOn,
       "https://github.com/rehbeinjarrod/scorpion/actions/runs/123",
     );
+    await run(root, ["--case", "wiki-capture/report"], {
+      GITHUB_SERVER_URL: "https://github.com",
+      GITHUB_REPOSITORY: "rehbeinjarrod/scorpion",
+      GITHUB_RUN_ID: "123",
+    });
+    assert.equal(
+      ((await ledgerCases(root).then((c) => c[capture])) as { ranOn: string })
+        .ranOn,
+      "local",
+    );
   });
 
   test("--stale runs only the stale cases, and --all every case, the canary once and first", async () => {
@@ -1363,6 +1432,23 @@ describe("evals run", () => {
     ]);
   });
 
+  test("--case runs a case whose recorded result is current", async () => {
+    const root = await makeRunRepo({ [capture]: {} });
+    const captureHash = await hashOf(root, capture);
+    await write(root, {
+      "evals/ledger.json": ledger({
+        ...Object.fromEntries(allCases.map((path) => [path, null])),
+        [capture]: { ...entry(captureHash), score: 0.5 },
+      }),
+    });
+    const result = await run(root, ["--case", "wiki-capture/report"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(
+      ((await ledgerCases(root))[capture] as { score: number }).score,
+      1,
+    );
+  });
+
   test("runs a prompt.md case through its prompt.md", async () => {
     const root = await makeRunRepo({ [answer]: {} });
     await run(root, ["--case", "wiki-query/answer"]);
@@ -1385,6 +1471,11 @@ describe("evals run", () => {
       const result = await run(root, args);
       assert.equal(result.exitCode, 2, args.join(" "));
       assert.match(result.stderr, /^Usage: evals/, args.join(" "));
+      assert.match(
+        result.stderr,
+        /Bash, Write, Edit, WebFetch, WebSearch/,
+        args.join(" "),
+      );
     }
     assert.deepEqual(await calls(root), []);
   });

@@ -55,7 +55,7 @@ async function caseData(
   const promptFile = await readIfPresent(join(root, promptPath));
   if (caseFile === undefined && promptFile === undefined) return undefined;
   const tags: string[] = [];
-  let allowedTools: string[] = [];
+  const allowedTools: string[] = [];
   if (caseFile !== undefined) {
     let data: unknown;
     try {
@@ -65,14 +65,14 @@ async function caseData(
     }
     tags.push(...tagsOf(data));
     if (isMapping(data) && isMapping(data.execution))
-      allowedTools = strings(data.execution.allowed_tools);
+      allowedTools.push(...strings(data.execution.allowed_tools));
   }
   if (promptFile !== undefined) {
     const frontMatter = readFrontMatter(promptFile);
     if (frontMatter.ok) {
       tags.push(...tagsOf(frontMatter.data));
-      if (caseFile === undefined && isMapping(frontMatter.data))
-        allowedTools = strings(frontMatter.data.allowed_tools);
+      if (isMapping(frontMatter.data))
+        allowedTools.push(...strings(frontMatter.data.allowed_tools));
     } else if (promptFile.startsWith("---"))
       throw new CaseFileError(promptPath, frontMatter.message);
   }

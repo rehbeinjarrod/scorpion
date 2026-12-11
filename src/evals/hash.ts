@@ -3,7 +3,7 @@ import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import type { EvalCase } from "./cases.ts";
 import { readIfPresent, subfolders } from "./files.ts";
 import { type EvalPluginHooks, skillsFolder } from "./plugin.ts";
-import { RepoFiles, sha256 } from "./repo-files.ts";
+import { type RepoFiles, sha256 } from "./repo-files.ts";
 import { workspaceFiles } from "./workspace.ts";
 
 export type Pins = { model: string; judgeModel: string; cliVersion: string };
@@ -28,9 +28,8 @@ export async function caseHashes(
   root: string,
   cases: readonly EvalCase[],
   { pins, pluginHooks }: SharedInputs,
-  env: NodeJS.ProcessEnv,
+  files: RepoFiles,
 ): Promise<{ evalCase: EvalCase; hash: string }[]> {
-  const files = await RepoFiles.list(root, env);
   const workspace = await Promise.all(
     workspaceFiles.map(({ path, productionPackagesFrom }) =>
       files.digest(productionPackagesFrom ?? path),

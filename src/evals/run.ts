@@ -2,7 +2,6 @@ import { spawn } from "node:child_process";
 import { access, writeFile } from "node:fs/promises";
 import { join, matchesGlob } from "node:path";
 import * as z from "zod";
-import { GitError } from "../git/run.ts";
 import type { EvalLedger } from "../schemas/eval-ledger.ts";
 import { casesFolder, type EvalCase } from "./cases.ts";
 import { evalState, type HashedCase, ledgerPath } from "./check.ts";
@@ -13,7 +12,6 @@ import {
   pluginCasesFolder,
   writeEvalPlugin,
 } from "./plugin.ts";
-import { RepoFiles } from "./repo-files.ts";
 
 export const canaryTag = "canary";
 
@@ -23,10 +21,7 @@ export const gatedTools = ["Bash", "Write", "Edit", "WebFetch", "WebSearch"];
 
 const pinnedClaude = "node_modules/.bin/claude";
 
-export type RunScope =
-  | { kind: "all" }
-  | { kind: "stale"; glob: string | undefined }
-  | { kind: "case"; glob: string };
+export type RunScope = { stale: boolean; glob: string | undefined };
 
 const runResult = z.looseObject({
   error: z.string().nullish(),
@@ -83,7 +78,6 @@ function evalCli(
 ): Promise<{ stdout: string; stderr: string }> {
   return new Promise((done, fail) => {
     const child = spawn(join(root, pinnedClaude), args, {
-      cwd: root,
       env,
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -106,7 +100,7 @@ function caseName(folder: string): string {
 
 function grants(evalCase: EvalCase): string[] {
   const granted = evalCase.allowedTools.filter((tool) =>
-    gatedTools.includes(tool.replace(/\(.*$/, "")),
+    gatedTools.includes(tool.replace(/\(.*/, "")),
   );
   return granted.length > 0 ? ["--allow-tools", ...granted] : [];
 }
@@ -156,48 +150,24 @@ async function runCase(
 }
 
 function today(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return new Date().toLocaleDateString("sv-SE");
 }
 
 function ranOn(env: NodeJS.ProcessEnv): string {
-  const {
-    GITHUB_ACTIONS,
-    GITHUB_SERVER_URL,
-    GITHUB_REPOSITORY,
-    GITHUB_RUN_ID,
-  } = env;
-  return GITHUB_ACTIONS === "true" &&
-    GITHUB_SERVER_URL &&
-    GITHUB_REPOSITORY &&
-    GITHUB_RUN_ID
-    ? `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`
+  return env.GITHUB_ACTIONS === "true"
+    ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
     : "local";
 }
 
-function pickCases(
-  cases: readonly HashedCase[],
-  stale: ReadonlySet<string>,
-  scope: RunScope,
-): HashedCase[] {
-  return cases.filter(({ evalCase }) => {
-    if (scope.kind === "all") return true;
-    if (scope.kind === "stale" && !stale.has(evalCase.folder)) return false;
-    return (
-      scope.glob === undefined ||
-      matchesGlob(caseName(evalCase.folder), scope.glob)
-    );
-  });
+function matches(glob: string | undefined) {
+  return ({ evalCase }: HashedCase) =>
+    glob === undefined || matchesGlob(caseName(evalCase.folder), glob);
 }
 
 async function writeLedger(root: string, ledger: EvalLedger): Promise<void> {
-  const cases = Object.fromEntries(
-    Object.entries(ledger.cases).sort(([a], [b]) => (a < b ? -1 : 1)),
-  );
   await writeFile(
     join(root, ledgerPath),
-    `${JSON.stringify({ ...ledger, cases }, null, 2)}\n`,
+    `${JSON.stringify(ledger, null, 2)}\n`,
   );
 }
 
@@ -211,14 +181,16 @@ export async function runCases(
     return refuse(
       state.findings.map((f) => `${f.path}: ${f.message}`).join("\n"),
     );
-  const { ledger, cases, inputs } = state;
+  const { ledger, cases, inputs, files } = state;
   const stale = new Set(state.stale.map((c) => c.case));
   const canaries = cases.filter((c) => c.evalCase.tags.includes(canaryTag));
   if (canaries.length === 0)
     return refuse(`${casesFolder} has no canary case, tagged ${canaryTag}`);
-  const picked = pickCases(cases, stale, scope);
-  if (scope.kind === "case" && picked.length === 0)
-    return refuse(`${scope.glob} matches no eval case`);
+  const matched = cases.filter(matches(scope.glob));
+  if (matched.length === 0) return refuse(`${scope.glob} matches no eval case`);
+  const picked = matched.filter(
+    ({ evalCase }) => !scope.stale || stale.has(evalCase.folder),
+  );
   const recorded: { case: string; score: number }[] = [];
   const rerun: { case: string; reason: string }[] = [];
   const report = (exitCode: number): EvalsOutput => ({
@@ -231,13 +203,6 @@ export async function runCases(
     await access(join(root, pinnedClaude));
   } catch {
     return refuse(`${pinnedClaude} is missing: run npm install`);
-  }
-  let files: RepoFiles;
-  try {
-    files = await RepoFiles.list(root, env);
-  } catch (error) {
-    if (!(error instanceof GitError)) throw error;
-    return refuse(error.message);
   }
   await writeEvalPlugin(root, inputs.pluginHooks, files);
 

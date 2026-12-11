@@ -6,6 +6,7 @@ import { CaseFileError, type EvalCase, readCases } from "./cases.ts";
 import { type Finding, readIfPresent, readJson } from "./files.ts";
 import { caseHashes, type SharedInputs } from "./hash.ts";
 import { type EvalPluginHooks, readEvalPluginHooks } from "./plugin.ts";
+import { RepoFiles } from "./repo-files.ts";
 
 export const ledgerPath = "evals/ledger.json";
 
@@ -23,6 +24,7 @@ export type EvalState =
       cases: HashedCase[];
       ledger: EvalLedger;
       inputs: SharedInputs;
+      files: RepoFiles;
     }
   | { readable: false; findings: Finding[] };
 
@@ -126,9 +128,9 @@ export async function evalState(
   const loaded = await load(root);
   if (!loaded.ok) return { readable: false, findings: loaded.findings };
   const { ledger, cases, inputs } = loaded;
-  let hashes: HashedCase[];
+  let files: RepoFiles;
   try {
-    hashes = await caseHashes(root, cases, inputs, env);
+    files = await RepoFiles.list(root, env);
   } catch (error) {
     if (!(error instanceof GitError)) throw error;
     return {
@@ -136,6 +138,7 @@ export async function evalState(
       findings: [{ path: ".", message: error.message }],
     };
   }
+  const hashes = await caseHashes(root, cases, inputs, files);
   const findings: Finding[] = [];
   const stale: StaleCase[] = [];
   for (const { evalCase, hash } of hashes) {
@@ -153,5 +156,13 @@ export async function evalState(
         message: `has an entry in ${ledgerPath}, but is no eval case`,
       });
   }
-  return { readable: true, findings, stale, cases: hashes, ledger, inputs };
+  return {
+    readable: true,
+    findings,
+    stale,
+    cases: hashes,
+    ledger,
+    inputs,
+    files,
+  };
 }

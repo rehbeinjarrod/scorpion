@@ -132,11 +132,13 @@ function runScope(args: readonly string[]): RunScope | undefined {
   } catch {
     return undefined;
   }
+  const stale = values.stale ?? false;
   if (values.all)
-    return values.stale || values.case ? undefined : { kind: "all" };
-  if (values.stale) return { kind: "stale", glob: values.case };
-  if (values.case !== undefined) return { kind: "case", glob: values.case };
-  return undefined;
+    return stale || values.case !== undefined
+      ? undefined
+      : { stale, glob: undefined };
+  if (!stale && values.case === undefined) return undefined;
+  return { stale, glob: values.case };
 }
 
 const caseFolder = new RegExp(`^${casesFolder}/[^/.][^/]*/[^/.][^/]*$`);
