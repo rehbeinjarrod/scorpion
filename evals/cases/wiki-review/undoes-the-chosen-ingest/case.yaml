@@ -19,3 +19,4 @@ execution:
     are, move nothing, and finish the review.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 60
+  timeout_seconds: 900

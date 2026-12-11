@@ -17,3 +17,4 @@ execution:
     research-out/requirement-baselines.md.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 80
+  timeout_seconds: 900
