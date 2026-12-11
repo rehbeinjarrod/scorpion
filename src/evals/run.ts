@@ -1,7 +1,16 @@
 import { spawn } from "node:child_process";
-import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  chmod,
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { homedir } from "node:os";
-import { join, matchesGlob } from "node:path";
+import { dirname, join, matchesGlob, relative } from "node:path";
 import * as z from "zod";
 import type { EvalLedger } from "../schemas/eval-ledger.ts";
 import { casesFolder, type EvalCase } from "./cases.ts";
@@ -24,6 +33,10 @@ export const gatedTools = ["Bash", "Write", "Edit", "WebFetch", "WebSearch"];
 export const tempFolderPrefix = ".scorpion-evals-";
 
 const pinnedClaude = "node_modules/.bin/claude";
+
+export const resultsFolder = `${evalPluginFolder}/${pluginCasesFolder}/results`;
+
+export const tracesFolder = `${resultsFolder}/traces`;
 
 export type RunOptions = {
   stale: boolean;
@@ -122,6 +135,36 @@ function evalCli(
   });
 }
 
+async function unsealedTraces(
+  folder: string,
+  traces: string[] = [],
+): Promise<string[]> {
+  try {
+    await chmod(folder, 0o700);
+    for (const entry of await readdir(folder, { withFileTypes: true })) {
+      const path = join(folder, entry.name);
+      if (entry.isDirectory()) await unsealedTraces(path, traces);
+      else if (entry.isFile() && entry.name === "trace.jsonl")
+        traces.push(path);
+    }
+  } catch {}
+  return traces;
+}
+
+async function keepTraces(
+  folder: string,
+  traces: string[],
+  keepIn: string,
+): Promise<void> {
+  for (const trace of traces) {
+    const kept = join(keepIn, relative(folder, trace));
+    try {
+      await mkdir(dirname(kept), { recursive: true });
+      await copyFile(trace, kept);
+    } catch {}
+  }
+}
+
 async function removeIfPossible(folder: string): Promise<void> {
   try {
     await rm(folder, { recursive: true, maxRetries: 3 });
@@ -130,6 +173,7 @@ async function removeIfPossible(folder: string): Promise<void> {
 
 async function withTempFolder<T>(
   env: NodeJS.ProcessEnv,
+  keepTracesIn: string,
   use: (env: NodeJS.ProcessEnv) => Promise<T>,
 ): Promise<T> {
   // The sandbox denies Bash all writes to /tmp, /var/tmp and /dev/shm, even to
@@ -138,6 +182,10 @@ async function withTempFolder<T>(
   try {
     return await use({ ...env, TMPDIR: folder });
   } finally {
+    // With --keep-temp, claude seals each run's folder: read-only, with a
+    // folder inside it that no one can open.
+    const traces = await unsealedTraces(folder);
+    await keepTraces(folder, traces, keepTracesIn);
     await removeIfPossible(folder);
   }
 }
@@ -184,13 +232,16 @@ async function runCase(
     options.noSkillArm && !evalCase.tags.includes(triggerTag)
       ? "with-without"
       : "none",
+    "--keep-temp",
     ...grants(evalCase),
     "--json",
   ];
   let output: { stdout: string; stderr: string };
   try {
-    output = await withTempFolder(env, (caseEnv) =>
-      evalCli(root, args, caseEnv),
+    output = await withTempFolder(
+      env,
+      join(root, tracesFolder, caseName(evalCase.folder)),
+      (caseEnv) => evalCli(root, args, caseEnv),
     );
   } catch (error) {
     return { ok: false, reason: `the CLI couldn't start: ${reasonOf(error)}` };

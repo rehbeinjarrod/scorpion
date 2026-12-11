@@ -42,6 +42,17 @@ jobs:
           cache: npm
       # The claude CLI's Bash sandbox on Linux.
       - run: sudo apt-get update && sudo apt-get install --yes bubblewrap socat
+      # Recent Ubuntu sets kernel.apparmor_restrict_unprivileged_userns=1, which
+      # denies bwrap the user namespace it needs, so every sandboxed Bash command
+      # would fail.
+      - name: Check that the Bash sandbox starts
+        run: |
+          probe() { bwrap --ro-bind / / --dev /dev --unshare-net true; }
+          if probe; then echo "bwrap starts"; exit 0; fi
+          echo "bwrap can't start: lifting the AppArmor user namespace restriction"
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          probe
+          echo "bwrap starts with the restriction lifted"
       - run: npm ci
       # With an ANTHROPIC_API_KEY set, claude would use it over this token.
       - env:
