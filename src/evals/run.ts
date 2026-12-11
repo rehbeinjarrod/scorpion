@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
-import { access, writeFile } from "node:fs/promises";
+import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join, matchesGlob } from "node:path";
 import * as z from "zod";
 import type { EvalLedger } from "../schemas/eval-ledger.ts";
@@ -20,6 +21,8 @@ export const maxCostUsd = 10;
 
 export const gatedTools = ["Bash", "Write", "Edit", "WebFetch", "WebSearch"];
 
+export const runFolderPrefix = ".scorpion-evals-";
+
 const pinnedClaude = "node_modules/.bin/claude";
 
 export type RunOptions = {
@@ -31,6 +34,15 @@ export type RunOptions = {
 const runResult = z.looseObject({
   error: z.string().nullish(),
   skippedPaidGraders: z.boolean().optional(),
+  graders: z
+    .array(
+      z.looseObject({
+        name: z.string(),
+        passed: z.boolean(),
+        scored: z.boolean().optional(),
+      }),
+    )
+    .default([]),
 });
 
 const evalResult = z.looseObject({
@@ -48,7 +60,13 @@ const evalResult = z.looseObject({
 });
 
 type Outcome =
-  | { ok: true; score: number; runs: number; costUsd: number }
+  | {
+      ok: true;
+      score: number;
+      failedGraders: string[];
+      runs: number;
+      costUsd: number;
+    }
   | { ok: false; reason: string };
 
 function readOutcome(stdout: string): Outcome {
@@ -68,9 +86,14 @@ function readOutcome(stdout: string): Outcome {
   if (error) return { ok: false, reason: `a run ended on an error: ${error}` };
   if (runs.some((run) => run.skippedPaidGraders))
     return { ok: false, reason: "skipped its paid graders" };
+  const failedGraders = result.arms.with
+    .flatMap((run) => run.graders)
+    .filter((grader) => !grader.passed && grader.scored !== false)
+    .map((grader) => grader.name);
   return {
     ok: true,
     score: result.aggregates.score,
+    failedGraders: [...new Set(failedGraders)],
     runs: result.arms.with.length,
     costUsd: parsed.costUsd,
   };
@@ -99,6 +122,20 @@ function evalCli(
   });
 }
 
+async function withRunFolder<T>(
+  env: NodeJS.ProcessEnv,
+  use: (env: NodeJS.ProcessEnv) => Promise<T>,
+): Promise<T> {
+  // The sandbox denies Bash all writes to /tmp, /var/tmp and /dev/shm, even to
+  // the workspace that claude plugin eval lays in its temp folder.
+  const folder = await mkdtemp(join(env.HOME ?? homedir(), runFolderPrefix));
+  try {
+    return await use({ ...env, TMPDIR: folder });
+  } finally {
+    await rm(folder, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
 function caseName(folder: string): string {
   return folder.slice(`${casesFolder}/`.length);
 }
@@ -124,32 +161,29 @@ async function runCase(
     caseName(evalCase.folder),
     evalCase.file,
   );
+  const args = [
+    "plugin",
+    "eval",
+    target,
+    "--scaffold",
+    "--trust-plugin",
+    "--no-publish",
+    "--model",
+    ledger.model,
+    "--judge-model",
+    ledger.judgeModel,
+    "--max-cost-usd",
+    String(maxCostUsd),
+    "--ablation",
+    options.noSkillArm && !evalCase.tags.includes(triggerTag)
+      ? "with-without"
+      : "none",
+    ...grants(evalCase),
+    "--json",
+  ];
   let output: { stdout: string; stderr: string };
   try {
-    output = await evalCli(
-      root,
-      [
-        "plugin",
-        "eval",
-        target,
-        "--scaffold",
-        "--trust-plugin",
-        "--no-publish",
-        "--model",
-        ledger.model,
-        "--judge-model",
-        ledger.judgeModel,
-        "--max-cost-usd",
-        String(maxCostUsd),
-        "--ablation",
-        options.noSkillArm && !evalCase.tags.includes(triggerTag)
-          ? "with-without"
-          : "none",
-        ...grants(evalCase),
-        "--json",
-      ],
-      env,
-    );
+    output = await withRunFolder(env, (runEnv) => evalCli(root, args, runEnv));
   } catch (error) {
     return { ok: false, reason: `the CLI couldn't start: ${reasonOf(error)}` };
   }
@@ -157,6 +191,12 @@ async function runCase(
   if (!outcome.ok && output.stderr.trim() !== "")
     return { ok: false, reason: `${outcome.reason}\n${output.stderr.trim()}` };
   return outcome;
+}
+
+function lowScore({ score, failedGraders }: Outcome & { ok: true }): string {
+  const failing =
+    failedGraders.length > 0 ? `, failing ${failedGraders.join(", ")}` : "";
+  return `it scored ${score}${failing}`;
 }
 
 function today(): string {
@@ -235,7 +275,7 @@ export async function runCases(
         exitCode: 1,
         stdout: "",
         stderr: `The canary case ${hashed.evalCase.folder} failed, so nothing recorded: ${
-          outcome.ok ? `it scored ${outcome.score}` : outcome.reason
+          outcome.ok ? lowScore(outcome) : outcome.reason
         }\n`,
       };
     ledger.cases[hashed.evalCase.folder] = entryFor(hashed, outcome);
