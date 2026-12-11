@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: starts-before-a-design
+description: >-
+  Trigger case. The operator is about to design something and asks what the
+  wiki concluded, as a step on the way to other work. The model starts
+  query, and neither capture nor ingest.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:55b, trigger]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    I'm about to design the link checker. Before I start, remind me what our
+    research wiki concluded about where each trace link should be stored,
+    and why.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30

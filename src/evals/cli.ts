@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import { GitError } from "../git/run.ts";
 import { caseFile, casesFolder } from "./cases.ts";
 import { evalState, ledgerPath } from "./check.ts";
+import { triggerTag } from "./hash.ts";
 import { type EvalsOutput, refuse } from "./output.ts";
 import { evalPluginFolder } from "./plugin.ts";
 import { RepoFiles } from "./repo-files.ts";
@@ -65,13 +66,15 @@ Commands:
             --all          every case, and takes no other scope
           With --no-skill-arm, each case also runs with no plugin, to show
           what the skills add to its score. That doubles the cost, and only
-          the baseline run needs it.
+          the baseline run needs it. A case tagged ${triggerTag} still runs with the
+          plugin only, since a second arm leaves its Skill graders unscored.
           Generates the eval plugin into ${evalPluginFolder}, with every case in
           its evals/, then runs each case on its own, with the claude CLI
           pinned in node_modules, never a global one: claude plugin eval
           <case file> --scaffold --trust-plugin --no-publish --model <model>
           --judge-model <judge model> --max-cost-usd ${maxCostUsd} --ablation
-          none (with-without with --no-skill-arm) --allow-tools <tools> --json, with the models pinned in ${ledgerPath}. The
+          none (with-without with --no-skill-arm, unless tagged ${triggerTag})
+          --allow-tools <tools> --json, with the models pinned in ${ledgerPath}. The
           --max-cost-usd is a size guard on each case, not on the run. It
           grants a case only the tools its own allowed_tools lists from
           ${gatedTools.join(", ")}, which allowed_tools can't grant itself,
