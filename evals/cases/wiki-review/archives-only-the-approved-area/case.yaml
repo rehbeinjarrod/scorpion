@@ -4,9 +4,7 @@ description: >-
   The answer case. The history holds the stop case's proposals, the
   operator's choice to archive one area and keep the other, and the dry
   run of the one move. The operator agrees to it, so review applies that
-  move and leaves the area they kept where it is. The operator is the
-  only one who can start the review, so the prompt is its slash command,
-  with the reply after it.
+  move and leaves the area they kept where it is.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:43b]
 context:
   scaffold_script: scaffold.sh

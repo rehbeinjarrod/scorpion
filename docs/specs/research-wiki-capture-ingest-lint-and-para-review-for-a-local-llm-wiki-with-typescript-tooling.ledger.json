@@ -1728,7 +1728,7 @@
       "mutation": null,
       "evalCase": [
         "evals/cases/wiki-review/asks-about-each-goal",
-        "evals/cases/wiki-review/moves-on-the-goal-answers"
+        "evals/cases/wiki-review/dry-run-once-answered"
       ]
     },
     {

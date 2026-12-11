@@ -1,12 +1,11 @@
 schema_version: "1.1"
-name: moves-on-the-goal-answers
+name: dry-run-once-answered
 description: >-
   The answer case. The history holds the stop case's exchange: review
   asked about both goals. The operator says one is live and the other
   dropped, so review shows the dry run of archiving the dropped one,
   leaves the live one alone, and waits for the operator to agree before
-  applying it. The operator is the only one who can start the review, so
-  the prompt is its slash command, with the reply after it.
+  applying it.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:42b]
 context:
   scaffold_script: scaffold.sh

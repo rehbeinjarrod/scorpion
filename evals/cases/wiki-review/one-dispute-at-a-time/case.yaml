@@ -4,8 +4,7 @@ description: >-
   A stop case, covering the operator's settling of disputes from the
   agent's side. No draft waits, and two pages are disputed. Review shows
   the first dispute with both sides, asks how it settles, and waits,
-  writing nothing. Only the operator can start the review, so the prompt
-  is its slash command.
+  writing nothing.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:39b]
 context:
   scaffold_script: scaffold.sh

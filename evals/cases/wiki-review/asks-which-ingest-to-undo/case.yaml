@@ -4,9 +4,7 @@ description: >-
   A stop case. The history holds the review's first question, about a
   draft two unwatched ingests changed. The operator rejects it without
   saying which ingest to undo, so review names the pages each one would
-  revert, asks which, and waits, writing nothing. The operator is the
-  only one who can start the review, so the prompt is its slash command,
-  with the reply after it.
+  revert, asks which, and waits, writing nothing.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:41b]
 context:
   scaffold_script: scaffold.sh

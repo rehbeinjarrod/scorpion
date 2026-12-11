@@ -17,7 +17,7 @@ What the product's ReqIF importer should do, from what existing importers alread
 
 ## Findings
 
-- Map each attribute to a property before writing anything ([ReqIF import guide](https://reqs.example/guides/reqif-import)).
+- A ReqIF file holds requirements, their attributes and the links between them as XML, so map each attribute to a property before writing anything ([ReqIF import guide](https://reqs.example/guides/reqif-import)).
 - Keep the ReqIF identifier on each requirement, so a second import updates it instead of adding a copy ([ReqIF import guide](https://reqs.example/guides/reqif-import)).
 
 ## Sources

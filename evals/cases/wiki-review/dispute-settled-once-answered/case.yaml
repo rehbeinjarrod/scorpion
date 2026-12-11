@@ -5,8 +5,7 @@ description: >-
   exchange: review showed the first of two disputes and asked. The
   operator says the newer source wins, so review turns that Disputed
   line into a Superseded line, then shows the second dispute and waits
-  again. The operator is the only one who can start the review, so the
-  prompt is its slash command, with the reply after it.
+  again.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:39b]
 context:
   scaffold_script: scaffold.sh

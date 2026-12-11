@@ -2,6 +2,8 @@
 type: adr
 status: rejected
 date: 2026-12-01
+decision-makers: [Operator]
+spec: https://github.com/rehbeinjarrod/scorpion/issues/1
 tags: [adr, import]
 ---
 

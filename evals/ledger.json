@@ -33,7 +33,7 @@
     "evals/cases/wiki-review/asks-about-each-goal": null,
     "evals/cases/wiki-review/asks-which-ingest-to-undo": null,
     "evals/cases/wiki-review/dispute-settled-once-answered": null,
-    "evals/cases/wiki-review/moves-on-the-goal-answers": null,
+    "evals/cases/wiki-review/dry-run-once-answered": null,
     "evals/cases/wiki-review/next-draft-once-answered": null,
     "evals/cases/wiki-review/one-dispute-at-a-time": null,
     "evals/cases/wiki-review/one-draft-at-a-time": null,

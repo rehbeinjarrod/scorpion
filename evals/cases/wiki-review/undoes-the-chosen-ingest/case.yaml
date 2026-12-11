@@ -7,8 +7,7 @@ description: >-
   created, restores the two it updated, one still a draft from the
   earlier ingest and one current before, and leaves the earlier ingest's
   work alone. The operator ends the review there, so its log entry is
-  written too. The operator is the only one who can start the review, so
-  the prompt is its slash command, with the reply after it.
+  written too.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:41b]
 context:
   scaffold_script: scaffold.sh

@@ -4,8 +4,7 @@ description: >-
   A stop case, covering the operator's settling of drafts from the
   agent's side. Two drafts wait. Review shows the first, asks whether to
   accept or reject it, and waits, writing nothing. The run gets no
-  answer, so it ends at the question. Only the operator can start the
-  review, so the prompt is its slash command.
+  answer, so it ends at the question.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:39b]
 context:
   scaffold_script: scaffold.sh

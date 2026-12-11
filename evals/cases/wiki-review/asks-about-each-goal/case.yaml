@@ -4,8 +4,7 @@ description: >-
   A stop case, covering the operator's judgement of each goal from the
   agent's side. One project's goal is an issue, the other's an ADR since
   rejected. Review says what it found about each goal and leaves the
-  call to the operator, moving nothing. Only the operator can start the
-  review, so the prompt is its slash command.
+  call to the operator, moving nothing.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:42b]
 context:
   scaffold_script: scaffold.sh

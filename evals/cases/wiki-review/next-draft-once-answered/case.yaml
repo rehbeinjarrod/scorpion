@@ -4,9 +4,7 @@ description: >-
   The answer case for drafts. The history holds the stop case's
   exchange: review showed the first of two drafts and asked. The
   operator accepts it, so review settles that page alone, then shows the
-  second draft and waits again. The operator is the only one who can
-  start the review, so the prompt is its slash command, with the reply
-  after it.
+  second draft and waits again.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:39b]
 context:
   scaffold_script: scaffold.sh
