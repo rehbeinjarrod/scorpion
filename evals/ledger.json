@@ -22,6 +22,12 @@
     "evals/cases/wiki-ingest/two-reports-in-turn": null,
     "evals/cases/wiki-ingest/unwatched-pages-are-drafts": null,
     "evals/cases/wiki-ingest/watched-asks-first": null,
-    "evals/cases/wiki-ingest/watched-writes-once-agreed": null
+    "evals/cases/wiki-ingest/watched-writes-once-agreed": null,
+    "evals/cases/wiki-query/combined-answer-asks-first": null,
+    "evals/cases/wiki-query/files-once-agreed": null,
+    "evals/cases/wiki-query/links-every-page-used": null,
+    "evals/cases/wiki-query/logs-a-gap": null,
+    "evals/cases/wiki-query/reads-in-order": null,
+    "evals/cases/wiki-query/source-only-is-no-gap": null
   }
 }

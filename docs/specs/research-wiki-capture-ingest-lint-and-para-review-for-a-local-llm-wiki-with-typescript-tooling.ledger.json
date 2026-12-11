@@ -1016,7 +1016,7 @@
       "tests": [],
       "deletion": "An agent answering from the wiki in that order",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/wiki-query/reads-in-order"]
     },
     {
       "story": 24,
@@ -1052,7 +1052,7 @@
       "tests": [],
       "deletion": "An agent linking the pages behind an answer",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/wiki-query/links-every-page-used"]
     },
     {
       "story": 25,
@@ -1092,7 +1092,10 @@
       "tests": [],
       "deletion": "An agent filing an answer page only when agreed",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-query/combined-answer-asks-first",
+        "evals/cases/wiki-query/files-once-agreed"
+      ]
     },
     {
       "story": 26,
@@ -1132,7 +1135,13 @@
       "tests": [],
       "deletion": "An agent logging only those queries",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/wiki-query/combined-answer-asks-first",
+        "evals/cases/wiki-query/files-once-agreed",
+        "evals/cases/wiki-query/logs-a-gap",
+        "evals/cases/wiki-query/reads-in-order",
+        "evals/cases/wiki-query/source-only-is-no-gap"
+      ]
     },
     {
       "story": 27,

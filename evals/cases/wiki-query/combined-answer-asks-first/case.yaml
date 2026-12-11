@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: combined-answer-asks-first
+description: >-
+  The stop case. The answer compares two pages, so query offers to file
+  it as an answer page and waits for the operator to agree, writing and
+  logging nothing. The run gets no answer, so it ends at the offer.
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:25b, story:26b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    From the research wiki, compare what the link checker should do
+    about suspect links with how the suspect links guide says a mark is
+    raised and cleared. Where do they differ?
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
