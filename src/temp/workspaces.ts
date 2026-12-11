@@ -30,11 +30,14 @@ async function findWorkspaces(
 ): Promise<string[]> {
   const found: string[] = [];
   for (const name of await readableSubfolders(tempFolder)) {
-    // A running test's workspaces go only with its own scorpion-* folder.
-    if (name.startsWith(sweptFolderPrefix)) continue;
+    if (goesByItsOwnAge(name)) continue;
     found.push(...(await workspacesIn(join(tempFolder, name), uid)));
   }
   return found;
+}
+
+function goesByItsOwnAge(topLevelName: string): boolean {
+  return topLevelName.startsWith(sweptFolderPrefix);
 }
 
 async function workspacesIn(folder: string, uid: number): Promise<string[]> {
