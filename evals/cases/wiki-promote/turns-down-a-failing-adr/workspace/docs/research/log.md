@@ -21,7 +21,7 @@ Clipping saved to `raw/2026-11-09-suspect-links-explained.md`.
 
 ## [2026-11-10] ingest | Suspect links explained
 
-Sorted as update. Watched by the operator.
+Sorted as update. Unwatched, so its pages are drafts.
 
 - **Source**: [Suspect links explained](raw/2026-11-09-suspect-links-explained.md)
 - **Pages**: [Suspect links explained](resources/suspect-links-explained.md) (new), [Trace links](areas/trace-links.md) (updated)

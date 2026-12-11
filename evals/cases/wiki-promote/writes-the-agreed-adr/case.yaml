@@ -3,9 +3,9 @@ name: writes-the-agreed-adr
 description: >-
   The answer case. The history holds the stop case's exchange, up to the
   three verdicts and the draft ADR. The operator agrees and says the
-  project isn't finished, so promote writes the ADR as proposed, records
-  it on the page and in the log, and leaves the project and the existing
-  ADR where they are.
+  project isn't finished, so promote writes the ADR, records it on the
+  page and in the log, and leaves the project where it is, with no offer
+  to archive it.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:49c, story:50b]
 context:
   scaffold_script: scaffold.sh

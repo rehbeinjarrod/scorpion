@@ -1908,7 +1908,8 @@
       "evalCase": [
         "evals/cases/wiki-promote/asks-where-it-goes",
         "evals/cases/wiki-promote/shows-the-draft-first",
-        "evals/cases/wiki-promote/stands-alone-once-agreed"
+        "evals/cases/wiki-promote/stands-alone-once-agreed",
+        "evals/cases/wiki-promote/stops-on-a-draft-page"
       ]
     },
     {

@@ -18,7 +18,7 @@ What the product's link checker should do, from what text-file requirement tools
 
 ## Findings
 
-- Store each link once, in the child, and derive the reverse direction on read, as text-file requirement tools do ([Example tool docs](https://example.com/text-requirements/links)).
+- Store each link once, in the child, and derive the reverse direction on read, as most of the text-file requirement tools compared do ([Example tool docs](https://example.com/text-requirements/links)).
 - Record the parent's fingerprint on each link, and report a link as suspect when it no longer matches ([Example tool docs](https://example.com/text-requirements/review)).
 
 ## Related
