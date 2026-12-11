@@ -842,7 +842,11 @@
       "tests": [],
       "deletion": "An agent updating the index and appending a full log entry on each ingest",
       "mutation": null,
-      "evalCase": ["evals/cases/wiki-ingest/index-and-log"]
+      "evalCase": [
+        "evals/cases/wiki-ingest/index-and-log",
+        "evals/cases/wiki-ingest/no-new-material",
+        "evals/cases/wiki-ingest/related-pages-link-both-ways"
+      ]
     },
     {
       "story": 21,

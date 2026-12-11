@@ -1,8 +1,5 @@
 ---
-type: regex
-target:
-  source: file
-  path: docs/research/index.md
-flags: m
-pattern: '^- \[[^\]]+\]\((?:projects|areas|resources)/[a-z0-9-]*owner[a-z0-9-]*\.md\): [^\n]+\. \((?:source-summary|concept|entity|comparison|overview|synthesis)\)$'
+type: tool_used
+tool: Edit
+input_match: '"file_path"\s*:\s*"[^"]*/docs/research/index\.md"[\s\S]*"new_string"\s*:\s*"(?:[^"\\]|\\.)*- \[[^\]]+\]\((?:projects|areas|resources)/[a-z0-9-]+\.md\): (?:[^"\\]|\\.)+\. \((?:source-summary|concept|entity|comparison|overview|synthesis)\)'
 ---
