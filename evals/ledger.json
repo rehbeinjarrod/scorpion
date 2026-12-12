@@ -9,7 +9,7 @@
       "cliVersion": "2.1.337",
       "runs": 1,
       "score": 1,
-      "costUsd": 0.07592170000000001,
+      "costUsd": 0.0516375,
       "date": "2026-12-12",
       "ranOn": "local"
     },
@@ -443,13 +443,13 @@
       "ranOn": "local"
     },
     "evals/cases/wiki-promote/shows-the-draft-first": {
-      "hash": "4fe7c4677c8eb50c869e891527e8b1db10f6a5a150f2df28a7c274c456ffeba8",
+      "hash": "2c83681b0dc188a714e65ac096cdc82fa2d8910dbfa4b75a76d68787755c3c21",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 3,
-      "score": 0.8000000000000002,
-      "costUsd": 0.3846589,
+      "score": 1,
+      "costUsd": 0.38637279999999996,
       "date": "2026-12-12",
       "ranOn": "local"
     },
