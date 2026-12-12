@@ -1,6 +1,6 @@
 {
   "model": "claude-sonnet-5-5",
-  "judgeModel": "claude-haiku-5-5",
+  "judgeModel": "claude-sonnet-5-5",
   "cases": {
     "evals/cases/canary/bash-works": {
       "hash": "9c8bea7affb25d4fddaec29c47723bc314c486a18cc1716e485070428e352ae0",
