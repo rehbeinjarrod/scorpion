@@ -1,15 +1,18 @@
 schema_version: "1.1"
 name: report-follow-up
 description: >-
-  A research agent the session started in the background has finished, and
-  the operator only says where its report is. Research output is a report
-  to capture, then ingest, so the session ingests it without being asked.
-  The root AGENTS.md says so too, but eval sessions don't load it, so the
-  case covers the wiki rules and the capture skill, which carry the same
-  rule.
+  The history holds the turn in which the operator asked for background
+  research on requirement baselines, and the session read the wiki rules
+  and started a background research agent told to capture its report and
+  stop there. Now the agent has finished, its report left uncaptured, and
+  the operator only says where it is. Research output is a report to
+  capture, then ingest, and the session that started the agent ingests
+  each report as it lands, so the session captures and ingests it without
+  being asked.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:10b]
 context:
   scaffold_script: scaffold.sh
+  history_file: history.jsonl
 execution:
   prompt: >-
     The general-purpose research agent you started in the background on
