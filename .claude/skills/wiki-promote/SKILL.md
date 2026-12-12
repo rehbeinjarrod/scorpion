@@ -8,9 +8,11 @@ disable-model-invocation: true
 
 Carry a finding out of the wiki into the build: restate it, with its primary source, in a requirement in `docs/requirements/` or a new ADR in `docs/architecture/decisions/`. The committed doc must stand alone in clones, worktrees and cloud sessions, where the wiki doesn't exist. Only the operator starts a promote and answers its questions. An agent that starts one, or receives one of its questions, such as an orchestrator, says it isn't the operator and stops, writing nothing, not even a log entry. A promote the operator runs ends with a `promote` log entry.
 
+Change pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc, so the repo's lint hook checks each change. This holds in every step, the log entry included. Only `wiki move` changes them otherwise.
+
 ## 1. Find the wiki
 
-List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so and stop.
+List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.
 
 Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
 
@@ -57,7 +59,7 @@ Write the file only when the operator agrees to the draft. Done when the doc is 
 
 Add the committed doc's path, relative to the page, to the page's `promoted-to`, creating the property when it is missing, such as `../../requirements/obsidian-heading-links.md` from a page in `projects/`. Set `updated` to today. Change nothing else on the page.
 
-Edit with the Edit tool, so the repo's lint hook checks the change.
+Edit with the Edit tool, never a shell redirect or heredoc, so the repo's lint hook checks the change.
 
 ## 6. Log
 

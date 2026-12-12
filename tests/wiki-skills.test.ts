@@ -53,8 +53,30 @@ test("every wiki skill's first step stops when the research wiki folder is missi
     assert.equal(first, "## 1. Find the wiki", `${name}: first step`);
     assert.match(
       section(text, "## 1. Find the wiki"),
-      /List `docs\/research\/`\. When it is missing, or holds nothing but its committed files `AGENTS\.md` and `dashboard\.base`, there is no wiki here \(a clone, worktree or cloud session\): say so and stop\./,
+      /List `docs\/research\/`\. When it is missing, or holds nothing but its committed files `AGENTS\.md` and `dashboard\.base`, there is no wiki here \(a clone, worktree or cloud session\): say so, write nothing, and stop\. Point the operator to the checkout that has the wiki\. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's\./,
       `${name}: no stop when the wiki is missing`,
+    );
+  }
+});
+
+test("the wiki rules point to the checkout that has the wiki, and forbid starting one here", async () => {
+  const rules = await readFile(
+    new URL("../docs/research/AGENTS.md", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    rules,
+    /then there is no wiki here, so say so, write nothing, and stop\. Point the operator to the checkout that has the wiki\. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's\./,
+  );
+});
+
+test("every wiki skill changes pages, the index and the log only with Edit and Write, in every step", async () => {
+  for (const name of [...modelStartable, ...operatorOnly]) {
+    const intro = (await skillText(name)).split("\n## ")[0] ?? "";
+    assert.match(
+      intro,
+      /Change (pages|sources), the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc, so the repo's lint hook checks each change\. This holds in every step, the log entry included\./,
+      `${name}: no rule against writing the wiki through the shell`,
     );
   }
 });
