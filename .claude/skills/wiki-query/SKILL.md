@@ -25,7 +25,7 @@ Search the wiki with its path named explicitly, as the rules' Query section show
 - a **source** in `raw/` alone: a source holds it but no page does yet;
 - a hit that doesn't bear on the question: drop it.
 
-A recursive search run from inside the wiki's folder, as in `cd docs/research && grep -rn term .`, also names it: it reaches the git-ignored pages that a repo-wide search skips.
+A recursive search run from inside the wiki's folder, as in `cd docs/research && grep -rn term .`, also names the folder: it reaches the git-ignored pages that a repo-wide search skips.
 
 ## 4. Read and answer
 
