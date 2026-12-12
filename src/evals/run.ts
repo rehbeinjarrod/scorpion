@@ -6,6 +6,7 @@ import {
   mkdir,
   mkdtemp,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -20,6 +21,7 @@ import { triggerTag } from "./hash.ts";
 import { type EvalsOutput, refuse } from "./output.ts";
 import {
   evalPluginFolder,
+  keepWritesToOwner,
   pluginCasesFolder,
   writeEvalPlugin,
 } from "./plugin.ts";
@@ -38,9 +40,13 @@ export const resultsFolder = `${evalPluginFolder}/${pluginCasesFolder}/results`;
 
 export const tracesFolder = `${resultsFolder}/traces`;
 
+export const tokenVariable = "CLAUDE_CODE_OAUTH_TOKEN";
+
+export const tokenFile = ".config/scorpion/evals.env";
+
 export type RunOptions = {
   stale: boolean;
-  glob: string | undefined;
+  globs: string[];
   noSkillArm: boolean;
 };
 
@@ -238,6 +244,7 @@ async function runCase(
   ];
   let output: { stdout: string; stderr: string };
   try {
+    await keepWritesToOwner(join(root, evalPluginFolder));
     output = await withTempFolder(
       env,
       join(root, tracesFolder, caseName(evalCase.folder)),
@@ -268,9 +275,26 @@ function ranOn(env: NodeJS.ProcessEnv): string {
     : "local";
 }
 
-function matches(glob: string | undefined) {
+function matches(globs: string[]) {
   return ({ evalCase }: HashedCase) =>
-    glob === undefined || matchesGlob(caseName(evalCase.folder), glob);
+    globs.length === 0 ||
+    globs.some((glob) => matchesGlob(caseName(evalCase.folder), glob));
+}
+
+const tokenLine = new RegExp(
+  `^\\s*(?:export\\s+)?${tokenVariable}=(["']?)([^\\r\\n]*?)\\1\\s*$`,
+  "m",
+);
+
+async function envWithToken(
+  env: NodeJS.ProcessEnv,
+): Promise<NodeJS.ProcessEnv | undefined> {
+  if (env[tokenVariable]) return env;
+  const file = join(env.HOME ?? homedir(), tokenFile);
+  const token = (await readFile(file, "utf8").catch(() => "")).match(
+    tokenLine,
+  )?.[2];
+  return token ? { ...env, [tokenVariable]: token } : undefined;
 }
 
 async function writeLedger(root: string, ledger: EvalLedger): Promise<void> {
@@ -295,12 +319,12 @@ export async function runCases(
   const canaries = cases.filter((c) => c.evalCase.tags.includes(canaryTag));
   if (canaries.length === 0)
     return refuse(`${casesFolder} has no canary case, tagged ${canaryTag}`);
-  const matched = cases.filter(matches(options.glob));
-  if (matched.length === 0)
-    return refuse(`${options.glob} matches no eval case`);
-  const picked = matched.filter(
-    ({ evalCase }) => !options.stale || stale.has(evalCase.folder),
-  );
+  const unmatched = options.globs.find((glob) => !cases.some(matches([glob])));
+  if (unmatched !== undefined)
+    return refuse(`${unmatched} matches no eval case`);
+  const picked = cases
+    .filter(matches(options.globs))
+    .filter(({ evalCase }) => !options.stale || stale.has(evalCase.folder));
   const recorded: { case: string; score: number }[] = [];
   const rerun: { case: string; reason: string }[] = [];
   const report = (exitCode: number): EvalsOutput => ({
@@ -314,6 +338,11 @@ export async function runCases(
   } catch {
     return refuse(`${pinnedClaude} is missing: run npm install`);
   }
+  const claudeEnv = await envWithToken(env);
+  if (claudeEnv === undefined)
+    return refuse(
+      `no ${tokenVariable} in the environment or in ~/${tokenFile}: set it, or add a line ${tokenVariable}=<token> to the file`,
+    );
   await writeEvalPlugin(root, inputs.pluginHooks, files);
 
   const entryFor = (hashed: HashedCase, outcome: Outcome & { ok: true }) => ({
@@ -328,7 +357,13 @@ export async function runCases(
     ranOn: ranOn(env),
   });
   for (const hashed of canaries) {
-    const outcome = await runCase(root, hashed.evalCase, ledger, options, env);
+    const outcome = await runCase(
+      root,
+      hashed.evalCase,
+      ledger,
+      options,
+      claudeEnv,
+    );
     if (!outcome.ok || outcome.score < 1)
       return {
         exitCode: 1,
@@ -344,7 +379,13 @@ export async function runCases(
   for (const hashed of picked) {
     if (canaries.includes(hashed)) continue;
     const folder = hashed.evalCase.folder;
-    const outcome = await runCase(root, hashed.evalCase, ledger, options, env);
+    const outcome = await runCase(
+      root,
+      hashed.evalCase,
+      ledger,
+      options,
+      claudeEnv,
+    );
     if (!outcome.ok) {
       rerun.push({ case: folder, reason: outcome.reason });
       continue;
