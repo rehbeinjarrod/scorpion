@@ -9,7 +9,7 @@ entry-points:
   - .claude/settings.json SessionStart node scripts/wiki.ts hook summary
 tests:
   - file: tests/wiki-capture-skill.test.ts
-    name: "a URL is captured as a clipping of the page's own text, with its url"
+    name: "a URL is captured as a clipping of the page's text, fetched unprocessed, with its url"
   - file: tests/wiki-capture-skill.test.ts
     name: "pasted text is written as given, asking where it came from when nobody said"
   - file: tests/wiki-capture-skill.test.ts

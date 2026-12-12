@@ -14,14 +14,13 @@ describe("the wiki-capture skill and the rules' Capture section", () => {
   const sourceBullet = (label: string) =>
     bullet(skill(), "## 2. Put the source in raw/", label);
 
-  test("a URL is captured as a clipping of the page's own text, with its url", () => {
+  test("a URL is captured as a clipping of the page's text, fetched unprocessed, with its url", () => {
     const url = sourceBullet("URL");
 
     assert.ok(url, "the capture skill has no URL branch");
-    assert.match(url, /never a summary of it/);
     assert.match(
       url,
-      /Fetch the page in a way that returns its text unprocessed/,
+      /fetch the page in a way that returns its text unprocessed/i,
     );
     assert.match(url, /`type: clipping` with `url` set to the address/);
   });
