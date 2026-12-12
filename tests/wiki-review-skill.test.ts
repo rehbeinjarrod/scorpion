@@ -7,9 +7,45 @@ import { bullet, section } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
+const skill = () => read(".claude/skills/wiki-review/SKILL.md");
+
+describe("the wiki-review skill's moves and writes", () => {
+  test("approving a proposal authorises only its dry run, and the review ends its turn after showing it", () => {
+    const moves = section(skill(), "## 5. Moves");
+
+    assert.match(
+      moves,
+      /Approving a proposal, even in words such as "archive it", never counts as agreeing to its dry run\./,
+    );
+    assert.match(
+      moves,
+      /Show the dry run, saying what the move would change: the page's new path, and each file and link it rewrites\. Ask the operator to agree, and end your turn\./,
+    );
+    assert.match(
+      moves,
+      /Run it again with `--apply` only when the operator agrees in a later message, after seeing that dry run\./,
+    );
+  });
+
+  test("every change to a page, the index or the log uses Edit or Write, in every step", () => {
+    const intro = section(skill(), "# Review").split("\n## ")[0] ?? "";
+
+    assert.match(
+      intro,
+      /Change pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc, so the repo's lint hook checks each change\./,
+    );
+    assert.match(
+      intro,
+      /This holds in every step, the log entry included\. Only `wiki move`, and a rejection deleting a page its ingest made, change them otherwise\./,
+    );
+    assert.match(
+      section(skill(), "## 6. Log"),
+      /Append a `review` log entry to `docs\/research\/log\.md` with the Edit tool/,
+    );
+  });
+});
 
 describe("the wiki-review skill's rejection and the rules' Drafts and disputes", () => {
-  const skill = () => read(".claude/skills/wiki-review/SKILL.md");
   const rules = () => read("docs/research/AGENTS.md");
   const reject = () => bullet(skill(), "## 3. Drafts", "Reject");
 

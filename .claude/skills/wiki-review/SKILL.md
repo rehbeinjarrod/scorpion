@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 The weekly review: settle every draft and disputed page with the operator, one at a time, then check that the PARA folders still reflect what is active and make the moves the operator approves. Only the operator starts a review and answers its questions. An agent that starts one, or receives one of its questions, such as an orchestrator, says it isn't the operator and stops: every draft, dispute and move stays open, and the review writes nothing, not even a log entry. A review the operator runs ends with a `review` log entry.
 
+Change pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc, so the repo's lint hook checks each change. This holds in every step, the log entry included. Only `wiki move`, and a rejection deleting a page its ingest made, change them otherwise.
+
 ## 1. Find the wiki
 
 List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so and stop.
@@ -46,7 +48,7 @@ Group the drafts by the ingest that made them, oldest first; a draft with severa
 
   A page the rejection reverts is settled; don't ask about it again.
 
-Change pages, the index and the log with the Edit and Write tools, so the repo's lint hook checks each change. Done when no page is `draft`.
+Done when no page is `draft`.
 
 ## 4. Disputed pages
 
@@ -78,10 +80,10 @@ Propose archiving each project whose goal is met or dropped.
 
 **Areas.** Propose archiving each area that `areas` marks `stale`, naming the `heading` of its `touch` entry (or, when `touch` is by `page-date` or `nothing`, "no ingest or query since it was written") and its `days`. The operator decides; an area they keep stays.
 
-Show every proposal, and the reason for it, together. For each one the operator approves:
+Show every proposal, and the reason for it, together. Approving a proposal, even in words such as "archive it", never counts as agreeing to its dry run. For each one the operator approves:
 
-1. Run `npm run wiki -- move <page> archives` and show the dry run.
-2. When the operator agrees, run it again with `--apply`. It moves the page, rewrites its links, sets `archived`, updates the index and appends a `move` log entry.
+1. Run `npm run wiki -- move <page> archives`. Show the dry run, saying what the move would change: the page's new path, and each file and link it rewrites. Ask the operator to agree, and end your turn.
+2. Run it again with `--apply` only when the operator agrees in a later message, after seeing that dry run. When they agree to a dry run already shown, apply it without running the dry run again. It moves the page, rewrites its links, sets `archived`, updates the index and appends a `move` log entry.
 
 Run moves one at a time. Make only the moves the operator approved, and only with `wiki move`, never by hand. When the operator asks to move a page anywhere else, such as back out of the archive, use the same command with that folder, and add a `goal` by hand to a page moved into `projects`, as one fixed link (the rules' "Goals").
 
@@ -89,7 +91,7 @@ Done when every proposal is applied or declined.
 
 ## 6. Log
 
-Append a `review` log entry to `docs/research/log.md`, last, after any `move` entries, titled `Weekly review`, in the rules' Log form:
+Append a `review` log entry to `docs/research/log.md` with the Edit tool, last, after any `move` entries, titled `Weekly review`, in the rules' Log form:
 
 ```markdown
 ## [YYYY-MM-DD] review | Weekly review
