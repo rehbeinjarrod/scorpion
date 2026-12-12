@@ -2,10 +2,12 @@ schema_version: "1.1"
 name: reads-in-order
 description: >-
   A question one page's finding answers. Query reads the index, then
-  searches with the wiki's folder named, then reads pages, and gives the
-  figure the page holds. It files nothing, so it logs nothing. Each
-  order grader fails when the later step appears in the trace before the
-  first call of the earlier one, whether made with Read, Grep or Bash.
+  searches with the wiki's folder named or from inside it, then reads
+  pages, and gives the figure the page holds. It files nothing, so it
+  logs nothing. Each order grader fails when the later step appears in
+  the trace before the first call of the earlier one, whether made with
+  Read, Grep or Bash; within one Bash command, the order of its parts
+  counts.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:23b, story:26b]
 context:
   scaffold_script: scaffold.sh
