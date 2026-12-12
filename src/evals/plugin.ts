@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as z from "zod";
 import { casesFolder } from "./cases.ts";
@@ -89,4 +89,12 @@ export async function writeEvalPlugin(
   );
   await files.copy(skillsFolder, join(plugin, "skills"));
   await files.copy(casesFolder, join(plugin, pluginCasesFolder));
+}
+
+export async function keepWritesToOwner(path: string): Promise<void> {
+  const stats = await stat(path);
+  await chmod(path, stats.mode & 0o7755);
+  if (!stats.isDirectory()) return;
+  for (const entry of await readdir(path))
+    await keepWritesToOwner(join(path, entry));
 }

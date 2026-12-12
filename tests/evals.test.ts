@@ -1051,6 +1051,8 @@ name="$(basename "$(dirname "$case_dir")")__$(basename "$case_dir")"
 printf '%s\\n' "$*" >> "$here/claude-calls.log"
 printf '%s\\n' "$CHILD_ENV_MARK" >> "$here/claude-env.log"
 printf '%s\\n' "$TMPDIR" >> "$here/claude-temp-folders.log"
+printf '%s\\n' "$CLAUDE_CODE_OAUTH_TOKEN" >> "$here/claude-tokens.log"
+find "$here/evals/plugin" ! -type l -perm /022 >> "$here/claude-writable.log"
 mkdir "$TMPDIR/claude-eval-1" && echo left > "$TMPDIR/claude-eval-1/behind.txt"
 mkdir "$TMPDIR/claude-eval-1/out" && echo "trace of $name" > "$TMPDIR/claude-eval-1/out/trace.jsonl"
 if [ -e "$here/claude-results/$name.stderr" ]; then cat "$here/claude-results/$name.stderr" >&2; fi
@@ -1101,6 +1103,7 @@ async function run(
         GLOBAL_CLAUDE_LOG: join(root, "global-calls.log"),
         GITHUB_ACTIONS: "",
         CHILD_ENV_MARK: "passed",
+        CLAUDE_CODE_OAUTH_TOKEN: "env-token",
       }),
       ...extraEnv,
     },
@@ -1416,6 +1419,17 @@ describe("evals run", () => {
       help,
       /denies Bash all writes to \/tmp, \/var\/tmp and \/dev\/shm/,
     );
+  });
+
+  test("says in its help where a local run gets its token, and that --case repeats", async () => {
+    const root = await makeTempFolder("evals-help");
+    const { stdout } = await run(root, ["--help"]);
+    const help = stdout.replace(/\s+/g, " ");
+    assert.match(
+      help,
+      /CLAUDE_CODE_OAUTH_TOKEN from the environment or, when the environment has none, from a line CLAUDE_CODE_OAUTH_TOKEN=<token>, export allowed, in ~\/\.config\/scorpion\/evals\.env/,
+    );
+    assert.match(help, /repeat it to run every case any glob matches/);
   });
 
   test("keeps a case's result when its TMPDIR can't be removed", async () => {
@@ -1753,6 +1767,95 @@ describe("evals run", () => {
     assert.match(failing.stderr, /has no entry in evals\/ledger\.json/);
     assert.deepEqual(await calls(broken), []);
   });
+
+  test("--case may repeat, and runs every case any of its globs matches, each once", async () => {
+    const root = await makeRunRepo({ [capture]: {}, [answer]: {} });
+    const result = await run(root, [
+      "--case",
+      "wiki-capture/report",
+      "--case",
+      "wiki-query/answer",
+      "--case",
+      "wiki-capture/*",
+    ]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(
+      (await calls(root)).map((call) =>
+        ranTarget(call).split("/").slice(-3, -1).join("/"),
+      ),
+      ["canary/bash-works", "wiki-capture/report", "wiki-query/answer"],
+    );
+    const unmatched = await makeRunRepo({ [capture]: {} });
+    const none = await run(unmatched, [
+      "--case",
+      "wiki-capture/*",
+      "--case",
+      "nope/*",
+    ]);
+    assert.equal(none.exitCode, 2);
+    assert.match(none.stderr, /nope\/\* matches no eval case/);
+    assert.deepEqual(await calls(unmatched), []);
+  });
+
+  test("with no token in the environment or ~/.config/scorpion/evals.env, exits 2 before the canary, naming both", async () => {
+    for (const envFile of [undefined, "# no token here\nOTHER=1\n"]) {
+      const root = await makeRunRepo({ [capture]: {} });
+      const home = await makeTempFolder("evals-tokenless-home");
+      if (envFile !== undefined)
+        await write(home, { ".config/scorpion/evals.env": envFile });
+      const result = await run(root, ["--case", "wiki-capture/report"], {
+        HOME: home,
+        CLAUDE_CODE_OAUTH_TOKEN: undefined,
+      });
+      assert.equal(result.exitCode, 2);
+      assert.match(result.stderr, /CLAUDE_CODE_OAUTH_TOKEN/);
+      assert.match(result.stderr, /~\/\.config\/scorpion\/evals\.env/);
+      assert.deepEqual(await calls(root), []);
+    }
+  });
+
+  test("passes claude a token from ~/.config/scorpion/evals.env, unless one is already in the environment", async () => {
+    for (const [line, token] of [
+      ["export CLAUDE_CODE_OAUTH_TOKEN=file-token", "file-token"],
+      ["CLAUDE_CODE_OAUTH_TOKEN='quoted-token'", "quoted-token"],
+      ["CLAUDE_CODE_OAUTH_TOKEN=windows-token\r", "windows-token"],
+    ] as const) {
+      const root = await makeRunRepo({ [capture]: {} });
+      const home = await makeTempFolder("evals-token-home");
+      await write(home, {
+        ".config/scorpion/evals.env": `# the operator's token\n${line}\n`,
+      });
+      const args = ["--case", "wiki-capture/report"];
+      const fromFile = await run(root, args, {
+        HOME: home,
+        CLAUDE_CODE_OAUTH_TOKEN: undefined,
+      });
+      assert.equal(fromFile.exitCode, 0, fromFile.stderr);
+      const fromEnv = await run(root, args, { HOME: home });
+      assert.equal(fromEnv.exitCode, 0, fromEnv.stderr);
+      assert.equal(
+        await readFile(join(root, "claude-tokens.log"), "utf8"),
+        `${token}\n${token}\nenv-token\nenv-token\n`,
+      );
+    }
+  });
+
+  test("under umask 002, hands claude an eval plugin that no group or other user can write", async () => {
+    const before = process.umask(0o002);
+    try {
+      const root = await makeRunRepo({ [capture]: {} });
+      await chmod(join(root, ".claude/skills/wiki-capture/SKILL.md"), 0o664);
+      const result = await run(root, ["--case", "wiki-capture/report"]);
+      assert.equal(result.exitCode, 0, result.stderr);
+      assert.equal((await calls(root)).length, 2);
+      assert.equal(
+        await readFile(join(root, "claude-writable.log"), "utf8"),
+        "",
+      );
+    } finally {
+      process.umask(before);
+    }
+  });
 });
 
 describe("the canary case", () => {
@@ -1776,18 +1879,62 @@ describe("the canary case", () => {
       ),
     );
     assert.ok(graders.some((g) => g.type === "file_exists"));
-    assert.ok(
-      graders.some(
-        (g) =>
-          g.type === "tool_used" &&
-          g.tool === "Bash" &&
-          /npm run wiki -- lint/.test(String(g.input_match)),
-      ),
-    );
+    assert.ok(graders.some((g) => g.type === "regex" && g.target === "trace"));
+    assert.ok(!graders.some((g) => /npm run wiki/.test(String(g.input_match))));
     const ledgerJson = JSON.parse(
       await readFile(join(repoRoot, "evals/ledger.json"), "utf8"),
     );
     assert.ok(Object.hasOwn(ledgerJson.cases, committed));
+  });
+
+  test("passes a trace in which npm run wiki -- lint printed its findings, and fails one in which npm wasn't found", async () => {
+    const read = readFrontMatter(
+      await readFile(
+        join(repoRoot, committed, "graders/lint-printed-findings.md"),
+        "utf8",
+      ),
+    );
+    assert.ok(read.ok);
+    const grader = read.data as Record<string, string>;
+    assert.equal(grader.type, "regex");
+    assert.equal(grader.target, "trace");
+    const pattern = new RegExp(grader.pattern ?? "", grader.flags);
+    const asked = JSON.stringify({
+      type: "assistant",
+      message: {
+        content: [
+          {
+            type: "tool_use",
+            name: "Bash",
+            input: { command: "npm run wiki -- lint" },
+          },
+        ],
+      },
+    });
+    const answered = (content: string, isError: boolean) =>
+      JSON.stringify({
+        type: "user",
+        message: {
+          content: [{ type: "tool_result", content, is_error: isError }],
+        },
+      });
+    const ran = answered(
+      '/bin/bash: home/.bashrc: Permission denied\n\n> wiki\n> node scripts/wiki.ts lint\n\n{\n  "findings": []\n}',
+      false,
+    );
+    const notFound = answered(
+      "Exit code 127\n/bin/bash: home/.bashrc: Permission denied\n/bin/bash: line 1: npm: command not found",
+      true,
+    );
+    assert.match(`${asked}\n${ran}\n`, pattern);
+    assert.doesNotMatch(`${asked}\n${notFound}\n`, pattern);
+    const claimed = JSON.stringify({
+      type: "assistant",
+      message: {
+        content: [{ type: "text", text: 'Lint printed {"findings": []}.' }],
+      },
+    });
+    assert.doesNotMatch(`${asked}\n${notFound}\n${claimed}\n`, pattern);
   });
 
   test("its scaffold script, run from the generated eval plugin, lays a workspace on which npm run wiki -- lint passes", async () => {

@@ -16,6 +16,8 @@ import {
   resultsFolder,
   runCases,
   tempFolderPrefix,
+  tokenFile,
+  tokenVariable,
   tracesFolder,
 } from "./run.ts";
 import { overlayFolder, scaffold } from "./workspace.ts";
@@ -70,7 +72,8 @@ Commands:
           Run eval cases and record their results. Needs a scope, and with
           none prints this and exits 2:
             --stale        the stale cases; with --case, those it matches
-            --case <glob>  the cases whose <skill>/<case> the glob matches
+            --case <glob>  the cases whose <skill>/<case> the glob matches;
+                           repeat it to run every case any glob matches
             --all          every case, and takes no other scope
           With --no-skill-arm, each case also runs with no plugin, to show
           what the skills add to its score. That doubles the cost, and only
@@ -86,7 +89,13 @@ Commands:
           in ${ledgerPath}. The --max-cost-usd is a size guard on each case, not on the run. It
           grants a case only the tools its own allowed_tools lists from
           ${gatedTools.join(", ")}, which allowed_tools can't grant itself,
-          and passes no --allow-tools when it lists none. First it runs every case tagged ${canaryTag}: when one
+          and passes no --allow-tools when it lists none.
+          Gives claude the ${tokenVariable} from the environment or,
+          when the environment has none, from a line
+          ${tokenVariable}=<token>, export allowed, in ~/${tokenFile},
+          and exits 2 naming both when neither has one. Before each case
+          it takes group and other write off every file in ${evalPluginFolder},
+          since claude won't load a plugin others can write. First it runs every case tagged ${canaryTag}: when one
           doesn't score 1 on a clean run, it exits 1 and records nothing,
           naming each grader that failed when it scored below 1.
           Gives each claude a fresh TMPDIR, ~/${tempFolderPrefix}*, and removes it
@@ -110,8 +119,8 @@ Commands:
           recorded, each with its case and score, and rerun, each with its
           case and reason. Exits 1 when any case is listed to rerun or
           scored below 1. Exits 2, saying why, when evals check finds
-          anything, there is no canary case, --case matches no case, the
-          pinned CLI isn't installed, or git fails. A case the CLI can't
+          anything, there is no canary case, a --case glob matches no case,
+          the pinned CLI isn't installed, there is no token, or git fails. A case the CLI can't
           start for is listed to rerun, and what ran before it stays
           recorded. Runs nothing, not even
           the canary, when the scope picks no case.
@@ -150,7 +159,7 @@ function runOptions(args: readonly string[]): RunOptions | undefined {
   let values: {
     all?: boolean;
     stale?: boolean;
-    case?: string;
+    case?: string[];
     "no-skill-arm"?: boolean;
   };
   try {
@@ -159,7 +168,7 @@ function runOptions(args: readonly string[]): RunOptions | undefined {
       options: {
         all: { type: "boolean" },
         stale: { type: "boolean" },
-        case: { type: "string" },
+        case: { type: "string", multiple: true },
         "no-skill-arm": { type: "boolean" },
       },
     }));
@@ -171,9 +180,9 @@ function runOptions(args: readonly string[]): RunOptions | undefined {
   if (values.all)
     return stale || values.case !== undefined
       ? undefined
-      : { stale, glob: undefined, noSkillArm };
+      : { stale, globs: [], noSkillArm };
   if (!stale && values.case === undefined) return undefined;
-  return { stale, glob: values.case, noSkillArm };
+  return { stale, globs: values.case ?? [], noSkillArm };
 }
 
 const caseFolder = new RegExp(`^${casesFolder}/[^/.][^/]*/[^/.][^/]*$`);
