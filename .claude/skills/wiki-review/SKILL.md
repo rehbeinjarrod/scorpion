@@ -12,17 +12,17 @@ Change pages, the index and the log only with the Edit and Write tools, never wi
 
 ## 1. Find the wiki
 
-List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.
-
 Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
+
+List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here: say so, write nothing, and stop, as the rules say.
 
 ## 2. Gather
 
-Run `npm run wiki -- review`. It changes nothing and leaves archived pages out, because they are point-in-time records. It prints JSON:
+Run `npm run wiki -- review`. It changes nothing, and prints JSON:
 
-- `drafts`: each draft page, whether its body carries a Disputed line (`disputedLine`), and `undoableIngests`, the unwatched ingest log entries since the last review entry that lists the page. It reads an entry as unwatched from its opening line, in the current wording (`Unwatched, so its pages are drafts.`) or the older one (`Started by the model, so its pages are drafts.`). Those are the ingests a rejection undoes.
+- `drafts`: each draft page, whether its body carries a Disputed line (`disputedLine`), and `undoableIngests`, the unwatched ingest log entries since the last review entry that lists the page. Those are the ingests a rejection undoes.
 - `disputed`: each page whose status is `disputed`.
-- `projects`: each project and its `goal`, one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' "Goals").
+- `projects`: each project and its `goal` (the rules' "Goals").
 - `areas`: each area and its `touch`: `{ "by": "entry", "heading", "date" }` for the last ingest or filed query that lists it under Pages; or, when no entry does, `{ "by": "page-date", "date" }` from its own `date`; or `{ "by": "nothing" }` when it has neither. Then `days` since, and `stale` from 90 days. An ingest a review rejected doesn't count, once that review's entry names its source as rejected under Skipped. An area touched by nothing is `stale`, with `days` null.
 
 A page the operator already set to `current` or `disputed` in Obsidian's properties panel is accepted: it isn't a draft any more, so it isn't listed, and the review never questions it.
@@ -83,9 +83,9 @@ Propose archiving each project whose goal is met or dropped.
 Show every proposal, and the reason for it, together. Approving a proposal, even in words such as "archive it", never counts as agreeing to its dry run. For each one the operator approves:
 
 1. Run `npm run wiki -- move <page> archives`. Show the dry run, saying what the move would change: the page's new path, and each file and link it rewrites. Ask the operator to agree, and end your turn.
-2. Run it again with `--apply` only when the operator agrees in a later message, after seeing that dry run. When they agree to a dry run already shown, apply it without running the dry run again. It moves the page, rewrites its links, sets `archived`, updates the index and appends a `move` log entry.
+2. Run it again with `--apply` only when the operator agrees in a later message, after seeing that dry run. When they agree to a dry run already shown, apply it without running the dry run again.
 
-Run moves one at a time. Make only the moves the operator approved, and only with `wiki move`, never by hand. When the operator asks to move a page anywhere else, such as back out of the archive, use the same command with that folder, and add a `goal` by hand to a page moved into `projects`, as one fixed link (the rules' "Goals").
+Run moves one at a time. Make only the moves the operator approved, and only with `wiki move`, never by hand. When the operator asks to move a page anywhere else, such as back out of the archive, use the same command with that folder, and add a `goal` by hand to a page moved into `projects` (the rules' "Goals").
 
 Done when every proposal is applied or declined.
 
@@ -106,7 +106,7 @@ Accepted 2, rejected 1, disputes settled 1 of 2, moved 2.
 
 - The opening line counts the drafts accepted and rejected, the Disputed lines settled out of those shown, and the moves applied.
 - **Pages** lists every page the review changed, at its path now, each `(updated)`: every draft settled, every page a rejection reverted, every disputed page settled, the index when it changed, and every page moved. List each page a rejection removed in code, not as a link, because lint checks the log's links, followed by `(removed)`. Leave it out when nothing changed.
-- **Skipped** names, with a link, each source whose ingest a rejection undid, with the reason `rejected in review`, and each source a settled dispute left on no page, with a reason that doesn't use the word "rejected", such as `its dispute settled for the older finding`. With more than one, give each its own sub-bullet. A source named here counts as ingested, so it never returns to the queue; the review command reads the word "rejected" on its line to stop counting the ingest as touching an area. Until this entry is written, lint reports a rejected source as not captured; that is expected. Leave it out when nothing was skipped.
+- **Skipped** names, with a link, each source whose ingest a rejection undid, with the reason `rejected in review`, and each source a settled dispute left on no page, with a reason that doesn't use the word "rejected", such as `its dispute settled for the older finding`. With more than one, give each its own sub-bullet. Until this entry is written, lint reports a rejected source as not captured; that is expected. Leave it out when nothing was skipped.
 
 ## 7. Check
 

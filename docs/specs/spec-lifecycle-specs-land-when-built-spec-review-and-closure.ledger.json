@@ -2079,10 +2079,10 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the wiki rules and the ingest, query, lint and review skills all define goal as one fixed link"
+          "name": "the wiki rules define goal as one fixed link, and the ingest, query, lint and review skills take it from there"
         }
       ],
-      "deletion": "The wiki rules or the ingest, query, lint or review skill describing `goal` other than as one fixed link",
+      "deletion": "The wiki rules describing `goal` other than as one fixed link, or the ingest, query, lint or review skill describing it rather than taking it from the rules' \"Goals\"",
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
@@ -2091,23 +2091,23 @@
         },
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": "with that goal in `goal`, as one fixed link: the spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' \"Goals\"). Never progress prose.",
-          "replacement": "with that goal in `goal`, described in prose."
+          "text": "with a project's `goal` as the rules' \"Goals\" says",
+          "replacement": "with a project's `goal` described in prose"
         },
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
-          "text": "In `projects/` it links its `goal`: one fixed link, a spec's GitHub issue URL or a relative path to a requirement, an ADR or a landed spec (the rules' \"Goals\").",
+          "text": "In `projects/` it links its `goal` (the rules' \"Goals\").",
           "replacement": "In `projects/` it describes its `goal` in prose."
         },
         {
           "file": ".claude/skills/wiki-lint/SKILL.md",
-          "text": "one fixed link to the build outcome the project serves, a spec's GitHub issue URL or a relative path to a requirement, an ADR or a landed spec (the rules' \"Goals\"). Replace prose with the link it names, such as the issue it mentions; never describe progress.",
+          "text": "the link the rules' \"Goals\" asks for.",
           "replacement": "the build outcome the project serves, described in prose."
         },
         {
           "file": ".claude/skills/wiki-review/SKILL.md",
-          "text": "each project and its `goal`, one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' \"Goals\").",
-          "replacement": "each project and its `goal`, described in prose."
+          "text": "- `projects`: each project and its `goal` (the rules' \"Goals\").",
+          "replacement": "- `projects`: each project and its `goal`, described in prose."
         }
       ],
       "evalCase": null

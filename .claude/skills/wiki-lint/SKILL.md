@@ -7,27 +7,27 @@ description: Research wiki lint, health-checking the whole wiki with the determi
 
 Health-check the whole wiki in two passes: the script, whose findings are the source of truth for everything mechanical, then judgement checks that no script can make. Any researcher, the operator or an agent, may start a lint. It ends with a `lint` log entry listing everything still open.
 
-Only the operator agrees to a fix by hand. When an agent started this lint, or asks for it on someone's behalf, it is **agent-started**: run both passes, let `--fix` make its safe fixes, ask nothing, change nothing else, and log every other finding, judgement findings included, under Open. An agent that receives one of this skill's questions says it isn't the operator and doesn't answer; treat that finding as not agreed and leave it open.
+Only the operator agrees to a fix by hand. When an agent started this lint, or asks for it on someone's behalf, it is **agent-started**: run both passes, let `--fix` make its safe fixes, ask nothing, change nothing else, and log every other finding, judgement findings included, under Open.
 
 Change pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc, so the repo's lint hook checks each change. This holds in every step, the log entry included. Only `npm run wiki -- lint --fix` changes them otherwise.
 
 ## 1. Find the wiki
 
-List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.
-
 Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
+
+List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here: say so, write nothing, and stop, as the rules say.
 
 ## 2. Script pass
 
 Run `npm run wiki -- lint --fix`. It applies the safe fixes (missing index lines, broken links with exactly one match) and prints JSON with `fixed` and `findings`.
 
-The script decides every mechanical finding: front matter, links and anchors, folder rules, orphans, the index, the queue of sources, log headings and grounding. Don't judge these by reading the files, don't drop a finding because a page looks right, and don't add a mechanical finding the script didn't report. Keep both lists as printed, for the log in step 5.
+The script decides every mechanical finding. Don't judge these by reading the files, don't drop a finding because a page looks right, and don't add a mechanical finding the script didn't report. Keep both lists as printed, for the log in step 5.
 
 When `findings` is empty, say so and carry on.
 
 Otherwise show the operator the remaining findings, grouped by rule, and say how you would fix each one by hand (agent-started, skip to step 3 and leave them all open):
 
-- A missing `goal`, or a `front-matter` finding on one: one fixed link to the build outcome the project serves, a spec's GitHub issue URL or a relative path to a requirement, an ADR or a landed spec (the rules' "Goals"). Replace prose with the link it names, such as the issue it mentions; never describe progress. A missing `archived`: the date the page moved to the archive, from its `move` log entry.
+- A missing `goal`, or a `front-matter` finding on one: the link the rules' "Goals" asks for. Replace prose with the link it names, such as the issue it mentions. A missing `archived`: the date the page moved to the archive, from its `move` log entry.
 - A `grounding` finding: rewrite the figure or quotation to what the cited source says, word for word, or name it in words when no cited source holds it.
 - Any finding on a file in `raw/`, `front-matter` included, and every `uncaptured-source` and `uningested-source`: a job for capture or ingest, never a fix by hand. Leave it open and offer to run that skill.
 - A `log-heading` finding on an earlier entry: leave it open, because earlier entries never change.
@@ -85,8 +85,6 @@ Fixed 2, open 3.
 - The opening line counts findings: those fixed, by the script or by hand, judgement findings settled included, and those still open.
 - **Pages** lists every page, the index included, that the safe fixes or your agreed fixes changed. Leave it out when nothing changed.
 - **Open** lists every finding still open, one sub-bullet each: the script's by rule and file, then the judgement findings. Name a link that is broken, or a file that is missing, in code rather than as a link, because lint checks the log's links too. Leave it out when nothing is.
-
-Never put an open finding under a **Skipped** bullet: lint reads a source named there as skipped, and the queue would lose it.
 
 ## 6. Check
 

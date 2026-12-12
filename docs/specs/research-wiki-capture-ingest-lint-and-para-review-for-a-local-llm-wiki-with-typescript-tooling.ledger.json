@@ -128,7 +128,7 @@
       "tests": [
         {
           "file": "tests/wiki-capture-skill.test.ts",
-          "name": "a URL is captured as a clipping of the page's own text, with its url"
+          "name": "a URL is captured as a clipping of the page's text, fetched unprocessed, with its url"
         },
         {
           "file": "tests/wiki-capture-skill.test.ts",
@@ -143,7 +143,7 @@
           "name": "the wiki rules leave a URL whose full text can't be fetched as a gap for the operator to clip"
         }
       ],
-      "deletion": "Deleting the capture skill's steps for pasted text and URLs, or the skill's or the wiki rules' step leaving an unfetchable URL as a gap to clip",
+      "deletion": "Deleting the capture skill's steps for pasted text and URLs, the wiki rules' clipping holding a page's own text, or the skill's or the wiki rules' step leaving an unfetchable URL as a gap to clip",
       "mutation": [
         {
           "file": ".claude/skills/wiki-capture/SKILL.md",
@@ -152,7 +152,7 @@
         },
         {
           "file": ".claude/skills/wiki-capture/SKILL.md",
-          "text": " Fetch the page in a way that returns its text unprocessed and write it as `type: clipping` with `url` set to the address; `published` is the publication date, not a later update.",
+          "text": "fetch the page in a way that returns its text unprocessed and write it as `type: clipping` with `url` set to the address; `published` is the publication date, not a later update. ",
           "replacement": ""
         },
         {
@@ -163,6 +163,11 @@
         {
           "file": "docs/research/AGENTS.md",
           "text": " When nobody can clip it now, as when an agent researcher captures alone, capture writes nothing to `raw/` and appends a `source` log entry titled after the URL, whose body is the one line \"Not captured: waiting for the operator to clip it with Web Clipper.\".",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "A clipping holds a page's own text, never a summary of it. ",
           "replacement": ""
         }
       ],
@@ -489,10 +494,10 @@
         },
         {
           "file": "tests/wiki-ingest-skill.test.ts",
-          "name": "the ingest skill files a new page in PARA order: project, then area, then resource"
+          "name": "the ingest skill files a new page by the rules' PARA filing order"
         }
       ],
-      "deletion": "Deleting or reordering the wiki rules' or the ingest skill's PARA filing order (project, then area, then resource), or the rules' Ingest step filing pages in PARA order",
+      "deletion": "Deleting or reordering the wiki rules' PARA filing order (project, then area, then resource), the ingest skill filing by it, or the rules' Ingest step filing pages in PARA order",
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
@@ -505,19 +510,14 @@
           "replacement": "2. **Resource**: is it reference research worth keeping? Then `resources/`.\n3. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n"
         },
         {
-          "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": "1. **Project**: does it serve a live build goal? File it in `projects/` with that goal in `goal`, as one fixed link: the spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' \"Goals\"). Never progress prose. Unwatched, file a page here only when a goal already exists in the repo or on another project page.\n2. **Area**: a standing domain of research with no end date? `areas/`.\n3. **Resource**: reference research worth keeping? `resources/`.\n",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": "2. **Area**: a standing domain of research with no end date? `areas/`.\n3. **Resource**: reference research worth keeping? `resources/`.\n",
-          "replacement": "2. **Resource**: reference research worth keeping? `resources/`.\n3. **Area**: a standing domain of research with no end date? `areas/`.\n"
-        },
-        {
           "file": "docs/research/AGENTS.md",
           "text": "File and write pages in PARA order. ",
           "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "File each new page by the rules' filing order, ",
+          "replacement": "File each new page "
         }
       ],
       "evalCase": null
@@ -915,7 +915,7 @@
           "name": "ingests run one at a time, and background research agents only capture"
         }
       ],
-      "deletion": "Deleting the wiki rules' or the ingest skill's one-ingest-at-a-time rule, or the wiki rules' line that background research agents only capture",
+      "deletion": "Deleting the wiki rules' one-ingest-at-a-time rule, or the wiki rules' line that background research agents only capture",
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
@@ -925,11 +925,6 @@
         {
           "file": "docs/research/AGENTS.md",
           "text": " A research agent running in the background only captures; the session that started it ingests each report as it lands.",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": " Run one ingest at a time: the index and log are shared.",
           "replacement": ""
         }
       ],
@@ -1073,7 +1068,7 @@
       "mutation": [
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
-          "text": ", and file it only when the operator agrees. Only the operator answers this offer. An agent that receives it, such as an orchestrator that started the query, says it isn't the operator and doesn't answer; when you already know an agent directs this query, don't offer. Without the operator's yes, file nothing: the answer stays in the conversation, and step 6 still applies. With it:",
+          "text": ", and file it only when the operator agrees. Only the operator answers this offer. Without the operator's yes, file nothing: the answer stays in the conversation, and step 6 still applies. With it:",
           "replacement": ", then file it:"
         },
         {
@@ -2169,38 +2164,47 @@
         {
           "file": "tests/wiki-skills.test.ts",
           "name": "every wiki skill's first step stops when the research wiki folder is missing"
+        },
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "the wiki rules point to the checkout that has the wiki, and forbid starting one here"
         }
       ],
-      "deletion": "Deleting each wiki skill's first step, checking the wiki folder exists and stopping when it doesn't",
+      "deletion": "Deleting each wiki skill's first step, checking the wiki folder exists and stopping when it doesn't, or the wiki rules pointing to the checkout that has the wiki and forbidding a wiki started here",
       "mutation": [
         {
           "file": ".claude/skills/wiki-capture/SKILL.md",
-          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.\n\n",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here: say so, write nothing, and stop, as the rules say.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.\n\n",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here: say so, write nothing, and stop, as the rules say.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-lint/SKILL.md",
-          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.\n\n",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here: say so, write nothing, and stop, as the rules say.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
-          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.\n\n",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here: say so, write nothing, and stop, as the rules say.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-promote/SKILL.md",
-          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.\n\n",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here: say so, write nothing, and stop, as the rules say.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-review/SKILL.md",
-          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.\n\n",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here: say so, write nothing, and stop, as the rules say.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": " Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.",
           "replacement": ""
         }
       ],
