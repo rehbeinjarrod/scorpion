@@ -243,8 +243,10 @@ async function summary(wiki: string, repo: string): Promise<HookOutput> {
     ...new Set(log.map(waitingToBeClipped).filter((url) => url !== undefined)),
   ].filter((url) => !clipped.has(url));
 
+  const shown = displayPath(repo, wiki);
   const lines = [
-    `Research wiki at ${displayPath(repo, wiki)}:`,
+    `Research wiki at ${shown}:`,
+    `Before starting research meant for this wiki, read ${shown}/AGENTS.md. To capture, ingest, file or otherwise change anything in the wiki, use the matching wiki-* skill: it reads that file and holds steps that file doesn't.`,
     ...listing("Sources awaiting ingest", awaitingIngest),
     ...(awaitingCapture.length > 0
       ? listing("Sources awaiting capture", awaitingCapture)

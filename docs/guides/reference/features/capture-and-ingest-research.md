@@ -37,7 +37,7 @@ Research you can find again. A report, a web page or pasted text becomes a sourc
 1. Give the agent a report, a URL or some text and ask it to capture it, or run `/wiki-capture`. To clip a page from your browser, [set up Obsidian](../../how-to/set-up-obsidian-for-research.md) first.
 2. Run `/wiki-ingest` with the source's name. Add `watch` to agree the takeaways before anything is written. With no source, it lists those awaiting ingest.
 
-Each session opens with a summary of the wiki, from a `SessionStart` hook, so you can see what still needs ingesting.
+Each session opens with a summary of the wiki, from a `SessionStart` hook, so you can see what still needs ingesting. It also points the session at the wiki's rules, to read before starting research for the wiki, and at the wiki's skills, to use for any change to it.
 
 Both skills check their work with `npm run wiki -- lint`, which belongs to [Keep the wiki sound](keep-the-wiki-sound.md). The [wiki's rules](../../../research/AGENTS.md) say what each step writes.
 
