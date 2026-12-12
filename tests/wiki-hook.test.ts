@@ -583,7 +583,7 @@ tags: []
 });
 
 const rulesLine =
-  "Read docs/research/AGENTS.md, the wiki's rules, before starting research meant for the wiki, or before capturing, ingesting or otherwise changing it.";
+  "Before starting research meant for this wiki, read docs/research/AGENTS.md. To capture, ingest, file or otherwise change anything in the wiki, use the matching wiki-* skill: it reads that file and holds steps that file doesn't.";
 
 describe("wiki hook summary", () => {
   test("reports sources awaiting ingest, draft and disputed counts and the last five log headings", async () => {
@@ -718,7 +718,7 @@ describe("wiki hook summary", () => {
     );
   });
 
-  test("points at the wiki's rules file, under the wiki path it shows", async () => {
+  test("points at the wiki's rules file, under the wiki path it shows, and at its skills", async () => {
     const cwd = await makeTestWiki({ "areas/a.md": page() });
     const result = await hook(cwd, "summary", {
       hook_event_name: "SessionStart",
