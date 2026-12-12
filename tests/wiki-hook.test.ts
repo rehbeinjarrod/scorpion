@@ -582,6 +582,9 @@ tags: []
   });
 });
 
+const rulesLine =
+  "Read docs/research/AGENTS.md, the wiki's rules, before starting research meant for the wiki, or before capturing, ingesting or otherwise changing it.";
+
 describe("wiki hook summary", () => {
   test("reports sources awaiting ingest, draft and disputed counts and the last five log headings", async () => {
     const headings = Array.from(
@@ -715,6 +718,17 @@ describe("wiki hook summary", () => {
     );
   });
 
+  test("points at the wiki's rules file, under the wiki path it shows", async () => {
+    const cwd = await makeTestWiki({ "areas/a.md": page() });
+    const result = await hook(cwd, "summary", {
+      hook_event_name: "SessionStart",
+      source: "startup",
+    });
+    const [, second] =
+      result.json.hookSpecificOutput.additionalContext.split("\n");
+    assert.equal(second, rulesLine);
+  });
+
   test("says so when nothing awaits ingest and the log is empty, in a wiki with its committed files", async () => {
     const cwd = await makeTestWiki({
       "AGENTS.md": "# Rules\n",
@@ -729,6 +743,7 @@ describe("wiki hook summary", () => {
       result.json.hookSpecificOutput.additionalContext,
       [
         "Research wiki at docs/research:",
+        rulesLine,
         "Sources awaiting ingest: none",
         "Drafts: 0",
         "Disputed: 0",
@@ -753,6 +768,7 @@ describe("wiki hook summary", () => {
       result.json.hookSpecificOutput.additionalContext,
       [
         "Research wiki at docs/research:",
+        rulesLine,
         "Sources awaiting ingest: none",
         "Sources awaiting capture: 1",
         "- raw/2026-12-04-one.md",
