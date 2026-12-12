@@ -25,9 +25,11 @@ Search the wiki with its path named explicitly, as the rules' Query section show
 - a **source** in `raw/` alone: a source holds it but no page does yet;
 - a hit that doesn't bear on the question: drop it.
 
+A recursive search run from inside the wiki's folder, as in `cd docs/research && grep -rn term .`, also names it: it reaches the git-ignored pages that a repo-wide search skips.
+
 ## 4. Read and answer
 
-Read every page from steps 2 and 3, and follow their links to related pages that bear on the question. Answer from those pages, linking every page used by its path from the repo root, such as `[LLM wiki](docs/research/areas/llm-wiki.md)`. Say where a page is a draft, disputed or superseded, and where the pages leave the question open. Where only a source holds what the question needs, name the source and say it is waiting for ingest. Done when every claim in the answer traces to a linked page.
+Read no page until every search in step 3 is done, not even a page the index already pointed to. Read every page from steps 2 and 3, and follow their links to related pages that bear on the question. Answer from those pages, linking every page used by its path from the repo root, such as `[LLM wiki](docs/research/areas/llm-wiki.md)`. Say where a page is a draft, disputed or superseded, and where the pages leave the question open. Where only a source holds what the question needs, name the source and say it is waiting for ingest. Done when every claim in the answer traces to a linked page.
 
 ## 5. Offer to file it
 

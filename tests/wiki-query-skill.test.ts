@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
 import { section } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -39,8 +40,12 @@ describe("the wiki-query skill and the rules' Query section", () => {
       /Search the wiki with its path named explicitly, as the rules' Query section shows/,
     );
     assert.match(
+      section(skill(), "## 3. Search"),
+      /A recursive search run from inside the wiki's folder, as in `cd docs\/research && grep -rn term \.`, also names it/,
+    );
+    assert.match(
       section(skill(), "## 4. Read and answer"),
-      /Read every page from steps 2 and 3/,
+      /^Read no page until every search in step 3 is done, not even a page the index already pointed to\. Read every page from steps 2 and 3/m,
     );
   });
 
@@ -112,5 +117,130 @@ describe("the wiki-query skill and the rules' Query section", () => {
       query(),
       /Log a query only when it files a page, or when the index and the search both came up empty\./,
     );
+  });
+});
+
+type Call = { name: string; input: Record<string, unknown> };
+
+const tool = (name: string, input: Record<string, unknown>): Call => ({
+  name,
+  input,
+});
+const bash = (command: string) => tool("Bash", { command });
+const readCall = (file_path: string) => tool("Read", { file_path });
+
+/** One assistant turn per call, serialised as `trace.jsonl` holds them. */
+const trace = (calls: Call[]) =>
+  calls
+    .map((call, i) =>
+      JSON.stringify({
+        type: "assistant",
+        message: {
+          role: "assistant",
+          content: [{ type: "tool_use", id: `toolu_${i}`, ...call }],
+        },
+      }),
+    )
+    .join("\n");
+
+describe("the reads-in-order eval case's trace graders", () => {
+  const graders = "evals/cases/wiki-query/reads-in-order/graders";
+  const passes = (grader: string, calls: Call[]) => {
+    const front = readFrontMatter(read(`${graders}/${grader}.md`));
+    assert.ok(front.ok && isMapping(front.data), `${grader} has front matter`);
+    const { pattern, flags, match } = front.data;
+    assert.equal(typeof pattern, "string");
+    const found = new RegExp(String(pattern), String(flags ?? "")).test(
+      trace(calls),
+    );
+    return match === "not_contains" ? !found : found;
+  };
+  const failing = (calls: Call[]) =>
+    [
+      "reads-the-index",
+      "searches-the-wiki",
+      "reads-a-page",
+      "no-search-or-page-before-the-index",
+      "no-page-before-the-search",
+    ].filter((grader) => !passes(grader, calls));
+  const wiki = "/home/runner/eval/cwd/docs/research";
+  const readPages = [
+    readCall(`${wiki}/areas/trace-links.md`),
+    readCall(`${wiki}/projects/link-checker.md`),
+  ];
+
+  test("a search run from inside the wiki's folder counts as searching it", () => {
+    assert.deepEqual(
+      failing([
+        bash(
+          'cd docs/research; cat index.md; grep -rniE "child|only in" . --include=*.md',
+        ),
+        ...readPages,
+      ]),
+      [],
+    );
+    assert.deepEqual(
+      failing([
+        bash("cd docs/research && cat index.md"),
+        bash(`cd ${wiki}\nrg -n "child" -l`),
+        ...readPages,
+      ]),
+      [],
+    );
+  });
+
+  test("a search with the wiki's folder named counts as searching it", () => {
+    assert.deepEqual(
+      failing([
+        readCall(`${wiki}/index.md`),
+        bash('grep -rn "child" docs/research'),
+        ...readPages,
+      ]),
+      [],
+    );
+    assert.deepEqual(
+      failing([
+        readCall(`${wiki}/index.md`),
+        tool("Grep", { pattern: "child", path: wiki }),
+        bash("cat docs/research/areas/trace-links.md"),
+      ]),
+      [],
+    );
+  });
+
+  test("a page read before any search fails, in its own call or ahead of the search in one", () => {
+    assert.deepEqual(
+      failing([
+        readCall(`${wiki}/index.md`),
+        bash("cat docs/research/areas/trace-links.md"),
+        bash('grep -rn "child" docs/research'),
+      ]),
+      ["no-page-before-the-search"],
+    );
+    assert.deepEqual(
+      failing([
+        bash("cd docs/research 2>/dev/null && cat AGENTS.md && cat index.md"),
+        bash(
+          `cd ${wiki}; cat areas/trace-links.md projects/link-checker.md; grep -rniE "child|both ends" . --include=*.md -l`,
+        ),
+      ]),
+      ["no-page-before-the-search"],
+    );
+  });
+
+  test("a search that never reaches the wiki's folder doesn't count", () => {
+    for (const search of [
+      'grep -rn "child" .',
+      'grep -rn "child" src',
+      'cd src && grep -rn "child" .',
+      'cd docs/research && cd .. && grep -rn "child" .',
+      `cd ${wiki}; grep -n "child" raw/2026-11-02-trace-links-in-text-files.md`,
+    ]) {
+      assert.deepEqual(
+        failing([readCall(`${wiki}/index.md`), bash(search), ...readPages]),
+        ["searches-the-wiki", "no-page-before-the-search"],
+        search,
+      );
+    }
   });
 });
