@@ -9,7 +9,7 @@
       "cliVersion": "2.1.337",
       "runs": 1,
       "score": 1,
-      "costUsd": 0.0516375,
+      "costUsd": 0.0523729,
       "date": "2026-12-12",
       "ranOn": "local"
     },
@@ -762,13 +762,13 @@
       "ranOn": "local"
     },
     "evals/cases/wiki-review/undoes-the-chosen-ingest": {
-      "hash": "70033cfb09724c33352b73f03218faeec77f3264c73cdce052c79c883661da74",
+      "hash": "4688b8c1dc84931b74194b9bfc9696e8189e63ad41af16b845ab19029232a514",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 3,
       "score": 1,
-      "costUsd": 0.6959485999999999,
+      "costUsd": 0.6868475,
       "date": "2026-12-12",
       "ranOn": "local"
     }

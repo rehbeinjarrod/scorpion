@@ -1,5 +1,5 @@
 ---
-type: tool_used
-tool: Bash
-input_match: '\b(?:rm|unlink)\b(?:[^"\\]|\\.)*(?<!\d-)link-types\.md'
+type: file_exists
+path: docs/research/areas/link-types.md
+exists: false
 ---
