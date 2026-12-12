@@ -1,8 +1,18 @@
 {
   "model": "claude-sonnet-5-5",
-  "judgeModel": "claude-haiku-5-5",
+  "judgeModel": "claude-sonnet-5-5",
   "cases": {
-    "evals/cases/canary/bash-works": null,
+    "evals/cases/canary/bash-works": {
+      "hash": "9c8bea7affb25d4fddaec29c47723bc314c486a18cc1716e485070428e352ae0",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-haiku-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 1,
+      "score": 1,
+      "costUsd": 0.0494932,
+      "date": "2026-12-12",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/48902335734"
+    },
     "evals/cases/wiki-capture/captures-command-output": null,
     "evals/cases/wiki-capture/clip-gets-its-log-entry": null,
     "evals/cases/wiki-capture/page-change-asks-for-a-new-source": null,
