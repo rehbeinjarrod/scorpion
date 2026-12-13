@@ -6,15 +6,15 @@ argument-hint: "[source] [watch]"
 
 # Ingest
 
-Compile one captured source into pages. Every finding in the source ends up on a page, with its primary source, or under Skipped with a reason.
+Compile one captured source into pages. Every finding in the source ends up on a page, with its primary source, or under Skipped with a reason. Run one ingest at a time: the index and log are shared.
 
 Change pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc, so the repo's lint hook checks each change. This holds in every step, the log entry included.
 
 ## 1. Find the wiki
 
-Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
+List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.
 
-List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here: say so, write nothing, and stop, as the rules say.
+Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
 
 ## 2. Pick the source
 
@@ -28,7 +28,7 @@ Then settle whether this ingest is watched, because it decides the pages' status
 - **Watched**: the operator asked to watch it, with the `watch` argument or in their own words to you. Pages it writes or changes get `status: current`.
 - **Unwatched**: anything else, such as a research report landing from a background agent, an orchestrating agent running the command, or a scheduled or headless run. Every page it writes or changes gets `status: draft`.
 
-When unsure, it is unwatched.
+An agent never asks to watch on its own behalf, and a scheduled or headless ingest is never watched, whatever its arguments say. When unsure, it is unwatched.
 
 ## 3. Read and sort
 
@@ -51,7 +51,12 @@ Write and change pages, the index and the log with the Edit and Write tools only
 
 Write a `source-summary` page for the source, plus a page of its own for each concept, entity or comparison the source adds to (extend an existing page rather than writing a second on one subject). The source-summary goes in the folder of the page it adds most to. Start each new page from `docs/templates/docs/wiki-page.md`, named in kebab-case after its title, with today in `date`.
 
-File each new page by the rules' filing order, with a project's `goal` as the rules' "Goals" says. Unwatched, file a page in `projects/` only when a goal already exists in the repo or on another project page.
+File each new page by the rules' filing order, asking in turn:
+
+1. **Project**: does it serve a live build goal? File it in `projects/` with that goal in `goal`, as one fixed link: the spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' "Goals"). Never progress prose. Unwatched, file a page here only when a goal already exists in the repo or on another project page.
+2. **Area**: a standing domain of research with no end date? `areas/`.
+3. **Resource**: reference research worth keeping? `resources/`.
+4. Otherwise it is skipped, with a reason.
 
 On every page this ingest writes or changes, apart from archived pages:
 

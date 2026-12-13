@@ -46,6 +46,14 @@ describe("model-startable wiki skills", () => {
   }
 });
 
+const noWikiStop = {
+  full: /List `docs\/research\/`\. When it is missing, or holds nothing but its committed files `AGENTS\.md` and `dashboard\.base`, there is no wiki here \(a clone, worktree or cloud session\): say so, write nothing, and stop\. Point the operator to the checkout that has the wiki\. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's\./,
+  fromTheRules:
+    /Read `docs\/research\/AGENTS\.md` in full\.[\s\S]*List `docs\/research\/`\. When it is missing, or holds nothing but its committed files `AGENTS\.md` and `dashboard\.base`, there is no wiki here: say so, write nothing, and stop, as the rules say\./,
+};
+
+const stopsFromTheRules = new Set(["wiki-capture"]);
+
 test("every wiki skill's first step stops when the research wiki folder is missing", async () => {
   for (const name of [...modelStartable, ...operatorOnly]) {
     const text = await skillText(name);
@@ -53,7 +61,7 @@ test("every wiki skill's first step stops when the research wiki folder is missi
     assert.equal(first, "## 1. Find the wiki", `${name}: first step`);
     assert.match(
       section(text, "## 1. Find the wiki"),
-      /List `docs\/research\/`\. When it is missing, or holds nothing but its committed files `AGENTS\.md` and `dashboard\.base`, there is no wiki here: say so, write nothing, and stop, as the rules say\./,
+      stopsFromTheRules.has(name) ? noWikiStop.fromTheRules : noWikiStop.full,
       `${name}: no stop when the wiki is missing`,
     );
   }

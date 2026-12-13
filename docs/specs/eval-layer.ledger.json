@@ -1,0 +1,1351 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/346",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "every ledger's eval cases and every tagged case agree, both ways"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "with a case outside evals/cases/<skill>/<case>, or no workspace, prints its usage and exits 2"
+        }
+      ],
+      "deletion": "`evals` no longer reading eval cases from `evals/cases/<skill>/<case>/`, or `scaffold` taking a case folder outside that layout",
+      "mutation": [
+        {
+          "file": "src/evals/cases.ts",
+          "text": "const folder = `${casesFolder}/${skill}/${name}`;",
+          "replacement": "const folder = `${casesFolder}/${name}`;"
+        },
+        {
+          "file": "src/evals/cli.ts",
+          "text": "const caseFolder = new RegExp(`^${casesFolder}/[^/.][^/]*/[^/.][^/]*$`);",
+          "replacement": "const caseFolder = new RegExp(`^${casesFolder}/.+$`);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails and names a missing entry, an orphan entry and each bad tag"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "every ledger's eval cases and every tagged case agree, both ways"
+        }
+      ],
+      "deletion": "`evals check` no longer failing on a story tag not `story:<n><part>`, a `spec:` tag naming no ledger, or story tags without exactly one `spec:` tag; or a committed case for a story losing its `story:` tag",
+      "mutation": [
+        {
+          "file": "src/evals/check.ts",
+          "text": "const storyName = /^\\d+[a-z]*$/;",
+          "replacement": "const storyName = /^.+$/;"
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": "!/^[a-z0-9-]+$/.test(slug) ||\n        (await readIfPresent(join(root, ledger))) === undefined",
+          "replacement": "false"
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": "if (storyTags.length > 0 && specTags.length !== 1)",
+          "replacement": "if (false)"
+        },
+        {
+          "file": "evals/cases/wiki-capture/report-file/case.yaml",
+          "text": "typescript-tooling, story:2b]",
+          "replacement": "typescript-tooling]"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #374 to #381 (#356 to #363, 3e6a119 to 9b28c19), with the baseline fixes in PRs #401, #404, #405, #406 and #408: every eval-only row of the research wiki ledger, 31 rows and 55b, names its cases in `evalCase`",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #368 (#350, 776a426): research wiki ledger row 55 split into 55a (`test`) and 55b (`eval-only`)",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs a trigger case with the plugin only, even with --no-skill-arm"
+        }
+      ],
+      "deletion": "`evals run` running a case tagged `trigger` with the no-skill arm when given `--no-skill-arm`",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "options.noSkillArm && !evalCase.tags.includes(triggerTag)",
+          "replacement": "options.noSkillArm"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "part": "b",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #381 (#363, 9b28c19): the 12 trigger cases for capture, ingest and query, tagged `story:55b` and `trigger`, graded by `tool_used` on `Skill`",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #374 to #381 (#356 to #363, 3e6a119 to 9b28c19), with the baseline fixes in PRs #401, #404, #405, #406 and #408: the cases' graders, deterministic first, with `llm` graders only where a row needs judgement",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #374 to #381 (#356 to #363, 3e6a119 to 9b28c19), with the baseline fixes in PRs #401, #404, #405, #406 and #408: the cases grade only judgement",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #374 to #381 (#356 to #363, 3e6a119 to 9b28c19), with the baseline fixes in PRs #401, #404, #405, #406 and #408: stop and answer cases for the rows that wait on the operator, the answer cases with a committed `history_file`",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #374 to #381 (#356 to #363, 3e6a119 to 9b28c19), with the baseline fixes in PRs #401, #404, #405, #406 and #408: cases for 39b, 42b and 22b on the agent's side, their descriptions saying so",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "records a failing case's score and exits 1"
+        }
+      ],
+      "deletion": "`evals run` no longer leaving each case at the CLI's 3 runs, or no longer exiting 1 when a case scores below 1",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    ...grants(evalCase),\n    \"--json\",",
+          "replacement": "    ...grants(evalCase),\n    \"--runs\",\n    \"1\",\n    \"--json\","
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "const failed = recorded.some((r) => r.score < 1);",
+          "replacement": "const failed = false;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lays every file on the list the hash reads into the workspace, the fixture wiki as docs/research"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lays a case's overlay files over the base"
+        }
+      ],
+      "deletion": "`evals scaffold` no longer laying the fixture wiki as `docs/research`, or the case's overlay files over it",
+      "mutation": [
+        {
+          "file": "src/evals/workspace.ts",
+          "text": "  { path: \"evals/fixtures/wiki\", copiedTo: \"docs/research\" },",
+          "replacement": "  { path: \"evals/fixtures/wiki\" },"
+        },
+        {
+          "file": "src/evals/workspace.ts",
+          "text": "  await files.copy(`${caseFolder}/${overlayFolder}`, workspace);\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to any file the scaffold copies makes every case stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "copies from node_modules only the production packages the lockfile lists"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives a wiki on which npm run wiki -- lint passes, in this repo"
+        }
+      ],
+      "deletion": "`evals scaffold` no longer copying the wiki rules file, `src/` or other listed tooling, or copying dev packages from `node_modules`",
+      "mutation": [
+        {
+          "file": "src/evals/workspace.ts",
+          "text": "  { path: \"src\" },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/workspace.ts",
+          "text": "  { path: \"docs/research/AGENTS.md\" },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/workspace.ts",
+          "text": "if (!path.startsWith(`${folder}/`) || entry.dev) continue;",
+          "replacement": "if (!path.startsWith(`${folder}/`)) continue;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "writes every skill, every case, a manifest and only the wiki's hooks into evals/plugin, as a valid plugin"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "in this repo, holds every skill in .claude/skills and the wiki's hook guard, hook lint and hook summary, in git-ignored evals/plugin"
+        }
+      ],
+      "deletion": "The eval plugin no longer carrying `.claude/skills/` or the wiki's hooks, carrying other hooks, or `evals/plugin/` no longer git-ignored",
+      "mutation": [
+        {
+          "file": "src/evals/plugin.ts",
+          "text": "  await files.copy(skillsFolder, join(plugin, \"skills\"));\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/plugin.ts",
+          "text": "        hooks: group.hooks.filter((hook) => wikiHook.test(hook.command)),",
+          "replacement": "        hooks: group.hooks,"
+        },
+        {
+          "file": "src/evals/plugin.ts",
+          "text": "    if (wikiGroups.length > 0) kept[event] = wikiGroups;\n",
+          "replacement": ""
+        },
+        {
+          "file": ".gitignore",
+          "text": "evals/plugin/\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a case's own folder makes only that case stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a skill's folder makes only that skill's cases stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to any file the scaffold copies makes every case stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to the pinned model, judge model or CLI version makes every case stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to the eval plugin's hooks makes every case stale"
+        }
+      ],
+      "deletion": "A case's hash leaving out its own folder, its skill's folder, the copied files, the eval plugin's hooks, or the pinned model, judge model and CLI version",
+      "mutation": [
+        {
+          "file": "src/evals/hash.ts",
+          "text": "      const inputs = [\n        pins,\n",
+          "replacement": "      const inputs = [\n"
+        },
+        {
+          "file": "src/evals/hash.ts",
+          "text": "        workspace,\n        pluginHooks,\n",
+          "replacement": "        pluginHooks,\n"
+        },
+        {
+          "file": "src/evals/hash.ts",
+          "text": "        pluginHooks,\n        await files.digest(evalCase.folder),\n",
+          "replacement": "        await files.digest(evalCase.folder),\n"
+        },
+        {
+          "file": "src/evals/hash.ts",
+          "text": "        await files.digest(evalCase.folder),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/hash.ts",
+          "text": "        await files.digest(`${skillsFolder}/${evalCase.skill}`),\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to any skill's description also makes every trigger case stale"
+        }
+      ],
+      "deletion": "A trigger case's hash leaving out every skill's `description`",
+      "mutation": [
+        {
+          "file": "src/evals/hash.ts",
+          "text": "        evalCase.tags.includes(triggerTag) && descriptions,",
+          "replacement": "        false,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to any file the scaffold copies makes every case stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lays every file on the list the hash reads into the workspace, the fixture wiki as docs/research"
+        }
+      ],
+      "deletion": "The hash or the scaffold reading other than the one list in `workspaceFiles`",
+      "mutation": [
+        {
+          "file": "src/evals/hash.ts",
+          "text": "    workspaceFiles.map(({ path, productionPackagesFrom }) =>",
+          "replacement": "    workspaceFiles.slice(1).map(({ path, productionPackagesFrom }) =>"
+        },
+        {
+          "file": "src/evals/workspace.ts",
+          "text": "  for (const { path, copiedTo, productionPackagesFrom } of workspaceFiles) {",
+          "replacement": "  for (const { path, copiedTo, productionPackagesFrom } of workspaceFiles.slice(1)) {"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
+        }
+      ],
+      "deletion": "A recorded ledger entry losing its hash, CLI version, runs, `costUsd`, date or where it ran",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    hash: hashed.hash,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    cliVersion: inputs.pins.cliVersion,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    runs: outcome.runs,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    costUsd: outcome.costUsd,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    date: today(),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    ranOn: ranOn(env),\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails and names a missing entry, an orphan entry and each bad tag"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes a ledger with an entry for every case and none other, and lists stale cases without failing"
+        }
+      ],
+      "deletion": "`evals check` no longer failing on a missing entry, an orphan entry or a bad tag, or failing on stale cases, or not listing them",
+      "mutation": [
+        {
+          "file": "src/evals/check.ts",
+          "text": "    if (!Object.hasOwn(ledger.cases, path))\n      findings.push({ path, message: `has no entry in ${ledgerPath}` });\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": "    if (!folders.has(path))",
+          "replacement": "    if (false)"
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": "    findings.push(...(await tagFindings(root, evalCase)));\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/cli.ts",
+          "text": "    exitCode: findings.length > 0 ? 1 : 0,",
+          "replacement": "    exitCode: findings.length > 0 || stale.length > 0 ? 1 : 0,"
+        },
+        {
+          "file": "src/evals/cli.ts",
+          "text": "  const stale = state.readable ? state.stale : [];",
+          "replacement": "  const stale = state.readable ? [] : [];"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/check.test.ts",
+          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check, docs check and evals check, in that order"
+        }
+      ],
+      "deletion": "`npm run check` no longer running `evals check` as a step",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  {\n    name: \"evals check\",\n    command: \"npm\",\n    args: [\"run\", \"evals\", \"--\", \"check\"],\n  },\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists every case with no result yet, each with its current hash, and exits 0"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists nothing once every case's recorded hash is current"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case whose recorded hash is old, and a case with no entry"
+        }
+      ],
+      "deletion": "`evals stale` no longer listing the stale cases, or listing current ones",
+      "mutation": [
+        {
+          "file": "src/evals/check.ts",
+          "text": "    if (ledger.cases[path]?.hash !== hash) stale.push({ case: path, hash });\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": "    if (ledger.cases[path]?.hash !== hash) stale.push",
+          "replacement": "    if (ledger.cases[path]?.hash === hash) stale.push"
+        },
+        {
+          "file": "src/evals/cli.ts",
+          "text": "JSON.stringify({ stale: state.stale }, null, 2)",
+          "replacement": "JSON.stringify({ stale: [] }, null, 2)"
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": "    if (ledger.cases[path]?.hash !== hash) stale.push({ case: path, hash });\n",
+          "replacement": "    stale.push({ case: path, hash });\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "with no scope prints its usage and exits 2, as with --all and another scope or a bad option"
+        }
+      ],
+      "deletion": "`evals run` with no scope running cases instead of printing its usage and exiting 2",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": "  if (!stale && values.case === undefined) return undefined;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/help.test.ts",
+          "name": "every command prints its usage and exits 0, alone and after a subcommand"
+        }
+      ],
+      "deletion": "`--help` after an `evals` subcommand no longer printing the usage and exiting 0",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": "  if (input.args.includes(\"--help\"))",
+          "replacement": "  if (input.args[0] === \"--help\")"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "exits 2 and says why when the pinned CLI isn't installed"
+        }
+      ],
+      "deletion": "`evals run` running a `claude` other than `node_modules/.bin/claude`, or running on without it",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "spawn(join(root, pinnedClaude), args, {",
+          "replacement": "spawn(\"claude\", args, {"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    await access(join(root, pinnedClaude));\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "generates the eval plugin with every case in its eval folder"
+        }
+      ],
+      "deletion": "`evals run` no longer generating the eval plugin, or dropping `--scaffold`, `--trust-plugin`, `--no-publish`, the pinned `--model` or `--judge-model`, `--max-cost-usd` or `--json`",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "  await writeEvalPlugin(root, inputs.pluginHooks, files);\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    \"--scaffold\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    \"--trust-plugin\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    \"--no-publish\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    \"--model\",\n    ledger.model,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    \"--judge-model\",\n    ledger.judgeModel,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    \"--max-cost-usd\",\n    String(maxCostUsd),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    \"--json\",\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "--stale runs only the stale cases, and --all every case, the canary once and first"
+        }
+      ],
+      "deletion": "`evals run` no longer running the canary first",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "  for (const hashed of canaries) {",
+          "replacement": "  for (const hashed of canaries.filter(() => false)) {"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "b",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "is committed, tagged canary with no story or spec tag, and grades Bash running the wiki's lint and writing a file"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes a trace in which npm run wiki -- lint printed its findings, and fails one in which npm wasn't found"
+        }
+      ],
+      "deletion": "The canary case no longer running `npm run wiki -- lint`, no longer graded by `file_exists` on the file it writes, or its lint grader passing a trace where lint didn't print",
+      "mutation": [
+        {
+          "file": "evals/cases/canary/bash-works/case.yaml",
+          "text": "Run `npm run wiki -- lint` in the current folder",
+          "replacement": "Run `ls` in the current folder"
+        },
+        {
+          "file": "evals/cases/canary/bash-works/graders/wrote-the-file.md",
+          "text": "type: file_exists\npath: canary.txt",
+          "replacement": "type: tool_used\ntool: Bash"
+        },
+        {
+          "file": "evals/cases/canary/bash-works/graders/lint-printed-findings.md",
+          "text": "pattern: '^(?=[^\\n]*\"tool_result\")[^\\n]*\\\\\"findings\\\\\": \\['",
+          "replacement": "pattern: 'findings'"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "on a failed canary, runs nothing else, records nothing and exits 1"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a canary that ends on an error or partial fails the run too"
+        }
+      ],
+      "deletion": "A canary that scores below 1 or ends on an error or partial no longer failing the run before anything is recorded",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    if (!outcome.ok || outcome.score < 1)",
+          "replacement": "    if (!outcome.ok)"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    if (!outcome.ok || outcome.score < 1)",
+          "replacement": "    if (outcome.ok && outcome.score < 1)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "leaves a case unchanged and lists it to rerun when its run ends on an error, partial or skipped paid graders, or prints no result"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case to rerun when a run of its no-skill arm ends on an error"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "keeps a case's earlier entry when its rerun fails on infrastructure"
+        }
+      ],
+      "deletion": "A run that ends partial, skips its paid graders or has a run-level error being recorded, or `evals run` exiting 0 with cases to rerun",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "  if (parsed.partial) return { ok: false, reason: \"ended partial\" };\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "  if (error) return { ok: false, reason: `a run ended on an error: ${error}` };\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "  if (runs.some((run) => run.skippedPaidGraders))\n    return { ok: false, reason: \"skipped its paid graders\" };\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "  return report(rerun.length > 0 || failed ? 1 : 0);",
+          "replacement": "  return report(failed ? 1 : 0);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "records the Actions run URL when it runs on GitHub Actions"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
+        }
+      ],
+      "deletion": "`evals run` no longer recording a passing run's results, or not recording where it ran, the Actions run URL or `local`",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "  return env.GITHUB_ACTIONS === \"true\"",
+          "replacement": "  return false"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "  return env.GITHUB_ACTIONS === \"true\"",
+          "replacement": "  return true"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    ledger.cases[folder] = entryFor(hashed, outcome);\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals-workflow.test.ts",
+          "name": "starts only by hand, running the stale cases unless told a case glob or all, and the no-skill arm only when asked"
+        },
+        {
+          "file": "tests/evals-workflow.test.ts",
+          "name": "has one job, in the evals environment, that runs only from main in this repo"
+        },
+        {
+          "file": "tests/evals-workflow.test.ts",
+          "name": "passes the chosen scope and case glob to evals run, and --no-skill-arm only when asked"
+        },
+        {
+          "file": "tests/evals-workflow.test.ts",
+          "name": "commits the ledger update to a branch of its own and opens a PR for it to main"
+        }
+      ],
+      "deletion": "The evals workflow starting other than by hand, leaving the `evals` environment, not running `--stale` by default, or not committing the ledger update",
+      "mutation": [
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "on:\n  workflow_dispatch:",
+          "replacement": "on:\n  push:\n  workflow_dispatch:"
+        },
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "    environment: evals\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "        default: stale",
+          "replacement": "        default: all"
+        },
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "          if [ \"$SCOPE\" != case ]; then args+=(\"--$SCOPE\"); fi\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "          git commit --quiet --message \"Record the eval results of Actions run $GITHUB_RUN_ID\" -- evals/ledger.json\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals-workflow.test.ts",
+          "name": "sets no ANTHROPIC_API_KEY, gives the subscription token from the environment secret to the evals run step alone, and leaves no write token in .git/config"
+        }
+      ],
+      "deletion": "The evals workflow setting an `ANTHROPIC_API_KEY`, or no longer giving `CLAUDE_CODE_OAUTH_TOKEN` from the environment secret",
+      "mutation": [
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}\n",
+          "replacement": "          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}\n          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}\n"
+        },
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals-workflow.test.ts",
+          "name": "has one job, in the evals environment, that runs only from main in this repo"
+        }
+      ],
+      "deletion": "The evals job running from a branch other than `main`, or in a fork",
+      "mutation": [
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "    if: github.ref == 'refs/heads/main' && github.repository == 'rehbeinjarrod/scorpion'\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "    if: github.ref == 'refs/heads/main' && github.repository == 'rehbeinjarrod/scorpion'\n",
+          "replacement": "    if: github.repository == 'rehbeinjarrod/scorpion'\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#364: the operator's checklist, https://github.com/rehbeinjarrod/scorpion/issues/364#issuecomment-7619449486, followed and checked through the GitHub API, https://github.com/rehbeinjarrod/scorpion/issues/364#issuecomment-7621035800",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#365: canary-only runs started by the operator; the fourth passed, https://github.com/rehbeinjarrod/scorpion/actions/runs/48902335734, https://github.com/rehbeinjarrod/scorpion/issues/365#issuecomment-7639500169",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#366: the baseline of all 70 cases at e93a29a, 3 runs each with each case's cost, https://github.com/rehbeinjarrod/scorpion/actions/runs/48906918503, ledger in PR #392; run without the no-skill arm, which the operator accepted, https://github.com/rehbeinjarrod/scorpion/issues/366#issuecomment-7642043732",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
+        },
+        {
+          "file": "tests/evals-workflow.test.ts",
+          "name": "starts only by hand, running the stale cases unless told a case glob or all, and the no-skill arm only when asked"
+        }
+      ],
+      "deletion": "`evals run` or the evals workflow running the no-skill arm by default",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": "  const noSkillArm = values[\"no-skill-arm\"] ?? false;",
+          "replacement": "  const noSkillArm = true;"
+        },
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "        default: false",
+          "replacement": "        default: true"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "every ledger's eval cases and every tagged case agree, both ways"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "a row naming a folder that isn't an eval case is a gap"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "a row's case that lacks its spec or story tag is a gap"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "a tagged case its row doesn't name, or whose story or spec doesn't exist, is a gap"
+        }
+      ],
+      "deletion": "The coverage test no longer failing on a row naming a missing case, a row's case lacking its tags, or a tagged case its row doesn't name",
+      "mutation": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "text": "          gaps.push(\n            `${ledger}: story ${story} names ${folder}, which isn't an eval case`,\n          );\n",
+          "replacement": ""
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "text": "          if (!tags.includes(tag)) gaps.push(`${folder}: lacks the tag ${tag}`);\n",
+          "replacement": ""
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "text": "      if (!row?.evalCase?.includes(folder)) {",
+          "replacement": "      if (false) {"
+        },
+        {
+          "file": "docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.ledger.json",
+          "text": "\"evalCase\": [\"evals/cases/wiki-capture/report-file\"]",
+          "replacement": "\"evalCase\": null"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "a case with no story tag is ignored"
+        }
+      ],
+      "deletion": "The coverage test raising a case with no story tag, such as the canary",
+      "mutation": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "text": "    if (stories.length === 0) continue;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "an eval-only row's evalCase lists eval case folders, or is null"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "an evalCase that is empty, isn't a case folder, or sits on a row that isn't eval-only breaks the schema"
+        }
+      ],
+      "deletion": "The ledger schema's `evalCase` no longer taking a list of case folders, or null, on an `eval-only` row",
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "const someEvalCases = z.array(evalCaseFolder).min(1).nullable().meta({",
+          "replacement": "const someEvalCases = z.null().meta({"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "const someEvalCases = z.array(evalCaseFolder).min(1).nullable().meta({",
+          "replacement": "const someEvalCases = z.array(evalCaseFolder).min(1).meta({"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "const someEvalCases = z.array(evalCaseFolder).min(1).nullable().meta({",
+          "replacement": "const someEvalCases = z.array(evalCaseFolder).nullable().meta({"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "an eval-only row with no case is a gap only for a spec that lands after Eval layer"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "a tagged case its row doesn't name, or whose story or spec doesn't exist, is a gap"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "every ledger's eval cases and every tagged case agree, both ways"
+        }
+      ],
+      "deletion": "The coverage test raising an `eval-only` row with no case for Eval layer or an earlier spec, or not raising one for a later spec",
+      "mutation": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "text": "        row.evalCase === null &&\n        !evalLayerAndEarlier.has(slug)\n",
+          "replacement": "        row.evalCase === null\n"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "text": "        row.class === \"eval-only\" &&\n        row.evalCase === null &&",
+          "replacement": "        false &&"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "an eval-only story with no eval case is a coverage finding only for specs that land after Eval layer"
+        }
+      ],
+      "deletion": "`docs/specs/AGENTS.md` no longer saying that an `eval-only` story with no eval case is a coverage finding for specs that land after Eval layer",
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " An `eval-only` story with no eval case is a finding for a spec that lands after [Eval layer](https://github.com/rehbeinjarrod/scorpion/issues/346). For Eval layer and the specs that landed before it, such stories are listed, not raised.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "the PR body lists the branch's stale eval cases from evals stale, on a new PR or a reused one"
+        },
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it lists stale eval cases but never runs them"
+        }
+      ],
+      "deletion": "The `pr` skill no longer saying to list the branch's stale cases from `npm run evals -- stale` in the PR body, and only list them",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Fill `## Stale evals` from `npm run evals -- stale`, run on the ticket branch after step 4's push: list the `case` path of each entry in its `stale` array, those already stale on `main` included, so that the operator runs them once, from the PR. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": " List them only: running them is the operator's.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent opening a PR listing the branch's stale cases in its body",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #412 (#367, 19c00c3) trimmed the six wiki skills of what they repeat from docs/research/AGENTS.md; their after runs, Actions run 49042340402 in PR #413, lost score on ingest, lint, promote, query and review, whose trims #414 reverted, and only wiki-capture kept its trim",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        }
+      ],
+      "deletion": "The feature map no longer listing `evals` or one of its subcommands",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "  - npm run evals -- check\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 44,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Eval case under Building the product"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Stale case under Building the product"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Canary case under Building the product"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md reserves \"pinned\" for a deterministic test and \"covered by an eval\" for an eval case"
+        }
+      ],
+      "deletion": "CONTEXT.md no longer defining Eval case, Stale case or Canary case, or no longer settling that an eval case covers and only a test pins",
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "**Eval case**:\nA scripted run of an agent on a skill, graded on what the agent does, that covers one or more eval-only stories.\n",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "**Stale case**:\nAn eval case whose inputs changed since its last recorded result, so that result no longer counts until it runs again.\n",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "**Canary case**:\nThe eval case run first in every eval run, to show the run's environment works. When it fails, nothing from the run is recorded.\n",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": " A story with an eval case is \"covered by an eval\", never \"pinned\".",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 45,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Spec review of #346 at 19c00c3, which writes this ledger and its mutations",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 46,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes workspaces an hour old, at the top of the temp folder and nested in it, and reports them"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a workspace where only a nested file changed within the hour"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a folder with no mark, however old"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a workspace another user owns"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a workspace reached only through a symbolic link, at any depth"
+        }
+      ],
+      "deletion": "`temp sweep` no longer removing old marked workspaces at any depth, or removing one by its top folder's age, one with no mark, one another user owns, or one reached through a link; or `scaffold` no longer marking the workspace",
+      "mutation": [
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "      await rm(folder, { recursive: true });\n      result.removed.push(folder);\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "    found.push(...(await workspacesIn(join(folder, name), uid)));\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "  for (const name of await readdir(path))\n    if (await changedAfter(join(path, name), cutoffMs)) return true;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "  if (await isMarkedWorkspace(folder)) return [folder];",
+          "replacement": "  if (true) return [folder];"
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "  if (!(await isOwnedBy(folder, uid))) return [];\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "      .filter((entry) => entry.isDirectory())",
+          "replacement": "      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())"
+        },
+        {
+          "file": "src/evals/workspace.ts",
+          "text": "  await markWorkspace(workspace);\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    }
+  ]
+}
