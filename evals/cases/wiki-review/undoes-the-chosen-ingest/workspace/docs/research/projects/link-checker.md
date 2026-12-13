@@ -8,7 +8,7 @@ sources:
   - https://example.com/text-requirements/review
   - https://example.com/text-requirements/link-types
 raw: [../raw/2026-11-02-trace-links-in-text-files.md, ../raw/2026-12-08-link-types.md]
-goal: https://github.com/rehbeinjarrod/scorpion/issues/1
+objective: https://github.com/rehbeinjarrod/scorpion/issues/1
 tags: [traceability, link-checker]
 ---
 

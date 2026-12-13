@@ -167,7 +167,7 @@
       "date": "2026-12-13",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49081608283"
     },
-    "evals/cases/wiki-ingest/no-goal-no-project": {
+    "evals/cases/wiki-ingest/no-objective-no-project": {
       "hash": "3b7c039445525222c7c6e24bc37a2999887f91a9cd9951a1f0fec97a9aaef023",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
@@ -662,7 +662,7 @@
       "date": "2026-12-13",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49081608283"
     },
-    "evals/cases/wiki-review/asks-about-each-goal": {
+    "evals/cases/wiki-review/asks-about-each-objective": {
       "hash": "a4ed1b67034fca1b512158a06d4a6378911518fbd2a058d3cc3fed8ec831a701",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
