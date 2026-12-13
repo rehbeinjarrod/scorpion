@@ -337,26 +337,27 @@ describe("committed docs", () => {
     assert.match(rules, /no build step starts a wiki operation/i);
   });
 
-  const goalDefinitions: [path: string, find: (text: string) => string][] = [
-    ["docs/research/AGENTS.md", (text) => sectionOf(text, "### Goals")],
-    ...["wiki-ingest", "wiki-query", "wiki-lint", "wiki-review"].map(
-      (skill): [string, (text: string) => string] => [
-        `.claude/skills/${skill}/SKILL.md`,
-        (text) =>
-          text
-            .split("\n")
-            .find((line) => /`goal`.*one fixed link/.test(line)) ?? "",
-      ],
-    ),
-  ];
-  test("the wiki rules and the ingest, query, lint and review skills all define goal as one fixed link", () => {
-    for (const [path, find] of goalDefinitions) {
+  const objectiveDefinitions: [path: string, find: (text: string) => string][] =
+    [
+      ["docs/research/AGENTS.md", (text) => sectionOf(text, "### Objectives")],
+      ...["wiki-ingest", "wiki-query", "wiki-lint", "wiki-review"].map(
+        (skill): [string, (text: string) => string] => [
+          `.claude/skills/${skill}/SKILL.md`,
+          (text) =>
+            text
+              .split("\n")
+              .find((line) => /`objective`.*one fixed link/.test(line)) ?? "",
+        ],
+      ),
+    ];
+  test("the wiki rules and the ingest, query, lint and review skills all define objective as one fixed link", () => {
+    for (const [path, find] of objectiveDefinitions) {
       const definition = find(readFileSync(join(repoRoot, path), "utf8"));
 
       assert.match(
         definition,
         /one fixed link/,
-        `${path} has no goal definition`,
+        `${path} has no objective definition`,
       );
       for (const target of [
         /GitHub issue URL/,
@@ -369,7 +370,7 @@ describe("committed docs", () => {
     }
   });
 
-  test("the wiki's rules leave archiving a project whose goal is met or dropped to the operator's weekly review", () => {
+  test("the wiki's rules leave archiving a project whose objective is met or dropped to the operator's weekly review", () => {
     const rules = readFileSync(
       join(repoRoot, "docs/research/AGENTS.md"),
       "utf8",
@@ -377,7 +378,7 @@ describe("committed docs", () => {
 
     assert.match(
       rules,
-      /Archiving a project whose goal is met or dropped stays with the operator's weekly \[review\]\(#review\)\./,
+      /Archiving a project whose objective is met or dropped stays with the operator's weekly \[review\]\(#review\)\./,
     );
   });
 

@@ -9,7 +9,7 @@ import { makeTestWiki, markdown } from "./helpers/test-wiki.ts";
 type PageOptions = {
   kind?: string;
   raw?: string[];
-  goal?: string;
+  objective?: string;
   archived?: string;
   body?: string;
 };
@@ -17,12 +17,12 @@ type PageOptions = {
 function page({
   kind = "concept",
   raw = ["../raw/2026-12-04-llm-wiki.md"],
-  goal,
+  objective,
   archived,
   body = "# A page\n\nWhat the page says. More detail.\n",
 }: PageOptions = {}): string {
   const extra = [
-    goal === undefined ? "" : `goal: ${goal}`,
+    objective === undefined ? "" : `objective: ${objective}`,
     archived === undefined ? "" : `archived: ${archived}`,
   ]
     .filter(Boolean)
@@ -111,11 +111,11 @@ describe("wiki lint: a consistent wiki", () => {
 });
 
 describe("wiki lint: folder rules", () => {
-  test("a project with a goal and an archived page with an archive date pass", async () => {
+  test("a project with an objective and an archived page with an archive date pass", async () => {
     const cwd = await makeTestWiki({
       ...consistentWiki(),
       "projects/p.md": page({
-        goal: "https://github.com/rehbeinjarrod/scorpion/issues/1",
+        objective: "https://github.com/rehbeinjarrod/scorpion/issues/1",
       }),
       "archives/a.md": page({ archived: "2026-12-04" }),
     });
@@ -123,7 +123,7 @@ describe("wiki lint: folder rules", () => {
     assert.deepEqual(await found(cwd, "folder-rule"), []);
   });
 
-  test("a project with no goal and an archived page with no archive date are reported", async () => {
+  test("a project with no objective and an archived page with no archive date are reported", async () => {
     const cwd = await makeTestWiki({
       ...consistentWiki(),
       "projects/p.md": page(),
@@ -137,8 +137,8 @@ describe("wiki lint: folder rules", () => {
       [
         [
           "projects/p.md",
-          "goal",
-          "A page in projects needs a goal: one fixed link to the build outcome it serves",
+          "objective",
+          "A page in projects needs an objective: one fixed link to the build outcome it serves",
         ],
         [
           "archives/a.md",
@@ -150,30 +150,30 @@ describe("wiki lint: folder rules", () => {
   });
 });
 
-describe("wiki lint: a project's goal is one fixed link", () => {
-  async function goalFindings(goal: string) {
+describe("wiki lint: a project's objective is one fixed link", () => {
+  async function objectiveFindings(objective: string) {
     const cwd = await makeTestWiki({
       ...consistentWiki(),
-      "projects/p.md": page({ goal }),
+      "projects/p.md": page({ objective }),
     });
     return (await found(cwd, "front-matter")).filter(
-      (f) => f.property === "goal",
+      (f) => f.property === "objective",
     );
   }
 
-  test("a goal that links to a spec's issue URL, a requirement, an ADR or a landed spec passes", async () => {
-    for (const goal of [
+  test("an objective that links to a spec's issue URL, a requirement, an ADR or a landed spec passes", async () => {
+    for (const objective of [
       "https://github.com/rehbeinjarrod/scorpion/issues/1",
       "../../requirements/capture-requirements.md",
       "../../architecture/decisions/0003-zod-as-the-schema-source.md",
       "../../specs/research-wiki.md",
     ]) {
-      assert.deepEqual(await goalFindings(goal), [], goal);
+      assert.deepEqual(await objectiveFindings(objective), [], objective);
     }
   });
 
-  test("a goal that is progress prose or another non-link is reported", async () => {
-    for (const goal of [
+  test("an objective that is progress prose or another non-link is reported", async () => {
+    for (const objective of [
       '"Research wiki (GitHub issue #1), whose promote skill (#13) is still to build"',
       '"#1"',
       "https://github.com/rehbeinjarrod/scorpion/pull/31",
@@ -181,11 +181,37 @@ describe("wiki lint: a project's goal is one fixed link", () => {
       '"../../specs/research-wiki.md, nearly done"',
     ]) {
       assert.deepEqual(
-        (await goalFindings(goal)).map((f) => [f.file, f.property]),
-        [["projects/p.md", "goal"]],
-        goal,
+        (await objectiveFindings(objective)).map((f) => [f.file, f.property]),
+        [["projects/p.md", "objective"]],
+        objective,
       );
     }
+  });
+
+  test("a project that still carries goal in place of objective is reported for both", async () => {
+    const cwd = await makeTestWiki({
+      ...consistentWiki(),
+      "projects/p.md": page({
+        objective: "https://github.com/rehbeinjarrod/scorpion/issues/1",
+      }).replace("objective:", "goal:"),
+    });
+
+    const { json } = await lint(cwd);
+
+    assert.deepEqual(
+      json.findings
+        .filter((f) => f.file === "projects/p.md" && f.rule !== "orphan")
+        .map((f) => [f.rule, f.file, f.property, f.message]),
+      [
+        ["front-matter", "projects/p.md", "goal", 'Unknown property "goal"'],
+        [
+          "folder-rule",
+          "projects/p.md",
+          "objective",
+          "A page in projects needs an objective: one fixed link to the build outcome it serves",
+        ],
+      ],
+    );
   });
 });
 

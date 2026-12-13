@@ -13,7 +13,7 @@ _Avoid_: the user, the human, owner
 ### Building the product
 
 **Requirement**:
-An end state the product should reach, functional or non-functional, with its acceptance criteria. Requirements describe the future, so together they can ask for more than any agent has been given authority to build. A requirement never tracks the specs that slice it, just as research never tracks build goals.
+An end state the product should reach, functional or non-functional, with its acceptance criteria. Requirements describe the future, so together they can ask for more than any agent has been given authority to build. A requirement never tracks the specs that slice it, just as research never tracks build objectives.
 _Avoid_: story, ticket
 
 **Spec**:
@@ -126,19 +126,19 @@ _Avoid_: human-started ingest, interactive ingest
 #### Filing (PARA)
 
 **Project**:
-Research serving one named build goal, filed while that goal is live. Means the PARA category only, never the product.
+Research serving one named build objective, filed while that objective is live. Means the PARA category only, never the product.
 _Avoid_: using "project" for scorpion itself (say "the product" or "the repo")
 
-**Goal**:
+**Objective**:
 The build outcome a project serves, named by one fixed link: a spec's issue, a requirement, an ADR or a landed spec. It names the outcome and never tracks progress towards it; the issue tracker does that.
-_Avoid_: objective, purpose, status
+_Avoid_: goal, purpose, status
 
 **Area**:
 A standing domain of research with no end date.
 _Avoid_: topic, domain
 
 **Resource**:
-Reference research on a topic, not tied to a goal.
+Reference research on a topic, not tied to an objective.
 _Avoid_: reference, library
 
 **Archive**:

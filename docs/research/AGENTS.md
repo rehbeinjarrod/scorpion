@@ -12,7 +12,7 @@ A **researcher** is the operator or an agent acting for them. Any researcher may
 
 These steps are the **operator's** alone: watching an ingest, accepting or rejecting drafts, settling disputes, approving moves, agreeing to file an answer page, agreeing to fix a lint finding by hand, and promoting. Only the operator answers a question about one. An agent asked one, such as an orchestrator a skill's question reaches, says it isn't the operator and doesn't answer, and the step goes on as if the operator had not agreed: the item stays open and nothing more is written for it. Where a step already knows an agent directs it, as in an agent-started lint, it doesn't ask.
 
-The wiki doesn't track the build. No build step starts a wiki operation: writing, implementing, reviewing or closing a spec never captures, ingests, queries, lints, moves or promotes anything here, and never updates a page to match the build's progress. The issue tracker tracks work in flight. Archiving a project whose goal is met or dropped stays with the operator's weekly [review](#review).
+The wiki doesn't track the build. No build step starts a wiki operation: writing, implementing, reviewing or closing a spec never captures, ingests, queries, lints, moves or promotes anything here, and never updates a page to match the build's progress. The issue tracker tracks work in flight. Archiving a project whose objective is met or dropped stays with the operator's weekly [review](#review).
 
 ## Layers
 
@@ -56,7 +56,7 @@ Start every page from [the wiki page template](../templates/docs/wiki-page.md). 
 | `date`, `updated` | When the page was first written and when it last changed |
 | `sources` | The primary-source URLs behind its findings |
 | `raw` | Relative paths to the sources it was compiled from, such as `../raw/2026-12-04-para.md`. At least one, unless `kind` is `answer`. |
-| `goal` | Projects only, and required there: the build outcome it serves, as one fixed link (see "Goals" below) |
+| `objective` | Projects only, and required there: the build outcome it serves, as one fixed link (see "Objectives" below) |
 | `promoted-to` | The committed docs its findings became |
 | `archived` | Archives only, and required there: the date it moved to the archive |
 | `tags` | Free-form tags |
@@ -73,9 +73,9 @@ Page kinds:
 
 Every finding keeps its primary-source link. Keep `raw` as plain paths, and link the same sources from the page's Sources section so they are clickable.
 
-### Goals
+### Objectives
 
-A project's `goal` is one fixed link to the build outcome it serves, and nothing else:
+A project's `objective` is one fixed link to the build outcome it serves, and nothing else:
 
 - a spec's GitHub issue URL, such as `https://github.com/rehbeinjarrod/scorpion/issues/1`; or
 - a relative path from the page to a requirement, an ADR or a landed spec, such as `../../requirements/capture-requirements.md`, `../../architecture/decisions/0003-zod-as-the-schema-source.md` or `../../specs/research-wiki.md`.
@@ -86,7 +86,7 @@ It names the outcome and never tracks progress towards it, so it doesn't change 
 
 File a new page by asking, in order ([BASB](https://fortelabs.com/blog/basboverview/)):
 
-1. **Project**: does it serve a live build goal? Then file it in `projects/` and link the goal in `goal` (see "Goals").
+1. **Project**: does it serve a live build objective? Then file it in `projects/` and link the objective in `objective` (see "Objectives").
 2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.
 3. **Resource**: is it reference research worth keeping? Then `resources/`.
 4. Otherwise don't keep it: list the material under Skipped.
@@ -95,10 +95,10 @@ Archives hold whatever is no longer active, moved there whole. Nothing is delete
 
 | From | To | When |
 |---|---|---|
-| Project | Archive | Its goal is met, its findings are promoted, or the goal is dropped. |
+| Project | Archive | Its objective is met, its findings are promoted, or the objective is dropped. |
 | Area | Archive | No ingest and no filed query has touched it for 90 days. The review proposes the move; the operator decides. |
 | Resource | Archive | The operator has lost interest in it. |
-| Resource | Project | A build goal starts depending on it. Move it, or link it from a new project page. |
+| Resource | Project | A build objective starts depending on it. Move it, or link it from a new project page. |
 | Archive | Any | It is active again. |
 
 Archived pages are point-in-time records. Nothing changes them except a "See newer" line linking the page that replaces them, and a move repointing a link to the page that moved.
@@ -110,7 +110,7 @@ npm run wiki -- move areas/llm-wiki.md archives          # prints every change a
 npm run wiki -- move areas/llm-wiki.md archives --apply  # makes them
 ```
 
-The page goes to the top of the target folder under the same name. A move rewrites the page's outbound links, dropping the folder from a link into its new folder, so `../areas/x.md` becomes `x.md` in `areas/` (and the `raw` and `promoted-to` paths its new folder would break) and every inbound link from pages, the index and the log, moves its index line to the new folder's section, sets `archived` when the page goes into the archive and clears it when the page comes out, and appends a `move` log entry. Within each file it rewrites only those link URLs and properties in place, leaving every other byte as it was, apart from the index line it moves and the log entry it appends. A move into `projects` still needs a `goal` added by hand, as one fixed link (see "Goals"). If any file can't be written, nothing changes. Where the command can't be used, make every one of those changes by hand.
+The page goes to the top of the target folder under the same name. A move rewrites the page's outbound links, dropping the folder from a link into its new folder, so `../areas/x.md` becomes `x.md` in `areas/` (and the `raw` and `promoted-to` paths its new folder would break) and every inbound link from pages, the index and the log, moves its index line to the new folder's section, sets `archived` when the page goes into the archive and clears it when the page comes out, and appends a `move` log entry. Within each file it rewrites only those link URLs and properties in place, leaving every other byte as it was, apart from the index line it moves and the log entry it appends. A move into `projects` still needs an `objective` added by hand, as one fixed link (see "Objectives"). If any file can't be written, nothing changes. Where the command can't be used, make every one of those changes by hand.
 
 ## Links and anchors
 
@@ -183,7 +183,7 @@ A question is worth researching only when reading published sources can answer i
 
 Started by any researcher. Two passes, then a `lint` log entry listing what was fixed and what remains. An agent-started lint runs both passes, fixes only what `--fix` fixes, and lists every other finding, judgement findings included, as open:
 
-1. `npm run wiki -- lint` is the deterministic pass. It checks front matter, the relative links and anchors in pages, the index and the log (see "Links and anchors"), committed docs that link into the wiki, folder rules (a project's `goal`, which must be one fixed link, and an archived page's `archived`), orphans (pages nothing links to that the index doesn't list), pages missing from the index, index lines that point to missing pages, uncaptured and uningested sources, log headings, and grounding: every number, date and quotation in a page's prose must appear word for word in the prose of a source its `raw` lists, not just in its front matter or URLs. Answer pages are exempt. Code, the text of links to local files, and the date that opens a Disputed or Superseded line (see "Drafts and disputes") are skipped, curly and straight quotes count as the same, and so does any run of whitespace, but nothing else is loosened: write `2 June 2017` on the page if the source does, not `2017-06-02`. It prints JSON findings and exits non-zero when there are any. Given a file, `npm run wiki -- lint <file>` reports only that file's findings.
+1. `npm run wiki -- lint` is the deterministic pass. It checks front matter, the relative links and anchors in pages, the index and the log (see "Links and anchors"), committed docs that link into the wiki, folder rules (a project's `objective`, which must be one fixed link, and an archived page's `archived`), orphans (pages nothing links to that the index doesn't list), pages missing from the index, index lines that point to missing pages, uncaptured and uningested sources, log headings, and grounding: every number, date and quotation in a page's prose must appear word for word in the prose of a source its `raw` lists, not just in its front matter or URLs. Answer pages are exempt. Code, the text of links to local files, and the date that opens a Disputed or Superseded line (see "Drafts and disputes") are skipped, curly and straight quotes count as the same, and so does any run of whitespace, but nothing else is loosened: write `2 June 2017` on the page if the source does, not `2017-06-02`. It prints JSON findings and exits non-zero when there are any. Given a file, `npm run wiki -- lint <file>` reports only that file's findings.
 
    `npm run wiki -- lint --fix` first applies the safe fixes: it adds a missing page's index line under its folder's section, and repoints a broken link in a page or the index when exactly one file in the wiki has its name. It never edits the log or sources. It prints what it fixed and what remains; fix the rest by hand, as the operator agrees.
 2. Judgement checks: contradictions between pages, findings that newer sources have overtaken, claims the cited sources don't make, concepts with no page, and gaps or questions worth researching next. These change pages only as the operator agrees: an overtaken or contradicted finding gets the markers in "Drafts and disputes", an unsupported claim is reworded to what its sources say, and a missing page or a gap stays open until a source fills it.
@@ -200,11 +200,11 @@ Each hook is scoped with an `if` rule such as `Edit(docs/research/**)`. These ru
 
 ### Review
 
-Weekly, started only by the operator. `npm run wiki -- review` gathers what it settles, as JSON, and changes nothing. It leaves archived pages out and lists the draft pages, each with the unwatched ingests since the last `review` entry that lists the page; the disputed pages; every project's `goal`; and each area's last ingest or filed query, from the entries that list it under Pages (or its `date` when none does), leaving out an unwatched ingest whose source a later `review` entry's Skipped bullet names on a line saying "rejected", stale from 90 days.
+Weekly, started only by the operator. `npm run wiki -- review` gathers what it settles, as JSON, and changes nothing. It leaves archived pages out and lists the draft pages, each with the unwatched ingests since the last `review` entry that lists the page; the disputed pages; every project's `objective`; and each area's last ingest or filed query, from the entries that list it under Pages (or its `date` when none does), leaving out an unwatched ingest whose source a later `review` entry's Skipped bullet names on a line saying "rejected", stale from 90 days.
 
 - Settle each draft with the operator, one at a time: accept it, or reject it (see "Drafts and disputes").
 - Settle each disputed page's Disputed lines with the operator, one at a time. Archived pages stay as they are.
-- Check that every project still serves a live goal; propose archiving the rest.
+- Check that every project still serves a live objective; propose archiving the rest.
 - Propose archiving every area untouched for 90 days.
 - Apply only the moves the operator approves, each with the wiki command's move, and append a `review` log entry last.
 
@@ -214,7 +214,7 @@ Started only by the operator. Restates a finding as a committed requirement in `
 
 - Promote only a settled finding: not one on a draft or archived page, nor one under a Disputed or Superseded line.
 - Restate the finding with its primary source. The committed doc never links back into the wiki, so it stands alone in clones; lint reports a committed doc that does.
-- Record the committed doc in the page's `promoted-to`, and offer to archive a project whose goal is now met.
+- Record the committed doc in the page's `promoted-to`, and offer to archive a project whose objective is now met.
 - Append a `promote` log entry.
 
 ## Obsidian

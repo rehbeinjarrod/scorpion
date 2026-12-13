@@ -113,7 +113,7 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     assert.deepEqual(questions(filing()), ["Project", "Area", "Resource"]);
     assert.match(
       filing(),
-      /1\. \*\*Project\*\*: does it serve a live build goal\?/,
+      /1\. \*\*Project\*\*: does it serve a live build objective\?/,
     );
     assert.match(
       filing(),

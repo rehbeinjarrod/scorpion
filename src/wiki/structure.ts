@@ -54,9 +54,9 @@ const folderRules: Partial<
   Record<ParaFolder, { property: string; message: string }>
 > = {
   projects: {
-    property: "goal",
+    property: "objective",
     message:
-      "A page in projects needs a goal: one fixed link to the build outcome it serves",
+      "A page in projects needs an objective: one fixed link to the build outcome it serves",
   },
   archives: {
     property: "archived",

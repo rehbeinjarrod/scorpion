@@ -168,16 +168,16 @@ Sorted as update. Started by the model, so its pages are drafts.
     assert.deepEqual(json.disputed, [{ page: "areas/a.md" }]);
   });
 
-  test("lists every project with its goal", async () => {
+  test("lists every project with its objective", async () => {
     const cwd = await makeTestWiki({
-      "projects/a.md": page({ extra: 'goal: "Issue #12"' }),
+      "projects/a.md": page({ extra: 'objective: "Issue #12"' }),
       "projects/b.md": page(),
-      "areas/c.md": page({ extra: "goal: Not a project" }),
+      "areas/c.md": page({ extra: "objective: Not a project" }),
     });
     const { json } = await review(cwd);
     assert.deepEqual(json.projects, [
-      { page: "projects/a.md", goal: "Issue #12" },
-      { page: "projects/b.md", goal: null },
+      { page: "projects/a.md", objective: "Issue #12" },
+      { page: "projects/b.md", objective: null },
     ]);
   });
 

@@ -24,7 +24,7 @@ export type ReviewReport = {
     undoableIngests: EntryRef[];
   }[];
   disputed: { page: string }[];
-  projects: { page: string; goal: string | null }[];
+  projects: { page: string; objective: string | null }[];
   areas: {
     page: string;
     touch: AreaTouch;
@@ -69,7 +69,7 @@ export async function reviewWiki(
   };
   for (const page of pages) {
     const entries = listing(page);
-    const { status, goal } = page.frontMatter;
+    const { status, objective } = page.frontMatter;
     if (status === "draft") {
       report.drafts.push({
         page: show(page),
@@ -82,7 +82,7 @@ export async function reviewWiki(
     if (page.folder === "projects") {
       report.projects.push({
         page: show(page),
-        goal: typeof goal === "string" ? goal : null,
+        objective: typeof objective === "string" ? objective : null,
       });
     }
     if (page.folder === "areas") {

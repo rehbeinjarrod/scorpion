@@ -32,7 +32,7 @@ sources:
   - ${primarySource}
 raw:
   - ../raw/${sourceName}
-goal: ${promotedTo}
+objective: ${promotedTo}
 promoted-to:
   - ${promotedTo}
 tags: []

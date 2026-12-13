@@ -7,7 +7,7 @@ updated: 2026-11-03
 sources:
   - https://example.com/text-requirements/review
 raw: [../raw/2026-11-02-trace-links-in-text-files.md]
-goal: https://github.com/rehbeinjarrod/scorpion/issues/1
+objective: https://github.com/rehbeinjarrod/scorpion/issues/1
 tags: [traceability, link-checker]
 ---
 
