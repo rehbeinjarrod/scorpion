@@ -7,7 +7,7 @@ updated: 2026-11-17
 sources:
   - https://reqs.example/guides/reqif-import
 raw: [../raw/2026-11-16-reqif-import.md]
-goal: ../../architecture/decisions/0004-reqif-as-the-import-format.md
+objective: ../../architecture/decisions/0004-reqif-as-the-import-format.md
 tags: [import, reqif]
 ---
 

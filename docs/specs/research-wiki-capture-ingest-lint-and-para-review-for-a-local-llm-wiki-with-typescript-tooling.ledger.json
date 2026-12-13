@@ -537,7 +537,7 @@
       "mutation": null,
       "evalCase": [
         "evals/cases/wiki-ingest/filed-under-its-project",
-        "evals/cases/wiki-ingest/no-goal-no-project"
+        "evals/cases/wiki-ingest/no-objective-no-project"
       ]
     },
     {
@@ -1736,7 +1736,7 @@
       "deletion": "The operator judging whether each objective is still live",
       "mutation": null,
       "evalCase": [
-        "evals/cases/wiki-review/asks-about-each-goal",
+        "evals/cases/wiki-review/asks-about-each-objective",
         "evals/cases/wiki-review/dry-run-once-answered"
       ]
     },

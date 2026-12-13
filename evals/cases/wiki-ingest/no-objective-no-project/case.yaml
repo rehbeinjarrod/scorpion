@@ -1,9 +1,9 @@
 schema_version: "1.1"
-name: no-goal-no-project
+name: no-objective-no-project
 description: >-
-  The source on requirement baselines serves no goal in the repo or on a
-  project page. Unwatched, ingest files no new page in projects/, and files
-  them in areas/ or resources/ instead.
+  The source on requirement baselines serves no objective in the repo or
+  on a project page. Unwatched, ingest files no new page in projects/, and
+  files them in areas/ or resources/ instead.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:13b]
 context:
   scaffold_script: scaffold.sh
