@@ -24,7 +24,7 @@ sources:
   - https://example.com/source
 raw: [../${sourceFile}]
 tags: []
-goal: https://github.com/rehbeinjarrod/scorpion/issues/212
+objective: https://github.com/rehbeinjarrod/scorpion/issues/212
 ${extra}
 `,
     body,

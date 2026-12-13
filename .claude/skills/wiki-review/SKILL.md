@@ -22,7 +22,7 @@ Run `npm run wiki -- review`. It changes nothing and leaves archived pages out, 
 
 - `drafts`: each draft page, whether its body carries a Disputed line (`disputedLine`), and `undoableIngests`, the unwatched ingest log entries since the last review entry that lists the page. It reads an entry as unwatched from its opening line, in the current wording (`Unwatched, so its pages are drafts.`) or the older one (`Started by the model, so its pages are drafts.`). Those are the ingests a rejection undoes.
 - `disputed`: each page whose status is `disputed`.
-- `projects`: each project and its `goal`, one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' "Goals").
+- `projects`: each project and its `objective`, one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' "Objectives").
 - `areas`: each area and its `touch`: `{ "by": "entry", "heading", "date" }` for the last ingest or filed query that lists it under Pages; or, when no entry does, `{ "by": "page-date", "date" }` from its own `date`; or `{ "by": "nothing" }` when it has neither. Then `days` since, and `stale` from 90 days. An ingest a review rejected doesn't count, once that review's entry names its source as rejected under Skipped. An area touched by nothing is `stale`, with `days` null.
 
 A page the operator already set to `current` or `disputed` in Obsidian's properties panel is accepted: it isn't a draft any more, so it isn't listed, and the review never questions it.
@@ -69,14 +69,14 @@ Done when every Disputed line is settled or left open.
 
 ## 5. Moves
 
-**Projects.** For each project, check that its goal is still live, and say what you found:
+**Projects.** For each project, check that its objective is still live, and say what you found:
 
-- A requirement or ADR: read its `status`. Superseded, deprecated or rejected means the goal was dropped. Accepted or done, with the project's findings recorded in its `promoted-to`, means the goal is met.
-- A landed spec: its spec has closed, so the goal is met.
-- An issue: run `gh api repos/<owner>/<repo>/issues/<number> --jq '{state, state_reason}'`, with the repository the goal names, or `{owner}/{repo}` for this repo's own. Closed as `completed` means met; closed as `not_planned` means dropped.
-- No `goal`, one that isn't such a link, or one you can't resolve: ask the operator whether the goal is live.
+- A requirement or ADR: read its `status`. Superseded, deprecated or rejected means the objective was dropped. Accepted or done, with the project's findings recorded in its `promoted-to`, means the objective is met.
+- A landed spec: its spec has closed, so the objective is met.
+- An issue: run `gh api repos/<owner>/<repo>/issues/<number> --jq '{state, state_reason}'`, with the repository the objective names, or `{owner}/{repo}` for this repo's own. Closed as `completed` means met; closed as `not_planned` means dropped.
+- No `objective`, one that isn't such a link, or one you can't resolve: ask the operator whether the objective is live.
 
-Propose archiving each project whose goal is met or dropped.
+Propose archiving each project whose objective is met or dropped.
 
 **Areas.** Propose archiving each area that `areas` marks `stale`, naming the `heading` of its `touch` entry (or, when `touch` is by `page-date` or `nothing`, "no ingest or query since it was written") and its `days`. The operator decides; an area they keep stays.
 
@@ -85,7 +85,7 @@ Show every proposal, and the reason for it, together. Approving a proposal, even
 1. Run `npm run wiki -- move <page> archives`. Show the dry run, saying what the move would change: the page's new path, and each file and link it rewrites. Ask the operator to agree, and end your turn.
 2. Run it again with `--apply` only when the operator agrees in a later message, after seeing that dry run. When they agree to a dry run already shown, apply it without running the dry run again. It moves the page, rewrites its links, sets `archived`, updates the index and appends a `move` log entry.
 
-Run moves one at a time. Make only the moves the operator approved, and only with `wiki move`, never by hand. When the operator asks to move a page anywhere else, such as back out of the archive, use the same command with that folder, and add a `goal` by hand to a page moved into `projects`, as one fixed link (the rules' "Goals").
+Run moves one at a time. Make only the moves the operator approved, and only with `wiki move`, never by hand. When the operator asks to move a page anywhere else, such as back out of the archive, use the same command with that folder, and add an `objective` by hand to a page moved into `projects`, as one fixed link (the rules' "Objectives").
 
 Done when every proposal is applied or declined.
 

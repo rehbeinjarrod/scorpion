@@ -36,4 +36,4 @@ The finding must be settled, so [review the wiki](review-and-refile-the-wiki.md)
 
 - **The committed doc**: a file in `docs/requirements/`, new or updated, or a `proposed` ADR in `docs/architecture/decisions/`. It cites the primary source and never links into the wiki.
 - **The wiki page**: the doc's path in its `promoted-to`, and a `promote` entry in the log.
-- **A finished project**: an offer to archive it when the promote meets its goal.
+- **A finished project**: an offer to archive it when the promote meets its objective.

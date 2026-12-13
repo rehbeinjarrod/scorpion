@@ -38,7 +38,7 @@ Read no page until every search in step 3 is done, not even a page the index alr
 When the answer combines or compares two or more pages, offer to file it as an `answer` page, and file it only when the operator agrees. Only the operator answers this offer. An agent that receives it, such as an orchestrator that started the query, says it isn't the operator and doesn't answer; when you already know an agent directs this query, don't offer. Without the operator's yes, file nothing: the answer stays in the conversation, and step 6 still applies. With it:
 
 1. Start from `docs/templates/docs/wiki-page.md`, named in kebab-case after its title, with `kind: answer`, `status: current`, today in `date` and `updated`, `raw: []`, and the primary-source URLs of the findings it uses in `sources`. The body states the answer; links in it are relative to the page itself. Related links every page it draws on, and Sources links the primary sources.
-2. File it by the rules' filing order. In `projects/` it links its `goal`: one fixed link, a spec's GitHub issue URL or a relative path to a requirement, an ADR or a landed spec (the rules' "Goals").
+2. File it by the rules' filing order. In `projects/` it links its `objective`: one fixed link, a spec's GitHub issue URL or a relative path to a requirement, an ADR or a landed spec (the rules' "Objectives").
 3. Add a "See also" link back to it under Related on each page it draws on, apart from archived pages.
 4. Add its index line under its folder's section, in the rules' Index form.
 5. Append a `query` log entry titled after the answer, whose **Pages** bullet lists the answer page `(new)` and each page given a link `(updated)`.

@@ -503,7 +503,7 @@ date: ${date}
 updated: ${date}
 sources: []
 raw: [../raw/2026-12-04-one.md]
-goal: still to build
+objective: still to build
 tags: []
 `,
         "# P\n",
@@ -516,7 +516,7 @@ tags: []
     );
     assert.match(
       result.json.reason,
-      /\n- front-matter \(goal\): Must be one fixed link: /,
+      /\n- front-matter \(objective\): Must be one fixed link: /,
     );
   });
 

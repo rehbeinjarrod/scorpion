@@ -128,8 +128,8 @@ From [docs/research/AGENTS.md](../research/AGENTS.md). `npm run wiki -- lint` is
 | A page's front matter matches the page schema | `npm run wiki -- lint` | `tests/wiki-lint.test.ts` `a page with invalid front matter is reported and the exit is non-zero`<br>`tests/wiki-lint.test.ts` `a page with no front matter is reported` |
 | Every page but an `answer` lists at least one source in `raw` | `npm run wiki -- lint` | `tests/wiki-lint.test.ts` `only an answer page may list no raw sources` |
 | Each path in `raw` reaches a source | `npm run wiki -- lint` | `tests/wiki-grounding.test.ts` `reports a cited source that isn't there` |
-| A project has a `goal`, and an archived page an `archived` date | `npm run wiki -- lint` | `tests/wiki-structure.test.ts` `a project with no goal and an archived page with no archive date are reported` |
-| A `goal` is one fixed link to a spec's issue, a requirement, an ADR or a landed spec | `npm run wiki -- lint` | `tests/wiki-structure.test.ts` `a goal that is progress prose or another non-link is reported` |
+| A project has an `objective`, and an archived page an `archived` date | `npm run wiki -- lint` | `tests/wiki-structure.test.ts` `a project with no objective and an archived page with no archive date are reported` |
+| An `objective` is one fixed link to a spec's issue, a requirement, an ADR or a landed spec | `npm run wiki -- lint` | `tests/wiki-structure.test.ts` `an objective that is progress prose or another non-link is reported` |
 | An archived page changes only by a "See newer" line, or a move repointing a link | `wiki hook guard`, a `PreToolUse` hook | `tests/wiki-hook.test.ts` `denies an Edit to an archived page's findings`<br>`tests/wiki-hook.test.ts` `denies an Edit to an archived page's front matter`<br>`tests/wiki-hook.test.ts` `denies a Write that adds a See newer line and changes anything else`<br>`tests/wiki-hook.test.ts` `the guard runs before Edit and Write on an archived page` |
 
 ### Links, index and log

@@ -16,7 +16,7 @@ views:
       - kind
       - status
       - updated
-      - goal
+      - objective
   - type: table
     name: Drafts
     filters:

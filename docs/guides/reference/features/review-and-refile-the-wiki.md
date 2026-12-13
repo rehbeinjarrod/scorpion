@@ -11,7 +11,7 @@ tests:
   - file: tests/wiki-review.test.ts
     name: "lists drafts with the unwatched ingests since their last review, in the older wording"
   - file: tests/wiki-review.test.ts
-    name: "lists every project with its goal"
+    name: "lists every project with its objective"
   - file: tests/wiki-review.test.ts
     name: "dates each area by its last ingest or filed query, stale from 90 days"
   - file: tests/wiki-move.test.ts
@@ -46,5 +46,5 @@ The review also runs `npm run wiki -- lint`, from [Keep the wiki sound](keep-the
 ## What you should see
 
 - **From the skill**: a question for each draft, dispute and move, then a `review` entry in the log. Rejecting a draft undoes its ingest on every page that ingest changed.
-- **From `review`**: JSON lists of drafts, disputed pages, projects with their goals, and areas, marked stale after 90 days without an ingest or filed query.
+- **From `review`**: JSON lists of drafts, disputed pages, projects with their objectives, and areas, marked stale after 90 days without an ingest or filed query.
 - **From `move`**: JSON naming each file and link that changes. After `--apply`, the page is in its new folder and links to it still work.

@@ -18,7 +18,7 @@ export const pageStatuses = [
   "superseded",
 ] as const;
 
-const goalPath = z
+const objectivePath = z
   .string()
   .regex(
     /^\.\.\/\.\.\/(?:requirements|architecture\/decisions|specs)\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/,
@@ -38,8 +38,8 @@ export const wikiPage = z
       description:
         "Relative paths to the sources the page was compiled from. At least one, unless the page is an answer.",
     }),
-    goal: z
-      .union([githubIssueUrl, goalPath], {
+    objective: z
+      .union([githubIssueUrl, objectivePath], {
         error:
           "Must be one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec",
       })

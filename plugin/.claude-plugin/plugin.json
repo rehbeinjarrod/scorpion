@@ -1,6 +1,6 @@
 {
   "name": "scorpion",
-  "version": "0.1.19",
+  "version": "0.2.0",
   "description": "Agent Skills shipped with the scorpion requirements management product.",
   "license": "Apache-2.0",
   "author": {

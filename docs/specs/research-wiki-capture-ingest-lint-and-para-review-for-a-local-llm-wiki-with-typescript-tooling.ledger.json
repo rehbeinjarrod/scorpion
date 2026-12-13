@@ -501,7 +501,7 @@
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
-          "text": "1. **Project**: does it serve a live build goal? Then file it in `projects/` and link the goal in `goal` (see \"Goals\").\n2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n3. **Resource**: is it reference research worth keeping? Then `resources/`.\n",
+          "text": "1. **Project**: does it serve a live build objective? Then file it in `projects/` and link the objective in `objective` (see \"Objectives\").\n2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n3. **Resource**: is it reference research worth keeping? Then `resources/`.\n",
           "replacement": ""
         },
         {
@@ -511,7 +511,7 @@
         },
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": "1. **Project**: does it serve a live build goal? File it in `projects/` with that goal in `goal`, as one fixed link: the spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' \"Goals\"). Never progress prose. Unwatched, file a page here only when a goal already exists in the repo or on another project page.\n2. **Area**: a standing domain of research with no end date? `areas/`.\n3. **Resource**: reference research worth keeping? `resources/`.\n",
+          "text": "1. **Project**: does it serve a live build objective? File it in `projects/` with that objective in `objective`, as one fixed link: the spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' \"Objectives\"). Never progress prose. Unwatched, file a page here only when an objective already exists in the repo or on another project page.\n2. **Area**: a standing domain of research with no end date? `areas/`.\n3. **Resource**: reference research worth keeping? `resources/`.\n",
           "replacement": ""
         },
         {
@@ -547,14 +547,14 @@
       "tests": [
         {
           "file": "tests/wiki-structure.test.ts",
-          "name": "a project with no goal and an archived page with no archive date are reported"
+          "name": "a project with no objective and an archived page with no archive date are reported"
         }
       ],
-      "deletion": "Lint stops reporting a project with no goal",
+      "deletion": "Lint stops reporting a project with no objective",
       "mutation": [
         {
           "file": "src/wiki/structure.ts",
-          "text": "  projects: {\n    property: \"goal\",\n    message:\n      \"A page in projects needs a goal: one fixed link to the build outcome it serves\",\n  },\n",
+          "text": "  projects: {\n    property: \"objective\",\n    message:\n      \"A page in projects needs an objective: one fixed link to the build outcome it serves\",\n  },\n",
           "replacement": ""
         }
       ],
@@ -1175,18 +1175,18 @@
       "tests": [
         {
           "file": "tests/wiki-structure.test.ts",
-          "name": "a project with no goal and an archived page with no archive date are reported"
+          "name": "a project with no objective and an archived page with no archive date are reported"
         },
         {
           "file": "tests/wiki-hook.test.ts",
           "name": "the page lint runs after Edit and Write under the wiki"
         }
       ],
-      "deletion": "Lint stops enforcing a project's goal or an archived page's archive date, or the page-lint hook no longer running lint after an Edit or Write under the wiki",
+      "deletion": "Lint stops enforcing a project's objective or an archived page's archive date, or the page-lint hook no longer running lint after an Edit or Write under the wiki",
       "mutation": [
         {
           "file": "src/wiki/structure.ts",
-          "text": "  projects: {\n    property: \"goal\",\n    message:\n      \"A page in projects needs a goal: one fixed link to the build outcome it serves\",\n  },\n",
+          "text": "  projects: {\n    property: \"objective\",\n    message:\n      \"A page in projects needs an objective: one fixed link to the build outcome it serves\",\n  },\n",
           "replacement": ""
         },
         {
@@ -1709,10 +1709,10 @@
       "tests": [
         {
           "file": "tests/wiki-review.test.ts",
-          "name": "lists every project with its goal"
+          "name": "lists every project with its objective"
         }
       ],
-      "deletion": "`wiki review` stops listing each project with its goal",
+      "deletion": "`wiki review` stops listing each project with its objective",
       "mutation": [
         {
           "file": "src/wiki/review.ts",
@@ -1721,8 +1721,8 @@
         },
         {
           "file": "src/wiki/review.ts",
-          "text": "goal: typeof goal === \"string\" ? goal : null,",
-          "replacement": "goal: null,"
+          "text": "objective: typeof objective === \"string\" ? objective : null,",
+          "replacement": "objective: null,"
         }
       ],
       "evalCase": null
@@ -1733,7 +1733,7 @@
       "class": "eval-only",
       "clause": 4,
       "tests": [],
-      "deletion": "The operator judging whether each goal is still live",
+      "deletion": "The operator judging whether each objective is still live",
       "mutation": null,
       "evalCase": [
         "evals/cases/wiki-review/asks-about-each-goal",

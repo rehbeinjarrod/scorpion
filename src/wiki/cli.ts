@@ -47,7 +47,7 @@ Commands:
                         pages with the unwatched ingests since their last
                         review, which a rejection undoes,
                         disputed pages outside the archive, every project's
-                        goal, and each area's last ingest or filed query
+                        objective, and each area's last ingest or filed query
                         that no review rejected, stale from 90 days.
                         Changes nothing. --date defaults to today.
   hook <guard|lint|summary> [--wiki <dir>]

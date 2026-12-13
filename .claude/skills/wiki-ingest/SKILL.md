@@ -53,7 +53,7 @@ Write a `source-summary` page for the source, plus a page of its own for each co
 
 File each new page by the rules' filing order, asking in turn:
 
-1. **Project**: does it serve a live build goal? File it in `projects/` with that goal in `goal`, as one fixed link: the spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' "Goals"). Never progress prose. Unwatched, file a page here only when a goal already exists in the repo or on another project page.
+1. **Project**: does it serve a live build objective? File it in `projects/` with that objective in `objective`, as one fixed link: the spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' "Objectives"). Never progress prose. Unwatched, file a page here only when an objective already exists in the repo or on another project page.
 2. **Area**: a standing domain of research with no end date? `areas/`.
 3. **Resource**: reference research worth keeping? `resources/`.
 4. Otherwise it is skipped, with a reason.
@@ -95,7 +95,7 @@ Sorted as update. Unwatched, so its pages are drafts.
 
 - **Source**: [Source title](raw/YYYY-MM-DD-kebab-title.md)
 - **Pages**: [Page](areas/page.md) (new), [Other page](resources/other.md) (updated)
-- **Skipped**: the vendor pricing table, out of scope for any goal
+- **Skipped**: the vendor pricing table, out of scope for any objective
 ```
 
 List every page this ingest wrote or changed under Pages, archived pages given a "See newer" line included, because rejecting a draft undoes the ingest from this list. Leave out Skipped when nothing was skipped; a source with no new material has only Source and Skipped, naming its path.
