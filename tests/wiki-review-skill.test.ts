@@ -107,8 +107,8 @@ describe("the wiki-review skill's rejection and the rules' Drafts and disputes",
       /\*\*Skipped\*\* names, with a link, each source whose ingest a rejection undid, with the reason `rejected in review`/,
     );
     assert.match(
-      rules(),
-      /A source \*\*counts as ingested\*\* when some page lists it in `raw`, or a log entry's Skipped bullet names the whole source\./,
+      log,
+      /A source named here counts as ingested, so it never returns to the queue/,
     );
     assert.match(
       log,

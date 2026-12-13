@@ -122,11 +122,11 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     assert.match(ingest(), /File and write pages in PARA order\./);
   });
 
-  test("the ingest skill files a new page by the rules' PARA filing order", () => {
-    assert.match(
-      section(skill(), "## 4. Write pages"),
-      /File each new page by the rules' filing order/,
-    );
+  test("the ingest skill files a new page in PARA order: project, then area, then resource", () => {
+    const write = section(skill(), "## 4. Write pages");
+
+    assert.deepEqual(questions(write), ["Project", "Area", "Resource"]);
+    assert.match(write, /File each new page by the rules' filing order/);
   });
 
   test("ingest updates every related page with links in both directions", () => {
@@ -214,6 +214,10 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     assert.match(
       section(rules(), "### Capture"),
       /A research agent running in the background only captures; the session that started it ingests each report as it lands\./,
+    );
+    assert.match(
+      skill(),
+      /Run one ingest at a time: the index and log are shared\./,
     );
   });
 });

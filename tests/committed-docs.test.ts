@@ -337,41 +337,35 @@ describe("committed docs", () => {
     assert.match(rules, /no build step starts a wiki operation/i);
   });
 
-  test("the wiki rules define goal as one fixed link, and the ingest, query, lint and review skills take it from there", () => {
-    const definition = sectionOf(
-      readFileSync(join(repoRoot, "docs/research/AGENTS.md"), "utf8"),
-      "### Goals",
-    );
+  const goalDefinitions: [path: string, find: (text: string) => string][] = [
+    ["docs/research/AGENTS.md", (text) => sectionOf(text, "### Goals")],
+    ...["wiki-ingest", "wiki-query", "wiki-lint", "wiki-review"].map(
+      (skill): [string, (text: string) => string] => [
+        `.claude/skills/${skill}/SKILL.md`,
+        (text) =>
+          text
+            .split("\n")
+            .find((line) => /`goal`.*one fixed link/.test(line)) ?? "",
+      ],
+    ),
+  ];
+  test("the wiki rules and the ingest, query, lint and review skills all define goal as one fixed link", () => {
+    for (const [path, find] of goalDefinitions) {
+      const definition = find(readFileSync(join(repoRoot, path), "utf8"));
 
-    assert.match(definition, /one fixed link/, "the rules define no goal");
-    for (const target of [
-      /GitHub issue URL/,
-      /requirement/,
-      /ADR/,
-      /landed spec/,
-    ]) {
-      assert.match(definition, target);
-    }
-    for (const [skill, pointer] of [
-      ["wiki-ingest", `with a project's \`goal\` as the rules' "Goals" says`],
-      [
-        "wiki-query",
-        `In \`projects/\` it links its \`goal\` (the rules' "Goals").`,
-      ],
-      [
-        "wiki-lint",
-        `A missing \`goal\`, or a \`front-matter\` finding on one: the link the rules' "Goals" asks for.`,
-      ],
-      [
-        "wiki-review",
-        `- \`projects\`: each project and its \`goal\` (the rules' "Goals").`,
-      ],
-    ] as const) {
-      const path = `.claude/skills/${skill}/SKILL.md`;
-      assert.ok(
-        readFileSync(join(repoRoot, path), "utf8").includes(pointer),
-        `${path} doesn't take goal from the rules' "Goals"`,
+      assert.match(
+        definition,
+        /one fixed link/,
+        `${path} has no goal definition`,
       );
+      for (const target of [
+        /GitHub issue URL/,
+        /requirement/,
+        /ADR/,
+        /landed spec/,
+      ]) {
+        assert.match(definition, target, path);
+      }
     }
   });
 
