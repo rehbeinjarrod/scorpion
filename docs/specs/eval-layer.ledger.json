@@ -408,11 +408,21 @@
           "name": "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
         }
       ],
-      "deletion": "A recorded ledger entry losing its hash, CLI version, runs, `costUsd`, date or where it ran",
+      "deletion": "A recorded ledger entry losing its hash, model, judge model, CLI version, runs, score, `costUsd`, date or where it ran",
       "mutation": [
         {
           "file": "src/evals/run.ts",
           "text": "    hash: hashed.hash,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    model: ledger.model,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    judgeModel: ledger.judgeModel,\n",
           "replacement": ""
         },
         {
@@ -423,6 +433,11 @@
         {
           "file": "src/evals/run.ts",
           "text": "    runs: outcome.runs,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    score: outcome.score,\n",
           "replacement": ""
         },
         {
@@ -1201,7 +1216,7 @@
       "class": "done",
       "clause": 0,
       "tests": [],
-      "deletion": "PR #412 (#367, 19c00c3) trimmed the six wiki skills of what they repeat from docs/research/AGENTS.md; their after runs, Actions run 49042340402 in PR #413, lost score on ingest, lint, promote, query and review, whose trims #414 reverted, and only wiki-capture kept its trim",
+      "deletion": "PR #412 (#367, 19c00c3) trimmed the six wiki skills of what they repeat from docs/research/AGENTS.md; their after runs, Actions run 49042340402 in PR #413, lost score on ingest, lint, promote, query and review, whose trims PR #415 (#414, 2451eba) reverted, with the reverted skills rerun in Actions run 49081608283, PR #416; only wiki-capture kept its trim",
       "mutation": null,
       "evalCase": null
     },
@@ -1277,7 +1292,7 @@
       "class": "done",
       "clause": 0,
       "tests": [],
-      "deletion": "Spec review of #346 at 19c00c3, which writes this ledger and its mutations",
+      "deletion": "Spec review of #346 at 19c00c3, whose ledger PR #415 (#414) committed, and again at a7d89ae",
       "mutation": null,
       "evalCase": null
     },
