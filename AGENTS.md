@@ -46,7 +46,7 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 | `npm run specs -- check` | Checks every story ledger in `docs/specs/`, and that every landed spec has one |
 | `npm run specs -- pinned <ledger>` or `--all` | Proves a ledger's rows are pinned, by applying each mutation and running the row's tests; the weekly workflow runs it with `--all` |
 | `npm run specs -- closure --base <ref>` | Reports each change outside landed specs and ADRs; CI runs it on a PR from a `close-spec-` branch |
-| `npm run history -- check --base <ref>` | Reports each forbidden change to an ADR, a landed spec or the plugin's `version`; CI runs it on every PR |
+| `npm run history -- check --base <ref>` | Reports each forbidden change to an ADR, a requirement, a business rule, a landed spec or the plugin's `version`; CI runs it on every PR |
 | `npm run mutate -- --base <ref>` or `--all` | Lists the mutants no test kills in `src/` outside `src/schemas/`; run it with a base as below, and the weekly workflow runs it with `--all` |
 | `npm run docs -- check` | Checks the links, file names and front matter of the Markdown files git tracks |
 | `npm run evals -- check` | Fails on a missing or orphan entry in `evals/ledger.json`, or a bad tag on an eval case, and lists stale cases |

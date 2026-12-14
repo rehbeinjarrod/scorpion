@@ -199,6 +199,10 @@ describe("history check: ADRs", () => {
         [],
       );
       assert.deepEqual(
+        await changed(before.replace(landedPath, "../../specs/moved.md")),
+        [],
+      );
+      assert.deepEqual(
         await changed(before.replace("We chose", "We didn't choose")),
         adrFinding,
       );
@@ -498,6 +502,8 @@ describe("history check: requirements and business rules", () => {
         approved.replace("Because it must.", "Because it should."),
         approved.replace("2026-12-04", "2026-12-05"),
         approved.replace("tags:", "extra: line\ntags:"),
+        approved.replace("status: approved", "status: approved\n  extra: x"),
+        approved.replace("status: approved", "status: approved\n- junk"),
         movedLink(approved),
       ]) {
         assert.deepEqual(await changed(text("draft"), after), finding, after);
@@ -546,6 +552,8 @@ describe("history check: requirements and business rules", () => {
       for (const status of ["superseded", "retired"]) {
         const before = text(status);
         assert.deepEqual(await changed(before, movedLink(before)), [], status);
+        const successorMoved = before.replace("0003-successor", "0003-moved");
+        assert.deepEqual(await changed(before, successorMoved), [], status);
         for (const after of [
           before.replace("Because it must.", "Because it did."),
           before.replace("2026-12-04", "2026-12-05"),
@@ -604,6 +612,8 @@ describe("history check: approved records", () => {
         "depends-on: [0004-x.md]",
       ),
       movedLink(approved.replace("priority: must", "priority: could")),
+      approved.replace("decisions/0002-thing.md", "decisions/0003-thing.md"),
+      approved.replace("business-rules/0001", "business-rules/0002"),
     ]) {
       assert.deepEqual(await changed(after), [], after);
     }
@@ -615,8 +625,11 @@ describe("history check: approved records", () => {
       approved.replace("Need", "Needs"),
       approved.replace("originator: Test", "originator: Someone"),
       approved.replace("level: solution", "level: transition"),
-      approved.replace("decisions/0002-thing.md", "decisions/0003-thing.md"),
-      approved.replace("business-rules/0001", "business-rules/0002"),
+      approved.replace("  - ../architecture/decisions/0002-thing.md\n", ""),
+      approved.replace(
+        "0001-rule.md]",
+        "0001-rule.md, business-rules/0002.md]",
+      ),
       approved.replace("tags: [requirement]", "tags: [requirement, more]"),
       approved.replace("priority: must", "priority: should\nextra: line"),
       `${approved}\npriority: could\n`,
@@ -631,6 +644,17 @@ describe("history check: approved records", () => {
     const changedRule = (after: string) =>
       findingsFor({ [path]: rule0 }, { [path]: after });
     assert.deepEqual(await changedRule(movedLink(rule0)), []);
+    const fromAdr = rule0.replace(
+      `"${issueUrl}"`,
+      "../../architecture/decisions/0002-thing.md",
+    );
+    assert.deepEqual(
+      await findingsFor(
+        { [path]: fromAdr },
+        { [path]: fromAdr.replace("0002-thing", "0003-thing") },
+      ),
+      [],
+    );
     for (const after of [
       rule0.replace("Because it must.", "Because it should."),
       rule0.replace("originator: Test", "originator: Someone"),
@@ -699,6 +723,20 @@ See [the guide](../guides/thing.md).
       ),
       [],
     );
+  });
+
+  test("a landed spec may delete the sentence at the start of a line, or in a file with CRLF line endings", async () => {
+    const crlf = (text: string) => text.replaceAll("\n", "\r\n");
+    for (const [before, after] of [
+      [spec("", `${sentence} ${written}`), spec(linked("0001-a.md"), written)],
+      [crlf(unlinked), crlf(spec(linked("0001-a.md"), written))],
+      [
+        crlf(spec("", `${written}\n\n${sentence}`)),
+        crlf(spec(linked("0001-a.md"), written)),
+      ],
+    ] as const) {
+      assert.deepEqual(await changed(before, after), [], after);
+    }
   });
 
   test("a landed spec's requirements list may only grow", async () => {

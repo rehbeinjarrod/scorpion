@@ -18,7 +18,7 @@ export function changesOnly(
   const { growingList, deletableSentence } = limit;
   if (growingList !== undefined && !listGrows(growingList, before, after))
     return false;
-  const from =
+  const unsaid =
     deletableSentence !== undefined && !after.includes(deletableSentence)
       ? withoutSentence(before, deletableSentence)
       : before;
@@ -28,9 +28,11 @@ export function changesOnly(
   ];
   const fixed = (text: string) => {
     const kept = withoutEntries(text, entries);
-    return limit.linkTargets ? aroundLinkTargets(kept) : [kept];
+    return limit.linkTargets
+      ? aroundLinkTargets(withFrontMatterTargetsHidden(kept))
+      : [kept];
   };
-  return sameItems(fixed(from), fixed(after));
+  return sameItems(fixed(unsaid), fixed(after));
 }
 
 export function mayChangePhrase(mayChange: ChangeLimit): string {
@@ -78,13 +80,14 @@ function listIn(key: string, text: string): readonly unknown[] | undefined {
 function withoutSentence(text: string, sentence: string): string {
   const lines = text.split("\n");
   const kept: string[] = [];
+  const isBlank = (line: string | undefined) => line?.trim() === "";
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index] ?? "";
-    if (line !== sentence) {
-      kept.push(line.replace(` ${sentence}`, ""));
+    if (line.trimEnd() !== sentence) {
+      kept.push(line.replace(` ${sentence}`, "").replace(`${sentence} `, ""));
       continue;
     }
-    if (kept.at(-1) === "" && lines[index + 1] === "") index++;
+    if (isBlank(kept.at(-1)) && isBlank(lines[index + 1])) index++;
   }
   return kept.join("\n");
 }
@@ -93,14 +96,33 @@ function withoutEntries(text: string, keys: readonly string[]): string {
   const lines = text.split("\n");
   const end = frontMatterEnd(lines);
   if (keys.length === 0 || end === undefined) return text;
-  let dropping = false;
+  let dropping: "no" | "this line" | "its block" = "no";
   return lines
     .filter((line, index) => {
       if (index === 0 || index >= end) return true;
-      if (!/^[ \t-]/.test(line))
-        dropping = keys.some((key) => line.startsWith(`${key}:`));
-      return !dropping;
+      if (dropping === "its block" && /^[ \t-]/.test(line)) return false;
+      const key = keys.find((k) => line.startsWith(`${k}:`));
+      if (key === undefined) dropping = "no";
+      else
+        dropping =
+          line.slice(key.length + 1).trim() === "" ? "its block" : "this line";
+      return dropping === "no";
     })
+    .join("\n");
+}
+
+const frontMatterTarget =
+  /(^|[\s[,])(["']?)(?![a-zA-Z][\w+.-]*:)(?![/#])[^\s"'[\],]+\.md(?:#[^\s"'[\],]*)?\2(?=[\s\],]|$)/g;
+
+function withFrontMatterTargetsHidden(text: string): string {
+  const lines = text.split("\n");
+  const end = frontMatterEnd(lines) ?? 0;
+  return lines
+    .map((line, index) =>
+      index > 0 && index < end
+        ? line.replace(frontMatterTarget, "$1$2<target>$2")
+        : line,
+    )
     .join("\n");
 }
 
