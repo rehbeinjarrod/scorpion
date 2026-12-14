@@ -13,6 +13,9 @@ docs/.obsidian/appearance.json
 plugin/evals/results/
 evals/plugin/
 
+# Each user's own Claude Code settings for this checkout
+.claude/settings.local.json
+
 node_modules/
 .DS_Store
 

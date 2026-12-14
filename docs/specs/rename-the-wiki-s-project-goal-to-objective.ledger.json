@@ -1,0 +1,657 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/419",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Objective as the build outcome a project serves, named by one fixed link"
+        }
+      ],
+      "deletion": "CONTEXT.md no longer defining Objective as the build outcome a project serves, named by one fixed link",
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "**Objective**:\nThe build outcome",
+          "replacement": "**Goal**:\nThe build outcome"
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "The build outcome a project serves, named by one fixed link: a spec",
+          "replacement": "The build outcome a project serves, named by a link: a spec"
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "It names the outcome and never tracks progress towards it; the issue tracker does that.",
+          "replacement": "It names the outcome and tracks progress towards it."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "Objective's Avoid line lists goal and not objective"
+        }
+      ],
+      "deletion": "Objective's Avoid line listing objective again, or no longer listing goal",
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "_Avoid_: goal, purpose, status",
+          "replacement": "_Avoid_: goal, objective, purpose, status"
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "_Avoid_: goal, purpose, status",
+          "replacement": "_Avoid_: purpose, status"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md has no Goal entry, and its Project and Resource entries say objective"
+        }
+      ],
+      "deletion": "CONTEXT.md regaining a Goal entry, or its Project and Resource entries saying goal",
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "**Area**:\n",
+          "replacement": "**Goal**:\nThe build outcome a project serves.\n\n**Area**:\n"
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "Research serving one named build objective, filed while that objective is live.",
+          "replacement": "Research serving one named build goal, filed while that goal is live."
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "Reference research on a topic, not tied to an objective.",
+          "replacement": "Reference research on a topic, not tied to a goal."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "an objective that links to a spec's issue URL, a requirement, an ADR or a landed spec passes"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "names the property a front-matter finding is on"
+        }
+      ],
+      "deletion": "The wiki page schema naming the field something other than objective, or losing its one-fixed-link error message",
+      "mutation": [
+        {
+          "file": "src/schemas/wiki-page.ts",
+          "text": "    objective: z\n",
+          "replacement": "    goal: z\n"
+        },
+        {
+          "file": "src/schemas/wiki-page.ts",
+          "text": "\"Must be one fixed link: a spec",
+          "replacement": "\"Must be a link: a spec"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a project that still carries goal in place of objective is reported for both"
+        }
+      ],
+      "deletion": "Lint accepting a leftover goal key, as an alias or a loose schema, instead of reporting it as unknown",
+      "mutation": [
+        {
+          "file": "src/schemas/wiki-page.ts",
+          "text": "    \"promoted-to\": z\n",
+          "replacement": "    goal: z.unknown().optional(),\n    \"promoted-to\": z\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a project with no objective and an archived page with no archive date are reported"
+        }
+      ],
+      "deletion": "Lint no longer reporting a project with no objective, or its message no longer naming objective",
+      "mutation": [
+        {
+          "file": "src/wiki/structure.ts",
+          "text": "    property: \"objective\",\n",
+          "replacement": "    property: \"goal\",\n"
+        },
+        {
+          "file": "src/wiki/structure.ts",
+          "text": "\"A page in projects needs an objective: one",
+          "replacement": "\"A page in projects needs a goal: one"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "an objective that is progress prose or another non-link is reported"
+        }
+      ],
+      "deletion": "Lint accepting an objective that isn't one fixed link",
+      "mutation": [
+        {
+          "file": "src/schemas/wiki-page.ts",
+          "text": "      .union([githubIssueUrl, objectivePath], {\n        error:\n          \"Must be one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec\",\n      })\n",
+          "replacement": "      .string()\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-review.test.ts",
+          "name": "lists every project with its objective"
+        }
+      ],
+      "deletion": "wiki review listing projects without their objective, or under another key",
+      "mutation": [
+        {
+          "file": "src/wiki/review.ts",
+          "text": "        objective: typeof objective",
+          "replacement": "        goal: typeof objective"
+        },
+        {
+          "file": "src/wiki/review.ts",
+          "text": "const { status, objective } = page.frontMatter;",
+          "replacement": "const { status, goal: objective } = page.frontMatter;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "wiki review --help no longer describing projects with their objective",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "names the property a front-matter finding is on"
+        }
+      ],
+      "deletion": "The wiki hook's front-matter finding no longer naming objective",
+      "mutation": [
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "        ? ` (${finding.property})`\n",
+          "replacement": "        ? \"\"\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "passes when the committed schemas and bundles match a fresh build"
+        }
+      ],
+      "deletion": "schemas/wiki-page.schema.json going stale, still naming goal",
+      "mutation": [
+        {
+          "file": "schemas/wiki-page.schema.json",
+          "text": "    \"objective\": {\n",
+          "replacement": "    \"goal\": {\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "passes when the committed schemas and bundles match a fresh build"
+        }
+      ],
+      "deletion": "plugin/dist/wiki.mjs going stale, still reading goal",
+      "mutation": [
+        {
+          "file": "plugin/dist/wiki.mjs",
+          "text": "objective:typeof f==\"string\"?f:null",
+          "replacement": "goal:typeof f==\"string\"?f:null"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "part": "b",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #425 (#422, 38f6e52): plugin.json's version raised from 0.1.19 to 0.2.0 with the rebuilt plugin/dist/wiki.mjs",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the wiki rules and the ingest, query, lint and review skills all define objective as one fixed link"
+        }
+      ],
+      "deletion": "The wiki rules' Objectives section renamed back to Goals",
+      "mutation": [
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "### Objectives\n",
+          "replacement": "### Goals\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "the wiki rules file a new page in PARA order: project, then area, then resource"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the wiki's rules leave archiving a project whose objective is met or dropped to the operator's weekly review"
+        }
+      ],
+      "deletion": "The rules' filing order, or its sentence leaving archiving a project whose objective is met or dropped to the weekly review, saying goal",
+      "mutation": [
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "does it serve a live build objective? Then file it in `projects/` and link the objective in `objective`",
+          "replacement": "does it serve a live build goal? Then file it in `projects/` and link the goal in `goal`"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "Archiving a project whose objective is met or dropped",
+          "replacement": "Archiving a project whose goal is met or dropped"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the wiki rules and the ingest, query, lint and review skills all define objective as one fixed link"
+        }
+      ],
+      "deletion": "The ingest, query, lint or review skill no longer defining objective as one fixed link",
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "with that objective in `objective`, as one fixed link",
+          "replacement": "with that goal in `goal`, as one fixed link"
+        },
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": "it links its `objective`: one fixed link",
+          "replacement": "it links its `goal`: one fixed link"
+        },
+        {
+          "file": ".claude/skills/wiki-lint/SKILL.md",
+          "text": "- A missing `objective`, or a `front-matter` finding",
+          "replacement": "- A missing `goal`, or a `front-matter` finding"
+        },
+        {
+          "file": ".claude/skills/wiki-review/SKILL.md",
+          "text": "each project and its `objective`, one fixed link",
+          "replacement": "each project and its `goal`, one fixed link"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The dashboard's By PARA folder view showing goal, or no objective column",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "every row names an enforcer and tests that exist"
+        }
+      ],
+      "deletion": "The conventions table's two objective rows citing the old goal test names, which no longer exist",
+      "mutation": [
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "`a project with no objective and an archived page with no archive date are reported`",
+          "replacement": "`a project with no goal and an archived page with no archive date are reported`"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "`an objective that is progress prose or another non-link is reported`",
+          "replacement": "`a goal that is progress prose or another non-link is reported`"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        }
+      ],
+      "deletion": "The review-and-refile feature reference's front matter citing the old goal test name",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/review-and-refile-the-wiki.md",
+          "text": "name: \"lists every project with its objective\"",
+          "replacement": "name: \"lists every project with its goal\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "a project with an objective and an archived page with an archive date pass"
+        },
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "name": "an objective that is progress prose or another non-link is reported"
+        }
+      ],
+      "deletion": "The structure tests building project pages with goal instead of objective",
+      "mutation": [
+        {
+          "file": "tests/wiki-structure.test.ts",
+          "text": "objective === undefined ? \"\" : `objective: ${objective}`",
+          "replacement": "objective === undefined ? \"\" : `goal: ${objective}`"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the wiki rules and the ingest, query, lint and review skills all define objective as one fixed link"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the wiki's rules leave archiving a project whose objective is met or dropped to the operator's weekly review"
+        }
+      ],
+      "deletion": "The rules or the ingest, query, lint or review skill no longer defining objective as one fixed link, or the rules no longer leaving archiving a project whose objective is met or dropped to the weekly review",
+      "mutation": [
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "### Objectives\n",
+          "replacement": "### Goals\n"
+        },
+        {
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "with that objective in `objective`, as one fixed link",
+          "replacement": "with that goal in `goal`, as one fixed link"
+        },
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": "it links its `objective`: one fixed link",
+          "replacement": "it links its `goal`: one fixed link"
+        },
+        {
+          "file": ".claude/skills/wiki-lint/SKILL.md",
+          "text": "- A missing `objective`, or a `front-matter` finding",
+          "replacement": "- A missing `goal`, or a `front-matter` finding"
+        },
+        {
+          "file": ".claude/skills/wiki-review/SKILL.md",
+          "text": "each project and its `objective`, one fixed link",
+          "replacement": "each project and its `goal`, one fixed link"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "Archiving a project whose objective is met or dropped",
+          "replacement": "Archiving a project whose goal is met or dropped"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives a wiki on which npm run wiki -- lint passes, in this repo"
+        }
+      ],
+      "deletion": "The eval fixture wiki's project page carrying goal: in place of objective:",
+      "mutation": [
+        {
+          "file": "evals/fixtures/wiki/projects/link-checker.md",
+          "text": "objective: https",
+          "replacement": "goal: https"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "An eval grader, case prompt, description or committed transcript speaking of the project's goal",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "every ledger's eval cases and every tagged case agree, both ways"
+        }
+      ],
+      "deletion": "evals/ledger.json or a story ledger's evalCase still naming a renamed case by its old goal path",
+      "mutation": [
+        {
+          "file": "evals/ledger.json",
+          "text": "\"evals/cases/wiki-review/asks-about-each-objective\": {",
+          "replacement": "\"evals/cases/wiki-review/asks-about-each-goal\": {"
+        },
+        {
+          "file": "docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.ledger.json",
+          "text": "\"evals/cases/wiki-ingest/no-objective-no-project\"",
+          "replacement": "\"evals/cases/wiki-ingest/no-goal-no-project\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Commit 0a025af (PR #427): eval results of Actions run 49112436085 recorded in evals/ledger.json after PR #426 (#423)",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "the repo's own specs folder has no findings"
+        }
+      ],
+      "deletion": "A story-ledger row still naming a goal test, or a mutation text with goal that no longer appears in its file",
+      "mutation": [
+        {
+          "file": "docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.ledger.json",
+          "text": "\"name\": \"lists every project with its objective\"",
+          "replacement": "\"name\": \"lists every project with its goal\""
+        },
+        {
+          "file": "docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.ledger.json",
+          "text": "\"text\": \".union([githubIssueUrl, objectivePath], {\",",
+          "replacement": "\"text\": \".union([githubIssueUrl, goalPath], {\","
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #425 (#422): its description carries the one-off grep/sed script renaming goal: to objective: under docs/research/",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Issue #424, closed completed: the operator migrated the local wiki and ran a clean npm run wiki -- lint",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Issue #424, closed completed: the key renamed in archives/ as part of the local migration",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "editing a landed spec is a finding"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a settled ADR can't be edited, but for a link's target"
+        }
+      ],
+      "deletion": "history check letting a PR reword a landed spec or a settled ADR",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"landed\", to: \"landed\", mayChange: \"link targets\" },",
+          "replacement": "{ from: \"landed\", to: \"landed\", mayChange: \"anything\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"accepted\", to: \"accepted\", mayChange: \"link targets\" },",
+          "replacement": "{ from: \"accepted\", to: \"accepted\", mayChange: \"anything\" },"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Issue #424, closed completed: issue #72's Notes now say \"`objective` as one fixed link\"",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}

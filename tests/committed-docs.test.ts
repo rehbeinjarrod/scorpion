@@ -735,4 +735,42 @@ describe("committed docs", () => {
       );
     });
   });
+
+  describe("the glossary's terms for filing research", () => {
+    const glossary = () => readFileSync(join(repoRoot, "CONTEXT.md"), "utf8");
+    const filing = () => markdownSection(glossary(), "#### Filing (PARA)");
+    const entry = (term: string) =>
+      filing().split(`**${term}**:\n`)[1]?.split("\n") ?? [];
+
+    test("CONTEXT.md defines Objective as the build outcome a project serves, named by one fixed link", () => {
+      const [definition = ""] = entry("Objective");
+
+      assert.ok(definition, "CONTEXT.md has no Objective under Filing (PARA)");
+      assert.match(
+        definition,
+        /^The build outcome a project serves, named by one fixed link: a spec's issue, a requirement, an ADR or a landed spec\. It names the outcome and never tracks progress towards it; the issue tracker does that\.$/,
+      );
+    });
+
+    test("Objective's Avoid line lists goal and not objective", () => {
+      const avoid = entry("Objective")[1] ?? "";
+
+      assert.match(avoid, /^_Avoid_: /);
+      const words = avoid.replace(/^_Avoid_: /, "").split(/,\s*/);
+      assert.ok(words.includes("goal"), `${avoid} doesn't list goal`);
+      assert.ok(!words.includes("objective"), `${avoid} lists objective`);
+    });
+
+    test("CONTEXT.md has no Goal entry, and its Project and Resource entries say objective", () => {
+      assert.doesNotMatch(glossary(), /^\*\*Goal\*\*:$/m);
+      assert.match(
+        entry("Project")[0] ?? "",
+        /^Research serving one named build objective, filed while that objective is live\./,
+      );
+      assert.match(
+        entry("Resource")[0] ?? "",
+        /^Reference research on a topic, not tied to an objective\.$/,
+      );
+    });
+  });
 });
