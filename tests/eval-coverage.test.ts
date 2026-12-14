@@ -51,6 +51,7 @@ async function coverageGaps(root: string): Promise<string[]> {
   for (const [slug, rows] of ledgers) {
     const ledger = `${specsFolder}/${slug}.ledger.json`;
     for (const row of rows) {
+      if (row.supersededBy !== undefined) continue;
       const story = storyName(row.story, row.part);
       if (
         row.class === "eval-only" &&

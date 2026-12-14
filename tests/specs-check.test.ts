@@ -602,6 +602,104 @@ describe("specs check: every ledger", () => {
     }
   });
 
+  const superseding = "https://github.com/rehbeinjarrod/scorpion/issues/418";
+
+  test("a row of any class may be superseded, naming no tests, mutation or eval case", async () => {
+    const rows = Object.entries(classClauses).map(([cls, [clause]], i) =>
+      row({
+        story: i + 1,
+        class: cls,
+        clause,
+        tests: [],
+        supersededBy: superseding,
+      }),
+    );
+    const cwd = await makeRepo({ [ledgerPath]: ledger(rows) });
+    const result = await check(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("a supersededBy that isn't a GitHub issue URL breaks the schema", async () => {
+    const notIssues = [
+      "#418",
+      superseding.replace("/issues/", "/pull/"),
+      "https://example.com/rehbeinjarrod/scorpion/issues/418",
+      "",
+    ];
+    const cwd = await makeRepo({
+      [ledgerPath]: ledger(
+        notIssues.map((supersededBy, i) =>
+          row({ story: i + 1, tests: [], supersededBy }),
+        ),
+      ),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property]),
+      notIssues.map((_, i) => ["ledger-schema", `rows.${i}.supersededBy`]),
+    );
+  });
+
+  test("a superseded row that names tests or has a mutation or eval case breaks the schema", async () => {
+    const supersededBy = superseding;
+    const rows = [
+      row({ supersededBy }),
+      row({ story: 2, class: "enforcer", clause: 3, supersededBy }),
+      row({ story: 3, tests: [], mutation: [mutation], supersededBy }),
+      row({
+        story: 4,
+        class: "eval-only",
+        clause: 4,
+        tests: [],
+        evalCase: ["evals/cases/a/b"],
+        supersededBy,
+      }),
+    ];
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [ledgerPath]: ledger(rows),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property, f.message]),
+      [
+        ["rows.0.tests", "A superseded row names no tests"],
+        ["rows.0.mutation", "A superseded row has no mutations"],
+        ["rows.1.tests", "A superseded row names no tests"],
+        ["rows.1.mutation", "A superseded row has no mutations"],
+        ["rows.2.mutation", "A superseded row has no mutations"],
+        ["rows.3.evalCase", "A superseded row has no eval case"],
+      ].map(([property, message]) => ["ledger-schema", property, message]),
+    );
+  });
+
+  test("the JSON Schema also keeps a superseded row to its supersededBy", async () => {
+    const schema = JSON.parse(
+      await readFile(join(repoRoot, "schemas", "ledger.schema.json"), "utf8"),
+    );
+    const { oneOf, ...rule } = schema.properties.rows.items;
+    for (const { properties } of oneOf) {
+      assert.equal(
+        properties.supersededBy.pattern,
+        schema.properties.issue.pattern,
+      );
+    }
+    assert.deepEqual(rule, {
+      if: { required: ["supersededBy"] },
+      // biome-ignore lint/suspicious/noThenProperty: JSON Schema's keyword
+      then: {
+        properties: {
+          tests: { maxItems: 0 },
+          mutation: { type: "null" },
+          evalCase: { type: "null" },
+        },
+      },
+    });
+  });
+
   test("a folder with no ledgers has no findings", async () => {
     const cwd = await makeRepo({});
     const result = await check(cwd);
