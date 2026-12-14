@@ -1952,13 +1952,13 @@
       "mutation": [
         {
           "file": "src/history/moves.ts",
-          "text": "{ from: \"landed\", to: \"landed\", mayChange: \"link targets\" },",
+          "text": "{ from: \"landed\", to: \"landed\", mayChange: landedSpecEdits },",
           "replacement": "{ from: \"landed\", to: \"landed\", mayChange: \"anything\" },"
         },
         {
           "file": "src/history/moves.ts",
-          "text": "{ from: \"landed\", to: \"landed\", mayChange: \"link targets\" },",
-          "replacement": "{ from: \"landed\", to: \"landed\", mayChange: \"link targets\" },\n  { from: \"landed\", to: \"deleted\", mayChange: \"anything\" },"
+          "text": "{ from: \"landed\", to: \"landed\", mayChange: landedSpecEdits },",
+          "replacement": "{ from: \"landed\", to: \"landed\", mayChange: landedSpecEdits },\n  { from: \"landed\", to: \"deleted\", mayChange: \"anything\" },"
         },
         {
           "file": ".github/workflows/ci.yml",

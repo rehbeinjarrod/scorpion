@@ -77,7 +77,7 @@ The other steps have homes of their own: `npm run specs -- check` is in [Review 
 
 Two checks compare a branch with its base, and aren't steps of `npm run check`:
 
-- `npm run history -- check --base origin/main` reports forbidden changes to ADRs and landed specs, and a missing plugin version bump. CI runs it on every PR.
+- `npm run history -- check --base origin/main` reports forbidden changes to ADRs, requirements, business rules and landed specs, and a missing plugin version bump. CI runs it on every PR.
 - `npm run mutate -- --base origin/main` lists changes to your new code that no test notices. Run it once, before finishing. `npm run mutate -- --all` covers the whole scope instead, which takes hours on a GitHub runner (2.5 and 4 when measured). The weekly workflow in GitHub Actions does that, and you can start it by hand there. With neither `--base` nor `--all`, or with both, `mutate` prints its usage, exits 2 and runs nothing, so leaving something out never starts the long run.
 
 ## What you should see

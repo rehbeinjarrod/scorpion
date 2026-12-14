@@ -1,7 +1,16 @@
 import { branchChanges, fileAt } from "../git/changes.ts";
 import type { RepoPath } from "../git/repo-path.ts";
-import { problemWithMove, type TextIfPresent } from "./judge-move.ts";
-import { adrLifecycle, landedSpecLifecycle } from "./lifecycles.ts";
+import {
+  type Lifecycle,
+  problemWithMove,
+  type TextIfPresent,
+} from "./judge-move.ts";
+import {
+  adrLifecycle,
+  businessRuleLifecycle,
+  landedSpecLifecycle,
+  requirementLifecycle,
+} from "./lifecycles.ts";
 import {
   isShipped,
   pluginManifestPath,
@@ -9,10 +18,22 @@ import {
 } from "./plugin-version.ts";
 
 export type Finding = {
-  rule: "adr-history" | "landed-spec-history" | "plugin-version";
+  rule:
+    | "adr-history"
+    | "landed-spec-history"
+    | "requirement-history"
+    | "business-rule-history"
+    | "plugin-version";
   file: RepoPath;
   message: string;
 };
+
+const lifecycles: readonly [Finding["rule"], Lifecycle<string>][] = [
+  ["adr-history", adrLifecycle],
+  ["landed-spec-history", landedSpecLifecycle],
+  ["requirement-history", requirementLifecycle],
+  ["business-rule-history", businessRuleLifecycle],
+];
 
 export async function checkHistory(
   repoRoot: string,
@@ -36,15 +57,12 @@ export async function checkHistory(
     if (message !== undefined) findings.push({ rule, file, message });
   };
   for (const path of paths) {
-    if (adrLifecycle.covers(path)) {
-      await check("adr-history", path, (before, after) =>
-        problemWithMove(adrLifecycle, before, after),
-      );
-    } else if (landedSpecLifecycle.covers(path)) {
-      await check("landed-spec-history", path, (before, after) =>
-        problemWithMove(landedSpecLifecycle, before, after),
-      );
-    }
+    const covering = lifecycles.find(([, lifecycle]) => lifecycle.covers(path));
+    if (covering === undefined) continue;
+    const [rule, lifecycle] = covering;
+    await check(rule, path, (before, after) =>
+      problemWithMove(lifecycle, before, after),
+    );
   }
   if (paths.some(isShipped))
     await check("plugin-version", pluginManifestPath, problemWithVersion);
