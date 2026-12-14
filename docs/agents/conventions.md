@@ -7,7 +7,7 @@ tags: [agents]
 
 # Conventions
 
-This table lists the enforced rules only. Each row is a rule from the root [AGENTS.md](../../AGENTS.md) or the rules files for [architecture](../architecture/AGENTS.md), [specs](../specs/AGENTS.md) and the [research wiki](../research/AGENTS.md), the **enforcer** that holds it (see [CONTEXT.md](../../CONTEXT.md)), and the tests that prove it. Those files hold every rule you must judge, and leave out an enforced rule whose check runs by the end of your turn and whose message gives the fix and any reason the rule had.
+This table lists the enforced rules only. Each row is a rule from the root [AGENTS.md](../../AGENTS.md) or the rules files for [architecture](../architecture/AGENTS.md), [requirements](../requirements/AGENTS.md), [specs](../specs/AGENTS.md) and the [research wiki](../research/AGENTS.md), the **enforcer** that holds it (see [CONTEXT.md](../../CONTEXT.md)), and the tests that prove it. Those files hold every rule you must judge, and leave out an enforced rule whose check runs by the end of your turn and whose message gives the fix and any reason the rule had.
 
 - **Enforcer**: the one check that fails when the rule is broken, named in code: a `tsc` option, a Biome rule, a script, a hook or a GitHub setting.
 - **Test**: the test that proves the enforcer fails on a violation, as its file and its title, each in code. Separate several with `<br>`. A GitHub setting, which no test reaches, links instead to the comment on one of this repo's issues that shows it read back from GitHub.
@@ -84,6 +84,17 @@ From [docs/architecture/AGENTS.md](../architecture/AGENTS.md).
 | A new ADR starts as `proposed` | `npm run history -- check` | `tests/history-check.test.ts` `only the moves in the spec's table pass, of every pair of statuses, new and deleted included`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
 | Accepting an ADR changes only its `status` and `spec` lines | `npm run history -- check` | `tests/history-check.test.ts` `accepting an ADR may change nothing but its status and spec lines`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
 | An ADR is rejected only while it is proposed, and an accepted one dropped only by superseding it | `npm run history -- check` | `tests/history-check.test.ts` `only the moves in the spec's table pass, of every pair of statuses, new and deleted included`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |
+
+## Requirements
+
+From [docs/requirements/AGENTS.md](../requirements/AGENTS.md).
+
+| Rule | Enforcer | Test |
+|---|---|---|
+| Open a requirement with the requirement front matter, and a business rule with the business-rule front matter, which has no classification | `npm run docs -- check` | `tests/docs-check.test.ts` `passes a valid requirement and business rule, each with every optional field, and leaves out the rules file`<br>`tests/docs-check.test.ts` `reports a requirement that breaks the requirement schema, naming each property at fault`<br>`tests/docs-check.test.ts` `reports a business rule that breaks the business-rule schema, or carries a classification` |
+| A requirement has a `category` exactly when at `solution` or `transition` level, and a `quality` exactly when non-functional | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a solution or transition requirement with no category, and a business or stakeholder one with one`<br>`tests/docs-check.test.ts` `reports a non-functional requirement with no quality, and any other with one` |
+| A requirement or business rule has `superseded-by` exactly when it is superseded | `npm run docs -- check` | `tests/docs-check.test.ts` `reports superseded-by on a record that isn't superseded, and a superseded record without it` |
+| Name a requirement or business rule `NNNN-<slug>.md`, with `REQ-NNNN` or `BR-NNNN` as its `id` | `npm run docs -- check` | `tests/docs-check.test.ts` `reports an id that doesn't match its file's number or kind, and a record whose file has no number` |
 
 ## Specs
 

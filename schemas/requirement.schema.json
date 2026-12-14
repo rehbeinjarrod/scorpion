@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "requirement"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^REQ-\\d{4}$",
+      "description": "REQ- and the four-digit number the file name starts with"
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "business",
+        "stakeholder",
+        "solution",
+        "transition"
+      ],
+      "description": "The BABOK requirement level"
+    },
+    "category": {
+      "description": "Required at solution and transition level, and absent at the others",
+      "type": "string",
+      "enum": [
+        "functional",
+        "non-functional",
+        "interface",
+        "data",
+        "constraint"
+      ]
+    },
+    "quality": {
+      "description": "The ISO/IEC 25010:2023 quality a non-functional requirement serves, absent otherwise",
+      "type": "string",
+      "enum": [
+        "performance-efficiency",
+        "compatibility",
+        "interaction-capability",
+        "reliability",
+        "security",
+        "maintainability",
+        "flexibility",
+        "safety"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "must",
+        "should",
+        "could",
+        "wont"
+      ],
+      "description": "The MoSCoW priority"
+    },
+    "originator": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "The person or role who asked for it"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved",
+        "superseded",
+        "retired"
+      ],
+      "description": "Where the record is in its lifecycle"
+    },
+    "superseded-by": {
+      "description": "The record of the same kind that replaced this one, required exactly when status is superseded",
+      "type": "string",
+      "pattern": "^(?![a-zA-Z][a-zA-Z\\d+.-]*:)(?![/#])\\S+\\.md$"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "When the requirement was written"
+    },
+    "derives-from": {
+      "description": "The requirements and ADRs it comes from",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?![a-zA-Z][a-zA-Z\\d+.-]*:)(?![/#])\\S+\\.md$"
+      }
+    },
+    "depends-on": {
+      "description": "The requirements it depends on",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?![a-zA-Z][a-zA-Z\\d+.-]*:)(?![/#])\\S+\\.md$"
+      }
+    },
+    "rules": {
+      "description": "The business rules it points up to",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?![a-zA-Z][a-zA-Z\\d+.-]*:)(?![/#])\\S+\\.md$"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "type",
+    "id",
+    "level",
+    "priority",
+    "originator",
+    "status",
+    "date",
+    "tags"
+  ],
+  "additionalProperties": false,
+  "title": "Requirement",
+  "description": "Front matter of a requirement: something the product needs or demands, classified so that specs can slice it.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "level": {
+            "enum": [
+              "solution",
+              "transition"
+            ]
+          }
+        },
+        "required": [
+          "level"
+        ]
+      },
+      "then": {
+        "required": [
+          "category"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "category"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "non-functional"
+          }
+        },
+        "required": [
+          "category"
+        ]
+      },
+      "then": {
+        "required": [
+          "quality"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "quality"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "superseded"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "superseded-by"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "superseded-by"
+          ]
+        }
+      }
+    }
+  ]
+}

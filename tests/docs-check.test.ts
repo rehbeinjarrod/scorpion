@@ -549,6 +549,310 @@ describe("docs check: front matter", () => {
   });
 });
 
+describe("docs check: requirements and business rules", () => {
+  const record = (fields: Record<string, string | undefined>) =>
+    `${[
+      "---",
+      ...Object.entries(fields)
+        .filter(([, value]) => value !== undefined)
+        .map(([key, value]) => `${key}: ${value}`),
+      "---",
+    ].join("\n")}\n# A record\n`;
+
+  const requirement = (fields: Record<string, string | undefined> = {}) =>
+    record({
+      type: "requirement",
+      id: "REQ-0001",
+      level: "solution",
+      category: "functional",
+      priority: "must",
+      originator: "Jarrod Rehbein",
+      status: "draft",
+      date: "2026-12-14",
+      tags: "[requirement]",
+      ...fields,
+    });
+
+  const rule = (fields: Record<string, string | undefined> = {}) =>
+    record({
+      type: "business-rule",
+      id: "BR-0001",
+      originator: "Jarrod Rehbein",
+      status: "draft",
+      source: `"${issueUrl}"`,
+      date: "2026-12-14",
+      tags: "[business-rule]",
+      ...fields,
+    });
+
+  const requirements = "docs/requirements";
+  const rules = "docs/requirements/business-rules";
+
+  async function faults(tracked: Record<string, string>) {
+    const result = await check(await docsRepo(tracked));
+    return {
+      exitCode: result.exitCode,
+      faults: result.findings.map((f) => [
+        f.file,
+        [...f.message.matchAll(/(?:^|; )([\w.-]+): /g)].map((m) => m[1]),
+      ]),
+    };
+  }
+
+  test("passes a valid requirement and business rule, each with every optional field, and leaves out the rules file", async () => {
+    const result = await check(
+      await docsRepo({
+        [`${requirements}/AGENTS.md`]: "# Rules\n",
+        [`${requirements}/0001-a-need.md`]: requirement(),
+        [`${requirements}/0002-fast.md`]: requirement({
+          id: "REQ-0002",
+          category: "non-functional",
+          quality: "performance-efficiency",
+          priority: "should",
+          status: "superseded",
+          "superseded-by": "0003-faster.md",
+          "derives-from":
+            "[0001-a-need.md, ../architecture/decisions/0001-use-a-thing.md]",
+          "depends-on": "[0001-a-need.md]",
+          rules: "[business-rules/0001-a-rule.md]",
+        }),
+        [`${requirements}/0003-faster.md`]: requirement({
+          id: "REQ-0003",
+          level: "stakeholder",
+          category: undefined,
+          priority: "could",
+          status: "approved",
+        }),
+        [`${requirements}/0004-never.md`]: requirement({
+          id: "REQ-0004",
+          level: "transition",
+          category: "constraint",
+          priority: "wont",
+          status: "retired",
+        }),
+        [`${rules}/0001-a-rule.md`]: rule(),
+        [`${rules}/0002-another.md`]: rule({
+          id: "BR-0002",
+          status: "superseded",
+          "superseded-by": "0001-a-rule.md",
+          source: "../../architecture/decisions/0001-use-a-thing.md",
+        }),
+      }),
+    );
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("reports a requirement that breaks the requirement schema, naming each property at fault", async () => {
+    assert.deepEqual(
+      await faults({
+        [`${requirements}/0001-a.md`]: requirement({
+          type: "doc",
+          level: "system",
+          priority: "high",
+          status: "accepted",
+        }),
+        [`${requirements}/0002-b.md`]: requirement({
+          id: "REQ-0002",
+          originator: '" "',
+          date: undefined,
+          tags: undefined,
+        }),
+        [`${requirements}/0003-c.md`]: requirement({
+          id: "REQ-0003",
+          spec: `"${issueUrl}"`,
+          "derives-from": `["${issueUrl}"]`,
+        }),
+      }),
+      {
+        exitCode: 1,
+        faults: [
+          [
+            `${requirements}/0001-a.md`,
+            ["type", "level", "priority", "status"],
+          ],
+          [`${requirements}/0002-b.md`, ["originator", "date", "tags"]],
+          [`${requirements}/0003-c.md`, ["derives-from.0"]],
+        ],
+      },
+    );
+  });
+
+  test("reports a requirement whose front matter has a field the schema lacks, such as spec", async () => {
+    const result = await check(
+      await docsRepo({
+        [`${requirements}/0001-a.md`]: requirement({ spec: `"${issueUrl}"` }),
+      }),
+    );
+    assert.equal(result.findings.length, 1);
+    assert.match(result.findings[0]?.message ?? "", /\bspec\b/);
+    assert.equal(result.exitCode, 1);
+  });
+
+  test("reports a solution or transition requirement with no category, and a business or stakeholder one with one", async () => {
+    assert.deepEqual(
+      await faults({
+        [`${requirements}/0001-a.md`]: requirement({ category: undefined }),
+        [`${requirements}/0002-b.md`]: requirement({
+          id: "REQ-0002",
+          level: "transition",
+          category: undefined,
+        }),
+        [`${requirements}/0003-c.md`]: requirement({
+          id: "REQ-0003",
+          level: "business",
+        }),
+        [`${requirements}/0004-d.md`]: requirement({
+          id: "REQ-0004",
+          level: "stakeholder",
+        }),
+        [`${requirements}/0005-e.md`]: requirement({
+          id: "REQ-0005",
+          category: "behavioural",
+        }),
+      }),
+      {
+        exitCode: 1,
+        faults: [
+          [`${requirements}/0001-a.md`, ["category"]],
+          [`${requirements}/0002-b.md`, ["category"]],
+          [`${requirements}/0003-c.md`, ["category"]],
+          [`${requirements}/0004-d.md`, ["category"]],
+          [`${requirements}/0005-e.md`, ["category"]],
+        ],
+      },
+    );
+  });
+
+  test("reports a non-functional requirement with no quality, and any other with one", async () => {
+    assert.deepEqual(
+      await faults({
+        [`${requirements}/0001-a.md`]: requirement({
+          category: "non-functional",
+        }),
+        [`${requirements}/0002-b.md`]: requirement({
+          id: "REQ-0002",
+          quality: "security",
+        }),
+        [`${requirements}/0003-c.md`]: requirement({
+          id: "REQ-0003",
+          level: "business",
+          category: undefined,
+          quality: "security",
+        }),
+        [`${requirements}/0004-d.md`]: requirement({
+          id: "REQ-0004",
+          category: "non-functional",
+          quality: "functional-suitability",
+        }),
+      }),
+      {
+        exitCode: 1,
+        faults: [
+          [`${requirements}/0001-a.md`, ["quality"]],
+          [`${requirements}/0002-b.md`, ["quality"]],
+          [`${requirements}/0003-c.md`, ["quality"]],
+          [`${requirements}/0004-d.md`, ["quality"]],
+        ],
+      },
+    );
+  });
+
+  test("reports superseded-by on a record that isn't superseded, and a superseded record without it", async () => {
+    assert.deepEqual(
+      await faults({
+        [`${requirements}/0001-a.md`]: requirement({
+          "superseded-by": "0002-b.md",
+        }),
+        [`${requirements}/0002-b.md`]: requirement({
+          id: "REQ-0002",
+          status: "superseded",
+        }),
+        [`${rules}/0001-a.md`]: rule({
+          status: "approved",
+          "superseded-by": "0002-b.md",
+        }),
+        [`${rules}/0002-b.md`]: rule({ id: "BR-0002", status: "superseded" }),
+      }),
+      {
+        exitCode: 1,
+        faults: [
+          [`${requirements}/0001-a.md`, ["superseded-by"]],
+          [`${requirements}/0002-b.md`, ["superseded-by"]],
+          [`${rules}/0001-a.md`, ["superseded-by"]],
+          [`${rules}/0002-b.md`, ["superseded-by"]],
+        ],
+      },
+    );
+  });
+
+  test("reports a business rule that breaks the business-rule schema, or carries a classification", async () => {
+    const result = await faults({
+      [`${rules}/0001-a.md`]: rule({ source: undefined, status: "accepted" }),
+      [`${rules}/0002-b.md`]: rule({ id: "BR-0002", source: '""' }),
+      [`${rules}/0003-c.md`]: rule({
+        id: "BR-0003",
+        type: "requirement",
+        originator: undefined,
+      }),
+    });
+    assert.deepEqual(result, {
+      exitCode: 1,
+      faults: [
+        [`${rules}/0001-a.md`, ["status", "source"]],
+        [`${rules}/0002-b.md`, ["source"]],
+        [`${rules}/0003-c.md`, ["type", "originator"]],
+      ],
+    });
+
+    const classified = await check(
+      await docsRepo({
+        [`${rules}/0001-a.md`]: rule({ level: "solution", priority: "must" }),
+      }),
+    );
+    assert.equal(classified.findings.length, 1);
+    assert.match(classified.findings[0]?.message ?? "", /\blevel\b/);
+    assert.match(classified.findings[0]?.message ?? "", /\bpriority\b/);
+  });
+
+  test("reports an id that doesn't match its file's number or kind, and a record whose file has no number", async () => {
+    const result = await check(
+      await docsRepo({
+        [`${requirements}/0001-a.md`]: requirement({ id: "REQ-0002" }),
+        [`${requirements}/0002-b.md`]: requirement({ id: "BR-0002" }),
+        [`${requirements}/a-need.md`]: requirement(),
+        [`${requirements}/v2-0001-a.md`]: requirement(),
+        [`${rules}/0007-a.md`]: rule(),
+        [`${rules}/0002-b.md`]: rule({ id: "REQ-0002" }),
+      }),
+    );
+    assert.deepEqual(
+      result.findings.map((f) => [f.file, f.message]),
+      [
+        [
+          `${requirements}/0001-a.md`,
+          "id: REQ-0002 doesn't match the file's number; must be REQ-0001",
+        ],
+        [`${requirements}/0002-b.md`, "id: Must be REQ-NNNN"],
+        [
+          `${requirements}/a-need.md`,
+          "File name must be NNNN-<slug>.md, where NNNN is the number in its id",
+        ],
+        [`${rules}/0002-b.md`, "id: Must be BR-NNNN"],
+        [
+          `${rules}/0007-a.md`,
+          "id: BR-0001 doesn't match the file's number; must be BR-0007",
+        ],
+        [
+          `${requirements}/v2-0001-a.md`,
+          "File name must be NNNN-<slug>.md, where NNNN is the number in its id",
+        ],
+      ],
+    );
+    assert.equal(result.exitCode, 1);
+  });
+});
+
 describe("docs check: doc names", () => {
   test("reports a doc whose file name isn't kebab-case, and exits 1", async () => {
     const paths = [

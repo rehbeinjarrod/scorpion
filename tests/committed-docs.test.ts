@@ -42,6 +42,7 @@ function git(...args: string[]) {
 describe("committed docs", () => {
   for (const path of [
     "CONTEXT.md",
+    "docs/requirements/AGENTS.md",
     "docs/research/AGENTS.md",
     "docs/specs/AGENTS.md",
   ]) {
@@ -76,6 +77,136 @@ describe("committed docs", () => {
 
     assert.ok(row, "AGENTS.md's layout table has no docs/specs/ row");
     assert.match(row, /docs\/specs\/AGENTS\.md/);
+  });
+
+  test("the root AGENTS.md layout table lists docs/requirements/ and points at its rules file", () => {
+    const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
+    const row = agents
+      .split("\n")
+      .find((line) => /^\|\s*`docs\/requirements\/`\s*\|/.test(line));
+
+    assert.ok(row, "AGENTS.md's layout table has no docs/requirements/ row");
+    assert.match(row, /Read `docs\/requirements\/AGENTS\.md` before writing/);
+  });
+
+  describe("the requirements rules file", () => {
+    const rules = () =>
+      readFileSync(join(repoRoot, "docs/requirements/AGENTS.md"), "utf8");
+    const part = (heading: string) => markdownSection(rules(), heading);
+    const fieldRow = (heading: string, field: string) =>
+      part(heading)
+        .split("\n")
+        .find((line) => line.startsWith(`| \`${field}\` |`)) ?? "";
+
+    test("the requirements rules give a requirement's file name, front matter and body", () => {
+      const form = part("## A requirement");
+      assert.match(form, /Name the file `NNNN-<slug>\.md`/);
+      assert.match(
+        form,
+        /reclassifying or rewording a requirement leaves it unchanged/,
+      );
+      for (const field of [
+        "type",
+        "id",
+        "level",
+        "category",
+        "quality",
+        "priority",
+        "originator",
+        "status",
+        "superseded-by",
+        "date",
+        "derives-from",
+        "depends-on",
+        "rules",
+        "tags",
+      ]) {
+        assert.ok(fieldRow("## A requirement", field), `no ${field} row`);
+      }
+      assert.match(
+        form,
+        /\*\*Need\*\*[\s\S]*\*\*Rationale\*\*[\s\S]*\*\*Acceptance criteria\*\*[\s\S]*\*\*Sources\*\*/,
+      );
+      assert.match(
+        form,
+        /each an observable end state that a journey, doc, measure or test could show/,
+      );
+    });
+
+    test("the requirements rules classify by BABOK level, category, ISO/IEC 25010:2023 quality and MoSCoW priority", () => {
+      assert.match(
+        fieldRow("## A requirement", "level"),
+        /`business`, `stakeholder`, `solution` or `transition`, the BABOK levels/,
+      );
+      assert.match(
+        fieldRow("## A requirement", "category"),
+        /At `solution` and `transition` level only: `functional`, `non-functional`, `interface`, `data` or `constraint`/,
+      );
+      assert.match(
+        fieldRow("## A requirement", "quality"),
+        /For a `non-functional` requirement only: `performance-efficiency`, `compatibility`, `interaction-capability`, `reliability`, `security`, `maintainability`, `flexibility` or `safety`, the ISO\/IEC 25010:2023 qualities less functional suitability/,
+      );
+      assert.match(
+        fieldRow("## A requirement", "priority"),
+        /`must`, `should`, `could` or `wont` \(MoSCoW\)/,
+      );
+      assert.match(
+        part("### Classifying"),
+        /\*\*A constraint names its source\*\*: a business rule in `rules`, or an ADR in `derives-from`\./,
+      );
+    });
+
+    test("the requirements rules draw the line between a requirement and an implementation choice", () => {
+      assert.match(
+        part("### A requirement or an implementation choice"),
+        /Tool picks, thresholds, file layout, skill names and one-off events are implementation choices/,
+      );
+    });
+
+    test("the requirements rules say a requirement never names a spec", () => {
+      assert.match(
+        part("### Requirements and specs"),
+        /^A requirement never names a spec, landed or in its issue: not in any front-matter field, its Sources or anywhere else in its body\./m,
+      );
+    });
+
+    test("the requirements rules give a business rule's file name, front matter and body, with no classification", () => {
+      const form = part("## A business rule");
+      assert.match(form, /Name the file `business-rules\/NNNN-<slug>\.md`/);
+      assert.match(form, /numbered in a sequence of their own/);
+      for (const field of [
+        "type",
+        "id",
+        "originator",
+        "status",
+        "superseded-by",
+        "source",
+        "date",
+        "tags",
+      ]) {
+        assert.ok(fieldRow("## A business rule", field), `no ${field} row`);
+      }
+      assert.match(
+        fieldRow("## A business rule", "source"),
+        /any link, such as an issue, an ADR or an external URL/,
+      );
+      assert.match(
+        form,
+        /a \*\*Statement\*\*, the policy the business holds, and a \*\*Rationale\*\*\. A business rule has no level, category, quality or priority, and never names a requirement\./,
+      );
+    });
+
+    test("the requirements rules say only the operator approves, by a PR changing only status", () => {
+      const lifecycle = part("## Lifecycle");
+      assert.match(
+        lifecycle,
+        /`draft` → `approved` → `superseded` or `retired`\. `superseded` and `retired` are final\./,
+      );
+      assert.match(
+        lifecycle,
+        /^- Only the operator approves\. The approval is a PR changing only `status`, so it can't hide a wording change\./m,
+      );
+    });
   });
 
   test("the root AGENTS.md commands table lists the temp sweep", () => {
@@ -712,6 +843,18 @@ describe("committed docs", () => {
       assert.ok(text, `CONTEXT.md has no ${term} under Building the product`);
       assert.match(text, says);
     };
+
+    test("CONTEXT.md defines Requirement under Building the product", () =>
+      assertDefines(
+        "Requirement",
+        /^Something the product needs or demands, stated as an end state with its acceptance criteria, and prioritised and classified so that specs can slice it\. It covers the repo's own build tooling as well as what the product ships, and most of its non-functional requirements\. A requirement can cut across specs, and no spec has to deliver all of it\..* A requirement never tracks the specs that slice it\b/,
+      ));
+
+    test("CONTEXT.md defines Business rule under Building the product", () =>
+      assertDefines(
+        "Business rule",
+        /^A policy the business holds, recorded with its source, that requirements point up to\. A rule constrains requirements and never names one\.$/,
+      ));
 
     test("CONTEXT.md defines Story ledger under Building the product", () =>
       assertDefines(
