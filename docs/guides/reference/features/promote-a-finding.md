@@ -11,6 +11,10 @@ tests:
   - file: tests/wiki-promote-skill.test.ts
     name: "a promote drafts a new requirement, an existing requirement or a new ADR in its committed place"
   - file: tests/wiki-promote-skill.test.ts
+    name: "a promoted requirement's draft lists every default it applied, unchosen, for the operator to confirm"
+  - file: tests/wiki-promote-skill.test.ts
+    name: "a promote supersedes an approved requirement instead of editing it, and stops on a final one"
+  - file: tests/wiki-promote-skill.test.ts
     name: "a promoted ADR must pass the three ADR tests, and any fail means no ADR"
   - file: tests/wiki-promote.test.ts
     name: "a committed doc citing the primary source, a promoted-to page and a promote entry pass"
@@ -34,6 +38,7 @@ The finding must be settled, so [review the wiki](review-and-refile-the-wiki.md)
 
 ## What you should see
 
-- **The committed doc**: a file in `docs/requirements/`, new or updated, or a `proposed` ADR in `docs/architecture/decisions/`. It cites the primary source and never links into the wiki.
+- **The committed doc**: a numbered requirement record in `docs/requirements/`, new, updated while a draft, or superseding an approved one, or a `proposed` ADR in `docs/architecture/decisions/`. It cites the primary source and never links into the wiki.
+- **The defaults**: under a new requirement's draft, each classification the promote assumed, for you to confirm or change before it is written.
 - **The wiki page**: the doc's path in its `promoted-to`, and a `promote` entry in the log.
 - **A finished project**: an offer to archive it when the promote meets its objective.

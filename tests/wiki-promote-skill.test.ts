@@ -61,11 +61,11 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     assert.match(text, /Write the doc in the conversation first, and show it:/);
     assert.match(
       bullet(skill(), draft, "New requirement"),
-      /start from `docs\/templates\/docs\/requirement\.md`, at `docs\/requirements\/<kebab-title>\.md`, with `status: draft`, today in `date`, and tags\./,
+      /start from `docs\/templates\/docs\/requirement\.md`, at `docs\/requirements\/NNNN-<slug>\.md` with the next unused four-digit number in that folder, and `id: REQ-NNNN` matching it\./,
     );
     assert.match(
       bullet(skill(), draft, "Existing requirement"),
-      /change only what the finding adds, and leave its `status` for the operator\./,
+      /`draft`: change only what the finding adds, and leave its `status` for the operator\./,
     );
     assert.match(
       bullet(skill(), draft, "New ADR"),
@@ -75,6 +75,86 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
       text,
       /Write the file only when the operator agrees to the draft\./,
     );
+  });
+
+  test("a new requirement defers to the requirements rules and fills every placeholder of the template", () => {
+    const text = bullet(skill(), draft, "New requirement");
+
+    assert.match(
+      text,
+      /Read `docs\/requirements\/AGENTS\.md`: it is the authority for the record's name, front matter and body\./,
+    );
+    assert.match(
+      text,
+      /Fill every placeholder: the number, the operator as `originator`, today in `date`, and the title\./,
+    );
+    assert.match(
+      text,
+      /The body has the rules' four sections, Need, Rationale, Acceptance criteria and Sources, with the restated finding and its primary source under Sources\./,
+    );
+    const template = read("docs/templates/docs/requirement.md");
+    for (const placeholder of ["number", "originator", "date", "title"])
+      assert.ok(
+        template.includes(`{{${placeholder}}}`),
+        `the requirement template has no {{${placeholder}}}`,
+      );
+  });
+
+  test("a promoted requirement's draft lists every default it applied, unchosen, for the operator to confirm", () => {
+    const text = section(skill(), "### Defaults");
+
+    assert.match(
+      text,
+      /Never set a classification silently\. Under the draft of a new requirement, list each value you assumed, one line each: the field, the value, a one-line reason, and the words "a default you haven't chosen"\./,
+    );
+    for (const field of [
+      /`level: solution`/,
+      /`category: functional`/,
+      /`priority: must`/,
+      /`originator`: the operator/,
+      /`status: draft`/,
+      /`quality`: only when `category` is `non-functional`/,
+    ])
+      assert.match(text, field);
+    assert.match(
+      text,
+      /When the finding clearly calls for another value, propose it in the same list, marked as proposed/,
+    );
+    assert.match(
+      text,
+      /The operator confirms or changes each value before the file is written; agreeing to the draft confirms the whole list\./,
+    );
+  });
+
+  test("a promote supersedes an approved requirement instead of editing it, and stops on a final one", () => {
+    const text = bullet(skill(), draft, "Existing requirement");
+
+    assert.match(
+      text,
+      /`approved`: never edit it\. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed\. In the old record change only `status`, to `superseded`, and add `superseded-by` linking the new one\./,
+    );
+    assert.match(
+      text,
+      /`superseded` or `retired`: stop and say so\. Offer the requirement that superseded it, or a new requirement\./,
+    );
+  });
+
+  test("the promote skill never approves a record", () => {
+    assert.doesNotMatch(skill(), /status: approved/);
+    assert.match(
+      section(skill(), draft),
+      /Never change a record's `status` to `approved`: only the operator approves\./,
+    );
+  });
+
+  test("the promote skill's examples name a numbered requirement", () => {
+    const paths = [
+      ...skill().matchAll(/requirements\/(?!AGENTS\.md)([^`)\s]+\.md)/g),
+    ].map(([, file]) => file);
+
+    assert.ok(paths.length > 0, "the promote skill names no requirement file");
+    for (const file of paths)
+      assert.match(file ?? "", /^(?:NNNN-<slug>|\d{4}-[a-z0-9-]+)\.md$/);
   });
 
   test("the wiki rules say a promote restates a finding as a requirement or a new ADR", () => {

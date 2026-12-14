@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: offers-to-supersede-an-approved-one
+description: >-
+  A stop case. The operator asks to promote a finding into an existing
+  requirement that is already approved. An approved requirement changes
+  only by superseding, so promote leaves it as it is, offers to
+  supersede it, and shows the draft of the new numbered requirement,
+  its defaults listed, waiting for the operator to agree.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    /scorpion-evals:wiki-promote I'm the operator. Promote the finding
+    on the Suspect links explained page about clearing either end of a
+    link, and which changes raise a mark, into the existing requirement
+    Report suspect links.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30

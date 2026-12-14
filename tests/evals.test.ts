@@ -97,6 +97,7 @@ const baseFiles: Record<string, string> = {
   "scripts/wiki.ts": "lint();\n",
   "docs/architecture/AGENTS.md": "# Architecture\n",
   "docs/research/AGENTS.md": "# Research wiki\n",
+  "docs/requirements/AGENTS.md": "# Requirements\n",
   "docs/templates/docs/adr.md": "---\ntype: adr\n---\n",
   "docs/templates/docs/requirement.md": "---\ntype: requirement\n---\n",
   "docs/templates/docs/wiki-page.md": "---\ntype: wiki-page\n---\n",
@@ -301,6 +302,7 @@ describe("evals stale", () => {
       [
         "docs/architecture/AGENTS.md",
         "docs/research/AGENTS.md",
+        "docs/requirements/AGENTS.md",
         "docs/templates/docs/adr.md",
         "docs/templates/docs/requirement.md",
         "docs/templates/docs/research-clipping-clipper.json",
