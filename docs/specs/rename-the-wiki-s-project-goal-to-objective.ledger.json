@@ -314,14 +314,23 @@
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the wiki rules and the ingest, query, lint and review skills all define objective as one fixed link"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the wiki rules' front-matter table names the field objective, pointing to Objectives"
         }
       ],
-      "deletion": "The wiki rules' Objectives section renamed back to Goals",
+      "deletion": "The wiki rules' Objectives section renamed back to Goals, or its front-matter table naming the field goal",
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
           "text": "### Objectives\n",
           "replacement": "### Goals\n"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "| `objective` | Projects only",
+          "replacement": "| `goal` | Projects only"
         }
       ],
       "evalCase": null
@@ -338,9 +347,13 @@
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the wiki's rules leave archiving a project whose objective is met or dropped to the operator's weekly review"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the wiki rules' refiling table and weekly review say objective"
         }
       ],
-      "deletion": "The rules' filing order, or its sentence leaving archiving a project whose objective is met or dropped to the weekly review, saying goal",
+      "deletion": "The rules' filing order, refiling table, weekly review, or its sentence leaving archiving a project whose objective is met or dropped to the weekly review, saying goal",
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
@@ -351,6 +364,16 @@
           "file": "docs/research/AGENTS.md",
           "text": "Archiving a project whose objective is met or dropped",
           "replacement": "Archiving a project whose goal is met or dropped"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "| Project | Archive | Its objective is met, its findings are promoted, or the objective is dropped. |",
+          "replacement": "| Project | Archive | Its goal is met, its findings are promoted, or the goal is dropped. |"
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "- Check that every project still serves a live objective;",
+          "replacement": "- Check that every project still serves a live goal;"
         }
       ],
       "evalCase": null
@@ -363,9 +386,13 @@
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the wiki rules and the ingest, query, lint and review skills all define objective as one fixed link"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the promote skill defines objective as one fixed link and checks a project's objective before archiving it"
         }
       ],
-      "deletion": "The ingest, query, lint or review skill no longer defining objective as one fixed link",
+      "deletion": "The ingest, query, lint, review or promote skill no longer defining objective as one fixed link, or the promote skill saying goal in place of objective",
       "mutation": [
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
@@ -386,6 +413,16 @@
           "file": ".claude/skills/wiki-review/SKILL.md",
           "text": "each project and its `objective`, one fixed link",
           "replacement": "each project and its `goal`, one fixed link"
+        },
+        {
+          "file": ".claude/skills/wiki-promote/SKILL.md",
+          "text": "needs an `objective` added by hand",
+          "replacement": "needs a `goal` added by hand"
+        },
+        {
+          "file": ".claude/skills/wiki-promote/SKILL.md",
+          "text": "read its `objective` and say whether",
+          "replacement": "read its `goal` and say whether"
         }
       ],
       "evalCase": null
@@ -394,9 +431,25 @@
       "story": 16,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/wiki-obsidian.test.ts",
+          "name": "the By PARA folder view shows each project's objective, not goal"
+        }
+      ],
       "deletion": "The dashboard's By PARA folder view showing goal, or no objective column",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/research/dashboard.base",
+          "text": "      - updated\n      - objective\n",
+          "replacement": "      - updated\n      - goal\n"
+        },
+        {
+          "file": "docs/research/dashboard.base",
+          "text": "      - updated\n      - objective\n",
+          "replacement": "      - updated\n"
+        }
+      ],
       "evalCase": null
     },
     {
