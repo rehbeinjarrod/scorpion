@@ -460,9 +460,13 @@
         {
           "file": "tests/conventions.test.ts",
           "name": "every row names an enforcer and tests that exist"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "the rows on a project's objective name objective, not goal"
         }
       ],
-      "deletion": "The conventions table's two objective rows citing the old goal test names, which no longer exist",
+      "deletion": "The conventions table's two objective rows naming goal, or citing the old goal test names, which no longer exist",
       "mutation": [
         {
           "file": "docs/agents/conventions.md",
@@ -473,6 +477,16 @@
           "file": "docs/agents/conventions.md",
           "text": "`an objective that is progress prose or another non-link is reported`",
           "replacement": "`a goal that is progress prose or another non-link is reported`"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| A project has an `objective`, and an archived page",
+          "replacement": "| A project has a `goal`, and an archived page"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| An `objective` is one fixed link",
+          "replacement": "| A `goal` is one fixed link"
         }
       ],
       "evalCase": null
@@ -485,14 +499,28 @@
         {
           "file": "tests/feature-map.test.ts",
           "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "the review and promote references say objective, not goal"
         }
       ],
-      "deletion": "The review-and-refile feature reference's front matter citing the old goal test name",
+      "deletion": "The review-and-refile feature reference's front matter citing the old goal test name, or its prose or the promote reference's saying goal in place of objective",
       "mutation": [
         {
           "file": "docs/guides/reference/features/review-and-refile-the-wiki.md",
           "text": "name: \"lists every project with its objective\"",
           "replacement": "name: \"lists every project with its goal\""
+        },
+        {
+          "file": "docs/guides/reference/features/review-and-refile-the-wiki.md",
+          "text": "projects with their objectives",
+          "replacement": "projects with their goals"
+        },
+        {
+          "file": "docs/guides/reference/features/promote-a-finding.md",
+          "text": "when the promote meets its objective.",
+          "replacement": "when the promote meets its goal."
         }
       ],
       "evalCase": null
@@ -578,14 +606,23 @@
         {
           "file": "tests/evals.test.ts",
           "name": "gives a wiki on which npm run wiki -- lint passes, in this repo"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "every case workspace's wiki pages carry objective, never goal"
         }
       ],
-      "deletion": "The eval fixture wiki's project page carrying goal: in place of objective:",
+      "deletion": "The eval fixture wiki's project page, or a case workspace's, carrying goal: in place of objective:",
       "mutation": [
         {
           "file": "evals/fixtures/wiki/projects/link-checker.md",
           "text": "objective: https",
           "replacement": "goal: https"
+        },
+        {
+          "file": "evals/cases/wiki-review/asks-about-each-objective/workspace/docs/research/projects/reqif-import.md",
+          "text": "objective: ../",
+          "replacement": "goal: ../"
         }
       ],
       "evalCase": null
@@ -594,9 +631,35 @@
       "story": 22,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "no grader, prompt, description or transcript speaks of a goal, sparing the PARA quote"
+        }
+      ],
       "deletion": "An eval grader, case prompt, description or committed transcript speaking of the project's goal",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "evals/cases/wiki-review/asks-about-each-objective/graders/asks-about-both-objectives.md",
+          "text": "the objective's ADR was rejected",
+          "replacement": "the goal's ADR was rejected"
+        },
+        {
+          "file": "evals/cases/wiki-review/asks-about-each-objective/case.yaml",
+          "text": "judgement of each objective from",
+          "replacement": "judgement of each goal from"
+        },
+        {
+          "file": "evals/cases/wiki-review/archives-only-the-approved-area/history.jsonl",
+          "text": "The link checker's objective is still live.",
+          "replacement": "The link checker's goal is still live."
+        },
+        {
+          "file": "evals/cases/wiki-review/dry-run-once-answered/history.jsonl",
+          "text": "Is this objective still live?",
+          "replacement": "Is this goal still live?"
+        }
+      ],
       "evalCase": null
     },
     {
