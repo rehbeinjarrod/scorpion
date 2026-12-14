@@ -18,7 +18,7 @@ import { runEvals } from "../src/evals/cli.ts";
 import { readEvalPluginHooks, writeEvalPlugin } from "../src/evals/plugin.ts";
 import { RepoFiles } from "../src/evals/repo-files.ts";
 import { workspaceFiles } from "../src/evals/workspace.ts";
-import { readFrontMatter } from "../src/markdown/front-matter.ts";
+import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 import { readTree } from "./helpers/test-wiki.ts";
@@ -688,6 +688,43 @@ describe("evals", () => {
       assert.equal(result.exitCode, 2, args.join(" "));
       assert.equal(result.stdout, "");
       assert.match(result.stderr, /^Usage: evals/m);
+    }
+  });
+});
+
+describe("the committed eval cases", () => {
+  const trackedCaseFiles = () =>
+    git(repoRoot, "ls-files", "-z", "evals/cases").split("\0").filter(Boolean);
+
+  test("every case workspace's wiki pages carry objective, never goal", async () => {
+    const pages = trackedCaseFiles().filter((file) =>
+      /^evals\/cases\/[^/]+\/[^/]+\/workspace\/docs\/research\/.+\.md$/.test(
+        file,
+      ),
+    );
+    assert.ok(pages.some((page) => page.includes("/projects/")));
+    for (const page of pages) {
+      const text = await readFile(join(repoRoot, page), "utf8");
+      assert.doesNotMatch(text, /^goal:/m, page);
+      if (!page.includes("/projects/")) continue;
+      const front = readFrontMatter(text);
+      assert.ok(front.ok && isMapping(front.data), page);
+      assert.ok("objective" in front.data, `${page} has no objective`);
+    }
+  });
+
+  test("no grader, prompt, description or transcript speaks of a goal, sparing the PARA quote", async () => {
+    const files = trackedCaseFiles().filter(
+      (file) => !file.includes("/workspace/"),
+    );
+    assert.ok(files.some((file) => file.endsWith("/history.jsonl")));
+    for (const file of files) {
+      const text = await readFile(join(repoRoot, file), "utf8");
+      assert.doesNotMatch(
+        text.replaceAll("linked to a goal", ""),
+        /\bgoals?\b/i,
+        file,
+      );
     }
   });
 });

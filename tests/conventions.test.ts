@@ -99,6 +99,21 @@ describe("the conventions table", () => {
     assert.deepEqual(problems, []);
   });
 
+  test("the rows on a project's objective name objective, not goal", () => {
+    const table = readFileSync(
+      join(repoRoot, "docs/agents/conventions.md"),
+      "utf8",
+    );
+    assert.match(
+      table,
+      /^\| A project has an `objective`, and an archived page an `archived` date \|/m,
+    );
+    assert.match(
+      table,
+      /^\| An `objective` is one fixed link to a spec's issue, a requirement, an ADR or a landed spec \|/m,
+    );
+  });
+
   test("a row with an enforcer and its tests passes", () => {
     assert.deepEqual(
       problemsIn(

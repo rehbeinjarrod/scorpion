@@ -211,6 +211,19 @@ describe("the feature map", () => {
     assert.deepEqual(checkFeatureMap(repoRoot), []);
   });
 
+  test("the review and promote references say objective, not goal", () => {
+    const reference = (name: string) =>
+      readFileSync(join(repoRoot, featuresFolder, `${name}.md`), "utf8");
+    assert.match(
+      reference("review-and-refile-the-wiki"),
+      /disputed pages, projects with their objectives, and areas/,
+    );
+    assert.match(
+      reference("promote-a-finding"),
+      /an offer to archive it when the promote meets its objective\./,
+    );
+  });
+
   test("has a file for each of the features the repo started with", () => {
     for (const name of [
       "capture-and-ingest-research",
