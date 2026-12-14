@@ -431,6 +431,7 @@
       "date": "2026-12-13",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49112436085"
     },
+    "evals/cases/wiki-promote/offers-to-supersede-an-approved-one": null,
     "evals/cases/wiki-promote/records-it-and-offers-the-archive": {
       "hash": "1c2f1c850f7b4e722199da09fa21ca069d8e0a7e8daae3f72f107eacbc1deec3",
       "model": "claude-sonnet-5-5",

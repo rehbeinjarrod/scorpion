@@ -34,7 +34,7 @@ Done when you can state the finding in one sentence and name the URL behind it.
 
 Ask the operator: a requirement, or a new ADR? Recommend one:
 
-- **Requirement**: the finding says what the product must do or must not do. It can go in a new requirement or extend one already in `docs/requirements/`; list the existing ones and ask.
+- **Requirement**: the finding says what the product must do or must not do. It can go in a new requirement or extend one already in `docs/requirements/`; list the existing ones and ask. Give each one's `status`: an approved one is extended only by superseding it, and a superseded or retired one not at all (step 4).
 - **ADR**: the finding settles a decision about how the product or repo is built. Read `docs/architecture/AGENTS.md`, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of the three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or what the architecture rules give a failed decision (one line in the nearest `AGENTS.md`, or nothing when a config file already shows it). That isn't a promote; it gets no `promoted-to` and no log entry. A promote never edits an existing ADR: once accepted, an ADR only changes status, so a decision that replaces one is a new ADR. Name the ADR it would supersede and leave that status change to the operator.
 
 Done when the operator has chosen the kind and, for a requirement, new or which existing one.
@@ -43,8 +43,11 @@ Done when the operator has chosen the kind and, for a requirement, new or which 
 
 Write the doc in the conversation first, and show it:
 
-- **New requirement**: start from `docs/templates/docs/requirement.md`, at `docs/requirements/<kebab-title>.md`, with `status: draft`, today in `date`, and tags.
-- **Existing requirement**: change only what the finding adds, and leave its `status` for the operator.
+- **New requirement**: start from `docs/templates/docs/requirement.md`, at `docs/requirements/NNNN-<slug>.md` with the next unused four-digit number in that folder, and `id: REQ-NNNN` matching it. Read `docs/requirements/AGENTS.md`: it is the authority for the record's name, front matter and body. Fill every placeholder: the number, the operator as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. The body has the rules' four sections, Need, Rationale, Acceptance criteria and Sources, with the restated finding and its primary source under Sources.
+- **Existing requirement**: read its `status` first.
+  - `draft`: change only what the finding adds, and leave its `status` for the operator.
+  - `approved`: never edit its body. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. In the old record change only `status`, to `superseded`, and add `superseded-by` linking the new one.
+  - `superseded` or `retired`: stop and say so. Offer the requirement that superseded it, or a new requirement.
 - **New ADR**: start from `docs/templates/docs/adr.md`, at `docs/architecture/decisions/NNNN-kebab-title.md` with the next unused number, `status: proposed` and today in `date`. Keep only the sections with something non-obvious to say, and list a rejected option only with its reason.
 
 In every case:
@@ -53,11 +56,26 @@ In every case:
 - Link nothing in `docs/research/`: no page, source, index or log, and not the rules file either. Don't name wiki paths in prose. Cite the primary source the finding rests on, never the report that carried it.
 - Links to other committed docs are relative to the doc, per [ADR 0001](../../../docs/architecture/decisions/0001-markdown-links-with-relative-paths.md).
 
-Write the file only when the operator agrees to the draft. Done when the doc is written.
+### Defaults
+
+Never set a classification silently. Under the draft of a new requirement, list each value you assumed, one line each: the field, the value, a one-line reason, and the words "a default you haven't chosen". The defaults are:
+
+- `level: solution`
+- `category: functional`
+- `priority: must`
+- `originator`: the operator
+- `status: draft`
+- `quality`: only when `category` is `non-functional`
+
+When the finding clearly calls for another value, propose it in the same list, marked as proposed: a limit imposed on the product is a `constraint`, which then names its ADR in `derives-from` or its business rule in `rules`. The operator confirms or changes each value before the file is written; agreeing to the draft confirms the whole list.
+
+Never change a record's `status` to `approved`: only the operator approves.
+
+Write the file only when the operator agrees to the draft. A supersede writes its change to the old record at the same time. Done when the doc is written.
 
 ## 5. Record it on the page
 
-Add the committed doc's path, relative to the page, to the page's `promoted-to`, creating the property when it is missing, such as `../../requirements/obsidian-heading-links.md` from a page in `projects/`. Set `updated` to today. Change nothing else on the page.
+Add the committed doc's path, relative to the page, to the page's `promoted-to`, creating the property when it is missing, such as `../../requirements/0001-heading-links-work-in-obsidian.md` from a page in `projects/`. Set `updated` to today. Change nothing else on the page.
 
 Edit with the Edit tool, never a shell redirect or heredoc, so the repo's lint hook checks the change.
 
@@ -68,12 +86,12 @@ Append a `promote` log entry to `docs/research/log.md`, titled after the committ
 ```markdown
 ## [YYYY-MM-DD] promote | Heading links work in Obsidian
 
-Promoted to [Heading links work in Obsidian](../requirements/obsidian-heading-links.md), a new requirement.
+Promoted to [Heading links work in Obsidian](../requirements/0001-heading-links-work-in-obsidian.md), a new requirement.
 
 - **Pages**: [Obsidian anchors](projects/obsidian-anchors.md) (updated)
 ```
 
-- The opening line links the committed doc, relative to the log, and says whether it is a new requirement, an updated requirement or a new ADR.
+- The opening line links the committed doc, relative to the log, and says whether it is a new requirement, an updated requirement or a new ADR. A new requirement that supersedes one also links the requirement it supersedes.
 - **Pages** lists the page given `promoted-to`.
 
 ## 7. Offer to archive a finished project
@@ -96,4 +114,4 @@ Run `npm run wiki -- lint`. Done when:
 
 Then read the committed doc once more as someone without the wiki would: every claim stands on what it says and the links it gives.
 
-Report the committed doc's path, the page that records it and whether a project was archived. The wiki stays local, so the committed doc is the only file to commit; offer to commit it, and commit only when the operator says so.
+Report the committed doc's path, the page that records it and whether a project was archived. The wiki stays local, so the committed doc, and a requirement it supersedes, are the only files to commit; offer to commit them, and commit only when the operator says so.

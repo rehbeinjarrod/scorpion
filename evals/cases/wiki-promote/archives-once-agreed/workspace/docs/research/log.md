@@ -34,6 +34,6 @@ Moved `projects/link-checker-spike.md` to `archives/link-checker-spike.md`.
 
 ## [2026-12-11] promote | Report suspect links
 
-Promoted to [Report suspect links](../requirements/report-suspect-links.md), a new requirement.
+Promoted to [Report suspect links](../requirements/0001-report-suspect-links.md), a new requirement.
 
 - **Pages**: [Link checker](projects/link-checker.md) (updated)
