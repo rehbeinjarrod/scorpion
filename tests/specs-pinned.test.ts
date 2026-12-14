@@ -396,6 +396,20 @@ test("isn't empty", () => assert.notEqual(note, ""));
     assert.deepEqual(result.findings, []);
     assert.equal(result.exitCode, 0);
   });
+
+  test("a superseded row is skipped, and one still naming tests is a schema finding, never run", async () => {
+    const supersededBy = "https://github.com/rehbeinjarrod/scorpion/issues/418";
+    const cwd = await makeRepo([
+      row([], null, { supersededBy }),
+      row(["fails anyway"], [breakAdd], { story: 2, supersededBy }),
+    ]);
+    const result = await pinned(cwd);
+    assert.deepEqual(result.brief, [
+      ["ledger-schema", ledgerPath, "rows.1.tests"],
+      ["ledger-schema", ledgerPath, "rows.1.mutation"],
+    ]);
+    assert.equal(result.exitCode, 1);
+  });
 });
 
 describe("specs pinned: the ledgers it runs on", () => {

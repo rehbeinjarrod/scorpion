@@ -32,6 +32,10 @@ const rowColumns = {
     description:
       "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)",
   }),
+  supersededBy: githubIssueUrl.optional().meta({
+    description:
+      "Only on a superseded story: the issue URL of the spec that superseded it",
+  }),
 };
 
 const noEvalCase = z
@@ -70,12 +74,17 @@ const someTests = z.array(namedTest).meta({
   description: "The tests that pin the story; empty is a coverage gap",
 });
 
-type TestsAndMutations = { tests: unknown[]; mutation: unknown[] | null };
+type TestsAndMutations = {
+  tests: unknown[];
+  mutation: unknown[] | null;
+  supersededBy?: string | undefined;
+};
 
 function mutationsExactlyWhenTestsNamed(
   ctx: z.core.ParsePayload<TestsAndMutations>,
 ): void {
-  const { tests, mutation } = ctx.value;
+  const { tests, mutation, supersededBy } = ctx.value;
+  if (supersededBy !== undefined) return;
   const namesTests = tests.length > 0;
   if (namesTests === (mutation !== null)) return;
   ctx.issues.push({
@@ -96,7 +105,42 @@ const mutationRuleJson = {
   else: { properties: { mutation: { type: "null" } } },
 };
 
-const ledgerRow = z.discriminatedUnion("class", [
+type RowContents = TestsAndMutations & { evalCase: unknown[] | null };
+
+function supersededRowNamesNothing(
+  ctx: z.core.ParsePayload<RowContents>,
+): void {
+  const { tests, mutation, evalCase, supersededBy } = ctx.value;
+  if (supersededBy === undefined) return;
+  const breaks: [keyof RowContents, boolean, string][] = [
+    ["tests", tests.length > 0, "A superseded row names no tests"],
+    ["mutation", mutation !== null, "A superseded row has no mutations"],
+    ["evalCase", evalCase !== null, "A superseded row has no eval case"],
+  ];
+  for (const [field, broken, message] of breaks) {
+    if (broken)
+      ctx.issues.push({
+        code: "custom",
+        path: [field],
+        input: ctx.value[field],
+        message,
+      });
+  }
+}
+
+const supersededRuleJson = {
+  if: { required: ["supersededBy"] },
+  // biome-ignore lint/suspicious/noThenProperty: JSON Schema's keyword
+  then: {
+    properties: {
+      tests: { maxItems: 0 },
+      mutation: { type: "null" },
+      evalCase: { type: "null" },
+    },
+  },
+};
+
+const rowByClass = z.discriminatedUnion("class", [
   z.strictObject({
     ...rowColumns,
     class: z.literal("done"),
@@ -136,6 +180,10 @@ const ledgerRow = z.discriminatedUnion("class", [
     evalCase: someEvalCases,
   }),
 ]);
+
+const ledgerRow = rowByClass
+  .check(supersededRowNamesNothing)
+  .meta(supersededRuleJson);
 
 export const storyLedger = z
   .strictObject({

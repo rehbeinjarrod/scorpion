@@ -30,6 +30,11 @@
                 "minLength": 1,
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
               },
+              "supersededBy": {
+                "description": "Only on a superseded story: the issue URL of the spec that superseded it",
+                "type": "string",
+                "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$"
+              },
               "class": {
                 "type": "string",
                 "const": "done"
@@ -100,6 +105,11 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
+              },
+              "supersededBy": {
+                "description": "Only on a superseded story: the issue URL of the spec that superseded it",
+                "type": "string",
+                "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$"
               },
               "class": {
                 "type": "string",
@@ -234,6 +244,11 @@
                 "minLength": 1,
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
               },
+              "supersededBy": {
+                "description": "Only on a superseded story: the issue URL of the spec that superseded it",
+                "type": "string",
+                "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$"
+              },
               "class": {
                 "type": "string",
                 "const": "enforcer"
@@ -359,6 +374,11 @@
                 "minLength": 1,
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
               },
+              "supersededBy": {
+                "description": "Only on a superseded story: the issue URL of the spec that superseded it",
+                "type": "string",
+                "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$"
+              },
               "class": {
                 "type": "string",
                 "const": "eval-only"
@@ -430,7 +450,25 @@
             ],
             "additionalProperties": false
           }
-        ]
+        ],
+        "if": {
+          "required": [
+            "supersededBy"
+          ]
+        },
+        "then": {
+          "properties": {
+            "tests": {
+              "maxItems": 0
+            },
+            "mutation": {
+              "type": "null"
+            },
+            "evalCase": {
+              "type": "null"
+            }
+          }
+        }
       }
     }
   },
