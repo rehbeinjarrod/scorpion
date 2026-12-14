@@ -46,7 +46,7 @@
         {
           "file": "CONTEXT.md",
           "text": "_Avoid_: goal, purpose, status",
-          "replacement": "_Avoid_: objective, purpose, status"
+          "replacement": "_Avoid_: goal, objective, purpose, status"
         },
         {
           "file": "CONTEXT.md",

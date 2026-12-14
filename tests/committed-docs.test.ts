@@ -738,8 +738,7 @@ describe("committed docs", () => {
 
   describe("the glossary's terms for filing research", () => {
     const glossary = () => readFileSync(join(repoRoot, "CONTEXT.md"), "utf8");
-    const filing = () =>
-      sectionOf(glossary(), "#### Filing (PARA)\n").split(/^#### /m)[0] ?? "";
+    const filing = () => markdownSection(glossary(), "#### Filing (PARA)");
     const entry = (term: string) =>
       filing().split(`**${term}**:\n`)[1]?.split("\n") ?? [];
 
