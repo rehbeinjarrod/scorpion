@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "business-rule"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^BR-\\d{4}$",
+      "description": "BR- and the four-digit number the file name starts with"
+    },
+    "originator": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "The person or role who holds the rule"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved",
+        "superseded",
+        "retired"
+      ],
+      "description": "Where the record is in its lifecycle"
+    },
+    "superseded-by": {
+      "description": "The record of the same kind that replaced this one, required exactly when status is superseded",
+      "type": "string",
+      "pattern": "^(?![a-zA-Z][a-zA-Z\\d+.-]*:)(?![/#])\\S+\\.md$"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri"
+        },
+        {
+          "type": "string",
+          "pattern": "^(?![a-zA-Z][a-zA-Z\\d+.-]*:)(?![/#])\\S+$"
+        }
+      ],
+      "description": "Where the rule was stated or decided: an issue, an ADR or an external URL"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "When the rule was written"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "type",
+    "id",
+    "originator",
+    "status",
+    "source",
+    "date",
+    "tags"
+  ],
+  "additionalProperties": false,
+  "title": "Business rule",
+  "description": "Front matter of a business rule: a policy the business holds, that requirements point up to.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "superseded"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "superseded-by"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "superseded-by"
+          ]
+        }
+      }
+    }
+  ]
+}

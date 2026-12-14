@@ -4,6 +4,8 @@ import { describe, test } from "node:test";
 import type * as z from "zod";
 import { readFrontMatter } from "../src/markdown/front-matter.ts";
 import { adr } from "../src/schemas/adr.ts";
+import { businessRule } from "../src/schemas/business-rule.ts";
+import { requirement } from "../src/schemas/requirement.ts";
 import { landedSpec } from "../src/schemas/spec.ts";
 import { fillTemplate } from "./helpers/templates.ts";
 
@@ -29,7 +31,13 @@ function assertValid(schema: z.ZodType, data: unknown, label: string) {
 
 async function filledFrontMatter(name: string): Promise<unknown> {
   return frontMatterOf(
-    await fillTemplate(name, { spec: issueUrl, issue: issueUrl }),
+    await fillTemplate(name, {
+      spec: issueUrl,
+      issue: issueUrl,
+      source: issueUrl,
+      number: "0001",
+      originator: "Jarrod Rehbein",
+    }),
   );
 }
 
@@ -93,6 +101,43 @@ describe("doc templates", () => {
 
   test("a spec made from the spec template validates", async () => {
     assertValid(landedSpec, await filledFrontMatter("spec.md"), "spec.md");
+  });
+
+  test("a requirement made from the requirement template validates", async () => {
+    assertValid(
+      requirement,
+      await filledFrontMatter("requirement.md"),
+      "requirement.md",
+    );
+  });
+
+  test("a business rule made from the business-rule template validates", async () => {
+    assertValid(
+      businessRule,
+      await filledFrontMatter("business-rule.md"),
+      "business-rule.md",
+    );
+  });
+});
+
+describe("record templates", () => {
+  const headings = async (name: string) =>
+    [...(await fillTemplate(name)).matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+
+  test("the requirement template has Need, Rationale, Acceptance criteria and Sources", async () => {
+    assert.deepEqual(await headings("requirement.md"), [
+      "Need",
+      "Rationale",
+      "Acceptance criteria",
+      "Sources",
+    ]);
+  });
+
+  test("the business-rule template has Statement and Rationale", async () => {
+    assert.deepEqual(await headings("business-rule.md"), [
+      "Statement",
+      "Rationale",
+    ]);
   });
 });
 

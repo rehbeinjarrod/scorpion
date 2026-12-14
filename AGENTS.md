@@ -9,10 +9,10 @@ A requirements management product, built by agents from the docs in this repo.
 | Path | Role | Holds |
 |---|---|---|
 | `docs/research/` | input, local only except its rules file and Obsidian dashboard | LLM-maintained research wiki. Read `docs/research/AGENTS.md` before writing there. |
-| `docs/requirements/` | input | Product requirements |
+| `docs/requirements/` | input | Product requirements, and in `business-rules/` the business rules they point up to. Read `docs/requirements/AGENTS.md` before writing either. |
 | `docs/specs/` | input | Landed specs: the fixed record of each built spec, slices of the requirements. Specs are worked in their issue and land here at closure. Read `docs/specs/AGENTS.md` before reviewing or closing a spec. |
 | `docs/architecture/` | input and output | ADRs in `decisions/`, system diagrams in `diagrams/`. Read `docs/architecture/AGENTS.md` before writing an ADR. |
-| `docs/templates/docs/` | doc templates | Starting point for every new research report, wiki page, requirement and ADR |
+| `docs/templates/docs/` | doc templates | Starting point for every new research report, wiki page, requirement, business rule and ADR |
 | `docs/templates/product/` | output | Templates the product ships; tests read them in place as fixtures |
 | `docs/guides/` | output | Diátaxis: `tutorials/`, `how-to/`, `reference/`, `explanation/`. `reference/features/` is the feature map: one file per feature, with its entry points and the tests that pin it |
 | `schemas/` | generated output | JSON Schemas (2020-12) for front matter, generated from the Zod definitions in `src/schemas/` ([ADR 0003](docs/architecture/decisions/0003-zod-as-the-schema-source.md)). |

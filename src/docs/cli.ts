@@ -40,9 +40,12 @@ CLAUDE.md, CONTEXT.md, README.md or SKILL.md in exactly that case.
 Also checks the front matter of every Markdown file git tracks under docs/,
 leaving out AGENTS.md files, docs/templates/ and docs/research/: an ADR against
 the ADR schema, a landed spec against the spec schema, a feature's file in
-docs/guides/reference/features/ against the feature schema, any other doc against
-the common doc schema. An ADR's spec, when a path, must reach a landed spec
-git tracks.
+docs/guides/reference/features/ against the feature schema, a business rule in
+docs/requirements/business-rules/ against the business-rule schema, any other
+file in docs/requirements/ against the requirement schema, and any other doc
+against the common doc schema. An ADR's spec, when a path, must reach a landed
+spec git tracks. A requirement or business rule must be named NNNN-<slug>.md,
+with REQ-NNNN or BR-NNNN in its id.
 Prints JSON findings and exits 1 when there are any; exits 2 when git fails.
 `;
 
