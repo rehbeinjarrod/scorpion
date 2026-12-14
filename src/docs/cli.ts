@@ -6,13 +6,15 @@ import {
 } from "./front-matter.ts";
 import { checkDocLinks, type DocLinkFinding } from "./links.ts";
 import { checkDocNames, type DocNameFinding } from "./names.ts";
+import { checkRecordLinks, type RecordLinkFinding } from "./records.ts";
 import { checkWikilinks, type WikilinkFinding } from "./wikilinks.ts";
 
 export type Finding =
   | DocLinkFinding
   | WikilinkFinding
   | DocNameFinding
-  | FrontMatterFinding;
+  | FrontMatterFinding
+  | RecordLinkFinding;
 
 export type DocsInput = {
   args: readonly string[];
@@ -46,6 +48,13 @@ file in docs/requirements/ against the requirement schema, and any other doc
 against the common doc schema. An ADR's spec, when a path, must reach a landed
 spec git tracks. A requirement or business rule must be named NNNN-<slug>.md,
 with REQ-NNNN or BR-NNNN in its id.
+Each link in a requirement's or business rule's front matter must reach a file
+git tracks, of the right kind: derives-from a requirement or ADR, depends-on a
+requirement, rules a business rule, and superseded-by another record of the
+same kind. depends-on must form no cycle, and a constraint must name a
+business rule in rules or an ADR in derives-from. Neither record may link to a
+spec, in front matter or body: a landed spec in docs/specs/, or an issue that
+a landed spec or an ADR names as its spec.
 Prints JSON findings and exits 1 when there are any; exits 2 when git fails.
 `;
 
@@ -65,6 +74,7 @@ export async function runDocs(input: DocsInput): Promise<DocsOutput> {
       ...(await checkWikilinks(input.repoRoot, files)),
       ...checkDocNames(files),
       ...(await checkDocFrontMatter(input.repoRoot, files)),
+      ...(await checkRecordLinks(input.repoRoot, files)),
     ];
     return {
       exitCode: findings.length > 0 ? 1 : 0,

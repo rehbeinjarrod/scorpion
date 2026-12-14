@@ -588,6 +588,9 @@ describe("docs check: requirements and business rules", () => {
   const requirements = "docs/requirements";
   const rules = "docs/requirements/business-rules";
 
+  const specIssueUrl = "https://github.com/rehbeinjarrod/scorpion/issues/98";
+  const proposedAdr = adr(specIssueUrl, "proposed");
+
   async function faults(tracked: Record<string, string>) {
     const result = await check(await docsRepo(tracked));
     return {
@@ -629,7 +632,9 @@ describe("docs check: requirements and business rules", () => {
           category: "constraint",
           priority: "wont",
           status: "retired",
+          "derives-from": "[../architecture/decisions/0001-use-a-thing.md]",
         }),
+        [adrPath]: proposedAdr,
         [`${rules}/0001-a-rule.md`]: rule(),
         [`${rules}/0002-another.md`]: rule({
           id: "BR-0002",
@@ -850,6 +855,348 @@ describe("docs check: requirements and business rules", () => {
       ],
     );
     assert.equal(result.exitCode, 1);
+  });
+
+  async function linkFindings(tracked: Record<string, string>) {
+    const result = await check(await docsRepo(tracked));
+    return {
+      exitCode: result.exitCode,
+      findings: result.findings.map((f) =>
+        "line" in f
+          ? [f.rule, `${f.file}:${f.line}`, f.message]
+          : [f.rule, f.file, f.message],
+      ),
+    };
+  }
+
+  test("reports a derives-from, depends-on or rules link to the wrong kind of record", async () => {
+    assert.deepEqual(
+      await linkFindings({
+        [adrPath]: proposedAdr,
+        "docs/guide.md": guide,
+        [`${requirements}/0001-a.md`]: requirement({
+          "derives-from": `[0002-b.md, ../architecture/decisions/0001-use-a-thing.md, business-rules/0001-a.md, ../guide.md]`,
+          "depends-on": `[0002-b.md, ../architecture/decisions/0001-use-a-thing.md, AGENTS.md]`,
+          rules: "[business-rules/0001-a.md, 0002-b.md]",
+        }),
+        [`${requirements}/AGENTS.md`]: "# Rules\n",
+        [`${requirements}/0002-b.md`]: requirement({ id: "REQ-0002" }),
+        [`${rules}/0001-a.md`]: rule(),
+      }),
+      {
+        exitCode: 1,
+        findings: [
+          [
+            "record-link",
+            `${requirements}/0001-a.md`,
+            `derives-from: ${rules}/0001-a.md is a business rule; must be a requirement or an ADR`,
+          ],
+          [
+            "record-link",
+            `${requirements}/0001-a.md`,
+            "derives-from: docs/guide.md is no record; must be a requirement or an ADR",
+          ],
+          [
+            "record-link",
+            `${requirements}/0001-a.md`,
+            `depends-on: ${adrPath} is an ADR; must be a requirement`,
+          ],
+          [
+            "record-link",
+            `${requirements}/0001-a.md`,
+            `depends-on: ${requirements}/AGENTS.md is no record; must be a requirement`,
+          ],
+          [
+            "record-link",
+            `${requirements}/0001-a.md`,
+            `rules: ${requirements}/0002-b.md is a requirement; must be a business rule`,
+          ],
+        ],
+      },
+    );
+  });
+
+  test("reports a superseded-by to a different kind of record or to itself", async () => {
+    assert.deepEqual(
+      await linkFindings({
+        [`${requirements}/0001-a.md`]: requirement({
+          status: "superseded",
+          "superseded-by": "0001-a.md",
+        }),
+        [`${requirements}/0002-b.md`]: requirement({
+          id: "REQ-0002",
+          status: "superseded",
+          "superseded-by": "business-rules/0001-a.md",
+        }),
+        [`${requirements}/0003-c.md`]: requirement({
+          id: "REQ-0003",
+          status: "superseded",
+          "superseded-by": "0004-d.md",
+        }),
+        [`${requirements}/0004-d.md`]: requirement({ id: "REQ-0004" }),
+        [`${rules}/0001-a.md`]: rule({
+          status: "superseded",
+          "superseded-by": "../0004-d.md",
+        }),
+        [`${rules}/0002-b.md`]: rule({
+          id: "BR-0002",
+          status: "superseded",
+          "superseded-by": "0002-b.md",
+        }),
+        [`${rules}/0003-c.md`]: rule({
+          id: "BR-0003",
+          status: "superseded",
+          "superseded-by": "0001-a.md",
+        }),
+      }),
+      {
+        exitCode: 1,
+        findings: [
+          [
+            "record-link",
+            `${requirements}/0001-a.md`,
+            "superseded-by: Names the record itself; must name the record that replaced it",
+          ],
+          [
+            "record-link",
+            `${requirements}/0002-b.md`,
+            `superseded-by: ${rules}/0001-a.md is a business rule; must be a requirement`,
+          ],
+          [
+            "record-link",
+            `${rules}/0001-a.md`,
+            `superseded-by: ${requirements}/0004-d.md is a requirement; must be a business rule`,
+          ],
+          [
+            "record-link",
+            `${rules}/0002-b.md`,
+            "superseded-by: Names the record itself; must name the record that replaced it",
+          ],
+        ],
+      },
+    );
+  });
+
+  test("reports a link field naming a record that git doesn't track", async () => {
+    assert.deepEqual(
+      await linkFindings({
+        [`${requirements}/0001-a.md`]: requirement({
+          "depends-on": "[0009-gone.md, 0010-%zz.md]",
+          rules: "[business-rules/0009-gone.md]",
+        }),
+        [`${rules}/0001-a.md`]: rule({
+          source: "../../architecture/decisions/0009-gone.md",
+        }),
+      }),
+      {
+        exitCode: 1,
+        findings: [
+          [
+            "record-link",
+            `${requirements}/0001-a.md`,
+            `depends-on: No file at ${requirements}/0009-gone.md that git tracks`,
+          ],
+          [
+            "record-link",
+            `${requirements}/0001-a.md`,
+            "depends-on: The link is not valid percent-encoding",
+          ],
+          [
+            "record-link",
+            `${requirements}/0001-a.md`,
+            `rules: No file at ${rules}/0009-gone.md that git tracks`,
+          ],
+          [
+            "record-link",
+            `${rules}/0001-a.md`,
+            "source: No file at docs/architecture/decisions/0009-gone.md that git tracks",
+          ],
+        ],
+      },
+    );
+  });
+
+  test("reports a cycle in depends-on, including a requirement that depends on itself", async () => {
+    assert.deepEqual(
+      await linkFindings({
+        [`${requirements}/0001-a.md`]: requirement({
+          "depends-on": "[0002-b.md]",
+        }),
+        [`${requirements}/0002-b.md`]: requirement({
+          id: "REQ-0002",
+          "depends-on": "[0005-e.md, 0003-c.md]",
+        }),
+        [`${requirements}/0003-c.md`]: requirement({
+          id: "REQ-0003",
+          "depends-on": "[0001-a.md]",
+        }),
+        [`${requirements}/0004-d.md`]: requirement({
+          id: "REQ-0004",
+          "depends-on": "[0004-d.md]",
+        }),
+        [`${requirements}/0005-e.md`]: requirement({ id: "REQ-0005" }),
+        [`${requirements}/0006-f.md`]: requirement({
+          id: "REQ-0006",
+          "depends-on": "[0001-a.md, 0005-e.md]",
+        }),
+      }),
+      {
+        exitCode: 1,
+        findings: [
+          [
+            "depends-on-cycle",
+            `${requirements}/0001-a.md`,
+            `depends-on: Forms a cycle, ${requirements}/0001-a.md → ${requirements}/0002-b.md → ${requirements}/0003-c.md → ${requirements}/0001-a.md, so the requirements can't be ordered`,
+          ],
+          [
+            "depends-on-cycle",
+            `${requirements}/0004-d.md`,
+            `depends-on: Forms a cycle, ${requirements}/0004-d.md → ${requirements}/0004-d.md, so the requirements can't be ordered`,
+          ],
+        ],
+      },
+    );
+  });
+
+  test("reports a constraint with neither a business rule in rules nor an ADR in derives-from", async () => {
+    const constraint = (id: string, fields: Record<string, string> = {}) =>
+      requirement({ id, category: "constraint", ...fields });
+    assert.deepEqual(
+      await linkFindings({
+        [adrPath]: proposedAdr,
+        [`${rules}/0001-a.md`]: rule(),
+        [`${requirements}/0001-a.md`]: constraint("REQ-0001"),
+        [`${requirements}/0002-b.md`]: constraint("REQ-0002", {
+          "derives-from": "[0001-a.md]",
+          "depends-on": "[0001-a.md]",
+        }),
+        [`${requirements}/0003-c.md`]: constraint("REQ-0003", {
+          rules: "[business-rules/0001-a.md]",
+        }),
+        [`${requirements}/0004-d.md`]: constraint("REQ-0004", {
+          "derives-from":
+            "[0001-a.md, ../architecture/decisions/0001-use-a-thing.md]",
+        }),
+        [`${requirements}/0005-e.md`]: requirement({ id: "REQ-0005" }),
+        [`${requirements}/0006-f.md`]: constraint("REQ-0006", {
+          "derives-from": "[business-rules/0001-a.md]",
+        }),
+      }),
+      {
+        exitCode: 1,
+        findings: [
+          [
+            "constraint-source",
+            `${requirements}/0001-a.md`,
+            "category: A constraint names its source, a business rule in rules or an ADR in derives-from",
+          ],
+          [
+            "constraint-source",
+            `${requirements}/0002-b.md`,
+            "category: A constraint names its source, a business rule in rules or an ADR in derives-from",
+          ],
+          [
+            "record-link",
+            `${requirements}/0006-f.md`,
+            `derives-from: ${rules}/0001-a.md is a business rule; must be a requirement or an ADR`,
+          ],
+          [
+            "constraint-source",
+            `${requirements}/0006-f.md`,
+            "category: A constraint names its source, a business rule in rules or an ADR in derives-from",
+          ],
+        ],
+      },
+    );
+  });
+
+  test("reports a requirement or business rule linking to a landed spec or a spec's issue, in front matter or body", async () => {
+    const otherSpecIssue =
+      "https://github.com/rehbeinjarrod/scorpion/issues/97";
+    assert.deepEqual(
+      await linkFindings({
+        [specPath]: landedSpec,
+        [adrPath]: `${proposedAdr}\nFrom [the spec](../../specs/a-thing.md).\n`,
+        "docs/architecture/decisions/0002-use-another.md": adr(
+          otherSpecIssue,
+          "proposed",
+        ),
+        "docs/guide.md": `${guide}\n[spec](specs/a-thing.md) and [issue](${issueUrl}).\n`,
+        [`${requirements}/0001-a.md`]: `${requirement({
+          "derives-from": "[../specs/a-thing.md]",
+        })}\nSee [the spec](../specs/a-thing.md), [its issue](${issueUrl}/) and [another](${specIssueUrl}#issuecomment-1).\n\n<${otherSpecIssue}>\n\nAnd [a decision](https://github.com/rehbeinjarrod/scorpion/issues/5), [a redirect](https://example.com/r?to=${issueUrl}).\n`,
+        [`${rules}/0001-a.md`]: rule({ source: "../../specs/a-thing.md" }),
+        [`${rules}/0002-b.md`]: rule({ id: "BR-0002" }),
+        [`${rules}/0003-c.md`]: rule({
+          id: "BR-0003",
+          source: `"${specIssueUrl}"`,
+        }),
+        [`${rules}/0004-d.md`]: rule({
+          id: "BR-0004",
+          source: '"https://github.com/rehbeinjarrod/scorpion/issues/5"',
+        }),
+      }),
+      {
+        exitCode: 1,
+        findings: [
+          [
+            "spec-link",
+            `${requirements}/0001-a.md`,
+            `derives-from: ${specPath} is a spec; a requirement or business rule never names one`,
+          ],
+          [
+            "spec-link",
+            `${requirements}/0001-a.md:15`,
+            `${specPath} is a spec; a requirement or business rule never names one`,
+          ],
+          [
+            "spec-link",
+            `${requirements}/0001-a.md:15`,
+            `${issueUrl}/ is a spec's issue; a requirement or business rule never names one`,
+          ],
+          [
+            "spec-link",
+            `${requirements}/0001-a.md:15`,
+            `${specIssueUrl}#issuecomment-1 is a spec's issue; a requirement or business rule never names one`,
+          ],
+          [
+            "spec-link",
+            `${requirements}/0001-a.md:17`,
+            `${otherSpecIssue} is a spec's issue; a requirement or business rule never names one`,
+          ],
+          [
+            "spec-link",
+            `${rules}/0001-a.md`,
+            `source: ${specPath} is a spec; a requirement or business rule never names one`,
+          ],
+          [
+            "spec-link",
+            `${rules}/0002-b.md`,
+            `source: ${issueUrl} is a spec's issue; a requirement or business rule never names one`,
+          ],
+          [
+            "spec-link",
+            `${rules}/0003-c.md`,
+            `source: ${specIssueUrl} is a spec's issue; a requirement or business rule never names one`,
+          ],
+        ],
+      },
+    );
+  });
+  test("reports a spec link in the body of a record that breaks its schema", async () => {
+    const result = await check(
+      await docsRepo({
+        [specPath]: landedSpec,
+        [`${requirements}/0001-a.md`]: `${requirement({ priority: "high" })}\nSee [the spec](../specs/a-thing.md).\n`,
+      }),
+    );
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file]),
+      [
+        ["front-matter", `${requirements}/0001-a.md`],
+        ["spec-link", `${requirements}/0001-a.md`],
+      ],
+    );
   });
 });
 
