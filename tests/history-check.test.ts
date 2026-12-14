@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
@@ -199,6 +199,30 @@ describe("history check: ADRs", () => {
         [],
       );
       assert.deepEqual(
+        await changed(before.replace(landedPath, "../../specs/moved.md")),
+        [],
+      );
+      const named = adrText(status, {
+        text: `${body}See notes.md for more.\n`,
+      });
+      assert.deepEqual(
+        await findingsFor(
+          { [adrPath]: named },
+          { [adrPath]: named.replace("notes.md", "other.md") },
+        ),
+        adrFinding,
+      );
+      const undefinedText = adrText(status, {
+        text: `${body}It was undefined.\n`,
+      });
+      assert.deepEqual(
+        await findingsFor(
+          { [adrPath]: undefinedText },
+          { [adrPath]: undefinedText.replace(" undefined", "") },
+        ),
+        adrFinding,
+      );
+      assert.deepEqual(
         await changed(before.replace("We chose", "We didn't choose")),
         adrFinding,
       );
@@ -355,6 +379,441 @@ code][code] and <https://example.com/a>.
   });
 });
 
+const recordStatuses = ["draft", "approved", "superseded", "retired"];
+
+const allowedRecordMoves: Record<string, string[]> = {
+  new: ["draft"],
+  draft: ["draft", "approved", "retired", "deleted"],
+  approved: ["approved", "superseded", "retired"],
+  superseded: ["superseded"],
+  retired: ["retired"],
+};
+
+const recordBody = `# Thing
+
+## Need
+
+The product [does a thing](../guides/thing.md).
+
+## Rationale
+
+Because it must.
+`;
+
+const records = {
+  requirement: {
+    rule: "requirement-history",
+    path: "docs/requirements/0001-thing.md",
+    front: `type: requirement
+id: REQ-0001
+level: solution
+category: non-functional
+quality: reliability
+priority: must
+originator: Test
+status: STATUS
+date: 2026-12-04
+derives-from:
+  - ../architecture/decisions/0002-thing.md
+depends-on:
+  - 0002-other.md
+rules: [business-rules/0001-rule.md]
+tags: [requirement]`,
+  },
+  "business rule": {
+    rule: "business-rule-history",
+    path: "docs/requirements/business-rules/0001-rule.md",
+    front: `type: business-rule
+id: BR-0001
+originator: Test
+status: STATUS
+source: "${issueUrl}"
+date: 2026-12-04
+tags: [business-rule]`,
+  },
+} as const;
+
+type RecordKind = keyof typeof records;
+
+function recordText(
+  kind: RecordKind,
+  status: string,
+  { text = recordBody } = {},
+) {
+  const successor =
+    status === "superseded" ? "\nsuperseded-by: 0003-successor.md" : "";
+  const front = records[kind].front.replace("STATUS", `${status}${successor}`);
+  return `---\n${front}\n---\n\n${text}`;
+}
+
+const movedLink = (text: string) =>
+  text.replace("guides/thing.md", "guides/moved.md");
+
+async function eachKind(
+  check: (record: {
+    rule: string;
+    path: string;
+    finding: string[][];
+    text: (status: string, options?: { text?: string }) => string;
+    changed: (before: string, after: string) => Promise<string[][]>;
+  }) => Promise<void>,
+) {
+  for (const kind of Object.keys(records) as RecordKind[]) {
+    const { rule, path } = records[kind];
+    await check({
+      rule,
+      path,
+      finding: [[rule, path]],
+      text: (status, options) => recordText(kind, status, options),
+      changed: (before, after) =>
+        findingsFor({ [path]: before }, { [path]: after }),
+    });
+  }
+}
+
+describe("history check: requirements and business rules", () => {
+  test("only the record moves in the spec's table pass, of every pair of statuses, new and deleted included", async () => {
+    await eachKind(async ({ rule, path, text }) => {
+      const before: Files = { "README.md": "repo\n" };
+      const after: Files = {};
+      const expected: string[] = [];
+      const folder = posix.dirname(path);
+      for (const from of ["new", ...recordStatuses]) {
+        for (const to of [...recordStatuses, "deleted"]) {
+          if (from === "new" && to === "deleted") continue;
+          const file = `${folder}/${from}-${to}.md`;
+          const body = from === to ? movedLink(recordBody) : recordBody;
+          before[file] = from === "new" ? null : text(from);
+          after[file] = to === "deleted" ? null : text(to, { text: body });
+          if (!allowedRecordMoves[from]?.includes(to)) expected.push(file);
+        }
+      }
+      assert.deepEqual(
+        await findingsFor(before, after),
+        expected.sort().map((file) => [rule, file]),
+      );
+    });
+  });
+
+  test("a draft record may be edited as it stays a draft, is retired or is deleted", async () => {
+    await eachKind(async ({ path, text }) => {
+      const reworked = text("draft", { text: "# Thing\n\nReworked.\n" })
+        .replace("2026-12-04", "2026-12-05")
+        .replace("Test", "Someone");
+      for (const after of [
+        reworked,
+        reworked.replace("status: draft", "status: retired"),
+        null,
+      ]) {
+        assert.deepEqual(
+          await findingsFor({ [path]: text("draft") }, { [path]: after }),
+          [],
+          String(after),
+        );
+      }
+    });
+  });
+
+  test("approving a draft record may change nothing but its status line", async () => {
+    await eachKind(async ({ finding, text, changed }) => {
+      const approved = text("approved");
+      assert.deepEqual(await changed(text("draft"), approved), []);
+      for (const after of [
+        approved.replace("Because it must.", "Because it should."),
+        approved.replace("2026-12-04", "2026-12-05"),
+        approved.replace("tags:", "extra: line\ntags:"),
+        approved.replace("status: approved", "status: approved\n  extra: x"),
+        approved.replace("status: approved", "status: approved\n- junk"),
+        movedLink(approved),
+      ]) {
+        assert.deepEqual(await changed(text("draft"), after), finding, after);
+      }
+    });
+  });
+
+  test("superseding an approved record may change its status line and add superseded-by, and nothing else", async () => {
+    await eachKind(async ({ finding, text, changed }) => {
+      const superseded = text("superseded");
+      assert.deepEqual(await changed(text("approved"), superseded), []);
+      for (const after of [
+        superseded.replace("Because it must.", "Because it did."),
+        superseded.replace("Test", "Someone"),
+        movedLink(superseded),
+      ]) {
+        assert.deepEqual(
+          await changed(text("approved"), after),
+          finding,
+          after,
+        );
+      }
+    });
+  });
+
+  test("retiring an approved record may change nothing but its status line", async () => {
+    await eachKind(async ({ finding, text, changed }) => {
+      const retired = text("retired");
+      assert.deepEqual(await changed(text("approved"), retired), []);
+      for (const after of [
+        retired.replace("Because it must.", "Because it did."),
+        retired.replace("status: retired", "status: retired\nextra: line"),
+        movedLink(retired),
+      ]) {
+        assert.deepEqual(
+          await changed(text("approved"), after),
+          finding,
+          after,
+        );
+      }
+    });
+  });
+
+  test("a superseded or retired record can't be edited, but for a link's target", async () => {
+    await eachKind(async ({ finding, text, changed }) => {
+      for (const status of ["superseded", "retired"]) {
+        const before = text(status);
+        assert.deepEqual(await changed(before, movedLink(before)), [], status);
+        const successorMoved = before.replace("0003-successor", "0003-moved");
+        assert.deepEqual(await changed(before, successorMoved), [], status);
+        const quoted = before.replace(
+          "status: superseded",
+          'status: superseded\nnote: "a.md#top"',
+        );
+        assert.deepEqual(
+          await changed(quoted, quoted.replace("a.md#top", "b.md#end")),
+          [],
+          status,
+        );
+        for (const after of [
+          before.replace("Because it must.", "Because it did."),
+          before.replace("2026-12-04", "2026-12-05"),
+          before.replace("tags:", "extra: line\ntags:"),
+        ]) {
+          assert.deepEqual(await changed(before, after), finding, after);
+        }
+      }
+    });
+  });
+
+  test("a settled record can't be renamed, but a draft can", async () => {
+    await eachKind(async ({ rule, path, text }) => {
+      const renamed = path.replace("0001-", "0002-");
+      const rename = (before: string) =>
+        findingsFor({ [path]: before }, { [path]: null, [renamed]: before });
+      assert.deepEqual(await rename(text("approved")), [
+        [rule, path],
+        [rule, renamed],
+      ]);
+      assert.deepEqual(await rename(text("draft")), []);
+    });
+  });
+
+  test("a record whose status can't be read is a finding", async () => {
+    await eachKind(async ({ finding, text, changed }) => {
+      for (const after of [
+        recordBody,
+        text("accepted"),
+        text("[approved"),
+        "---\n- a\n---\n",
+      ]) {
+        assert.deepEqual(await changed(text("draft"), after), finding, after);
+      }
+    });
+  });
+});
+
+describe("history check: approved records", () => {
+  const { rule, path } = records.requirement;
+  const approved = recordText("requirement", "approved");
+  const changed = (after: string) =>
+    findingsFor({ [path]: approved }, { [path]: after });
+
+  test("an approved requirement may change its priority, category, quality and depends-on, and its links' targets", async () => {
+    for (const after of [
+      approved.replace("priority: must", "priority: should"),
+      approved.replace("quality: reliability", "quality: safety"),
+      approved
+        .replace("category: non-functional", "category: functional")
+        .replace("quality: reliability\n", ""),
+      approved.replace("  - 0002-other.md", "  - 0002-other.md\n  - 0004-x.md"),
+      approved.replace("depends-on:\n  - 0002-other.md\n", ""),
+      approved.replace(
+        "depends-on:\n  - 0002-other.md",
+        "depends-on: [0004-x.md]",
+      ),
+      movedLink(approved.replace("priority: must", "priority: could")),
+      approved.replace("decisions/0002-thing.md", "decisions/0003-thing.md"),
+      approved.replace("business-rules/0001", "business-rules/0002"),
+    ]) {
+      assert.deepEqual(await changed(after), [], after);
+    }
+  });
+
+  test("an approved requirement may change nothing else", async () => {
+    for (const after of [
+      approved.replace("Because it must.", "Because it should."),
+      approved.replace("Need", "Needs"),
+      approved.replace("originator: Test", "originator: Someone"),
+      approved.replace("level: solution", "level: transition"),
+      approved.replace("  - ../architecture/decisions/0002-thing.md\n", ""),
+      approved.replace(
+        "0001-rule.md]",
+        "0001-rule.md, business-rules/0002.md]",
+      ),
+      approved.replace("tags: [requirement]", "tags: [requirement, more]"),
+      approved.replace("priority: must", "priority: should\nextra: line"),
+      `${approved}\npriority: could\n`,
+    ]) {
+      assert.deepEqual(await changed(after), [[rule, path]], after);
+    }
+  });
+
+  test("an approved business rule may change only its links' targets", async () => {
+    const { rule, path } = records["business rule"];
+    const rule0 = recordText("business rule", "approved");
+    const changedRule = (after: string) =>
+      findingsFor({ [path]: rule0 }, { [path]: after });
+    assert.deepEqual(await changedRule(movedLink(rule0)), []);
+    const fromAdr = rule0.replace(
+      `"${issueUrl}"`,
+      "../../architecture/decisions/0002-thing.md",
+    );
+    assert.deepEqual(
+      await findingsFor(
+        { [path]: fromAdr },
+        { [path]: fromAdr.replace("0002-thing", "0003-thing") },
+      ),
+      [],
+    );
+    for (const after of [
+      rule0.replace("Because it must.", "Because it should."),
+      rule0.replace("originator: Test", "originator: Someone"),
+      rule0.replace("issues/1", "issues/2"),
+      rule0.replace("tags:", "priority: must\ntags:"),
+    ]) {
+      assert.deepEqual(await changedRule(after), [[rule, path]], after);
+    }
+  });
+
+  test("the rules files in docs/requirements/ may change", async () => {
+    const paths = [
+      "docs/requirements/AGENTS.md",
+      "docs/requirements/business-rules/AGENTS.md",
+    ];
+    const all = (text: string) =>
+      Object.fromEntries(paths.map((file) => [file, text]));
+    assert.deepEqual(await findingsFor(all("a\n"), all("b\n")), []);
+  });
+});
+
+describe("history check: a landed spec's requirements", () => {
+  const specPath = "docs/specs/thing.md";
+  const specFinding = [["landed-spec-history", specPath]];
+  const spec = (front: string, prose: string) => `---
+type: spec
+status: built
+date: 2026-12-04
+issue: "${issueUrl}"
+${front}tags: [spec]
+---
+
+# Thing
+
+${prose}
+
+See [the guide](../guides/thing.md).
+`;
+  const sentence = "It names no requirements.";
+  const written = `Written from [an issue](${issueUrl}).`;
+  const unlinked = spec("", `${written} ${sentence}`);
+  const linked = (...paths: string[]) =>
+    `requirements:\n${paths.map((p) => `  - ../requirements/${p}\n`).join("")}`;
+  const changed = (before: string, after: string) =>
+    findingsFor({ [specPath]: before }, { [specPath]: after });
+
+  test("a landed spec may gain requirements and delete the sentence saying it names none", async () => {
+    for (const after of [
+      spec(linked("0001-a.md"), `${written} ${sentence}`),
+      spec(linked("0001-a.md", "0002-b.md"), written),
+      spec("requirements: [../requirements/0001-a.md]\n", written),
+      spec(linked("0001-a.md"), written).replace(
+        "guides/thing.md",
+        "guides/moved.md",
+      ),
+    ]) {
+      assert.deepEqual(await changed(unlinked, after), [], after);
+    }
+  });
+
+  test("a landed spec may delete the sentence when it is a paragraph of its own", async () => {
+    assert.deepEqual(
+      await changed(
+        spec("", `${written}\n\n${sentence}`),
+        spec(linked("0001-a.md"), written),
+      ),
+      [],
+    );
+  });
+
+  test("a landed spec may delete the sentence at the start of a line, or in a file with CRLF line endings", async () => {
+    const crlf = (text: string) => text.replaceAll("\n", "\r\n");
+    for (const [before, after] of [
+      [
+        spec("", `${written}\n${sentence}\nMore.`),
+        spec(linked("0001-a.md"), `${written}\nMore.`),
+      ],
+      [
+        spec("", `${written}\n\n${sentence}\nMore.`),
+        spec(linked("0001-a.md"), `${written}\n\nMore.`),
+      ],
+      [spec("", `${sentence} ${written}`), spec(linked("0001-a.md"), written)],
+      [crlf(unlinked), crlf(spec(linked("0001-a.md"), written))],
+      [
+        crlf(spec("", `${written}\n\n${sentence}`)),
+        crlf(spec(linked("0001-a.md"), written)),
+      ],
+    ] as const) {
+      assert.deepEqual(await changed(before, after), [], after);
+    }
+  });
+
+  test("a landed spec's requirements list may only grow", async () => {
+    const before = spec(linked("0001-a.md", "0002-b.md"), written);
+    assert.deepEqual(
+      await changed(
+        before,
+        spec(linked("0001-a.md", "0003-c.md", "0002-b.md"), written),
+      ),
+      [],
+    );
+    for (const after of [
+      spec(linked("0002-b.md", "0001-a.md", "0003-c.md"), written),
+      spec(linked("0001-a.md"), written),
+      spec(linked("0001-a.md", "0009-b.md"), written),
+      spec("", written),
+      spec("requirements: none\n", written),
+    ]) {
+      assert.deepEqual(await changed(before, after), specFinding, after);
+    }
+  });
+
+  test("any other change to a landed spec gaining requirements is a finding", async () => {
+    for (const after of [
+      spec(linked("0001-a.md"), `${written} It names one requirement.`),
+      spec(linked("0001-a.md"), `${written} ${sentence} ${sentence}`),
+      spec(linked("0001-a.md"), "Written from nowhere."),
+      spec(linked("0001-a.md"), `${written}\n\n`),
+      spec(`${linked("0001-a.md")}extra: line\n`, written),
+      spec(linked("0001-a.md"), written).replace("2026-12-04", "2026-12-05"),
+    ]) {
+      assert.deepEqual(await changed(unlinked, after), specFinding, after);
+    }
+    assert.deepEqual(
+      await changed(spec("", written), spec("", `${written} ${sentence}`)),
+      specFinding,
+    );
+  });
+});
+
 describe("history check: the plugin's version", () => {
   const manifestPath = "plugin/.claude-plugin/plugin.json";
   const skillPath = "plugin/skills/thing/SKILL.md";
@@ -454,17 +913,17 @@ describe("history check: the command", () => {
       [
         { [adrPath]: adrText("accepted") },
         { [adrPath]: adrText("accepted", { text: "# Other\n" }) },
-        "An ADR that is accepted may change only its links' targets",
+        "An ADR that is accepted may only change its links' targets",
       ],
       [
         { [adrPath]: adrText("proposed", { spec: issueUrl }) },
         { [adrPath]: adrText("accepted", { text: "# Other\n" }) },
-        "An ADR going from proposed to accepted may change only its `status` and `spec` front-matter lines",
+        "An ADR going from proposed to accepted may only change its `status` and `spec` front-matter entries",
       ],
       [
         { [adrPath]: adrText("accepted") },
         { [adrPath]: adrText("superseded by ADR-0010", { text: "# Other\n" }) },
-        "An ADR going from accepted to superseded may change only its `status` front-matter line",
+        "An ADR going from accepted to superseded may only change its `status` front-matter entry",
       ],
       [
         { [adrPath]: adrText("unknown") },
@@ -479,7 +938,37 @@ describe("history check: the command", () => {
       [
         { [specPath]: spec("# Thing\n") },
         { [specPath]: spec("# Other\n") },
-        "A landed spec that is landed may change only its links' targets",
+        'A landed spec that is landed may only add to its `requirements` list, delete the sentence "It names no requirements." and change its links\' targets',
+      ],
+      [
+        { [records.requirement.path]: recordText("requirement", "approved") },
+        {
+          [records.requirement.path]: recordText("requirement", "approved", {
+            text: "# Other\n",
+          }),
+        },
+        "A requirement that is approved may only change its `priority`, `category`, `quality` and `depends-on` front-matter entries and its links' targets",
+      ],
+      [
+        { [records.requirement.path]: recordText("requirement", "approved") },
+        { [records.requirement.path]: recordText("requirement", "draft") },
+        "A requirement can't go from approved to draft",
+      ],
+      [
+        {
+          [records["business rule"].path]: recordText(
+            "business rule",
+            "approved",
+          ),
+        },
+        {
+          [records["business rule"].path]: recordText(
+            "business rule",
+            "superseded",
+            { text: "# Other\n" },
+          ),
+        },
+        "A business rule going from approved to superseded may only change its `status` and `superseded-by` front-matter entries",
       ],
     ];
     for (const [before, after, message] of cases) {
