@@ -131,7 +131,7 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
 
     assert.match(
       text,
-      /`approved`: never edit it\. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed\. In the old record change only `status`, to `superseded`, and add `superseded-by` linking the new one\./,
+      /`approved`: never edit its body\. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed\. In the old record change only `status`, to `superseded`, and add `superseded-by` linking the new one\./,
     );
     assert.match(
       text,
@@ -148,12 +148,12 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
   });
 
   test("the promote skill's examples name a numbered requirement", () => {
-    const paths = [
+    const files = [
       ...skill().matchAll(/requirements\/(?!AGENTS\.md)([^`)\s]+\.md)/g),
     ].map(([, file]) => file);
 
-    assert.ok(paths.length > 0, "the promote skill names no requirement file");
-    for (const file of paths)
+    assert.ok(files.length > 0, "the promote skill names no requirement file");
+    for (const file of files)
       assert.match(file ?? "", /^(?:NNNN-<slug>|\d{4}-[a-z0-9-]+)\.md$/);
   });
 

@@ -78,7 +78,7 @@ Every finding keeps its primary-source link. Keep `raw` as plain paths, and link
 A project's `objective` is one fixed link to the build outcome it serves, and nothing else:
 
 - a spec's GitHub issue URL, such as `https://github.com/rehbeinjarrod/scorpion/issues/1`; or
-- a relative path from the page to a requirement, an ADR or a landed spec, such as `../../requirements/capture-requirements.md`, `../../architecture/decisions/0003-zod-as-the-schema-source.md` or `../../specs/research-wiki.md`.
+- a relative path from the page to a requirement, an ADR or a landed spec, such as `../../requirements/0001-every-source-enters-research-through-a-recorded-capture.md`, `../../architecture/decisions/0003-zod-as-the-schema-source.md` or `../../specs/research-wiki.md`.
 
 It names the outcome and never tracks progress towards it, so it doesn't change as the build moves on.
 

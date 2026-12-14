@@ -46,7 +46,7 @@ Write the doc in the conversation first, and show it:
 - **New requirement**: start from `docs/templates/docs/requirement.md`, at `docs/requirements/NNNN-<slug>.md` with the next unused four-digit number in that folder, and `id: REQ-NNNN` matching it. Read `docs/requirements/AGENTS.md`: it is the authority for the record's name, front matter and body. Fill every placeholder: the number, the operator as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. The body has the rules' four sections, Need, Rationale, Acceptance criteria and Sources, with the restated finding and its primary source under Sources.
 - **Existing requirement**: read its `status` first.
   - `draft`: change only what the finding adds, and leave its `status` for the operator.
-  - `approved`: never edit it. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. In the old record change only `status`, to `superseded`, and add `superseded-by` linking the new one.
+  - `approved`: never edit its body. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. In the old record change only `status`, to `superseded`, and add `superseded-by` linking the new one.
   - `superseded` or `retired`: stop and say so. Offer the requirement that superseded it, or a new requirement.
 - **New ADR**: start from `docs/templates/docs/adr.md`, at `docs/architecture/decisions/NNNN-kebab-title.md` with the next unused number, `status: proposed` and today in `date`. Keep only the sections with something non-obvious to say, and list a rejected option only with its reason.
 

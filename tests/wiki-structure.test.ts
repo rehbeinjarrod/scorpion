@@ -164,7 +164,7 @@ describe("wiki lint: a project's objective is one fixed link", () => {
   test("an objective that links to a spec's issue URL, a requirement, an ADR or a landed spec passes", async () => {
     for (const objective of [
       "https://github.com/rehbeinjarrod/scorpion/issues/1",
-      "../../requirements/capture-requirements.md",
+      "../../requirements/0001-every-source-enters-research-through-a-recorded-capture.md",
       "../../architecture/decisions/0003-zod-as-the-schema-source.md",
       "../../specs/research-wiki.md",
     ]) {
