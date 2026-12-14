@@ -202,6 +202,26 @@ describe("history check: ADRs", () => {
         await changed(before.replace(landedPath, "../../specs/moved.md")),
         [],
       );
+      const named = adrText(status, {
+        text: `${body}See notes.md for more.\n`,
+      });
+      assert.deepEqual(
+        await findingsFor(
+          { [adrPath]: named },
+          { [adrPath]: named.replace("notes.md", "other.md") },
+        ),
+        adrFinding,
+      );
+      const undefinedText = adrText(status, {
+        text: `${body}It was undefined.\n`,
+      });
+      assert.deepEqual(
+        await findingsFor(
+          { [adrPath]: undefinedText },
+          { [adrPath]: undefinedText.replace(" undefined", "") },
+        ),
+        adrFinding,
+      );
       assert.deepEqual(
         await changed(before.replace("We chose", "We didn't choose")),
         adrFinding,
@@ -554,6 +574,15 @@ describe("history check: requirements and business rules", () => {
         assert.deepEqual(await changed(before, movedLink(before)), [], status);
         const successorMoved = before.replace("0003-successor", "0003-moved");
         assert.deepEqual(await changed(before, successorMoved), [], status);
+        const quoted = before.replace(
+          "status: superseded",
+          'status: superseded\nnote: "a.md#top"',
+        );
+        assert.deepEqual(
+          await changed(quoted, quoted.replace("a.md#top", "b.md#end")),
+          [],
+          status,
+        );
         for (const after of [
           before.replace("Because it must.", "Because it did."),
           before.replace("2026-12-04", "2026-12-05"),
@@ -728,6 +757,14 @@ See [the guide](../guides/thing.md).
   test("a landed spec may delete the sentence at the start of a line, or in a file with CRLF line endings", async () => {
     const crlf = (text: string) => text.replaceAll("\n", "\r\n");
     for (const [before, after] of [
+      [
+        spec("", `${written}\n${sentence}\nMore.`),
+        spec(linked("0001-a.md"), `${written}\nMore.`),
+      ],
+      [
+        spec("", `${written}\n\n${sentence}\nMore.`),
+        spec(linked("0001-a.md"), `${written}\n\nMore.`),
+      ],
       [spec("", `${sentence} ${written}`), spec(linked("0001-a.md"), written)],
       [crlf(unlinked), crlf(spec(linked("0001-a.md"), written))],
       [
