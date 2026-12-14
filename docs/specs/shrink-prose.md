@@ -3,12 +3,19 @@ type: spec
 status: built
 date: 2026-12-10
 issue: "https://github.com/rehbeinjarrod/scorpion/issues/267"
+requirements:
+  - ../requirements/0015-every-checkable-rule-has-one-tested-enforcer.md
+  - ../requirements/0018-generated-output-never-drifts-from-its-source.md
+  - ../requirements/0019-agent-instructions-carry-only-what-no-check-holds.md
+  - ../requirements/0022-costly-or-destructive-operations-are-safe-by-default.md
+  - ../requirements/0027-what-the-product-does-is-discoverable-by-feature.md
+  - ../requirements/0033-hooks-follow-the-hook-protocol-and-are-never-the-sole-enforcer.md
 tags: [spec, comments, agent-instructions, command-usage]
 ---
 
 # Shrink prose
 
-Slice 5 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 5: write the shrink-prose spec issue](https://github.com/rehbeinjarrod/scorpion/issues/215), from the decisions in [Slice 5: what shrinking prose removes](https://github.com/rehbeinjarrod/scorpion/issues/213) and the refinements in [Slice 5: pool and promote the shrink-prose research](https://github.com/rehbeinjarrod/scorpion/issues/214), refined by its grilling. It names no requirements.
+Slice 5 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 5: write the shrink-prose spec issue](https://github.com/rehbeinjarrod/scorpion/issues/215), from the decisions in [Slice 5: what shrinking prose removes](https://github.com/rehbeinjarrod/scorpion/issues/213) and the refinements in [Slice 5: pool and promote the shrink-prose research](https://github.com/rehbeinjarrod/scorpion/issues/214), refined by its grilling.
 
 ## Problem Statement
 

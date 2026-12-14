@@ -3,12 +3,19 @@ type: spec
 status: built
 date: 2026-12-10
 issue: "https://github.com/rehbeinjarrod/scorpion/issues/321"
+requirements:
+  - ../requirements/0014-red-work-cannot-move-on.md
+  - ../requirements/0018-generated-output-never-drifts-from-its-source.md
+  - ../requirements/0025-results-are-reproducible-everywhere.md
+  - ../requirements/0026-the-public-repo-is-hardened.md
+  - ../requirements/0032-the-product-ships-as-a-plugin-that-installs-and-updates-cleanly.md
+  - ../requirements/0038-apache-2-0-with-bundled-notices-shipped.md
 tags: [spec, licensing, repo-settings, ci]
 ---
 
 # Go public
 
-Moved out of the [trust pyramid map](https://github.com/rehbeinjarrod/scorpion/issues/72) as a spec of its own, because the free Actions minutes are running short. Written from the grilling of [What does going public take, and what changes then?](https://github.com/rehbeinjarrod/scorpion/issues/268), on the research pooled in the local wiki project `projects/setting-the-repository-to-public.md`. It names no requirements.
+Moved out of the [trust pyramid map](https://github.com/rehbeinjarrod/scorpion/issues/72) as a spec of its own, because the free Actions minutes are running short. Written from the grilling of [What does going public take, and what changes then?](https://github.com/rehbeinjarrod/scorpion/issues/268), on the research pooled in the local wiki project `projects/setting-the-repository-to-public.md`.
 
 ## Problem Statement
 

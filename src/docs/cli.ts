@@ -54,7 +54,8 @@ requirement, rules a business rule, and superseded-by another record of the
 same kind. depends-on must form no cycle, and a constraint must name a
 business rule in rules or an ADR in derives-from. Neither record may link to a
 spec, in front matter or body: a landed spec in docs/specs/, or an issue that
-a landed spec or an ADR names as its spec.
+a landed spec or an ADR names as its spec. Each link in a landed spec's
+requirements must reach a requirement git tracks.
 Prints JSON findings and exits 1 when there are any; exits 2 when git fails.
 `;
 

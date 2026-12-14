@@ -3,12 +3,19 @@ type: spec
 status: built
 date: 2026-12-13
 issue: "https://github.com/rehbeinjarrod/scorpion/issues/346"
+requirements:
+  - ../requirements/0011-every-story-s-pinning-is-recorded-and-proven-mechanically.md
+  - ../requirements/0019-agent-instructions-carry-only-what-no-check-holds.md
+  - ../requirements/0021-runs-leave-no-residue.md
+  - ../requirements/0022-costly-or-destructive-operations-are-safe-by-default.md
+  - ../requirements/0023-agent-judgement-is-evaluated-and-a-case-reruns-only-when-its-inputs-change.md
+  - ../requirements/0025-results-are-reproducible-everywhere.md
 tags: [spec, evals, research-wiki]
 ---
 
 # Eval layer
 
-Slice 6 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 6: write the eval-layer spec issue](https://github.com/rehbeinjarrod/scorpion/issues/271), from the decisions in [Slice 6: what the eval layer adds](https://github.com/rehbeinjarrod/scorpion/issues/269) and the notes in [Slice 6: pool and promote the eval-layer research](https://github.com/rehbeinjarrod/scorpion/issues/270), refined by its grilling. It names no requirements.
+Slice 6 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 6: write the eval-layer spec issue](https://github.com/rehbeinjarrod/scorpion/issues/271), from the decisions in [Slice 6: what the eval layer adds](https://github.com/rehbeinjarrod/scorpion/issues/269) and the notes in [Slice 6: pool and promote the eval-layer research](https://github.com/rehbeinjarrod/scorpion/issues/270), refined by its grilling.
 
 ## Problem Statement
 

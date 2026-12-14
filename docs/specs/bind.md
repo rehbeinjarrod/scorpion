@@ -3,12 +3,19 @@ type: spec
 status: built
 date: 2026-12-05
 issue: "https://github.com/rehbeinjarrod/scorpion/issues/137"
+requirements:
+  - ../requirements/0010-a-spec-and-its-decisions-are-accepted-together-in-one-operator-approved-change.md
+  - ../requirements/0014-red-work-cannot-move-on.md
+  - ../requirements/0020-checks-are-fast-enough-for-where-they-bind.md
+  - ../requirements/0030-each-domain-term-has-one-meaning-everywhere.md
+  - ../requirements/0031-commands-are-machine-readable.md
+  - ../requirements/0033-hooks-follow-the-hook-protocol-and-are-never-the-sole-enforcer.md
 tags: [spec, binding-check, git-hooks, ci]
 ---
 
 # Bind
 
-Slice 1 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 1: write the bind spec issue](https://github.com/rehbeinjarrod/scorpion/issues/78), from the decisions in [Slice 1: what npm run check runs, and where it binds before required checks exist](https://github.com/rehbeinjarrod/scorpion/issues/76), refined by its grilling. It names no requirements.
+Slice 1 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 1: write the bind spec issue](https://github.com/rehbeinjarrod/scorpion/issues/78), from the decisions in [Slice 1: what npm run check runs, and where it binds before required checks exist](https://github.com/rehbeinjarrod/scorpion/issues/76), refined by its grilling.
 
 ## Problem Statement
 

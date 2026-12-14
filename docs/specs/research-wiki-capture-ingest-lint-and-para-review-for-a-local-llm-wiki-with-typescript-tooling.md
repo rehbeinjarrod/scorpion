@@ -3,6 +3,23 @@ type: spec
 status: built
 date: 2026-12-04
 issue: "https://github.com/rehbeinjarrod/scorpion/issues/1"
+requirements:
+  - ../requirements/0001-every-source-enters-research-through-a-recorded-capture.md
+  - ../requirements/0002-research-is-compiled-into-linked-pages-that-never-silently-lose-a-finding.md
+  - ../requirements/0003-unwatched-agent-writing-stays-provisional-until-the-operator-accepts-it.md
+  - ../requirements/0004-questions-are-answered-from-compiled-research-with-citations.md
+  - ../requirements/0005-research-stays-filed-by-how-actionable-it-is.md
+  - ../requirements/0006-the-wiki-s-health-is-checked-mechanically-and-by-judgement.md
+  - ../requirements/0007-a-finding-can-become-a-standalone-requirement-or-decision.md
+  - ../requirements/0024-tooling-degrades-gracefully-where-inputs-are-missing.md
+  - ../requirements/0029-each-record-shape-is-defined-once-and-validated-everywhere.md
+  - ../requirements/0030-each-domain-term-has-one-meaning-everywhere.md
+  - ../requirements/0031-commands-are-machine-readable.md
+  - ../requirements/0032-the-product-ships-as-a-plugin-that-installs-and-updates-cleanly.md
+  - ../requirements/0033-hooks-follow-the-hook-protocol-and-are-never-the-sole-enforcer.md
+  - ../requirements/0034-docs-and-the-wiki-read-the-same-in-obsidian-on-github-and-to-agents.md
+  - ../requirements/0036-research-content-stays-local-and-committed-docs-stand-alone.md
+  - ../requirements/0037-code-runs-directly-on-supported-node.md
 tags: [spec, research-wiki, wiki-tooling, typescript]
 ---
 

@@ -220,12 +220,16 @@ type: spec
 status: built
 date: <today, from `date +%F`>
 issue: "<url>"
+requirements:
+  - ../requirements/<NNNN-slug>.md
 tags: [spec, <one to three lowercase kebab-case tags naming the spec's subject>]
 ---
 
 # <the issue's title>
 
 ```
+
+`requirements:` lists each requirement the issue names, one line each, as a path from `docs/specs/`. When the issue names none, list the requirements in `docs/requirements/` the spec delivers all or part of, and name them in the closure PR's description for the operator to check.
 
 Then append the issue's body exactly as it stands, with Windows line endings made plain: `gh issue view N --json body --jq .body | tr -d '\r' >> docs/specs/<slug>.md`. Never retype, reword or trim it: the landed spec is the issue's final text.
 

@@ -21,6 +21,15 @@
       "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$",
       "description": "The spec issue's URL"
     },
+    "requirements": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?![a-zA-Z][a-zA-Z\\d+.-]*:)(?![/#])\\S+\\.md$"
+      },
+      "description": "The requirements the spec delivers all or part of, at least one"
+    },
     "tags": {
       "type": "array",
       "items": {
@@ -34,6 +43,7 @@
     "status",
     "date",
     "issue",
+    "requirements",
     "tags"
   ],
   "additionalProperties": false,

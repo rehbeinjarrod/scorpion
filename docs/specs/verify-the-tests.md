@@ -3,12 +3,23 @@ type: spec
 status: built
 date: 2026-12-09
 issue: "https://github.com/rehbeinjarrod/scorpion/issues/212"
+requirements:
+  - ../requirements/0008-each-built-slice-is-recorded-as-a-fixed-account-of-what-was-authorised.md
+  - ../requirements/0011-every-story-s-pinning-is-recorded-and-proven-mechanically.md
+  - ../requirements/0015-every-checkable-rule-has-one-tested-enforcer.md
+  - ../requirements/0017-tests-demonstrably-notice-breakage.md
+  - ../requirements/0020-checks-are-fast-enough-for-where-they-bind.md
+  - ../requirements/0021-runs-leave-no-residue.md
+  - ../requirements/0025-results-are-reproducible-everywhere.md
+  - ../requirements/0027-what-the-product-does-is-discoverable-by-feature.md
+  - ../requirements/0031-commands-are-machine-readable.md
+  - ../requirements/0032-the-product-ships-as-a-plugin-that-installs-and-updates-cleanly.md
 tags: [spec, mutation-testing, feature-map, history-check]
 ---
 
 # Verify the tests
 
-Slice 4 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 4: write the verify-the-tests spec issue](https://github.com/rehbeinjarrod/scorpion/issues/196), from the decisions in [Slice 4: what verifying the tests adds](https://github.com/rehbeinjarrod/scorpion/issues/194), refined by its grilling. It names no requirements.
+Slice 4 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 4: write the verify-the-tests spec issue](https://github.com/rehbeinjarrod/scorpion/issues/196), from the decisions in [Slice 4: what verifying the tests adds](https://github.com/rehbeinjarrod/scorpion/issues/194), refined by its grilling.
 
 ## Problem Statement
 

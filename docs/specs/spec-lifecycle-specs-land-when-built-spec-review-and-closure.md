@@ -3,6 +3,13 @@ type: spec
 status: built
 date: 2026-12-04
 issue: "https://github.com/rehbeinjarrod/scorpion/issues/32"
+requirements:
+  - ../requirements/0008-each-built-slice-is-recorded-as-a-fixed-account-of-what-was-authorised.md
+  - ../requirements/0009-a-whole-spec-is-reviewed-against-the-code-before-it-can-close.md
+  - ../requirements/0010-a-spec-and-its-decisions-are-accepted-together-in-one-operator-approved-change.md
+  - ../requirements/0028-every-record-traces-to-its-origin-and-every-change-is-logged.md
+  - ../requirements/0030-each-domain-term-has-one-meaning-everywhere.md
+  - ../requirements/0035-work-in-flight-lives-in-the-issue-tracker.md
 tags: [spec, spec-lifecycle, adr, research-wiki]
 ---
 

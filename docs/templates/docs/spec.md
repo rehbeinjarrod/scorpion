@@ -3,6 +3,8 @@ type: spec
 status: built
 date: {{date}}
 issue: "{{issue}}"
+requirements:
+  - ../requirements/{{requirement}}.md
 tags: [spec]
 ---
 

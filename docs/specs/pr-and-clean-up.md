@@ -3,12 +3,15 @@ type: spec
 status: built
 date: 2026-12-07
 issue: "https://github.com/rehbeinjarrod/scorpion/issues/176"
+requirements:
+  - ../requirements/0012-a-finished-ticket-is-carried-to-a-pr-and-tidied-after-merge.md
+  - ../requirements/0021-runs-leave-no-residue.md
+  - ../requirements/0031-commands-are-machine-readable.md
+  - ../requirements/0035-work-in-flight-lives-in-the-issue-tracker.md
 tags: [spec, pull-requests, clean-up, temp-folders]
 ---
 
 # PR and clean-up
-
-It names no requirements.
 
 ## Problem Statement
 
