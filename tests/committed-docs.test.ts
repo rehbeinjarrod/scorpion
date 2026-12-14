@@ -387,20 +387,11 @@ describe("committed docs", () => {
       join(repoRoot, "docs/research/AGENTS.md"),
       "utf8",
     );
-    const rows = rules.split("\n").filter((line) => line.startsWith("| `"));
-
-    assert.ok(
-      rows.some((row) =>
-        /^\| `objective` \| Projects only, and required there: .*one fixed link \(see "Objectives" below\) \|$/.test(
-          row,
-        ),
-      ),
-      "the front-matter table has no objective row",
+    assert.match(
+      rules,
+      /^\| `objective` \| Projects only, and required there: .*one fixed link \(see "Objectives" below\) \|$/m,
     );
-    assert.ok(
-      !rows.some((row) => row.startsWith("| `goal` |")),
-      "the front-matter table has a goal row",
-    );
+    assert.doesNotMatch(rules, /^\| `goal` \|/m);
   });
 
   test("the wiki rules' refiling table and weekly review say objective", () => {

@@ -392,7 +392,7 @@
           "name": "the promote skill defines objective as one fixed link and checks a project's objective before archiving it"
         }
       ],
-      "deletion": "The ingest, query, lint, review or promote skill no longer defining objective as one fixed link, or promote no longer reading a project's objective",
+      "deletion": "The ingest, query, lint, review or promote skill no longer defining objective as one fixed link, or the promote skill saying goal in place of objective",
       "mutation": [
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",

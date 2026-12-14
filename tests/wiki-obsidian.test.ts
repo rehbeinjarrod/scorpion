@@ -163,8 +163,11 @@ describe("research dashboard", () => {
     const byFolder = views.find((view) => view.name === "By PARA folder");
 
     assert.ok(byFolder, "no By PARA folder view");
-    assert.ok(byFolder.order?.includes("objective"));
-    assert.ok(!byFolder.order?.includes("goal"));
+    assert.ok(
+      byFolder.order?.includes("objective"),
+      "By PARA folder doesn't show objective",
+    );
+    assert.ok(!byFolder.order?.includes("goal"), "By PARA folder shows goal");
   });
 
   for (const status of ["draft", "disputed"]) {
