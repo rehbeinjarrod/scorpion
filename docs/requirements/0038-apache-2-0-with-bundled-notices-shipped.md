@@ -30,5 +30,6 @@ Users need the licence to use the product, and the bundled packages' licences re
 
 ## Sources
 
+- [What does going public take, and what changes then?](https://github.com/rehbeinjarrod/scorpion/issues/268): the licence decided.
 - [License the repo and plugin under Apache-2.0](https://github.com/rehbeinjarrod/scorpion/issues/322)
 - Apache-2.0 requires redistributions to carry the licence, and MIT and ISC require the copyright and permission notice in copies ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), [MIT](https://opensource.org/license/mit), [ISC](https://opensource.org/license/isc-license-txt)).

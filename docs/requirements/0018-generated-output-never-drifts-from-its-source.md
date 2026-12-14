@@ -30,6 +30,7 @@ Generated files look editable. A hand edit is lost at the next build, and a stal
 
 ## Sources
 
+- [What shrinking prose removes](https://github.com/rehbeinjarrod/scorpion/issues/213): the guard on generated files.
 - [Pin the toolchain's generated-output check and package scripts with tests](https://github.com/rehbeinjarrod/scorpion/issues/102)
 - [Refuse hand edits to generated files](https://github.com/rehbeinjarrod/scorpion/issues/288)
 - [ADR 0003](../architecture/decisions/0003-zod-as-the-schema-source.md): the JSON Schemas are generated from Zod.

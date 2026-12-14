@@ -23,8 +23,8 @@ Agents and CI act on command output. Prose output has to be parsed by guesswork,
 ## Acceptance criteria
 
 - [ ] A command's findings are printed as structured data.
-- [ ] A command exits 0 on success, 1 on findings and 2 on a usage or environment error.
-- [ ] A command's usage is printed on request, and on a bad call.
+- [ ] A command's exit code tells success, findings and a usage or environment error apart.
+- [ ] A bad call says how to call the command.
 
 ## Sources
 

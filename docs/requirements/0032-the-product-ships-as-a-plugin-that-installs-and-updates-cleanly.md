@@ -28,6 +28,7 @@ A plugin that needs dependencies installed fails on machines that lack them, and
 
 ## Sources
 
+- [Can claude plugin validate and claude plugin eval run headless in GitHub Actions?](https://github.com/rehbeinjarrod/scorpion/issues/80)
 - [Test that plugin bundles run with no dependencies and there's no top-level bin/](https://github.com/rehbeinjarrod/scorpion/issues/46)
 - [Strict plugin validation binds in `check`](https://github.com/rehbeinjarrod/scorpion/issues/169)
 - [Fail a PR that breaks an ADR's, landed spec's or plugin version's history](https://github.com/rehbeinjarrod/scorpion/issues/218)

@@ -27,6 +27,7 @@ A hook that misreads its input or answers wrongly blocks or lets through the wro
 
 ## Sources
 
+- [What npm run check runs, and where it binds before required checks exist](https://github.com/rehbeinjarrod/scorpion/issues/76)
 - [Repo hooks: source guard, page lint, session-start summary](https://github.com/rehbeinjarrod/scorpion/issues/8)
 - [The Stop hook stops an agent ending its turn red](https://github.com/rehbeinjarrod/scorpion/issues/142)
 - [Pin that the Stop hook ignores stop_hook_active (Bind: The agent's turn, coverage)](https://github.com/rehbeinjarrod/scorpion/issues/155)

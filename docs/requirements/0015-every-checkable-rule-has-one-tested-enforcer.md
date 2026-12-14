@@ -29,6 +29,6 @@ A rule held only in prose is followed only when someone remembers it. An enforce
 
 ## Sources
 
-- [Slice 3: which conventions become lint rules](https://github.com/rehbeinjarrod/scorpion/issues/162)
+- [Which conventions become lint rules](https://github.com/rehbeinjarrod/scorpion/issues/162)
 - [List every convention with its enforcer](https://github.com/rehbeinjarrod/scorpion/issues/201)
 - [List only enforced rules in the conventions table](https://github.com/rehbeinjarrod/scorpion/issues/293)

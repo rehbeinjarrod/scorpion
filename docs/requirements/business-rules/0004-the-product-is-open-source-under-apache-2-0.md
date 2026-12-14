@@ -3,7 +3,7 @@ type: business-rule
 id: BR-0004
 originator: Jarrod Rehbein
 status: draft
-source: "https://github.com/rehbeinjarrod/scorpion/issues/322"
+source: "https://github.com/rehbeinjarrod/scorpion/issues/268"
 date: 2026-12-14
 tags: [business-rule]
 ---

@@ -24,12 +24,12 @@ Every instruction costs context on every run, and one a check already holds can 
 ## Acceptance criteria
 
 - [ ] No instruction restates a rule an enforcer holds.
-- [ ] A comment says only what the code can't, and suppression comments fail the checks.
+- [ ] A comment says only what the code can't, and no comment silences a check.
 - [ ] Trimming an instruction doesn't lower the scored behaviour it guides.
 
 ## Sources
 
-- [Slice 5: what shrinking prose removes](https://github.com/rehbeinjarrod/scorpion/issues/213)
+- [What shrinking prose removes](https://github.com/rehbeinjarrod/scorpion/issues/213)
 - [Refuse suppression comments in npm test](https://github.com/rehbeinjarrod/scorpion/issues/272)
 - [Sweep the rest of the root AGENTS.md](https://github.com/rehbeinjarrod/scorpion/issues/292)
 - [Trim the wiki skills of what they repeat from the rules files](https://github.com/rehbeinjarrod/scorpion/issues/367)

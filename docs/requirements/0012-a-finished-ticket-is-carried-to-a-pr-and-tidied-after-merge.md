@@ -23,7 +23,7 @@ Raising PRs and cleaning up branches and worktrees by hand is repetitive, and a 
 ## Acceptance criteria
 
 - [ ] A finished ticket gets a PR that names and closes it.
-- [ ] After merge, the ticket's branch and working copy are gone and its issue is closed.
+- [ ] After merge, the ticket's branch and worktree are gone and its issue is closed.
 
 ## Sources
 

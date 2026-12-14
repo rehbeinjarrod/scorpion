@@ -29,6 +29,6 @@ A check run at every agent turn or push that takes too long gets skipped or bypa
 
 ## Sources
 
-- [Slice 1: what npm run check runs, and where it binds before required checks exist](https://github.com/rehbeinjarrod/scorpion/issues/76)
+- [What npm run check runs, and where it binds before required checks exist](https://github.com/rehbeinjarrod/scorpion/issues/76)
 - [What does StrykerJS cost over src/ with the command runner?](https://github.com/rehbeinjarrod/scorpion/issues/193)
 - A Claude Code hook receives JSON on stdin and answers with its exit code and output, and exit 2 blocks the action ([Claude Code hooks](https://code.claude.com/docs/en/hooks)).

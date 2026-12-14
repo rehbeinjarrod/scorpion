@@ -30,7 +30,7 @@ A failure found later costs more, and a red main branch blocks everyone. Binding
 
 ## Sources
 
-- [Slice 1: what npm run check runs, and where it binds before required checks exist](https://github.com/rehbeinjarrod/scorpion/issues/76)
+- [What npm run check runs, and where it binds before required checks exist](https://github.com/rehbeinjarrod/scorpion/issues/76)
 - [The Stop hook stops an agent ending its turn red](https://github.com/rehbeinjarrod/scorpion/issues/142)
 - [pre-push aborts a red push, installed by prepare](https://github.com/rehbeinjarrod/scorpion/issues/143)
 - [Refuse an agent's push that skips pre-push](https://github.com/rehbeinjarrod/scorpion/issues/200)

@@ -16,17 +16,18 @@ tags: [requirement]
 
 ## Need
 
-The product runs on a JavaScript runtime other than Node, or ships as a native binary per platform.
+The product runs on a JavaScript runtime other than Node.
 
 ## Rationale
 
-Another runtime or a native binary could start faster, but users would need to install it, or get one build per system. ADR 0004 keeps Node, which Claude Code plugins already assume, so this end state is ruled out.
+Another runtime could run TypeScript natively and start faster, but users would need to install it beside Node. ADR 0004 keeps Node, which Claude Code plugins already assume, so this end state is ruled out.
 
 ## Acceptance criteria
 
-- [ ] The plugin runs with Node alone.
+- [ ] Every script and plugin entry point runs on Node.
 
 ## Sources
 
 - [ADR 0004](../architecture/decisions/0004-run-typescript-directly-on-node-by-type-stripping.md)
-- Node runs TypeScript directly by stripping erasable types, with no type check, and refuses syntax that needs transforming ([Node TypeScript](https://nodejs.org/api/typescript.html)).
+- Bun runs TypeScript natively, but is a runtime of its own ([Bun TypeScript](https://bun.com/docs/runtime/typescript)).
+- Claude Code's plugin docs assume Node: every MCP example runs `"command": "node"` ([Plugins manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference)).

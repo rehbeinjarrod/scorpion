@@ -3,7 +3,7 @@ type: business-rule
 id: BR-0003
 originator: Jarrod Rehbein
 status: draft
-source: "https://github.com/rehbeinjarrod/scorpion/issues/114"
+source: "https://github.com/rehbeinjarrod/scorpion/issues/344"
 date: 2026-12-14
 tags: [business-rule]
 ---
@@ -12,7 +12,7 @@ tags: [business-rule]
 
 ## Statement
 
-A requirement describes an end state the product reaches, never the work that delivers it: it names no spec, ticket or delivery, and delivery records point up to requirements, not the other way round.
+A requirement describes an end state the product reaches, never the work that delivers it: it names no spec, and specs point up to the requirements they slice, not the other way round.
 
 ## Rationale
 

@@ -23,8 +23,8 @@ A result that depends on the machine can't be trusted or debugged. A check green
 
 ## Acceptance criteria
 
-- [ ] Every dependency, tool and CI action is pinned to an exact version.
-- [ ] Randomised tests run from a fixed seed.
+- [ ] Every dependency, tool and CI action resolves to the same version on every run.
+- [ ] Randomised tests try the same cases on every run.
 - [ ] A build from the same commit gives identical output.
 
 ## Sources

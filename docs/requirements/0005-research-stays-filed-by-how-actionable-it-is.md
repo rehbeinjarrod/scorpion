@@ -22,7 +22,7 @@ Research that serves current work should be found first. As work finishes its re
 
 ## Acceptance criteria
 
-- [ ] Every page sits in exactly one actionability folder.
+- [ ] Every page is filed under exactly one level of actionability.
 - [ ] Moving a page keeps every link to it working.
 - [ ] A periodic review lists the pages due to move.
 

@@ -25,10 +25,10 @@ Agents change code they haven't read in full. Fixed boundaries and sound types l
 
 - [ ] An import across a forbidden module boundary fails the checks.
 - [ ] An unsafe type cast in product code fails the checks.
-- [ ] The type check runs in strict mode and passes.
+- [ ] The type checker finds no unsound types.
 
 ## Sources
 
 - [Hold the code conventions and module boundaries in lint](https://github.com/rehbeinjarrod/scorpion/issues/197)
 - [Remove the unsafe casts and ban new ones](https://github.com/rehbeinjarrod/scorpion/issues/198)
-- [Slice 3: which conventions become lint rules](https://github.com/rehbeinjarrod/scorpion/issues/162)
+- [Which conventions become lint rules](https://github.com/rehbeinjarrod/scorpion/issues/162)

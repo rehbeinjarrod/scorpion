@@ -23,13 +23,13 @@ Passing tests prove nothing if they would pass on broken code. Coverage shows wh
 
 ## Acceptance criteria
 
-- [ ] The tests run below a coverage floor fail.
+- [ ] A drop in how much of the code the tests run fails the checks.
 - [ ] Code changes that no test notices are listed for each change.
 - [ ] A floor on the share of noticed changes holds across the whole code, and is measured regularly.
 
 ## Sources
 
-- [Slice 4: what verifying the tests adds](https://github.com/rehbeinjarrod/scorpion/issues/194)
+- [What verifying the tests adds](https://github.com/rehbeinjarrod/scorpion/issues/194)
 - [A coverage floor holds in `test`](https://github.com/rehbeinjarrod/scorpion/issues/170)
 - [List the survivors on a branch with mutate](https://github.com/rehbeinjarrod/scorpion/issues/219)
 - [Run the mutations weekly, with a floor](https://github.com/rehbeinjarrod/scorpion/issues/235)

@@ -4,7 +4,7 @@ id: REQ-0024
 level: solution
 category: non-functional
 quality: flexibility
-priority: should
+priority: must
 originator: Jarrod Rehbein
 status: draft
 date: 2026-12-14
@@ -30,6 +30,5 @@ Clones, worktrees and cloud sessions start without the local research. Tooling t
 
 ## Sources
 
-- [Eval case wiki-capture/stops-with-no-wiki scores 0.83 in the baseline](https://github.com/rehbeinjarrod/scorpion/issues/397)
 - [Pin `docs check` leaving out links in tracked research-wiki content](https://github.com/rehbeinjarrod/scorpion/issues/187)
 - [ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md): research is absent from other clones, worktrees and cloud sessions.

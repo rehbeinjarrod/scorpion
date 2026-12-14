@@ -28,7 +28,7 @@ A story nothing pins can regress without notice. A record that only claims a tes
 
 ## Sources
 
-- [Slice 0: the test/eval decision rule and the story ledger's form](https://github.com/rehbeinjarrod/scorpion/issues/73)
+- [The test/eval decision rule and the story ledger's form](https://github.com/rehbeinjarrod/scorpion/issues/73)
 - [Ledger schema and the specs check command](https://github.com/rehbeinjarrod/scorpion/issues/83)
 - [Prove a ledger's rows are pinned with specs pinned](https://github.com/rehbeinjarrod/scorpion/issues/217)
 - Mutation testing changes the code and runs the tests; a mutant that survives shows code the tests don't cover ([Stryker Mutator](https://stryker-mutator.io/docs/)).

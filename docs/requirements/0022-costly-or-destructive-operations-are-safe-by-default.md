@@ -24,7 +24,7 @@ An agent or a typo can start an operation by accident. Defaults that show rather
 ## Acceptance criteria
 
 - [ ] A destructive operation shows what it would change, and changes nothing without an explicit flag.
-- [ ] A costly operation given no scope prints its usage and exits, rather than running in full.
+- [ ] A costly operation given no scope does nothing costly, and says how to give one.
 
 ## Sources
 

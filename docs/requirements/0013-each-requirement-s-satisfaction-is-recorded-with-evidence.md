@@ -3,10 +3,12 @@ type: requirement
 id: REQ-0013
 level: solution
 category: functional
-priority: should
+priority: must
 originator: Jarrod Rehbein
 status: draft
 date: 2026-12-14
+rules:
+  - business-rules/0003-requirements-describe-end-states-independent-of-delivery.md
 tags: [requirement]
 ---
 

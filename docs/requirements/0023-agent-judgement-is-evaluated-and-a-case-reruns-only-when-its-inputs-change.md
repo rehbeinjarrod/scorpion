@@ -30,6 +30,6 @@ A test can't pin judgement, so without evals a skill can get worse unnoticed. Ev
 ## Sources
 
 - [Where the repo's own skills get evaluated](https://github.com/rehbeinjarrod/scorpion/issues/81)
-- [Slice 6: what the eval layer adds](https://github.com/rehbeinjarrod/scorpion/issues/269)
+- [What the eval layer adds](https://github.com/rehbeinjarrod/scorpion/issues/269)
 - [Hash each eval case's inputs: evals check and evals stale](https://github.com/rehbeinjarrod/scorpion/issues/351)
 - Agent behaviour is non-deterministic, so it is measured by graded eval cases rather than pass/fail tests ([Anthropic, Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)).
