@@ -190,7 +190,7 @@
           "name": "lists every project with its objective"
         }
       ],
-      "deletion": "wiki review listing projects without their objective, or under another key",
+      "deletion": "wiki review listing projects without their objective, or under another key, or listing an objective that is not a string",
       "mutation": [
         {
           "file": "src/wiki/review.ts",
@@ -201,6 +201,11 @@
           "file": "src/wiki/review.ts",
           "text": "const { status, objective } = page.frontMatter;",
           "replacement": "const { status, goal: objective } = page.frontMatter;"
+        },
+        {
+          "file": "src/wiki/review.ts",
+          "text": "typeof objective === \"string\" ? objective : null",
+          "replacement": "objective ?? null"
         }
       ],
       "evalCase": null
@@ -209,9 +214,25 @@
       "story": 9,
       "class": "test",
       "clause": 2,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/wiki-review.test.ts",
+          "name": "says in its help that it lists every project's objective"
+        }
+      ],
       "deletion": "wiki review --help no longer describing projects with their objective",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "every project's\n                        objective,",
+          "replacement": "every project,"
+        },
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "every project's\n                        objective,",
+          "replacement": "every project's\n                        goal,"
+        }
+      ],
       "evalCase": null
     },
     {

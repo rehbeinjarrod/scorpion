@@ -172,13 +172,25 @@ Sorted as update. Started by the model, so its pages are drafts.
     const cwd = await makeTestWiki({
       "projects/a.md": page({ extra: 'objective: "Issue #12"' }),
       "projects/b.md": page(),
-      "areas/c.md": page({ extra: "objective: Not a project" }),
+      "projects/c.md": page({ extra: "objective: 12" }),
+      "areas/d.md": page({ extra: "objective: Not a project" }),
     });
     const { json } = await review(cwd);
     assert.deepEqual(json.projects, [
       { page: "projects/a.md", objective: "Issue #12" },
       { page: "projects/b.md", objective: null },
+      { page: "projects/c.md", objective: null },
     ]);
+  });
+
+  test("says in its help that it lists every project's objective", async () => {
+    const cwd = await makeTempFolder("wiki-review-help");
+    const { exitCode, stdout } = await runWiki({
+      args: ["review", "--help"],
+      cwd,
+    });
+    assert.equal(exitCode, 0);
+    assert.match(stdout.replace(/\s+/g, " "), /every project's objective/);
   });
 
   test("dates each area by its last ingest or filed query, stale from 90 days", async () => {
