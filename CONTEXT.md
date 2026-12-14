@@ -13,8 +13,12 @@ _Avoid_: the user, the human, owner
 ### Building the product
 
 **Requirement**:
-An end state the product should reach, functional or non-functional, with its acceptance criteria. Requirements describe the future, so together they can ask for more than any agent has been given authority to build. A requirement never tracks the specs that slice it, just as research never tracks build objectives.
+Something the product needs or demands, stated as an end state with its acceptance criteria, and prioritised and classified so that specs can slice it. It covers the repo's own build tooling as well as what the product ships, and most of its non-functional requirements. A requirement can cut across specs, and no spec has to deliver all of it. Requirements describe the future, so together they can ask for more than any agent has been given authority to build. A requirement never tracks the specs that slice it, just as research never tracks build objectives.
 _Avoid_: story, ticket
+
+**Business rule**:
+A policy the business holds, recorded with its source, that requirements point up to. A rule constrains requirements and never names one.
+_Avoid_: policy, principle, constraint (a constraint is a requirement that a business rule or ADR imposes)
 
 **Spec**:
 The handover that gives agents authority to build one slice of the requirements: its problem, solution, user stories, and implementation and testing decisions. A spec that covers less than a requirement, or words it differently, is a slice, not a miss or a duplicate. It is worked in its issue and lands in the repo once built.
