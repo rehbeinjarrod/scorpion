@@ -310,12 +310,12 @@
       "mutation": [
         {
           "file": "docs/templates/docs/spec.md",
-          "text": "---\ntype: spec\nstatus: built\ndate: {{date}}\nissue: \"{{issue}}\"\ntags: [spec]\n---\n\n",
+          "text": "---\ntype: spec\nstatus: built\ndate: {{date}}\nissue: \"{{issue}}\"\nrequirements:\n  - ../requirements/{{requirement}}.md\ntags: [spec]\n---\n\n",
           "replacement": ""
         },
         {
           "file": "docs/templates/docs/spec.md",
-          "text": "issue: \"{{issue}}\"\n",
+          "text": "issue: \"{{issue}}\"\nrequirements:\n  - ../requirements/{{requirement}}.md\n",
           "replacement": ""
         }
       ],
@@ -378,12 +378,12 @@
         },
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "  - lands the spec here from the issue's final text, with the front matter above, and commits its ledger beside it;\n",
+          "text": "  - lands the spec here from the issue's final text, with the front matter above, its `requirements:` the list the issue names, or, when it names none, the requirements the spec delivers all or part of, named in the PR's description, and commits its ledger beside it;\n",
           "replacement": ""
         },
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "| Field | Holds |\n|---|---|\n| `type` | `spec` |\n| `status` | `built` |\n| `date` | The closure date |\n| `issue` | The spec issue's URL, e.g. `https://github.com/rehbeinjarrod/scorpion/issues/32` |\n| `tags` | `[spec, …]` |\n\n",
+          "text": "| Field | Holds |\n|---|---|\n| `type` | `spec` |\n| `status` | `built` |\n| `date` | The closure date |\n| `issue` | The spec issue's URL, e.g. `https://github.com/rehbeinjarrod/scorpion/issues/32` |\n| `requirements` | A list of at least one relative link, each to a requirement in [`docs/requirements/`](../requirements/) the spec delivers all or part of |\n| `tags` | `[spec, …]` |\n\n",
           "replacement": ""
         },
         {
@@ -408,7 +408,7 @@
         },
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "- **Clean.** Open one closure PR. It:\n  - lands the spec here from the issue's final text, with the front matter above, and commits its ledger beside it;\n  - moves each ADR whose `spec` names the issue to `accepted`, and in the same edit sets its `spec` to the landed spec's path (see [the ADR rules](../architecture/AGENTS.md));\n  - carries `Closes #N` for the spec issue;\n  - touches no requirement and nothing in the research wiki. CI enforces it on a `close-spec-` branch with `npm run specs -- closure --base origin/main`, which fails on any changed file outside `docs/specs/` and `docs/architecture/decisions/`.\n\n",
+          "text": "- **Clean.** Open one closure PR. It:\n  - lands the spec here from the issue's final text, with the front matter above, its `requirements:` the list the issue names, or, when it names none, the requirements the spec delivers all or part of, named in the PR's description, and commits its ledger beside it;\n  - moves each ADR whose `spec` names the issue to `accepted`, and in the same edit sets its `spec` to the landed spec's path (see [the ADR rules](../architecture/AGENTS.md));\n  - carries `Closes #N` for the spec issue;\n  - touches no requirement and nothing in the research wiki. CI enforces it on a `close-spec-` branch with `npm run specs -- closure --base origin/main`, which fails on any changed file outside `docs/specs/` and `docs/architecture/decisions/`.\n\n",
           "replacement": ""
         },
         {
@@ -626,21 +626,11 @@
       "story": 15,
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the specs rules say a spec may name no requirements"
-        }
-      ],
+      "tests": [],
       "deletion": "The specs rules file no longer saying a spec may name no requirements",
-      "mutation": [
-        {
-          "file": "docs/specs/AGENTS.md",
-          "text": "- A spec may name no requirements.\n",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": "https://github.com/rehbeinjarrod/scorpion/issues/418"
     },
     {
       "story": 16,
@@ -1712,7 +1702,7 @@
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "Write the front matter and title, in the shape of [the spec template](../../../docs/templates/docs/spec.md):\n\n```markdown\n---\ntype: spec\nstatus: built\ndate: <today, from `date +%F`>\nissue: \"<url>\"\ntags: [spec, <one to three lowercase kebab-case tags naming the spec's subject>]\n---\n\n# <the issue's title>\n\n```\n\n",
+          "text": "Write the front matter and title, in the shape of [the spec template](../../../docs/templates/docs/spec.md):\n\n```markdown\n---\ntype: spec\nstatus: built\ndate: <today, from `date +%F`>\nissue: \"<url>\"\nrequirements:\n  - ../requirements/<NNNN-slug>.md\ntags: [spec, <one to three lowercase kebab-case tags naming the spec's subject>]\n---\n\n# <the issue's title>\n\n```\n\n",
           "replacement": ""
         },
         {

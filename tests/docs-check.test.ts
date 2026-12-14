@@ -83,6 +83,7 @@ const landedSpec = [
   "status: built",
   "date: 2026-12-07",
   `issue: "${issueUrl}"`,
+  "requirements: [../requirements/0001-a.md]",
   "tags: [spec]",
   "---",
   "# A thing",
@@ -91,6 +92,22 @@ const landedSpec = [
 
 const adrPath = "docs/architecture/decisions/0001-use-a-thing.md";
 const specPath = "docs/specs/a-thing.md";
+const slicedPath = "docs/requirements/0001-a.md";
+const sliced = [
+  "---",
+  "type: requirement",
+  "id: REQ-0001",
+  "level: solution",
+  "category: functional",
+  "priority: must",
+  "originator: Jarrod Rehbein",
+  "status: draft",
+  "date: 2026-12-14",
+  "tags: [requirement]",
+  "---",
+  "# A need",
+  "",
+].join("\n");
 
 describe("docs check: links", () => {
   test("passes valid relative links and heading anchors, and exits 0", async () => {
@@ -412,6 +429,7 @@ describe("docs check: front matter", () => {
         "proposed",
       ),
       [specPath]: landedSpec,
+      [slicedPath]: sliced,
     });
     const result = await check(cwd);
     assert.deepEqual(result.findings, []);
@@ -448,6 +466,30 @@ describe("docs check: front matter", () => {
     ]);
     assert.match(result.findings[0]?.message ?? "", /\bstatus: /);
     assert.match(result.findings[1]?.message ?? "", /\bissue: /);
+    assert.equal(result.exitCode, 1);
+  });
+
+  test("reports a landed spec naming no requirements, an empty list, or a link that isn't relative", async () => {
+    const cwd = await docsRepo({
+      [slicedPath]: sliced,
+      [specPath]: landedSpec.replace(/^requirements: .*\n/m, ""),
+      "docs/specs/empty.md": landedSpec.replace(
+        /^requirements: .*$/m,
+        "requirements: []",
+      ),
+      "docs/specs/absolute.md": landedSpec.replace(
+        /^requirements: .*$/m,
+        `requirements: ["${issueUrl}", /docs/requirements/0001-a.md]`,
+      ),
+    });
+    const result = await check(cwd);
+    assert.deepEqual(brief(result.findings), [
+      `front-matter ${specPath}`,
+      "front-matter docs/specs/absolute.md",
+      "front-matter docs/specs/empty.md",
+    ]);
+    for (const finding of result.findings)
+      assert.match(finding.message, /\brequirements(\.\d+)?: /);
     assert.equal(result.exitCode, 1);
   });
 
@@ -499,6 +541,7 @@ describe("docs check: front matter", () => {
     const cwd = await docsRepo({
       [adrPath]: adr("../../specs/gone.md"),
       [specPath]: landedSpec,
+      [slicedPath]: sliced,
     });
     const result = await check(cwd);
     assert.deepEqual(brief(result.findings), [`front-matter ${adrPath}`]);
@@ -511,7 +554,7 @@ describe("docs check: front matter", () => {
 
   test("reports an ADR naming an untracked landed spec, until it is staged", async () => {
     const cwd = await docsRepo(
-      { [adrPath]: adr("../../specs/a-thing.md") },
+      { [adrPath]: adr("../../specs/a-thing.md"), [slicedPath]: sliced },
       { [specPath]: landedSpec },
     );
     const result = await check(cwd);
@@ -1104,6 +1147,52 @@ describe("docs check: requirements and business rules", () => {
             "constraint-source",
             `${requirements}/0006-f.md`,
             "category: A constraint names its source, a business rule in rules or an ADR in derives-from",
+          ],
+        ],
+      },
+    );
+  });
+
+  test("reports a landed spec whose requirements link to anything but a requirement git tracks", async () => {
+    assert.deepEqual(
+      await linkFindings({
+        [adrPath]: proposedAdr,
+        [`${requirements}/0001-a.md`]: requirement(),
+        [`${requirements}/AGENTS.md`]: "# Rules\n",
+        [`${rules}/0001-a.md`]: rule({ source: "../0001-a.md" }),
+        [specPath]: landedSpec.replace(
+          /^requirements: .*$/m,
+          "requirements: [../requirements/0001-a.md, b-thing.md, ../requirements/business-rules/0001-a.md, ../architecture/decisions/0001-use-a-thing.md, ../requirements/AGENTS.md, ../requirements/0009-gone.md]",
+        ),
+        "docs/specs/b-thing.md": landedSpec,
+      }),
+      {
+        exitCode: 1,
+        findings: [
+          [
+            "record-link",
+            specPath,
+            "requirements: docs/specs/b-thing.md is a spec; must be a requirement",
+          ],
+          [
+            "record-link",
+            specPath,
+            `requirements: ${rules}/0001-a.md is a business rule; must be a requirement`,
+          ],
+          [
+            "record-link",
+            specPath,
+            `requirements: ${adrPath} is an ADR; must be a requirement`,
+          ],
+          [
+            "record-link",
+            specPath,
+            `requirements: ${requirements}/AGENTS.md is no record; must be a requirement`,
+          ],
+          [
+            "record-link",
+            specPath,
+            `requirements: No file at ${requirements}/0009-gone.md that git tracks`,
           ],
         ],
       },

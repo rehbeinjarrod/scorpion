@@ -207,7 +207,11 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
 
     assert.match(
       land,
-      /^```markdown\n---\ntype: spec\nstatus: built\ndate: <today, [^\n]*>\nissue: "<url>"\ntags: \[spec, [^\n]*\]\n---\n/m,
+      /^```markdown\n---\ntype: spec\nstatus: built\ndate: <today, [^\n]*>\nissue: "<url>"\nrequirements:\n {2}- \.\.\/requirements\/<NNNN-slug>\.md\ntags: \[spec, [^\n]*\]\n---\n/m,
+    );
+    assert.match(
+      land,
+      /`requirements:` lists each requirement the issue names/,
     );
     assert.match(
       land,

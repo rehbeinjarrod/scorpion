@@ -3,12 +3,18 @@ type: spec
 status: built
 date: 2026-12-07
 issue: "https://github.com/rehbeinjarrod/scorpion/issues/192"
+requirements:
+  - ../requirements/0014-red-work-cannot-move-on.md
+  - ../requirements/0015-every-checkable-rule-has-one-tested-enforcer.md
+  - ../requirements/0016-code-stays-modular-and-type-safe.md
+  - ../requirements/0033-hooks-follow-the-hook-protocol-and-are-never-the-sole-enforcer.md
+  - ../requirements/0034-docs-and-the-wiki-read-the-same-in-obsidian-on-github-and-to-agents.md
 tags: [spec, conventions, lint, push-guard]
 ---
 
 # Conventions as lint rules
 
-Slice 3 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 3: write the conventions spec issue](https://github.com/rehbeinjarrod/scorpion/issues/164), from the decisions in [Slice 3: which conventions become lint rules](https://github.com/rehbeinjarrod/scorpion/issues/162), refined by its grilling. It names no requirements.
+Slice 3 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 3: write the conventions spec issue](https://github.com/rehbeinjarrod/scorpion/issues/164), from the decisions in [Slice 3: which conventions become lint rules](https://github.com/rehbeinjarrod/scorpion/issues/162), refined by its grilling.
 
 ## Problem Statement
 

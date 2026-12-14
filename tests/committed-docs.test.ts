@@ -820,10 +820,18 @@ describe("committed docs", () => {
       );
     });
 
-    test("the specs rules say a spec may name no requirements", () => {
+    test("the specs rules say every spec names at least one requirement, including one it delivers only part of", () => {
       assert.match(
         specsAndRequirements(),
-        /^- A spec may name no requirements\.$/m,
+        /^- Every spec names at least one requirement in its `requirements:` list, including each requirement it delivers only part of\./m,
+      );
+      assert.doesNotMatch(specsAndRequirements(), /may name no requirements/);
+    });
+
+    test("the specs rules say closure never touches a requirement", () => {
+      assert.match(
+        specsAndRequirements(),
+        /\bclosure never touches a requirement\./,
       );
     });
   });

@@ -5,6 +5,7 @@ import { displayPath, resolveLink } from "../markdown/links.ts";
 import { readOutline } from "../markdown/parse.ts";
 import { businessRule } from "../schemas/business-rule.ts";
 import { requirement } from "../schemas/requirement.ts";
+import { landedSpec } from "../schemas/spec.ts";
 import type { RepoFiles } from "./files.ts";
 
 export type RecordLinkFinding =
@@ -67,6 +68,16 @@ export async function checkRecordLinks(
   const dependencies = new Map<string, string[]>();
   for (const [file, text] of texts) {
     const kind = recordKindOf(file);
+    if (kind === "a spec") {
+      const requirements = requirementsOf(text);
+      if (requirements !== undefined)
+        new LinkChecker(root, file, files, undefined, findings).checkField({
+          name: "requirements",
+          links: requirements,
+          kinds: ["a requirement"],
+        });
+      continue;
+    }
     if (kind !== "a requirement" && kind !== "a business rule") continue;
     const at = new LinkChecker(root, file, files, specIssues, findings);
     const record = readRecord(file, kind, text);
@@ -114,6 +125,13 @@ function specIssuesNamed(
 
 function issueOf(url: string): string | undefined {
   return issueUrl.exec(url)?.[1];
+}
+
+function requirementsOf(text: string): readonly string[] | undefined {
+  const frontMatter = readFrontMatter(text);
+  if (!frontMatter.ok) return;
+  const result = landedSpec.safeParse(frontMatter.data);
+  if (result.success) return result.data.requirements;
 }
 
 function readRecord(
@@ -173,14 +191,14 @@ class LinkChecker {
   readonly #root: string;
   readonly #file: string;
   readonly #files: RepoFiles;
-  readonly #specIssues: ReadonlySet<string | undefined>;
+  readonly #specIssues: ReadonlySet<string | undefined> | undefined;
   readonly #findings: RecordLinkFinding[];
 
   constructor(
     root: string,
     file: string,
     files: RepoFiles,
-    specIssues: ReadonlySet<string | undefined>,
+    specIssues: ReadonlySet<string | undefined> | undefined,
     findings: RecordLinkFinding[],
   ) {
     this.#root = root;
@@ -271,6 +289,7 @@ class LinkChecker {
   }
 
   #specNamedBy(link: string): string | undefined {
+    if (this.#specIssues === undefined) return;
     const target = this.targetOf(link);
     if (target === undefined)
       return this.#specIssues.has(issueOf(link))

@@ -3,12 +3,18 @@ type: spec
 status: built
 date: 2026-12-05
 issue: "https://github.com/rehbeinjarrod/scorpion/issues/82"
+requirements:
+  - ../requirements/0009-a-whole-spec-is-reviewed-against-the-code-before-it-can-close.md
+  - ../requirements/0011-every-story-s-pinning-is-recorded-and-proven-mechanically.md
+  - ../requirements/0029-each-record-shape-is-defined-once-and-validated-everywhere.md
+  - ../requirements/0030-each-domain-term-has-one-meaning-everywhere.md
+  - ../requirements/0031-commands-are-machine-readable.md
 tags: [spec, story-ledger, spec-review, coverage]
 ---
 
 # Story ledger
 
-Slice 0 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 0: write the story-ledger spec issue](https://github.com/rehbeinjarrod/scorpion/issues/75), from the decisions in [Slice 0: the test/eval decision rule and the story ledger's form](https://github.com/rehbeinjarrod/scorpion/issues/73). It names no requirements.
+Slice 0 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 0: write the story-ledger spec issue](https://github.com/rehbeinjarrod/scorpion/issues/75), from the decisions in [Slice 0: the test/eval decision rule and the story ledger's form](https://github.com/rehbeinjarrod/scorpion/issues/73).
 
 ## Problem Statement
 

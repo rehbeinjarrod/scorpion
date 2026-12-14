@@ -3,12 +3,18 @@ type: spec
 status: built
 date: 2026-12-07
 issue: "https://github.com/rehbeinjarrod/scorpion/issues/161"
+requirements:
+  - ../requirements/0017-tests-demonstrably-notice-breakage.md
+  - ../requirements/0025-results-are-reproducible-everywhere.md
+  - ../requirements/0029-each-record-shape-is-defined-once-and-validated-everywhere.md
+  - ../requirements/0032-the-product-ships-as-a-plugin-that-installs-and-updates-cleanly.md
+  - ../requirements/0034-docs-and-the-wiki-read-the-same-in-obsidian-on-github-and-to-agents.md
 tags: [spec, binding-check, docs-check, coverage]
 ---
 
 # Widen
 
-Slice 2 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 2: write the widen spec issue](https://github.com/rehbeinjarrod/scorpion/issues/140), from the decisions in [Slice 2: what Widen adds to npm run check](https://github.com/rehbeinjarrod/scorpion/issues/138), refined by its grilling. It names no requirements.
+Slice 2 of [Trust pyramid and evals: converge spec review](https://github.com/rehbeinjarrod/scorpion/issues/72). Written by [Slice 2: write the widen spec issue](https://github.com/rehbeinjarrod/scorpion/issues/140), from the decisions in [Slice 2: what Widen adds to npm run check](https://github.com/rehbeinjarrod/scorpion/issues/138), refined by its grilling.
 
 ## Problem Statement
 

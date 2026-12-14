@@ -19,12 +19,13 @@ Open it with this front matter:
 | `status` | `built` |
 | `date` | The closure date |
 | `issue` | The spec issue's URL, e.g. `https://github.com/rehbeinjarrod/scorpion/issues/32` |
+| `requirements` | A list of at least one relative link, each to a requirement in [`docs/requirements/`](../requirements/) the spec delivers all or part of |
 | `tags` | `[spec, …]` |
 
 ## Specs and requirements
 
 - A spec is a slice of the requirements in [`docs/requirements/`](../requirements/). A spec that covers less than a requirement, or words it differently, is a slice, not a miss or a duplicate.
-- A spec may name no requirements.
+- Every spec names at least one requirement in its `requirements:` list, including each requirement it delivers only part of. `npm run docs -- check` reports a landed spec with no list, or a link in it that isn't to a requirement.
 - Requirements never track the specs that slice them, and closure never touches a requirement.
 
 ## Spec review and closure
@@ -40,7 +41,7 @@ Each run ends in exactly one outcome, never both:
 
 - **Findings.** Open the findings as sub-issues of the spec, labelled `ready-for-agent`, grouped one sub-issue per spec subsection and axis, and split when too big for one agent session; each lists its findings with their axis and spec line. The first sub-issue carries the ledger, for its PR to commit. Then stop. The findings go through the normal issue flow, and the review runs again once they are fixed. The operator waives a finding by closing its sub-issue as "not planned" with a reason, and later reviews skip it. They also skip a finding an open sub-issue already carries, matching finding by finding. A closure PR still open from an earlier clean run is closed, since the spec is no longer clean.
 - **Clean.** Open one closure PR. It:
-  - lands the spec here from the issue's final text, with the front matter above, and commits its ledger beside it;
+  - lands the spec here from the issue's final text, with the front matter above, its `requirements:` the list the issue names, or, when it names none, the requirements the spec delivers all or part of, named in the PR's description, and commits its ledger beside it;
   - moves each ADR whose `spec` names the issue to `accepted`, and in the same edit sets its `spec` to the landed spec's path (see [the ADR rules](../architecture/AGENTS.md));
   - carries `Closes #N` for the spec issue;
   - touches no requirement and nothing in the research wiki. CI enforces it on a `close-spec-` branch with `npm run specs -- closure --base origin/main`, which fails on any changed file outside `docs/specs/` and `docs/architecture/decisions/`.

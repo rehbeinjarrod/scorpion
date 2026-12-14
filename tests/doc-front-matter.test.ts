@@ -36,6 +36,7 @@ async function filledFrontMatter(name: string): Promise<unknown> {
       issue: issueUrl,
       source: issueUrl,
       number: "0001",
+      requirement: "0001-a-need",
       originator: "Jarrod Rehbein",
     }),
   );
@@ -55,6 +56,7 @@ const validSpec = {
   status: "built",
   date: "2026-12-04",
   issue: issueUrl,
+  requirements: ["../requirements/0001-a-need.md"],
   tags: ["spec"],
 };
 
@@ -232,6 +234,23 @@ describe("spec front matter", () => {
     assert.equal(landedSpec.safeParse(withoutDate).success, false, "date");
     const { tags: _tags, ...withoutTags } = validSpec;
     assert.equal(landedSpec.safeParse(withoutTags).success, false, "tags");
+  });
+
+  test("rejects a landed spec with no requirements, an empty list, or a link that isn't a relative path to a Markdown file", () => {
+    const { requirements: _, ...withoutRequirements } = validSpec;
+    for (const spec of [
+      withoutRequirements,
+      { ...validSpec, requirements: [] },
+      { ...validSpec, requirements: [issueUrl] },
+      { ...validSpec, requirements: ["/docs/requirements/0001-a-need.md"] },
+      { ...validSpec, requirements: ["../requirements/0001-a-need"] },
+      { ...validSpec, requirements: "../requirements/0001-a-need.md" },
+    ])
+      assert.equal(
+        landedSpec.safeParse(spec).success,
+        false,
+        JSON.stringify(spec),
+      );
   });
 
   test("rejects a landed spec of another type", () => {
