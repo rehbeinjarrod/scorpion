@@ -382,6 +382,59 @@ describe("committed docs", () => {
     );
   });
 
+  test("the wiki rules' front-matter table names the field objective, pointing to Objectives", () => {
+    const rules = readFileSync(
+      join(repoRoot, "docs/research/AGENTS.md"),
+      "utf8",
+    );
+    const rows = rules.split("\n").filter((line) => line.startsWith("| `"));
+
+    assert.ok(
+      rows.some((row) =>
+        /^\| `objective` \| Projects only, and required there: .*one fixed link \(see "Objectives" below\) \|$/.test(
+          row,
+        ),
+      ),
+      "the front-matter table has no objective row",
+    );
+    assert.ok(
+      !rows.some((row) => row.startsWith("| `goal` |")),
+      "the front-matter table has a goal row",
+    );
+  });
+
+  test("the wiki rules' refiling table and weekly review say objective", () => {
+    const rules = readFileSync(
+      join(repoRoot, "docs/research/AGENTS.md"),
+      "utf8",
+    );
+
+    assert.match(
+      rules,
+      /^\| Project \| Archive \| Its objective is met, its findings are promoted, or the objective is dropped\. \|$/m,
+    );
+    assert.match(
+      markdownSection(rules, "### Review"),
+      /^- Check that every project still serves a live objective; propose archiving the rest\.$/m,
+    );
+  });
+
+  test("the promote skill defines objective as one fixed link and checks a project's objective before archiving it", () => {
+    const skill = readFileSync(
+      join(repoRoot, ".claude/skills/wiki-promote/SKILL.md"),
+      "utf8",
+    );
+
+    assert.match(
+      skill,
+      /A page moved into `projects\/` needs an `objective` added by hand, as one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec \(the rules' "Objectives"\)/,
+    );
+    assert.match(
+      markdownSection(skill, "## 7. Offer to archive a finished project"),
+      /^When the page is in `projects\/`, read its `objective` and say whether this promote meets it\. It is met when the objective links to the committed doc,/m,
+    );
+  });
+
   describe("the ADR rules file's ADRs and specs rules", () => {
     const adrsAndSpecs = () =>
       markdownSection(

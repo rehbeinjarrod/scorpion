@@ -131,6 +131,7 @@ describe("research dashboard", () => {
         name: string;
         filters?: unknown;
         groupBy?: { property: string };
+        order?: string[];
       }[];
     };
   }
@@ -155,6 +156,15 @@ describe("research dashboard", () => {
     const { views } = await dashboard();
 
     assert.ok(views.some((view) => view.groupBy?.property === "file.folder"));
+  });
+
+  test("the By PARA folder view shows each project's objective, not goal", async () => {
+    const { views } = await dashboard();
+    const byFolder = views.find((view) => view.name === "By PARA folder");
+
+    assert.ok(byFolder, "no By PARA folder view");
+    assert.ok(byFolder.order?.includes("objective"));
+    assert.ok(!byFolder.order?.includes("goal"));
   });
 
   for (const status of ["draft", "disputed"]) {
