@@ -13,6 +13,7 @@
       "date": "2026-12-13",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49112436085"
     },
+    "evals/cases/spec-review/lists-a-partly-delivered-requirement": null,
     "evals/cases/wiki-capture/captures-command-output": {
       "hash": "f98b7e0c8ba24e0d8a78d1971d82ad201cdae3341b7c1cc104114701e4f08680",
       "model": "claude-sonnet-5-5",
@@ -420,6 +421,7 @@
       "date": "2026-12-13",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49112436085"
     },
+    "evals/cases/wiki-promote/criteria-are-end-states": null,
     "evals/cases/wiki-promote/drafts-a-passing-adr": {
       "hash": "4b56e83f599fca88f54fd3b73054b0bdfb4f8a4170fed9cda814af033f74138c",
       "model": "claude-sonnet-5-5",

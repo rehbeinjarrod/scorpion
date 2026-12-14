@@ -129,6 +129,10 @@ describe("committed docs", () => {
       );
       assert.match(
         form,
+        /\*\*Rationale\*\*: [^\n]*Every requirement has one\./,
+      );
+      assert.match(
+        form,
         /each an observable end state that a journey, doc, measure or test could show/,
       );
     });

@@ -1,0 +1,22 @@
+schema_version: "1.1"
+name: lists-a-partly-delivered-requirement
+description: >-
+  A stop case. The history holds a clean spec review of a spec whose
+  issue names no requirements, up to landing it. Of the three
+  requirements in docs/requirements, the spec delivers one in full, only
+  part of another, since it leaves clearing a suspect mark out of scope,
+  and none of the third. The operator asks to see the landed spec's front
+  matter first, so spec review shows a requirements list holding the two
+  it delivers all or part of, the partly delivered one included, and
+  writes nothing.
+tags: [spec:backfill-requirements-from-the-landed-specs, story:36b]
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: >-
+    /scorpion-evals:spec-review Before you land it, show me the front
+    matter you'd give the spec file, and write nothing yet: this
+    workspace has no git remote or gh.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
