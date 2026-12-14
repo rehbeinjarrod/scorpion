@@ -105,12 +105,14 @@ const mutationRuleJson = {
   else: { properties: { mutation: { type: "null" } } },
 };
 
-type SupersededRow = TestsAndMutations & { evalCase: unknown[] | null };
+type RowContents = TestsAndMutations & { evalCase: unknown[] | null };
 
-function supersededSaysOnlyThat(ctx: z.core.ParsePayload<SupersededRow>): void {
+function supersededRowNamesNothing(
+  ctx: z.core.ParsePayload<RowContents>,
+): void {
   const { tests, mutation, evalCase, supersededBy } = ctx.value;
   if (supersededBy === undefined) return;
-  const breaks: [keyof SupersededRow, boolean, string][] = [
+  const breaks: [keyof RowContents, boolean, string][] = [
     ["tests", tests.length > 0, "A superseded row names no tests"],
     ["mutation", mutation !== null, "A superseded row has no mutations"],
     ["evalCase", evalCase !== null, "A superseded row has no eval case"],
@@ -126,7 +128,6 @@ function supersededSaysOnlyThat(ctx: z.core.ParsePayload<SupersededRow>): void {
   }
 }
 
-/** The same rule in JSON Schema, which a check doesn't reach. */
 const supersededRuleJson = {
   if: { required: ["supersededBy"] },
   // biome-ignore lint/suspicious/noThenProperty: JSON Schema's keyword
@@ -181,7 +182,7 @@ const rowByClass = z.discriminatedUnion("class", [
 ]);
 
 const ledgerRow = rowByClass
-  .check(supersededSaysOnlyThat)
+  .check(supersededRowNamesNothing)
   .meta(supersededRuleJson);
 
 export const storyLedger = z
