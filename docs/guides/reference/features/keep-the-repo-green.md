@@ -71,7 +71,7 @@ Add `--help` to any command, alone or after a subcommand, such as `npm run docs 
 While you work, run one part at a time:
 
 - `npm run typecheck`, `npm run lint` and `npm test` check the code. `npm run format` fixes what lint can fix.
-- `npm run docs -- check` checks the links, names and front matter of the docs.
+- `npm run docs -- check` checks the links, names and front matter of the docs, and the links between requirements and business rules.
 
 The other steps have homes of their own: `npm run specs -- check` is in [Review and close a spec](review-and-close-a-spec.md), and `npm run check:generated` and `npm run check:plugin` are in [Build the plugin](build-the-plugin.md).
 

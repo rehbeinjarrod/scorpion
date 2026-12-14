@@ -49,6 +49,8 @@ A requirement states an end state, never how to reach it. Tool picks, thresholds
 
 A requirement never names a spec, landed or in its issue: not in any front-matter field, its Sources or anywhere else in its body. Specs name the requirements they slice, and requirements describe the future independently of delivery.
 
+A business rule never names a spec either, in its `source` or its body.
+
 ## A business rule
 
 Start from [the business-rule template](../templates/docs/business-rule.md). Name the file `business-rules/NNNN-<slug>.md`, taking the next unused four-digit number in that folder: business rules are numbered in a sequence of their own.
