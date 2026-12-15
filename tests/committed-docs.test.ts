@@ -625,10 +625,10 @@ describe("committed docs", () => {
         /An `eval-only` row's `evalCase` lists the eval case folders under `evals\/cases\/` that carry the tags `spec:<spec-slug>` and `story:<n><part>` in their `case\.yaml` or `prompt\.md` front matter, or is null when no case covers it\. Every other row's `evalCase` is null\./,
       ));
 
-    test("a superseded row names the superseding spec's issue in `supersededBy`, names no tests, and is skipped by `specs pinned`", () =>
+    test("a superseded row names the story that took over in `supersededBy`, names no tests, and is skipped by `specs pinned`", () =>
       assert.match(
         section("The story ledger"),
-        /A story that a later spec superseded keeps its row, with `supersededBy` holding that spec's GitHub issue URL, as an ADR or a requirement records its successor\. A superseded row names no tests, and its `mutation` and `evalCase` are null, so `specs pinned` skips it\./,
+        /A story that a later spec superseded keeps its row, with `supersededBy` naming the story that took over, as an ADR or a requirement records its successor: its `issue`, the superseding spec's GitHub issue URL, its `story`, and for a split story its `part`\. `npm run specs -- check` reports a `supersededBy` whose spec has no landed ledger, or whose story or part that ledger has no row for\. A superseded row names no tests, and its `mutation` and `evalCase` are null, so `specs pinned` skips it\./,
       ));
 
     test("the rule sits under spec review, its clauses applied in order with the first match deciding", () => {

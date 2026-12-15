@@ -49,8 +49,8 @@ function row(overrides: Row = {}): Row {
   };
 }
 
-function ledger(rows: Row[]): string {
-  return `${JSON.stringify({ issue, rows }, null, 2)}\n`;
+function ledger(rows: Row[], ledgerIssue = issue): string {
+  return `${JSON.stringify({ issue: ledgerIssue, rows }, null, 2)}\n`;
 }
 
 const testFile = [
@@ -602,7 +602,25 @@ describe("specs check: every ledger", () => {
     }
   });
 
-  const superseding = "https://github.com/rehbeinjarrod/scorpion/issues/418";
+  const successorIssue = "https://github.com/rehbeinjarrod/scorpion/issues/418";
+  const successorSpec = "docs/specs/the-successor.md";
+  const successorLedger = "docs/specs/the-successor.ledger.json";
+  const superseding = { issue: successorIssue, story: 1 };
+
+  const successor = {
+    [successorSpec]: landedSpec(2, successorIssue).replace(
+      "# A landed spec",
+      "# The successor",
+    ),
+    [successorLedger]: ledger(
+      [
+        row({ tests: [] }),
+        row({ story: 2, part: "a", tests: [] }),
+        row({ story: 2, part: "b", tests: [] }),
+      ],
+      successorIssue,
+    ),
+  };
 
   test("a row of any class may be superseded, naming no tests, mutation or eval case", async () => {
     const rows = Object.entries(classClauses).map(([cls, [clause]], i) =>
@@ -614,7 +632,26 @@ describe("specs check: every ledger", () => {
         supersededBy: superseding,
       }),
     );
-    const cwd = await makeRepo({ [ledgerPath]: ledger(rows) });
+    const cwd = await makeRepo({ ...successor, [ledgerPath]: ledger(rows) });
+    const result = await check(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("a supersededBy names the successor's story, and for a split story its part", async () => {
+    const successors = [
+      { issue: successorIssue, story: 1 },
+      { issue: successorIssue, story: 2, part: "a" },
+      { issue: successorIssue, story: 2, part: "b" },
+    ];
+    const cwd = await makeRepo({
+      ...successor,
+      [ledgerPath]: ledger(
+        successors.map((supersededBy, i) =>
+          row({ story: i + 1, tests: [], supersededBy }),
+        ),
+      ),
+    });
     const result = await check(cwd);
     assert.deepEqual(result.findings, []);
     assert.equal(result.exitCode, 0);
@@ -623,13 +660,42 @@ describe("specs check: every ledger", () => {
   test("a supersededBy that isn't a GitHub issue URL breaks the schema", async () => {
     const notIssues = [
       "#418",
-      superseding.replace("/issues/", "/pull/"),
+      successorIssue.replace("/issues/", "/pull/"),
       "https://example.com/rehbeinjarrod/scorpion/issues/418",
       "",
     ];
     const cwd = await makeRepo({
+      ...successor,
       [ledgerPath]: ledger(
-        notIssues.map((supersededBy, i) =>
+        notIssues.map((issue, i) =>
+          row({ story: i + 1, tests: [], supersededBy: { issue, story: 1 } }),
+        ),
+      ),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property]),
+      notIssues.map((_, i) => [
+        "ledger-schema",
+        `rows.${i}.supersededBy.issue`,
+      ]),
+    );
+  });
+
+  test("a supersededBy that is only a URL, or lacks a story, or has a bad story, part or key, breaks the schema", async () => {
+    const bad: [unknown, string][] = [
+      [successorIssue, "supersededBy"],
+      [{ issue: successorIssue }, "supersededBy.story"],
+      [{ issue: successorIssue, story: 0 }, "supersededBy.story"],
+      [{ issue: successorIssue, story: 1.5 }, "supersededBy.story"],
+      [{ issue: successorIssue, story: 2, part: "" }, "supersededBy.part"],
+      [{ issue: successorIssue, story: 1, spec: "x" }, "supersededBy"],
+    ];
+    const cwd = await makeRepo({
+      ...successor,
+      [ledgerPath]: ledger(
+        bad.map(([supersededBy], i) =>
           row({ story: i + 1, tests: [], supersededBy }),
         ),
       ),
@@ -638,7 +704,83 @@ describe("specs check: every ledger", () => {
     assert.equal(result.exitCode, 1);
     assert.deepEqual(
       result.findings.map((f) => [f.rule, f.property]),
-      notIssues.map((_, i) => ["ledger-schema", `rows.${i}.supersededBy`]),
+      bad.map(([, property], i) => ["ledger-schema", `rows.${i}.${property}`]),
+    );
+  });
+
+  test("a supersededBy naming a spec with no landed ledger is a finding", async () => {
+    const unlanded = "https://github.com/rehbeinjarrod/scorpion/issues/500";
+    const cwd = await makeRepo({
+      [successorSpec]: successor[successorSpec],
+      "docs/specs/in-flight-successor.ledger.json": ledger(
+        [row({ tests: [] })],
+        unlanded,
+      ),
+      [ledgerPath]: ledger([
+        row({ tests: [], supersededBy: superseding }),
+        row({
+          story: 2,
+          tests: [],
+          supersededBy: { issue: unlanded, story: 1 },
+        }),
+      ]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file, f.property]),
+      [
+        ["successor-ledger", ledgerPath, "rows.0.supersededBy.issue"],
+        ["successor-ledger", ledgerPath, "rows.1.supersededBy.issue"],
+        ["ledger-missing", successorSpec, undefined],
+      ],
+    );
+    assert.match(result.findings[0]?.message ?? "", /the-successor\.md/);
+    assert.match(result.findings[1]?.message ?? "", /issues\/500/);
+  });
+
+  test("a supersededBy naming a story or part the successor's ledger has no row for is a finding", async () => {
+    const missing = [
+      { issue: successorIssue, story: 3 },
+      { issue: successorIssue, story: 1, part: "a" },
+      { issue: successorIssue, story: 2, part: "c" },
+      { issue: successorIssue, story: 2 },
+    ];
+    const cwd = await makeRepo({
+      ...successor,
+      [ledgerPath]: ledger(
+        missing.map((supersededBy, i) =>
+          row({ story: i + 1, tests: [], supersededBy }),
+        ),
+      ),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file, f.property]),
+      [
+        ["successor-story", ledgerPath, "rows.0.supersededBy.story"],
+        ["successor-story", ledgerPath, "rows.1.supersededBy.part"],
+        ["successor-story", ledgerPath, "rows.2.supersededBy.part"],
+        ["successor-story", ledgerPath, "rows.3.supersededBy.part"],
+      ],
+    );
+    const messages = result.findings.map((f) => f.message);
+    assert.match(
+      messages[0] ?? "",
+      /story 3 of the-successor\.md, whose ledger has no row for it$/,
+    );
+    assert.match(
+      messages[1] ?? "",
+      /story 1a of the-successor\.md, whose ledger has no row for it$/,
+    );
+    assert.match(
+      messages[2] ?? "",
+      /story 2c of the-successor\.md, whose ledger has no row for it$/,
+    );
+    assert.match(
+      messages[3] ?? "",
+      /story 2 of the-successor\.md, which is split/,
     );
   });
 
@@ -658,6 +800,7 @@ describe("specs check: every ledger", () => {
       }),
     ];
     const cwd = await makeRepo({
+      ...successor,
       "tests/thing.test.ts": testFile,
       [ledgerPath]: ledger(rows),
     });
@@ -682,10 +825,16 @@ describe("specs check: every ledger", () => {
     );
     const { oneOf, ...rule } = schema.properties.rows.items;
     for (const { properties } of oneOf) {
+      const successorSchema = properties.supersededBy;
+      assert.equal(successorSchema.type, "object");
+      assert.equal(successorSchema.additionalProperties, false);
+      assert.deepEqual(successorSchema.required, ["issue", "story"]);
       assert.equal(
-        properties.supersededBy.pattern,
+        successorSchema.properties.issue.pattern,
         schema.properties.issue.pattern,
       );
+      assert.equal(successorSchema.properties.story.type, "integer");
+      assert.equal(successorSchema.properties.part.minLength, 1);
     }
     assert.deepEqual(rule, {
       if: { required: ["supersededBy"] },
@@ -708,7 +857,7 @@ describe("specs check: every ledger", () => {
   });
 });
 
-function landedSpec(stories: number): string {
+function landedSpec(stories: number, specIssue = issue): string {
   const items = Array.from(
     { length: stories },
     (_, i) => `${i + 1}. As the operator, I want story ${i + 1}.`,
@@ -718,7 +867,7 @@ function landedSpec(stories: number): string {
     "type: spec",
     "status: built",
     "date: 2026-12-05",
-    `issue: "${issue}"`,
+    `issue: "${specIssue}"`,
     "tags: [spec]",
     "---",
     "",

@@ -24,6 +24,8 @@ type LedgerFinding = {
     | "story-missing"
     | "story-unknown"
     | "story-part"
+    | "successor-ledger"
+    | "successor-story"
     | "mutation-file"
     | "mutation-text"
     | "mutation-uncaught"
@@ -48,6 +50,8 @@ type WholeFileFinding<Rule> = {
 
 const specSuffix = ".md";
 
+type ReadLedger = { file: string; ledger: StoryLedger };
+
 export async function checkSpecs(
   specsDir: string,
   cwd: string,
@@ -68,18 +72,22 @@ export async function checkSpecs(
           : `A landed spec is named in kebab-case after its title, with no number, as its issue is its stable identifier: rename ${spec.name} to ${spec.expectedName}`,
     });
   }
-  const ledgered = new Set<string>();
   const malformed = new Set<string>();
+  const ledgers = new Map<string, ReadLedger>();
   for (const name of await ledgerNames(specsDir)) {
     const path = join(specsDir, name);
     const file = displayPath(cwd, path);
     const { findings: found, ledger } = await checkLedger(path, file, cwd);
     findings.push(...found);
-    if (ledger) ledgered.add(ledger.issue);
+    if (ledger) ledgers.set(name, { file, ledger });
     else malformed.add(name);
     const spec = ledger && landed.get(ledger.issue);
     if (spec) findings.push(...checkLanded(name, file, ledger, spec));
   }
+  for (const { file, ledger } of ledgers.values()) {
+    findings.push(...checkSuccessors(file, ledger, landed, ledgers));
+  }
+  const ledgered = new Set([...ledgers.values()].map((l) => l.ledger.issue));
   for (const spec of landed.values()) {
     const expected = ledgerName(spec);
     if (ledgered.has(spec.issue) || malformed.has(expected)) continue;
@@ -165,6 +173,53 @@ function checkLanded(
         rule: "story-missing",
         file,
         message: `Story ${story} of ${spec.name} has no row`,
+      });
+    }
+  }
+  return findings;
+}
+
+function checkSuccessors(
+  file: string,
+  ledger: StoryLedger,
+  landed: Map<string, LandedSpec>,
+  ledgers: Map<string, ReadLedger>,
+): Finding[] {
+  const findings: Finding[] = [];
+  for (const [index, row] of ledger.rows.entries()) {
+    const successor = row.supersededBy;
+    if (!successor) continue;
+    const property = `rows.${index}.supersededBy`;
+    const spec = landed.get(successor.issue);
+    const rows = spec && ledgers.get(ledgerName(spec))?.ledger.rows;
+    if (!spec || !rows) {
+      findings.push({
+        rule: "successor-ledger",
+        file,
+        property: `${property}.issue`,
+        message: spec
+          ? `Story ${storyLabel(row)} is superseded by ${spec.name}, which has no landed ledger`
+          : `Story ${storyLabel(row)} is superseded by ${successor.issue}, which no landed spec carries`,
+      });
+      continue;
+    }
+    const parts = rows
+      .filter((r) => r.story === successor.story)
+      .map((r) => r.part);
+    const named = `story ${storyLabel(successor)} of ${spec.name}`;
+    if (parts.length === 0) {
+      findings.push({
+        rule: "successor-story",
+        file,
+        property: `${property}.story`,
+        message: `Story ${storyLabel(row)} is superseded by ${named}, whose ledger has no row for it`,
+      });
+    } else if (!parts.includes(successor.part)) {
+      findings.push({
+        rule: "successor-story",
+        file,
+        property: `${property}.part`,
+        message: `Story ${storyLabel(row)} is superseded by ${named}, ${successor.part === undefined ? "which is split: name the part that took over" : "whose ledger has no row for it"}`,
       });
     }
   }

@@ -630,7 +630,10 @@
       "deletion": "The specs rules file no longer saying a spec may name no requirements",
       "mutation": null,
       "evalCase": null,
-      "supersededBy": "https://github.com/rehbeinjarrod/scorpion/issues/418"
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/418",
+        "story": 35
+      }
     },
     {
       "story": 16,

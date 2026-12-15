@@ -398,7 +398,10 @@ test("isn't empty", () => assert.notEqual(note, ""));
   });
 
   test("a superseded row is skipped, and one still naming tests is a schema finding, never run", async () => {
-    const supersededBy = "https://github.com/rehbeinjarrod/scorpion/issues/418";
+    const supersededBy = {
+      issue: "https://github.com/rehbeinjarrod/scorpion/issues/418",
+      story: 35,
+    };
     const cwd = await makeRepo([
       row([], null, { supersededBy }),
       row(["fails anyway"], [breakAdd], { story: 2, supersededBy }),

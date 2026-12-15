@@ -1206,19 +1206,19 @@
         },
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "a superseded row names the superseding spec's issue in `supersededBy`, names no tests, and is skipped by `specs pinned`"
+          "name": "a superseded row names the story that took over in `supersededBy`, names no tests, and is skipped by `specs pinned`"
         }
       ],
       "deletion": "The story-ledger schema no longer taking supersededBy, or the specs rules no longer describing it",
       "mutation": [
         {
           "file": "src/schemas/ledger.ts",
-          "text": "  supersededBy: githubIssueUrl.optional().meta({\n    description:\n      \"Only on a superseded story: the issue URL of the spec that superseded it\",\n  }),\n",
+          "text": "  supersededBy: successor.optional().meta({\n    description:\n      \"Only on a superseded story: the story that took over, in the spec that superseded it\",\n  }),\n",
           "replacement": ""
         },
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "A story that a later spec superseded keeps its row, with `supersededBy` holding that spec's GitHub issue URL, as an ADR or a requirement records its successor. ",
+          "text": "A story that a later spec superseded keeps its row, with `supersededBy` naming the story that took over, as an ADR or a requirement records its successor: its `issue`, the superseding spec's GitHub issue URL, its `story`, and for a split story its `part`. `npm run specs -- check` reports a `supersededBy` whose spec has no landed ledger, or whose story or part that ledger has no row for. ",
           "replacement": ""
         }
       ],
@@ -1239,7 +1239,7 @@
         },
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "a superseded row names the superseding spec's issue in `supersededBy`, names no tests, and is skipped by `specs pinned`"
+          "name": "a superseded row names the story that took over in `supersededBy`, names no tests, and is skipped by `specs pinned`"
         }
       ],
       "deletion": "A superseded row allowed to name tests, a mutation or an eval case, so specs pinned runs it, or the rules no longer saying so",
@@ -1276,15 +1276,15 @@
         },
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "a superseded row names the superseding spec's issue in `supersededBy`, names no tests, and is skipped by `specs pinned`"
+          "name": "a superseded row names the story that took over in `supersededBy`, names no tests, and is skipped by `specs pinned`"
         }
       ],
       "deletion": "specs check passing a supersededBy that isn't a GitHub issue URL, or a superseded row that names tests, in the Zod or the JSON Schema, or the specs rules no longer describing supersededBy",
       "mutation": [
         {
           "file": "src/schemas/ledger.ts",
-          "text": "  supersededBy: githubIssueUrl.optional().meta({",
-          "replacement": "  supersededBy: z.string().optional().meta({"
+          "text": "const successorIssue = githubIssueUrl.meta({",
+          "replacement": "const successorIssue = z.string().meta({"
         },
         {
           "file": "src/schemas/ledger.ts",
@@ -1298,8 +1298,8 @@
         },
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "with `supersededBy` holding that spec's GitHub issue URL",
-          "replacement": "with `supersededBy` set"
+          "text": "its `issue`, the superseding spec's GitHub issue URL,",
+          "replacement": "its `issue`,"
         }
       ],
       "evalCase": null
