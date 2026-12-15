@@ -31,9 +31,31 @@
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
               },
               "supersededBy": {
-                "description": "Only on a superseded story: the issue URL of the spec that superseded it",
-                "type": "string",
-                "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$"
+                "description": "Only on a superseded story: the story that took over, in the spec that superseded it",
+                "type": "object",
+                "properties": {
+                  "issue": {
+                    "type": "string",
+                    "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$",
+                    "description": "The issue URL of the spec that superseded the story"
+                  },
+                  "story": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "The story's number in the spec"
+                  },
+                  "part": {
+                    "description": "Only on a split story: its part label, \"a\", \"b\", …",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "issue",
+                  "story"
+                ],
+                "additionalProperties": false
               },
               "class": {
                 "type": "string",
@@ -107,9 +129,31 @@
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
               },
               "supersededBy": {
-                "description": "Only on a superseded story: the issue URL of the spec that superseded it",
-                "type": "string",
-                "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$"
+                "description": "Only on a superseded story: the story that took over, in the spec that superseded it",
+                "type": "object",
+                "properties": {
+                  "issue": {
+                    "type": "string",
+                    "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$",
+                    "description": "The issue URL of the spec that superseded the story"
+                  },
+                  "story": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "The story's number in the spec"
+                  },
+                  "part": {
+                    "description": "Only on a split story: its part label, \"a\", \"b\", …",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "issue",
+                  "story"
+                ],
+                "additionalProperties": false
               },
               "class": {
                 "type": "string",
@@ -245,9 +289,31 @@
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
               },
               "supersededBy": {
-                "description": "Only on a superseded story: the issue URL of the spec that superseded it",
-                "type": "string",
-                "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$"
+                "description": "Only on a superseded story: the story that took over, in the spec that superseded it",
+                "type": "object",
+                "properties": {
+                  "issue": {
+                    "type": "string",
+                    "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$",
+                    "description": "The issue URL of the spec that superseded the story"
+                  },
+                  "story": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "The story's number in the spec"
+                  },
+                  "part": {
+                    "description": "Only on a split story: its part label, \"a\", \"b\", …",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "issue",
+                  "story"
+                ],
+                "additionalProperties": false
               },
               "class": {
                 "type": "string",
@@ -375,9 +441,31 @@
                 "description": "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)"
               },
               "supersededBy": {
-                "description": "Only on a superseded story: the issue URL of the spec that superseded it",
-                "type": "string",
-                "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$"
+                "description": "Only on a superseded story: the story that took over, in the spec that superseded it",
+                "type": "object",
+                "properties": {
+                  "issue": {
+                    "type": "string",
+                    "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$",
+                    "description": "The issue URL of the spec that superseded the story"
+                  },
+                  "story": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "The story's number in the spec"
+                  },
+                  "part": {
+                    "description": "Only on a split story: its part label, \"a\", \"b\", …",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "issue",
+                  "story"
+                ],
+                "additionalProperties": false
               },
               "class": {
                 "type": "string",

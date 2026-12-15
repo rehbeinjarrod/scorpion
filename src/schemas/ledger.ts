@@ -20,7 +20,7 @@ const ledgerMutation = z
     message: "Must differ from the text it replaces",
   });
 
-const rowColumns = {
+const storyColumns = {
   story: z
     .int()
     .positive()
@@ -28,13 +28,25 @@ const rowColumns = {
   part: z.string().min(1).optional().meta({
     description: 'Only on a split story: its part label, "a", "b", …',
   }),
+};
+
+const successorIssue = githubIssueUrl.meta({
+  description: "The issue URL of the spec that superseded the story",
+});
+
+const successor = z.strictObject({ issue: successorIssue, ...storyColumns });
+
+type Successor = z.infer<typeof successor>;
+
+const rowColumns = {
+  ...storyColumns,
   deletion: z.string().min(1).meta({
     description:
       "What removing the behaviour breaks; for a done row, the evidence (a PR, issue or commit)",
   }),
-  supersededBy: githubIssueUrl.optional().meta({
+  supersededBy: successor.optional().meta({
     description:
-      "Only on a superseded story: the issue URL of the spec that superseded it",
+      "Only on a superseded story: the story that took over, in the spec that superseded it",
   }),
 };
 
@@ -77,7 +89,7 @@ const someTests = z.array(namedTest).meta({
 type TestsAndMutations = {
   tests: unknown[];
   mutation: unknown[] | null;
-  supersededBy?: string | undefined;
+  supersededBy?: Successor | undefined;
 };
 
 function mutationsExactlyWhenTestsNamed(
