@@ -107,8 +107,14 @@ const commands: Command[] = [
       ["check", "--help"],
       ["pinned", "--help"],
       ["closure", "--base", "x", "--help"],
+      ["touched", "--base", "x", "--help"],
     ],
-    unknownArgs: [["nonsense"], ["check", "--bogus"], ["pinned", "--bogus"]],
+    unknownArgs: [
+      ["nonsense"],
+      ["check", "--bogus"],
+      ["pinned", "--bogus"],
+      ["touched", "--bogus"],
+    ],
   },
   {
     name: "temp",
@@ -239,6 +245,7 @@ describe("--help", () => {
         /uncommitted and untracked ones included, but not ignored ones,/,
         /Not a step of check: the weekly workflow runs it with --all\./,
         /CI runs it with --base origin\/main on a PR from a close-spec- branch\./,
+        /fails, e\.g\. on an unknown ref\. Not a step of check\./,
       ],
     };
     for (const [name, patterns] of Object.entries(detail)) {

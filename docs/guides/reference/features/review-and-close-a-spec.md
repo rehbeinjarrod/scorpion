@@ -8,6 +8,7 @@ entry-points:
   - npm run specs -- check
   - npm run specs -- pinned
   - npm run specs -- closure
+  - npm run specs -- touched
 tests:
   - file: tests/spec-review-skill.test.ts
     name: "the skill takes a spec issue number as its argument"
@@ -29,6 +30,10 @@ tests:
     name: "passes a closure branch changing only specs and ADRs"
   - file: tests/specs-closure.test.ts
     name: "reports a changed requirement, a research-wiki file and a source file"
+  - file: tests/specs-touched.test.ts
+    name: "lists a landed ledger one of whose rows names a test file the diff changes"
+  - file: tests/specs-touched.test.ts
+    name: "diffs against the merge base, so changes main made since are not the branch's"
   - file: tests/weekly-workflow.test.ts
     name: "the pinned job covers every ledger on Node 24, and uploads its report even when it fails"
 ---
@@ -48,9 +53,10 @@ The checks behind it also run alone:
 - `npm run specs -- check` checks every ledger against its spec and the tests it names. [Keep the repo green](keep-the-repo-green.md) runs it too.
 - `npm run specs -- pinned <ledger>` breaks the code as each row describes, in a throwaway clone, and checks that the row's tests notice. `npm run specs -- pinned --all` does it for every ledger, as the weekly workflow in GitHub Actions does. With neither a ledger nor `--all`, or with both, it prints its usage, exits 2 and runs nothing.
 - `npm run specs -- closure --base <ref>` checks that a closure branch changes only specs and ADRs. CI runs it on closure PRs.
+- `npm run specs -- touched --base <ref>` lists, as JSON `touched`, each landed ledger whose rows may need review again: those the diff from the merge base changes, and those with a row naming a test file or mutation file it changes. It exits 0 whether or not it lists any, and 2 on bad usage or an unknown ref. It is not a step of `npm run check`.
 
 ## What you should see
 
 - **From the review**: a conformance and a coverage report, then either sub-issues labelled `ready-for-agent` or one closure PR, never both.
 - **After you merge the closure PR**: the spec and its ledger in `docs/specs/`, its ADRs accepted and its issue closed.
-- **From each command**: JSON `findings`, and exit 1 when there are any.
+- **From each command but `touched`**: JSON `findings`, and exit 1 when there are any.

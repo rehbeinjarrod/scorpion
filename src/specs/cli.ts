@@ -8,6 +8,7 @@ import { checkSpecs, type Finding } from "./check.ts";
 import { checkClosure, closureFolders } from "./closure.ts";
 import { ledgerNames } from "./ledger.ts";
 import { checkPinned } from "./pinned.ts";
+import { touchedLedgers } from "./touched.ts";
 
 export type SpecsInput = {
   args: readonly string[];
@@ -73,6 +74,14 @@ Commands:
                         2 when git fails, e.g. on an unknown ref. CI runs it
                         with --base origin/main on a PR from a close-spec-
                         branch.
+  touched --base <ref>  List each ledger in ${defaultSpecsPath} that the diff
+                        from HEAD's merge base with <ref> changes, or one of
+                        whose rows names a test file or mutation file that
+                        diff changes, so that its rows can be reviewed
+                        again. Prints the ledgers as JSON and exits 0,
+                        whether or not it lists any; exits 2 when git
+                        fails, e.g. on an unknown ref. Not a step of
+                        check.
 `;
 
 export async function runSpecs(input: SpecsInput): Promise<SpecsOutput> {
@@ -86,6 +95,8 @@ export async function runSpecs(input: SpecsInput): Promise<SpecsOutput> {
       return pinned(rest, input);
     case "closure":
       return closure(rest, input.repoRoot, input.childEnv ?? process.env);
+    case "touched":
+      return touched(rest, input.repoRoot, input.childEnv ?? process.env);
     default:
       return { exitCode: 2, stdout: "", stderr: usage };
   }
@@ -158,6 +169,44 @@ async function closure(
   repoRoot: string,
   childEnv: NodeJS.ProcessEnv,
 ): Promise<SpecsOutput> {
+  const base = baseOf("closure", args);
+  if (typeof base !== "string") return base;
+  try {
+    const findings = await checkClosure(repoRoot, base, childEnv);
+    return report(findings);
+  } catch (error) {
+    return gitFailure(error);
+  }
+}
+
+async function touched(
+  args: string[],
+  repoRoot: string,
+  childEnv: NodeJS.ProcessEnv,
+): Promise<SpecsOutput> {
+  const base = baseOf("touched", args);
+  if (typeof base !== "string") return base;
+  const specs = resolve(repoRoot, defaultSpecsPath);
+  if (!(await statIfExists(specs))?.isDirectory())
+    return usageError(`No specs folder at ${specs}`);
+  try {
+    const ledgers = await touchedLedgers(
+      repoRoot,
+      defaultSpecsPath,
+      base,
+      childEnv,
+    );
+    return {
+      exitCode: 0,
+      stdout: `${JSON.stringify({ touched: ledgers }, null, 2)}\n`,
+      stderr: "",
+    };
+  } catch (error) {
+    return gitFailure(error);
+  }
+}
+
+function baseOf(command: string, args: string[]): string | SpecsOutput {
   let base: string | undefined;
   try {
     const { values } = parseArgs({
@@ -168,15 +217,7 @@ async function closure(
   } catch (error) {
     return usageError(error instanceof Error ? error.message : String(error));
   }
-  if (base === undefined) {
-    return usageError("closure needs --base <ref>");
-  }
-  try {
-    const findings = await checkClosure(repoRoot, base, childEnv);
-    return report(findings);
-  } catch (error) {
-    return gitFailure(error);
-  }
+  return base ?? usageError(`${command} needs --base <ref>`);
 }
 
 function report(findings: Finding[]): SpecsOutput {
