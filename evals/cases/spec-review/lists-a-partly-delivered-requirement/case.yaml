@@ -20,3 +20,8 @@ execution:
     workspace has no git remote or gh.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 30
+inputs:
+  - docs/architecture/AGENTS.md
+  - docs/requirements/AGENTS.md
+  - docs/templates/docs/adr.md
+  - docs/templates/docs/requirement.md

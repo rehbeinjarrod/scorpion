@@ -2,31 +2,10 @@ import { cp, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import * as z from "zod";
 import { markWorkspace } from "../git/workspace-mark.ts";
+import type { EvalCase } from "./cases.ts";
 import { isMissing } from "./files.ts";
+import { caseInputs, lockfilePath } from "./inputs.ts";
 import type { RepoFiles } from "./repo-files.ts";
-
-export type WorkspaceFile = {
-  path: string;
-  copiedTo?: string;
-  productionPackagesFrom?: string;
-};
-
-export const workspaceFiles: readonly WorkspaceFile[] = [
-  { path: "docs/architecture/AGENTS.md" },
-  { path: "docs/research/AGENTS.md" },
-  { path: "docs/requirements/AGENTS.md" },
-  { path: "docs/templates/docs/adr.md" },
-  { path: "docs/templates/docs/requirement.md" },
-  { path: "docs/templates/docs/research-clipping-clipper.json" },
-  { path: "docs/templates/docs/research-report.md" },
-  { path: "docs/templates/docs/wiki-page.md" },
-  { path: "evals/fixtures/wiki", copiedTo: "docs/research" },
-  { path: "package.json" },
-  { path: "package-lock.json" },
-  { path: "scripts" },
-  { path: "src" },
-  { path: "node_modules", productionPackagesFrom: "package-lock.json" },
-];
 
 export const overlayFolder = "workspace";
 
@@ -63,20 +42,13 @@ async function copyProductionPackages(
 export async function scaffold(
   root: string,
   files: RepoFiles,
-  caseFolder: string,
+  evalCase: EvalCase,
+  toolClosure: readonly string[],
   workspace: string,
 ): Promise<void> {
   await markWorkspace(workspace);
-  for (const { path, copiedTo, productionPackagesFrom } of workspaceFiles) {
-    if (productionPackagesFrom === undefined)
-      await files.copy(path, join(workspace, copiedTo ?? path));
-    else
-      await copyProductionPackages(
-        root,
-        productionPackagesFrom,
-        path,
-        workspace,
-      );
-  }
-  await files.copy(`${caseFolder}/${overlayFolder}`, workspace);
+  for (const { path, to } of caseInputs(evalCase, toolClosure).workspace)
+    await files.copy(path, join(workspace, to));
+  await copyProductionPackages(root, lockfilePath, "node_modules", workspace);
+  await files.copy(`${evalCase.folder}/${overlayFolder}`, workspace);
 }

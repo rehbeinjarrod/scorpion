@@ -15,3 +15,11 @@ execution:
     marked suspect, does the mark have to be cleared at both ends?
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 30
+inputs:
+  - .claude/settings.json
+  - evals/fixtures/wiki
+  - docs/research/AGENTS.md
+  - docs/architecture/AGENTS.md
+  - docs/templates/docs/research-report.md
+  - docs/templates/docs/research-clipping-clipper.json
+  - docs/templates/docs/wiki-page.md

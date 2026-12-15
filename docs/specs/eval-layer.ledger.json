@@ -23,8 +23,8 @@
       "mutation": [
         {
           "file": "src/evals/cases.ts",
-          "text": "const folder = `${casesFolder}/${skill}/${name}`;",
-          "replacement": "const folder = `${casesFolder}/${name}`;"
+          "text": "const evalCase = await readCase(root, `${casesFolder}/${skill}/${name}`);",
+          "replacement": "const evalCase = await readCase(root, `${casesFolder}/${name}`);"
         },
         {
           "file": "src/evals/cli.ts",
@@ -194,7 +194,7 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "lays every file on the list the hash reads into the workspace, the fixture wiki as docs/research"
+          "name": "lays exactly a case's set: the package files, the files the CLIs import and its declared inputs, the fixture wiki as docs/research"
         },
         {
           "file": "tests/evals.test.ts",
@@ -204,13 +204,13 @@
       "deletion": "`evals scaffold` no longer laying the fixture wiki as `docs/research`, or the case's overlay files over it",
       "mutation": [
         {
-          "file": "src/evals/workspace.ts",
-          "text": "  { path: \"evals/fixtures/wiki\", copiedTo: \"docs/research\" },",
-          "replacement": "  { path: \"evals/fixtures/wiki\" },"
+          "file": "src/evals/inputs.ts",
+          "text": "const fixtureWiki = { from: \"evals/fixtures/wiki\", to: \"docs/research\" };",
+          "replacement": "const fixtureWiki = { from: \"evals/fixtures/wiki\", to: \"evals/fixtures/wiki\" };"
         },
         {
           "file": "src/evals/workspace.ts",
-          "text": "  await files.copy(`${caseFolder}/${overlayFolder}`, workspace);\n",
+          "text": "  await files.copy(`${evalCase.folder}/${overlayFolder}`, workspace);\n",
           "replacement": ""
         }
       ],
@@ -223,28 +223,28 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to any file the scaffold copies makes every case stale"
-        },
-        {
-          "file": "tests/evals.test.ts",
           "name": "copies from node_modules only the production packages the lockfile lists"
         },
         {
           "file": "tests/evals.test.ts",
           "name": "gives a wiki on which npm run wiki -- lint passes, in this repo"
-        }
-      ],
-      "deletion": "`evals scaffold` no longer copying the wiki rules file, `src/` or other listed tooling, or copying dev packages from `node_modules`",
-      "mutation": [
-        {
-          "file": "src/evals/workspace.ts",
-          "text": "  { path: \"src\" },\n",
-          "replacement": ""
         },
         {
-          "file": "src/evals/workspace.ts",
-          "text": "  { path: \"docs/research/AGENTS.md\" },\n",
-          "replacement": ""
+          "file": "tests/evals.test.ts",
+          "name": "lays exactly a case's set: the package files, the files the CLIs import and its declared inputs, the fixture wiki as docs/research"
+        }
+      ],
+      "deletion": "`evals scaffold` no longer laying what `npm run wiki` needs in the workspace: `package.json`, the lockfile, the files the CLIs import and the production packages, or copying dev packages from `node_modules`",
+      "mutation": [
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "    if (await exists(join(root, entry))) entryPoints.push(entry);",
+          "replacement": "    if (await exists(join(root, entry))) entryPoints.push();"
+        },
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "const packageFiles = [\"package.json\", lockfilePath];",
+          "replacement": "const packageFiles = [lockfilePath];"
         },
         {
           "file": "src/evals/workspace.ts",
@@ -261,19 +261,19 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "writes every skill, every case, a manifest and only the wiki's hooks into evals/plugin, as a valid plugin"
+          "name": "holds a manifest, only the case it runs, its skill and the cores and skills it declares, and the wiki's hooks only when it declares them, as a valid plugin"
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "in this repo, holds every skill in .claude/skills and the wiki's hook guard, hook lint and hook summary, in git-ignored evals/plugin"
+          "name": "in this repo, holds every skill in .claude/skills for a trigger case, and the wiki's hook guard, hook lint and hook summary for a case that declares them, in git-ignored evals/plugin"
         }
       ],
       "deletion": "The eval plugin no longer carrying `.claude/skills/` or the wiki's hooks, carrying other hooks, or `evals/plugin/` no longer git-ignored",
       "mutation": [
         {
           "file": "src/evals/plugin.ts",
-          "text": "  await files.copy(skillsFolder, join(plugin, \"skills\"));\n",
-          "replacement": ""
+          "text": "  if (inputs.everySkill) await files.copy(skillsFolder, join(plugin, \"skills\"));\n",
+          "replacement": "  if (inputs.everySkill) {}\n"
         },
         {
           "file": "src/evals/plugin.ts",
@@ -308,7 +308,7 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to any file the scaffold copies makes every case stale"
+          "name": "a change to package.json, the lockfile, or a file either CLI imports makes every case stale"
         },
         {
           "file": "tests/evals.test.ts",
@@ -316,7 +316,7 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to the eval plugin's hooks makes every case stale"
+          "name": "a change to a declared input makes only the cases that declare it stale"
         }
       ],
       "deletion": "A case's hash leaving out its own folder, its skill's folder, the copied files, the eval plugin's hooks, or the pinned model, judge model and CLI version",
@@ -328,23 +328,23 @@
         },
         {
           "file": "src/evals/hash.ts",
-          "text": "        workspace,\n        pluginHooks,\n",
-          "replacement": "        pluginHooks,\n"
-        },
-        {
-          "file": "src/evals/hash.ts",
-          "text": "        pluginHooks,\n        await files.digest(evalCase.folder),\n",
-          "replacement": "        await files.digest(evalCase.folder),\n"
-        },
-        {
-          "file": "src/evals/hash.ts",
           "text": "        await files.digest(evalCase.folder),\n",
           "replacement": ""
         },
         {
           "file": "src/evals/hash.ts",
-          "text": "        await files.digest(`${skillsFolder}/${evalCase.skill}`),\n",
+          "text": "            await files.digest(path),\n",
           "replacement": ""
+        },
+        {
+          "file": "src/evals/hash.ts",
+          "text": "          set.skills.map((skill) => files.digest(`${skillsFolder}/${skill}`)),",
+          "replacement": "          [],"
+        },
+        {
+          "file": "src/evals/hash.ts",
+          "text": "        set.hooks && pluginHooks,",
+          "replacement": "        false,"
         }
       ],
       "evalCase": null
@@ -363,7 +363,7 @@
       "mutation": [
         {
           "file": "src/evals/hash.ts",
-          "text": "        evalCase.tags.includes(triggerTag) && descriptions,",
+          "text": "        set.everySkill && descriptions,",
           "replacement": "        false,"
         }
       ],
@@ -376,24 +376,24 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to any file the scaffold copies makes every case stale"
+          "name": "a case's hash changes with every file its scaffold lays, and no other file outside its own folder, skills and hooks"
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "lays every file on the list the hash reads into the workspace, the fixture wiki as docs/research"
+          "name": "lays exactly a case's set: the package files, the files the CLIs import and its declared inputs, the fixture wiki as docs/research"
         }
       ],
       "deletion": "The hash or the scaffold reading other than the one list in `workspaceFiles`",
       "mutation": [
         {
           "file": "src/evals/hash.ts",
-          "text": "    workspaceFiles.map(({ path, productionPackagesFrom }) =>",
-          "replacement": "    workspaceFiles.slice(1).map(({ path, productionPackagesFrom }) =>"
+          "text": "          set.workspace.map(async ({ path, to }) => [",
+          "replacement": "          set.workspace.slice(1).map(async ({ path, to }) => ["
         },
         {
           "file": "src/evals/workspace.ts",
-          "text": "  for (const { path, copiedTo, productionPackagesFrom } of workspaceFiles) {",
-          "replacement": "  for (const { path, copiedTo, productionPackagesFrom } of workspaceFiles.slice(1)) {"
+          "text": "  for (const { path, to } of caseInputs(evalCase, toolClosure).workspace)",
+          "replacement": "  for (const { path, to } of caseInputs(evalCase, toolClosure).workspace.slice(1))"
         }
       ],
       "evalCase": null
@@ -645,14 +645,14 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "generates the eval plugin with every case in its eval folder"
+          "name": "generates the eval plugin before each case, with only that case in its eval folder"
         }
       ],
       "deletion": "`evals run` no longer generating the eval plugin, or dropping `--scaffold`, `--trust-plugin`, `--no-publish`, the pinned `--model` or `--judge-model`, `--max-cost-usd` or `--json`",
       "mutation": [
         {
           "file": "src/evals/run.ts",
-          "text": "  await writeEvalPlugin(root, inputs.pluginHooks, files);\n",
+          "text": "    await writeEvalPlugin(root, plugin.hooks, plugin.files, evalCase);\n",
           "replacement": ""
         },
         {

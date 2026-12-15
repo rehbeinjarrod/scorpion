@@ -2,11 +2,21 @@ import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { GitError } from "../git/run.ts";
-import { caseFile, casesFolder } from "./cases.ts";
+import { CaseFileError, casesFolder, readCase } from "./cases.ts";
 import { evalState, ledgerPath } from "./check.ts";
-import { triggerTag } from "./hash.ts";
+import { type CaseHashes, previousCaseHashes } from "./hash.ts";
+import {
+  routingTag,
+  settingsPath,
+  skillsFolder,
+  ToolClosureError,
+  toolClosure,
+  toolEntries,
+  triggerTag,
+} from "./inputs.ts";
 import { type EvalsOutput, refuse } from "./output.ts";
 import { evalPluginFolder } from "./plugin.ts";
+import { rehash } from "./rehash.ts";
 import { RepoFiles } from "./repo-files.ts";
 import {
   canaryTag,
@@ -26,6 +36,7 @@ export type EvalsInput = {
   args: readonly string[];
   repoRoot: string;
   childEnv?: NodeJS.ProcessEnv;
+  previousCaseHashes?: CaseHashes;
 };
 
 export type { EvalsOutput } from "./output.ts";
@@ -33,43 +44,59 @@ export type { EvalsOutput } from "./output.ts";
 const usage = `Usage: evals <command>
 
 An eval case is a folder evals/cases/<skill>/<case> holding a case.yaml or a
-prompt.md. Its hash covers its own folder, its skill's folder
-.claude/skills/<skill>, every file the scaffold copies (the list in
-src/evals/workspace.ts), the generated eval plugin's manifest (from src/) and
-hooks (the wiki's, in .claude/settings.json), the model and judge model
-pinned in ${ledgerPath}, and the claude CLI version pinned in package.json.
-A case tagged trigger also hashes every skill's description. Only files git
-sees count: tracked ones, and untracked ones not ignored. A case is stale
-when its entry in ${ledgerPath} records another hash, or no result.
+prompt.md. Its case.yaml may declare, as lists, the inputs: it reads beyond
+its own skill, repo paths of files or folders, and the cores: it calls, skill
+names in ${skillsFolder}; a prompt.md's front matter declares neither. A case's
+set is the package.json, the package-lock.json, the tool closure (every file
+${toolEntries.join(" and ")} import, from esbuild's metafile), and its
+declared inputs: the scaffold lays exactly these in its workspace, with
+evals/fixtures/wiki as docs/research, and from node_modules the production
+packages the lockfile lists. An input in ${skillsFolder}/<skill> or
+${settingsPath} goes into the eval plugin instead: the skill whole, or the
+wiki's hooks. A case's hash covers its set, its own folder, its skill's
+folder, the folder of each core it declares (only the core's SKILL.md front
+matter for a case tagged ${routingTag}), the model and judge model pinned in
+${ledgerPath}, and the claude CLI version pinned in package.json. A case
+tagged ${triggerTag} also hashes every skill's description. Only files git
+sees count: tracked ones, and untracked ones not ignored. A case is stale when
+its entry in ${ledgerPath} records another hash, or no result.
 
 Commands:
   check   Fail on a case with no entry in ${ledgerPath}, an entry with no
           case, or a bad tag: a story: tag not story:<n><part>, a spec: tag
           naming no ledger in docs/specs, or story tags without exactly one
           spec: tag. Also fails when the ledger, package.json's CLI pin, a
-          case file or .claude/settings.json can't be read, and on a grader
-          in a case's graders/ whose front matter is missing or isn't
-          YAML, which claude plugin eval won't load. Lists stale
+          case file or ${settingsPath} can't be read, when the CLIs can't
+          be bundled, on a grader in a case's graders/ whose front matter
+          is missing or isn't YAML, which claude plugin eval won't load,
+          and on a declared input that names no file git sees or a skill
+          in part, or a declared core that is no skill. Lists stale
           cases without failing. Prints JSON findings and stale cases, and
           exits 1 when there are any findings. A step of check.
   stale   List the stale cases, each with its current hash, as JSON. Exits
           0; exits 2 when the inputs can't be read, saying why.
+  rehash  Move every case's recorded hash from the previous hash function
+          to the current one, so that a change to what a case hashes
+          starts no run. Refuses, naming them, and changes nothing while
+          any case is stale under the previous function. Records nothing
+          else and runs no case. Prints JSON moved, the cases it moved.
+          Run it by hand, on the PR that changes the hash function, never
+          in CI; that PR then deletes the previous function. Exits 2,
+          saying why, when it refuses or the inputs can't be read.
   scaffold <case> <workspace>
-          Lay a case's workspace: every file on the list in
-          src/evals/workspace.ts, the fixture wiki evals/fixtures/wiki as
-          docs/research, and from node_modules only the production packages
-          package-lock.json lists; then the case's own files from
-          <case>/${overlayFolder}/, over them. Reads the same files git sees as
-          the hash. <case> is a folder ${casesFolder}/<skill>/<case> holding a
-          case.yaml or a prompt.md, and <workspace> an empty folder. A case's
-          scaffold_script runs it from the repo root. Marks the workspace, so
+          Lay a case's workspace: its set, as above; then the case's own
+          files from <case>/${overlayFolder}/, over them. Reads the same
+          files git sees as the hash. <case> is a folder
+          ${casesFolder}/<skill>/<case> holding a case.yaml or a prompt.md,
+          and <workspace> an empty folder. A case's scaffold_script runs it
+          from the repo root. Marks the workspace, so
           that temp sweep removes one under the system temp folder once
           nothing in it has changed for an hour; delete one laid anywhere
           else by hand. Don't lay one in a scorpion-* folder directly in the
           temp folder, or name it so: temp sweep removes that folder by its
           own age, even when a file in it changed since. Exits 2, saying why,
-          on a missing case, a workspace that isn't an empty folder, or when
-          git fails.
+          on a missing or unreadable case, a workspace that isn't an empty
+          folder, when the CLIs can't be bundled, or when git fails.
   run (--stale [--case <glob>] | --case <glob> | --all) [--no-skill-arm]
           Run eval cases and record their results. Needs a scope, and with
           none prints this and exits 2:
@@ -81,9 +108,11 @@ Commands:
           what the skills add to its score. That doubles the cost, and only
           the baseline run needs it. A case tagged ${triggerTag} still runs with the
           plugin only, since a second arm leaves its Skill graders unscored.
-          Generates the eval plugin into ${evalPluginFolder}, with every case in
-          its evals/, then runs each case on its own, with the claude CLI
-          pinned in node_modules, never a global one: claude plugin eval
+          Before each case, generates the eval plugin into ${evalPluginFolder},
+          with only that case in its evals/, its skill and the skills it
+          declares (every skill for a case tagged ${triggerTag}), and the
+          wiki's hooks only when it declares ${settingsPath}; then runs it,
+          with the claude CLI pinned in node_modules, never a global one: claude plugin eval
           <case file> --scaffold --trust-plugin --no-publish --model <model>
           --judge-model <judge model> --max-cost-usd ${maxCostUsd} --ablation
           none (with-without with --no-skill-arm, unless tagged ${triggerTag})
@@ -150,6 +179,12 @@ export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
       return check(input.repoRoot, env);
     case "stale":
       return stale(input.repoRoot, env);
+    case "rehash":
+      return rehash(
+        input.repoRoot,
+        env,
+        input.previousCaseHashes ?? previousCaseHashes,
+      );
     case "scaffold":
       return scaffoldCase(input.repoRoot, rest, env);
     default:
@@ -202,7 +237,14 @@ async function scaffoldCase(
     !caseFolder.test(evalCase)
   )
     return { exitCode: 2, stdout: "", stderr: usage };
-  if ((await caseFile(repoRoot, evalCase)) === undefined)
+  let read: Awaited<ReturnType<typeof readCase>>;
+  try {
+    read = await readCase(repoRoot, evalCase);
+  } catch (error) {
+    if (!(error instanceof CaseFileError)) throw error;
+    return refuse(`${error.path}: ${error.message}`);
+  }
+  if (read === undefined)
     return refuse(
       `${evalCase}: is no eval case: it has no case.yaml or prompt.md`,
     );
@@ -210,13 +252,16 @@ async function scaffoldCase(
   if (!(await isEmptyFolder(target)))
     return refuse(`${workspace}: isn't an empty folder`);
   let files: RepoFiles;
+  let closure: string[];
   try {
     files = await RepoFiles.list(repoRoot, env);
+    closure = await toolClosure(repoRoot);
   } catch (error) {
-    if (!(error instanceof GitError)) throw error;
+    if (!(error instanceof GitError || error instanceof ToolClosureError))
+      throw error;
     return refuse(error.message);
   }
-  await scaffold(repoRoot, files, evalCase, target);
+  await scaffold(repoRoot, files, read, closure, target);
   return { exitCode: 0, stdout: "", stderr: "" };
 }
 

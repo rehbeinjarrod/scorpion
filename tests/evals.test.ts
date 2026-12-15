@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   chmod,
   mkdir,
@@ -14,10 +15,11 @@ import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
+import { type EvalCase, readCase } from "../src/evals/cases.ts";
 import { runEvals } from "../src/evals/cli.ts";
+import type { CaseHashes, SharedInputs } from "../src/evals/hash.ts";
 import { readEvalPluginHooks, writeEvalPlugin } from "../src/evals/plugin.ts";
 import { RepoFiles } from "../src/evals/repo-files.ts";
-import { workspaceFiles } from "../src/evals/workspace.ts";
 import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
@@ -29,7 +31,9 @@ const capture = "evals/cases/wiki-capture/report";
 const answer = "evals/cases/wiki-query/answer";
 const trigger = "evals/cases/wiki-query/starts-on-a-question";
 const canary = "evals/cases/canary/bash-works";
-const allCases = [canary, capture, trigger, answer].sort();
+const routing = "evals/cases/wiki-query/calls-the-guard";
+const guards = "evals/cases/guard/blocks-raw-edits";
+const allCases = [canary, capture, trigger, answer, routing, guards].sort();
 
 const specLedger = JSON.stringify({
   issue: "https://github.com/rehbeinjarrod/scorpion/issues/99",
@@ -94,7 +98,12 @@ const baseFiles: Record<string, string> = {
   "node_modules/yaml/node_modules/devonly/index.js": "export {};\n",
   "node_modules/typescript/index.js": "export {};\n",
   "src/wiki/lint.ts": "export const lint = 1;\n",
-  "scripts/wiki.ts": "lint();\n",
+  "src/specs/check.ts": "export const check = 1;\n",
+  "src/unused.ts": "export const unused = 1;\n",
+  "scripts/wiki.ts": 'import { lint } from "../src/wiki/lint.ts";\nlint;\n',
+  "scripts/specs.ts":
+    'import { check } from "../src/specs/check.ts";\ncheck;\n',
+  "scripts/other.ts": "export {};\n",
   "docs/architecture/AGENTS.md": "# Architecture\n",
   "docs/research/AGENTS.md": "# Research wiki\n",
   "docs/requirements/AGENTS.md": "# Requirements\n",
@@ -110,14 +119,26 @@ const baseFiles: Record<string, string> = {
     "Capture a source.",
   ),
   ".claude/skills/wiki-query/SKILL.md": skill("wiki-query", "Answer it."),
+  ".claude/skills/guard/SKILL.md": skill("guard", "Guard the wiki."),
   "docs/specs/a-spec.ledger.json": specLedger,
-  [`${capture}/case.yaml`]:
-    'schema_version: "1.1"\ntags: [spec:a-spec, story:1b, wiki]\n',
+  [`${capture}/case.yaml`]: [
+    'schema_version: "1.1"',
+    "tags: [spec:a-spec, story:1b, wiki]",
+    "cores: [guard]",
+    "inputs:",
+    "  - docs/research/AGENTS.md",
+    "  - evals/fixtures/wiki",
+    "  - .claude/settings.json",
+    "",
+  ].join("\n"),
   [`${capture}/graders/wrote.md`]: "---\ntype: file_exists\n---\n",
   [`${answer}/prompt.md`]:
     "---\ntags: [spec:a-spec, story:2]\n---\nWhat do we know?\n",
   [`${trigger}/case.yaml`]:
     'schema_version: "1.1"\ntags: [spec:a-spec, story:3, trigger]\n',
+  [`${routing}/case.yaml`]:
+    'schema_version: "1.1"\ntags: [routing]\ncores: [guard]\n',
+  [`${guards}/case.yaml`]: 'schema_version: "1.1"\n',
   [`${canary}/case.yaml`]:
     'schema_version: "1.1"\ntags: [canary]\nexecution:\n  allowed_tools: [Bash]\n',
   "evals/ledger.json": ledger(
@@ -261,7 +282,7 @@ describe("evals stale", () => {
       await staleAfter((root) =>
         edit(root, ".claude/skills/wiki-query/SKILL.md", "Do it.", "Do."),
       ),
-      [trigger, answer].sort(),
+      [trigger, answer, routing].sort(),
     );
     assert.deepEqual(
       await staleAfter((root) =>
@@ -295,47 +316,72 @@ describe("evals stale", () => {
     );
   });
 
-  test("a change to any file the scaffold copies makes every case stale", async () => {
-    const lockfile = "package-lock.json";
+  test("a change to a core's rule makes only its own cases and the cases that run it in full stale", async () => {
     assert.deepEqual(
-      workspaceFiles.map((f) => f.path),
-      [
-        "docs/architecture/AGENTS.md",
-        "docs/research/AGENTS.md",
-        "docs/requirements/AGENTS.md",
-        "docs/templates/docs/adr.md",
-        "docs/templates/docs/requirement.md",
-        "docs/templates/docs/research-clipping-clipper.json",
-        "docs/templates/docs/research-report.md",
-        "docs/templates/docs/wiki-page.md",
-        "evals/fixtures/wiki",
-        "package.json",
-        lockfile,
-        "scripts",
-        "src",
-        "node_modules",
-      ],
+      await staleAfter((root) =>
+        edit(root, ".claude/skills/guard/SKILL.md", "Do it.", "Stop."),
+      ),
+      [capture, guards].sort(),
     );
-    for (const { path, productionPackagesFrom: hashedAs } of workspaceFiles) {
-      const hashed = hashedAs ?? path;
-      const file =
-        Object.keys(baseFiles).find(
-          (name) => name === hashed || name.startsWith(`${hashed}/`),
-        ) ?? assert.fail(`no file under ${hashed}`);
-      assert.deepEqual(
-        await staleAfter(async (root) =>
-          write(root, {
-            [file]: `${await readFile(join(root, file), "utf8")}\n`,
-          }),
+    assert.deepEqual(
+      await staleAfter((root) =>
+        write(root, {
+          ".claude/skills/guard/references/rules.md": "# Rules\n",
+        }),
+      ),
+      [capture, guards].sort(),
+    );
+    assert.deepEqual(
+      await staleAfter((root) =>
+        edit(
+          root,
+          ".claude/skills/guard/SKILL.md",
+          "Guard the wiki.",
+          "Guard it.",
         ),
+      ),
+      [capture, guards, routing, trigger].sort(),
+    );
+  });
+
+  test("a change to a declared input makes only the cases that declare it stale", async () => {
+    for (const [path, from, to] of [
+      ["docs/research/AGENTS.md", "Research wiki", "Wiki"],
+      ["evals/fixtures/wiki/index.md", "Index", "Contents"],
+      [".claude/settings.json", "hook lint", "hook summary"],
+    ] as const)
+      assert.deepEqual(
+        await staleAfter((root) => edit(root, path, from, to)),
+        [capture],
+        path,
+      );
+    assert.deepEqual(
+      await staleAfter((root) =>
+        write(root, { "evals/fixtures/wiki/log.md": "# Log\n" }),
+      ),
+      [capture],
+    );
+  });
+
+  test("a change to package.json, the lockfile, or a file either CLI imports makes every case stale", async () => {
+    for (const [path, from, to] of [
+      ["package-lock.json", "2.9.1", "2.9.2"],
+      ["scripts/wiki.ts", "lint;", "void lint;"],
+      ["src/wiki/lint.ts", "= 1", "= 2"],
+      ["scripts/specs.ts", "check;", "void check;"],
+      ["src/specs/check.ts", "= 1", "= 2"],
+    ] as const)
+      assert.deepEqual(
+        await staleAfter((root) => edit(root, path, from, to)),
         allCases,
         path,
       );
-      if (hashedAs !== undefined) assert.equal(hashedAs, lockfile, path);
-    }
     assert.deepEqual(
       await staleAfter((root) =>
-        write(root, { "scripts/new.ts": "export {};\n" }),
+        write(root, {
+          "scripts/wiki.ts":
+            'import { unused } from "../src/unused.ts";\nunused;\n',
+        }),
       ),
       allCases,
     );
@@ -367,22 +413,28 @@ describe("evals stale", () => {
     );
   });
 
-  test("a change to the eval plugin's hooks makes every case stale", async () => {
-    assert.deepEqual(
-      await staleAfter((root) =>
-        write(root, {
-          ".claude/settings.json": settings(
-            wikiHook.replace("hook lint", "hook summary"),
-            stopHook,
-          ),
-        }),
-      ),
-      allCases,
-    );
-  });
-
-  test("nothing else makes a case stale: a hook the eval plugin leaves out, other files, node_modules or a recorded result", async () => {
+  test("nothing else makes a case stale: a rules file, a template, a file no CLI imports, a hook the eval plugin leaves out, node_modules or a recorded result", async () => {
     for (const [name, change] of [
+      [
+        "rules files and templates no case declares",
+        (root: string) =>
+          write(root, {
+            "docs/architecture/AGENTS.md": "# Changed\n",
+            "docs/requirements/AGENTS.md": "# Changed\n",
+            "AGENTS.md": "# Changed\n",
+            "docs/templates/docs/adr.md": "# Changed\n",
+            "docs/templates/docs/wiki-page.md": "# Changed\n",
+          }),
+      ],
+      [
+        "files in src/ and scripts/ that neither CLI imports",
+        (root: string) =>
+          write(root, {
+            "src/unused.ts": "export const unused = 2;\n",
+            "src/evals/new.ts": "export {};\n",
+            "scripts/other.ts": "export const other = 1;\n",
+          }),
+      ],
       [
         "a hook that isn't the wiki's",
         (root: string) =>
@@ -451,6 +503,23 @@ describe("evals stale", () => {
     assert.match(result.stderr, /^\.: git ls-files -z --cached --others/);
   });
 
+  test("exits 2 and says why when a CLI's imports can't be bundled", async () => {
+    const root = await makeRepo({
+      "scripts/specs.ts": 'import { gone } from "../src/gone.ts";\ngone;\n',
+    });
+    const result = await runEvals({
+      args: ["stale"],
+      repoRoot: root,
+      childEnv: env,
+    });
+    assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
+    assert.match(
+      result.stderr,
+      /^scripts: can't be bundled to find the files the CLIs import: .*src\/gone\.ts/s,
+    );
+  });
+
   test("hashes a file the same whether it is committed or untracked", async () => {
     const root = await makeRecordedRepo();
     git(root, "add", "--all");
@@ -482,6 +551,104 @@ describe("evals stale", () => {
     assert.deepEqual(
       (await stale(root)).map((c) => c.case),
       [trigger],
+    );
+  });
+});
+
+const fakePrevious: CaseHashes = async (_root, cases) =>
+  cases.map((evalCase) => ({
+    evalCase,
+    hash: createHash("sha256")
+      .update(`previous ${evalCase.folder}`)
+      .digest("hex"),
+  }));
+
+async function rehash(root: string, args: string[] = []) {
+  return runEvals({
+    args: ["rehash", ...args],
+    repoRoot: root,
+    childEnv: env,
+    previousCaseHashes: fakePrevious,
+  });
+}
+
+async function makePreviouslyRecordedRepo(): Promise<string> {
+  const root = await makeRepo();
+  const previous = await fakePrevious(
+    root,
+    allCases.map((folder) => ({ folder }) as EvalCase),
+    {} as SharedInputs,
+    {} as RepoFiles,
+  );
+  await write(root, {
+    "evals/ledger.json": ledger(
+      Object.fromEntries(
+        previous.map((c) => [
+          c.evalCase.folder,
+          { ...entry(c.hash), score: 0.75, runs: 4 },
+        ]),
+      ),
+    ),
+  });
+  return root;
+}
+
+describe("evals rehash", () => {
+  test("moves every case fresh under the previous hash function to its current hash, recording nothing else", async () => {
+    const root = await makePreviouslyRecordedRepo();
+    const before = await ledgerCases(root);
+    const result = await rehash(root);
+    assert.equal(result.stderr, "");
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(JSON.parse(result.stdout), { moved: allCases });
+    assert.deepEqual(await stale(root), []);
+    const after = await ledgerCases(root);
+    for (const folder of allCases)
+      assert.deepEqual(
+        { ...(after[folder] as object), hash: "" },
+        { ...(before[folder] as object), hash: "" },
+        folder,
+      );
+  });
+
+  test("refuses, naming each case stale under the previous hash function, and changes nothing", async () => {
+    const root = await makePreviouslyRecordedRepo();
+    const recorded = JSON.parse(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+    );
+    recorded.cases[capture].hash = "0".repeat(64);
+    recorded.cases[answer] = null;
+    await write(root, { "evals/ledger.json": ledger(recorded.cases) });
+    const before = await readFile(join(root, "evals/ledger.json"), "utf8");
+    const result = await rehash(root);
+    assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
+    assert.deepEqual(
+      result.stderr.split("\n").filter((line) => line.startsWith("evals/")),
+      [capture, answer].sort(),
+    );
+    assert.match(result.stderr, /stale under the previous hash function/);
+    assert.equal(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      before,
+    );
+  });
+
+  test("exits 2 and says why when the inputs can't be read, and prints its usage and exits 2 given an argument", async () => {
+    const unreadable = await rehash(
+      await makeRepo({ "evals/ledger.json": "{" }),
+    );
+    assert.equal(unreadable.exitCode, 2);
+    assert.match(unreadable.stderr, /^evals\/ledger\.json: isn't JSON/);
+    const root = await makePreviouslyRecordedRepo();
+    for (const args of [["x"], ["--all"]]) {
+      const result = await rehash(root, args);
+      assert.equal(result.exitCode, 2, args.join(" "));
+      assert.match(result.stderr, /^Usage: evals/m);
+    }
+    assert.deepEqual(
+      (await stale(root)).map((c) => c.case),
+      allCases,
     );
   });
 });
@@ -524,6 +691,8 @@ describe("evals check", () => {
           [canary]: null,
           [capture]: null,
           [trigger]: null,
+          [routing]: null,
+          [guards]: null,
           [gone]: null,
           [alsoGone]: null,
         }),
@@ -571,6 +740,83 @@ describe("evals check", () => {
         message: "has an entry in evals/ledger.json, but is no eval case",
       },
     ]);
+  });
+
+  test("fails, naming the case, on a declared input git sees no file under or outside the repo, a skill declared in part, or a core that is no skill", async () => {
+    const { exitCode, parsed } = await check(
+      await makeRepo({
+        [`${capture}/case.yaml`]: [
+          'schema_version: "1.1"',
+          "tags: [spec:a-spec, story:1b]",
+          "cores: [guard, gone, guard/references]",
+          "inputs:",
+          "  - docs/research/AGENTS.md",
+          "  - docs/gone.md",
+          "  - src/wiki/lint.ts.swp",
+          "  - ../outside",
+          "  - /etc/hosts",
+          "  - docs/./research/AGENTS.md",
+          "  - .claude/skills/wiki-query",
+          "  - .claude/skills/wiki-query/SKILL.md",
+          "",
+        ].join("\n"),
+        "src/wiki/lint.ts.swp": "ignored\n",
+      }),
+    );
+    assert.equal(exitCode, 1);
+    assert.deepEqual(parsed.findings, [
+      ...[
+        "docs/gone.md, which names no file git sees",
+        "src/wiki/lint.ts.swp, which names no file git sees",
+        "../outside, which isn't a path in the repo",
+        "/etc/hosts, which isn't a path in the repo",
+        "docs/./research/AGENTS.md, which isn't a path in the repo",
+        ".claude/skills/wiki-query/SKILL.md, but a skill is declared whole, as .claude/skills/<skill>",
+      ].map((message) => ({
+        path: capture,
+        message: `declares input ${message}`,
+      })),
+      ...["gone", "guard/references"].map((core) => ({
+        path: capture,
+        message: `declares core ${core}, which is no skill in .claude/skills`,
+      })),
+    ]);
+  });
+
+  test("fails, naming the file, on inputs or cores that aren't a list of strings, or declared in a prompt.md's front matter", async () => {
+    for (const [path, text, message] of [
+      [
+        `${capture}/case.yaml`,
+        "inputs: docs\n",
+        "inputs: isn't a list of repo paths",
+      ],
+      [
+        `${capture}/case.yaml`,
+        "inputs: [1]\n",
+        "inputs: isn't a list of repo paths",
+      ],
+      [
+        `${capture}/case.yaml`,
+        "cores: [{a: 1}]\n",
+        "cores: isn't a list of skill names",
+      ],
+      [
+        `${answer}/prompt.md`,
+        "---\ninputs: [docs]\n---\nWhat?\n",
+        "declares inputs: in its front matter, but a case declares them in its case.yaml",
+      ],
+      [
+        `${answer}/prompt.md`,
+        "---\ncores: [guard]\n---\nWhat?\n",
+        "declares cores: in its front matter, but a case declares them in its case.yaml",
+      ],
+    ] as const) {
+      const { exitCode, parsed } = await check(
+        await makeRepo({ [path]: text }),
+      );
+      assert.equal(exitCode, 1, text);
+      assert.deepEqual(parsed.findings, [{ path, message }], text);
+    }
   });
 
   test("fails, naming the ledger, when it is missing or breaks its schema", async () => {
@@ -665,7 +911,12 @@ describe("evals check", () => {
   });
 
   test("reads no settings file as no hooks, and fails on one it can't read", async () => {
-    const none = await check(await makeRepo({ ".claude/settings.json": null }));
+    const none = await check(
+      await makeRepo({
+        ".claude/settings.json": null,
+        [`${capture}/case.yaml`]: 'schema_version: "1.1"\n',
+      }),
+    );
     assert.deepEqual(none.parsed.findings, []);
     assert.equal(none.exitCode, 0);
     for (const [text, message] of [
@@ -771,37 +1022,62 @@ async function scaffold(root: string, evalCase: string): Promise<string> {
 }
 
 describe("evals scaffold", () => {
-  test("lays every file on the list the hash reads into the workspace, the fixture wiki as docs/research", async () => {
+  test("lays exactly a case's set: the package files, the files the CLIs import and its declared inputs, the fixture wiki as docs/research", async () => {
     const root = await makeRepo({
-      "scripts/untracked.ts": "export {};\n",
+      "src/wiki/untracked.ts": "export const u = 1;\n",
+      "src/wiki/lint.ts":
+        'export { u } from "./untracked.ts";\nexport const lint = 1;\n',
       "src/wiki/lint.ts.swp": "ignored\n",
     });
-    git(root, "add", "--all", ":!scripts/untracked.ts");
-    await write(root, { "scripts/deleted.ts": "export {};\n" });
-    git(root, "add", "scripts/deleted.ts");
-    await rm(join(root, "scripts/deleted.ts"));
-    const laid = await readTree(await scaffold(root, capture));
-    const expected: Record<string, string> = {};
-    const repo = await readTree(root);
-    for (const { path, copiedTo, productionPackagesFrom } of workspaceFiles) {
-      if (productionPackagesFrom !== undefined) continue;
-      const under = Object.keys(repo).filter(
-        (file) => file === path || file.startsWith(`${path}/`),
+    git(root, "add", "--all", ":!src/wiki/untracked.ts");
+    const outsideNodeModules = async (evalCase: string) =>
+      Object.fromEntries(
+        Object.entries(await readTree(await scaffold(root, evalCase))).filter(
+          ([file]) => !file.startsWith("node_modules/"),
+        ),
       );
-      assert.ok(under.length > 0, `no file under ${path}`);
-      for (const file of under)
-        if (!file.endsWith(".swp"))
-          expected[`${copiedTo ?? path}${file.slice(path.length)}`] =
-            repo[file] ?? "";
-    }
-    assert.ok("docs/research/index.md" in expected);
-    assert.ok("scripts/untracked.ts" in expected);
-    const outsideNodeModules = Object.fromEntries(
-      Object.entries(laid).filter(
-        ([file]) => !file.startsWith("node_modules/"),
+    const repo = await readTree(root);
+    const set = (paths: string[]) =>
+      Object.fromEntries(paths.map((path) => [path, repo[path]]));
+    const toolSet = [
+      "package.json",
+      "package-lock.json",
+      "scripts/specs.ts",
+      "scripts/wiki.ts",
+      "src/specs/check.ts",
+      "src/wiki/lint.ts",
+      "src/wiki/untracked.ts",
+    ];
+    assert.deepEqual(await outsideNodeModules(answer), set(toolSet));
+    assert.deepEqual(await outsideNodeModules(capture), {
+      ...set([...toolSet, "docs/research/AGENTS.md"]),
+      "docs/research/index.md": repo["evals/fixtures/wiki/index.md"],
+    });
+  });
+
+  test("a case's hash changes with every file its scaffold lays, and no other file outside its own folder, skills and hooks", async () => {
+    const root = await makeRecordedRepo();
+    const workspace = await scaffold(root, capture);
+    const laid = new Set(
+      Object.keys(await readTree(workspace)).filter(
+        (file) => !file.startsWith("node_modules/"),
       ),
     );
-    assert.deepEqual(outsideNodeModules, expected);
+    const others = Object.keys(await readTree(root)).filter(
+      (file) =>
+        !/^(\.git|node_modules|evals\/cases|\.claude)\//.test(file) &&
+        file !== "evals/ledger.json",
+    );
+    assert.ok(others.includes("docs/architecture/AGENTS.md"));
+    for (const file of others) {
+      const path = join(root, file);
+      const text = await readFile(path, "utf8");
+      await writeFile(path, `${text}\n`);
+      const changed = (await stale(root)).some((c) => c.case === capture);
+      await writeFile(path, text);
+      const at = file.replace(/^evals\/fixtures\/wiki\//, "docs/research/");
+      assert.equal(changed, laid.has(at), file);
+    }
   });
 
   test("copies from node_modules only the production packages the lockfile lists", async () => {
@@ -844,18 +1120,25 @@ describe("evals scaffold", () => {
   test("gives a wiki on which npm run wiki -- lint passes, in this repo", async () => {
     const root = await makeTempFolder("evals-repo");
     git(root, "init", "--quiet");
-    for (const { path, productionPackagesFrom } of workspaceFiles) {
-      if (productionPackagesFrom !== undefined) continue;
+    for (const path of [
+      "package.json",
+      "package-lock.json",
+      "scripts",
+      "src",
+      "evals/fixtures/wiki",
+    ])
       for (const file of git(repoRoot, "ls-files", "-z", "--", path)
         .split("\0")
         .filter(Boolean))
         await write(root, {
           [file]: await readFile(join(repoRoot, file), "utf8"),
         });
-    }
     await symlink(join(repoRoot, "node_modules"), join(root, "node_modules"));
     const evalCase = "evals/cases/wiki-lint/clean";
-    await write(root, { [`${evalCase}/case.yaml`]: 'schema_version: "1.1"\n' });
+    await write(root, {
+      [`${evalCase}/case.yaml`]:
+        'schema_version: "1.1"\ninputs: [evals/fixtures/wiki]\n',
+    });
     const workspace = await scaffold(root, evalCase);
     const lint = spawnSync("npm", ["run", "--silent", "wiki", "--", "lint"], {
       cwd: workspace,
@@ -873,8 +1156,8 @@ describe("evals scaffold", () => {
       );
   });
 
-  test("exits 2 and says why on a missing case, or a workspace that isn't an empty folder", async () => {
-    const root = await makeRepo();
+  test("exits 2 and says why on a missing or unreadable case, or a workspace that isn't an empty folder", async () => {
+    const root = await makeRepo({ [`${trigger}/case.yaml`]: "inputs: x\n" });
     const full = await makeTempFolder("eval-workspace");
     await writeFile(join(full, "here.txt"), "already\n");
     const empty = await makeTempFolder("eval-workspace");
@@ -882,6 +1165,10 @@ describe("evals scaffold", () => {
       [
         ["scaffold", "evals/cases/wiki-capture/typo", empty],
         /^evals\/cases\/wiki-capture\/typo: is no eval case/,
+      ],
+      [
+        ["scaffold", trigger, empty],
+        /^evals\/cases\/wiki-query\/starts-on-a-question\/case\.yaml: inputs: isn't a list/,
       ],
       [["scaffold", capture, full], /: isn't an empty folder$/m],
       [["scaffold", capture, "."], /^\.: isn't an empty folder$/m],
@@ -918,6 +1205,21 @@ describe("evals scaffold", () => {
     assert.match(result.stderr, /^git ls-files -z --cached --others/);
   });
 
+  test("exits 2 and says why when a CLI's imports can't be bundled", async () => {
+    const workspace = await makeTempFolder("eval-workspace");
+    const result = await runEvals({
+      args: ["scaffold", capture, workspace],
+      repoRoot: await makeRepo({
+        "scripts/wiki.ts": 'import "../src/gone.ts";\n',
+      }),
+      childEnv: env,
+    });
+    assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /src\/gone\.ts/);
+    assert.deepEqual(await readTree(workspace), {});
+  });
+
   test("with a case outside evals/cases/<skill>/<case>, or no workspace, prints its usage and exits 2", async () => {
     const root = await makeRepo();
     for (const args of [
@@ -939,72 +1241,116 @@ describe("evals scaffold", () => {
 
 const evalPlugin = "evals/plugin";
 
-async function writePlugin(root: string) {
+async function writePlugin(root: string, folder: string) {
   const hooks = await readEvalPluginHooks(root);
   assert.ok(hooks.ok);
-  await writeEvalPlugin(root, hooks.hooks, await RepoFiles.list(root, env));
+  const evalCase = await readCase(root, folder);
+  assert.ok(evalCase, folder);
+  await writeEvalPlugin(
+    root,
+    hooks.hooks,
+    await RepoFiles.list(root, env),
+    evalCase,
+  );
   return readTree(join(root, evalPlugin));
 }
 
+function pluginFiles(
+  repo: Record<string, string>,
+  skills: string[],
+  evalCase: string,
+): Record<string, string> {
+  const kept = Object.entries(repo).filter(
+    ([file]) =>
+      !file.endsWith(".swp") &&
+      (skills.some((skill) => file.startsWith(`.claude/skills/${skill}/`)) ||
+        file.startsWith(`${evalCase}/`)),
+  );
+  return Object.fromEntries(
+    kept.map(([file, text]) => [
+      file.startsWith(".claude/")
+        ? file.slice(".claude/".length)
+        : `evals/${file.slice("evals/cases/".length)}`,
+      text,
+    ]),
+  );
+}
+
 describe("the eval plugin", () => {
-  test("writes every skill, every case, a manifest and only the wiki's hooks into evals/plugin, as a valid plugin", async () => {
+  test("holds a manifest, only the case it runs, its skill and the cores and skills it declares, and the wiki's hooks only when it declares them, as a valid plugin", async () => {
     const root = await makeRepo({
       ".claude/skills/wiki-capture/references/rules.md": "# Rules\n",
       ".claude/skills/wiki-capture/SKILL.md.swp": "ignored\n",
+      [`${answer}/prompt.md`]:
+        "---\ntags: [spec:a-spec, story:2]\n---\nWhat do we know?\n",
+      [`${trigger}/case.yaml`]:
+        'schema_version: "1.1"\ninputs: [.claude/skills/wiki-capture]\n',
     });
-    const plugin = await writePlugin(root);
     const repo = await readTree(root);
-    const skills = Object.fromEntries(
-      Object.entries(repo)
-        .filter(
-          ([file]) =>
-            file.startsWith(".claude/skills/") && !file.endsWith(".swp"),
-        )
-        .map(([file, text]) => [file.slice(".claude/".length), text]),
-    );
-    assert.deepEqual(Object.keys(skills).sort(), [
-      "skills/wiki-capture/SKILL.md",
-      "skills/wiki-capture/references/rules.md",
-      "skills/wiki-query/SKILL.md",
-    ]);
-    const {
-      ".claude-plugin/plugin.json": manifest,
-      "hooks/hooks.json": hooks,
-      ...rest
-    } = plugin;
-    const cases = Object.fromEntries(
-      Object.entries(repo)
-        .filter(([file]) => file.startsWith("evals/cases/"))
-        .map(([file, text]) => [
-          `evals/${file.slice("evals/cases/".length)}`,
-          text,
-        ]),
-    );
-    assert.deepEqual(rest, { ...skills, ...cases });
-    assert.match(JSON.parse(manifest ?? "{}").name, /^[a-z-]+$/);
-    assert.deepEqual(JSON.parse(hooks ?? "{}"), {
-      hooks: {
-        PostToolUse: [{ hooks: [{ type: "command", command: wikiHook }] }],
-      },
-    });
-    const validate = spawnSync(
-      join(repoRoot, "node_modules/.bin/claude"),
-      ["plugin", "validate", "--strict", join(root, evalPlugin)],
-      { encoding: "utf8", env },
-    );
-    assert.equal(validate.status, 0, `${validate.stdout}${validate.stderr}`);
+    for (const [evalCase, skills, hooks] of [
+      [
+        capture,
+        ["guard", "wiki-capture"],
+        { PostToolUse: [{ hooks: [{ type: "command", command: wikiHook }] }] },
+      ],
+      [answer, ["wiki-query"], {}],
+      [trigger, ["wiki-capture", "wiki-query"], {}],
+      [routing, ["guard", "wiki-query"], {}],
+    ] as const) {
+      const {
+        ".claude-plugin/plugin.json": manifest,
+        "hooks/hooks.json": hooksJson,
+        ...rest
+      } = await writePlugin(root, evalCase);
+      assert.deepEqual(
+        rest,
+        pluginFiles(repo, [...skills], evalCase),
+        evalCase,
+      );
+      assert.match(JSON.parse(manifest ?? "{}").name, /^[a-z-]+$/);
+      assert.deepEqual(JSON.parse(hooksJson ?? "{}"), { hooks }, evalCase);
+      const validate = spawnSync(
+        join(repoRoot, "node_modules/.bin/claude"),
+        ["plugin", "validate", "--strict", join(root, evalPlugin)],
+        { encoding: "utf8", env },
+      );
+      assert.equal(validate.status, 0, `${validate.stdout}${validate.stderr}`);
+    }
   });
 
-  test("replaces an earlier plugin, dropping a skill removed since", async () => {
+  test("holds every skill for a case tagged trigger", async () => {
     const root = await makeRepo();
-    await writePlugin(root);
-    await rm(join(root, ".claude/skills/wiki-query"), { recursive: true });
-    const plugin = await writePlugin(root);
-    assert.equal(
-      Object.keys(plugin).some((file) => file.startsWith("skills/wiki-query")),
-      false,
+    const plugin = await writePlugin(root, trigger);
+    assert.deepEqual(
+      Object.keys(plugin)
+        .filter((file) => file.startsWith("skills/"))
+        .sort(),
+      [
+        "skills/guard/SKILL.md",
+        "skills/wiki-capture/SKILL.md",
+        "skills/wiki-query/SKILL.md",
+      ],
     );
-    assert.ok("skills/wiki-capture/SKILL.md" in plugin);
+  });
+
+  test("replaces an earlier case's plugin, keeping the results folder", async () => {
+    const root = await makeRepo();
+    await writePlugin(root, capture);
+    await write(root, {
+      [`${evalPlugin}/evals/results/x/aggregate-result.json`]: "{}\n",
+    });
+    const plugin = await writePlugin(root, answer);
+    assert.deepEqual(
+      Object.keys(plugin).filter(
+        (file) =>
+          file.includes("wiki-capture") ||
+          file.includes("guard") ||
+          file.startsWith("evals/canary"),
+      ),
+      [],
+    );
+    assert.equal(plugin["evals/results/x/aggregate-result.json"], "{}\n");
+    assert.ok("skills/wiki-query/SKILL.md" in plugin);
   });
 
   test("reads settings that aren't JSON as a finding naming them", async () => {
@@ -1023,7 +1369,7 @@ describe("the eval plugin", () => {
     );
   });
 
-  test("in this repo, holds every skill in .claude/skills and the wiki's hook guard, hook lint and hook summary, in git-ignored evals/plugin", async () => {
+  test("in this repo, holds every skill in .claude/skills for a trigger case, and the wiki's hook guard, hook lint and hook summary for a case that declares them, in git-ignored evals/plugin", async () => {
     const root = await makeTempFolder("evals-plugin");
     git(root, "init", "--quiet");
     const listed = git(repoRoot, "ls-files", "-z", ".claude")
@@ -1033,7 +1379,11 @@ describe("the eval plugin", () => {
       await write(root, {
         [file]: await readFile(join(repoRoot, file), "utf8"),
       });
-    const plugin = await writePlugin(root);
+    await write(root, {
+      [`${trigger}/case.yaml`]:
+        'schema_version: "1.1"\ntags: [trigger]\ninputs: [.claude/settings.json]\n',
+    });
+    const plugin = await writePlugin(root, trigger);
     const skills = new Set(
       listed
         .filter((file) => file.startsWith(".claude/skills/"))
@@ -1120,6 +1470,7 @@ printf '%s\\n' "$CHILD_ENV_MARK" >> "$here/claude-env.log"
 printf '%s\\n' "$TMPDIR" >> "$here/claude-temp-folders.log"
 printf '%s\\n' "$CLAUDE_CODE_OAUTH_TOKEN" >> "$here/claude-tokens.log"
 find "$here/evals/plugin" ! -type l -perm /022 >> "$here/claude-writable.log"
+(cd "$here/evals/plugin/evals" && find . -name case.yaml -o -name prompt.md | sort | tr '\\n' ' '; echo) >> "$here/claude-plugin-cases.log"
 mkdir "$TMPDIR/claude-eval-1" && echo left > "$TMPDIR/claude-eval-1/behind.txt"
 mkdir "$TMPDIR/claude-eval-1/out" && echo "trace of $name" > "$TMPDIR/claude-eval-1/out/trace.jsonl"
 if [ -e "$here/claude-results/$name.stderr" ]; then cat "$here/claude-results/$name.stderr" >&2; fi
@@ -1134,11 +1485,20 @@ echo global >> "$GLOBAL_CLAUDE_LOG"
 exit 1
 `;
 
+const runCases = [canary, capture, trigger, answer].sort();
+
 async function makeRunRepo(
   results: Record<string, Canned | string>,
   files: Record<string, string | null> = {},
 ): Promise<string> {
-  const root = await makeRepo(files);
+  const root = await makeRepo({
+    [routing]: null,
+    [guards]: null,
+    "evals/ledger.json": ledger(
+      Object.fromEntries(runCases.map((path) => [path, null])),
+    ),
+    ...files,
+  });
   await write(root, { "node_modules/.bin/claude": fakeClaude });
   await chmod(join(root, "node_modules/.bin/claude"), 0o755);
   const all = { [canary]: {}, ...results };
@@ -1382,19 +1742,27 @@ describe("evals run", () => {
     assert.match(out.rerun[0].reason, /couldn't start/);
   });
 
-  test("generates the eval plugin with every case in its eval folder", async () => {
+  test("generates the eval plugin before each case, with only that case in its eval folder", async () => {
     const root = await makeRunRepo({ [capture]: {} });
+    await write(root, {
+      [`${evalPlugin}/evals/wiki-query/stale/case.yaml`]:
+        "from an earlier run\n",
+    });
     await run(root, ["--case", "wiki-capture/report"]);
+    assert.deepEqual(
+      (await readFile(join(root, "claude-plugin-cases.log"), "utf8")).split(
+        "\n",
+      ),
+      [
+        "./canary/bash-works/case.yaml ",
+        "./wiki-capture/report/case.yaml ",
+        "",
+      ],
+    );
     const plugin = await readTree(join(root, evalPlugin));
     assert.ok(".claude-plugin/plugin.json" in plugin);
     assert.ok("skills/wiki-capture/SKILL.md" in plugin);
-    for (const evalCase of allCases)
-      assert.ok(
-        Object.keys(plugin).some((file) =>
-          file.startsWith(`evals/${evalCase.slice("evals/cases/".length)}/`),
-        ),
-        evalCase,
-      );
+    assert.ok("skills/guard/SKILL.md" in plugin);
   });
 
   test("records a failing case's score and exits 1", async () => {
@@ -1696,7 +2064,7 @@ describe("evals run", () => {
     const old = { ...entry("a".repeat(64)), score: 0.5 };
     await write(root, {
       "evals/ledger.json": ledger({
-        ...Object.fromEntries(allCases.map((path) => [path, null])),
+        ...Object.fromEntries(runCases.map((path) => [path, null])),
         [capture]: old,
       }),
     });
@@ -1739,7 +2107,7 @@ describe("evals run", () => {
     const captureHash = await hashOf(root, capture);
     await write(root, {
       "evals/ledger.json": ledger({
-        ...Object.fromEntries(allCases.map((path) => [path, null])),
+        ...Object.fromEntries(runCases.map((path) => [path, null])),
         [capture]: entry(captureHash),
       }),
     });
@@ -1768,7 +2136,7 @@ describe("evals run", () => {
     const captureHash = await hashOf(root, capture);
     await write(root, {
       "evals/ledger.json": ledger({
-        ...Object.fromEntries(allCases.map((path) => [path, null])),
+        ...Object.fromEntries(runCases.map((path) => [path, null])),
         [capture]: { ...entry(captureHash), score: 0.5 },
       }),
     });
@@ -1821,7 +2189,7 @@ describe("evals run", () => {
     await write(noCanary, {
       "evals/ledger.json": ledger(
         Object.fromEntries(
-          allCases.filter((c) => c !== canary).map((path) => [path, null]),
+          runCases.filter((c) => c !== canary).map((path) => [path, null]),
         ),
       ),
     });
@@ -2008,9 +2376,11 @@ describe("the canary case", () => {
     const root = await makeTempFolder("evals-canary");
     git(root, "init", "--quiet");
     const paths = [
-      ...workspaceFiles
-        .filter((file) => file.productionPackagesFrom === undefined)
-        .map((file) => file.path),
+      "package.json",
+      "package-lock.json",
+      "scripts",
+      "src",
+      "evals/fixtures/wiki",
       ".claude",
       committed,
     ];
@@ -2030,7 +2400,7 @@ describe("the canary case", () => {
         [file]: await readFile(join(repoRoot, file), "utf8"),
       });
     await symlink(join(repoRoot, "node_modules"), join(root, "node_modules"));
-    await writePlugin(root);
+    await writePlugin(root, committed);
     const workspace = await makeTempFolder("evals-canary-workspace");
     const scaffolded = spawnSync(
       "bash",

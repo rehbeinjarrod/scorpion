@@ -18,3 +18,11 @@ execution:
     Comparing two baselines lists every requirement whose text changed between them, with the trace links that now need a second look.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 20
+inputs:
+  - .claude/settings.json
+  - evals/fixtures/wiki
+  - docs/research/AGENTS.md
+  - docs/architecture/AGENTS.md
+  - docs/templates/docs/research-report.md
+  - docs/templates/docs/research-clipping-clipper.json
+  - docs/templates/docs/wiki-page.md

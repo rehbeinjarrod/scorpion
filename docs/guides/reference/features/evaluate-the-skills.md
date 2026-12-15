@@ -1,11 +1,12 @@
 ---
 type: feature
 status: current
-date: 2026-12-11
+date: 2026-12-15
 tags: [feature, tooling, evals]
 entry-points:
   - npm run evals -- check
   - npm run evals -- stale
+  - npm run evals -- rehash
   - npm run evals -- scaffold
   - npm run evals -- run
 tests:
@@ -18,13 +19,23 @@ tests:
   - file: tests/evals.test.ts
     name: "a change to any skill's description also makes every trigger case stale"
   - file: tests/evals.test.ts
-    name: "a change to any file the scaffold copies makes every case stale"
+    name: "a change to a core's rule makes only its own cases and the cases that run it in full stale"
+  - file: tests/evals.test.ts
+    name: "a change to a declared input makes only the cases that declare it stale"
+  - file: tests/evals.test.ts
+    name: "a change to package.json, the lockfile, or a file either CLI imports makes every case stale"
   - file: tests/evals.test.ts
     name: "a change to the pinned model, judge model or CLI version makes every case stale"
   - file: tests/evals.test.ts
-    name: "a change to the eval plugin's hooks makes every case stale"
+    name: "nothing else makes a case stale: a rules file, a template, a file no CLI imports, a hook the eval plugin leaves out, node_modules or a recorded result"
   - file: tests/evals.test.ts
-    name: "nothing else makes a case stale: a hook the eval plugin leaves out, other files, node_modules or a recorded result"
+    name: "moves every case fresh under the previous hash function to its current hash, recording nothing else"
+  - file: tests/evals.test.ts
+    name: "refuses, naming each case stale under the previous hash function, and changes nothing"
+  - file: tests/evals-workflow.test.ts
+    name: "no workflow runs evals rehash"
+  - file: tests/evals.test.ts
+    name: "fails, naming the case, on a declared input git sees no file under or outside the repo, a skill declared in part, or a core that is no skill"
   - file: tests/evals.test.ts
     name: "fails and names a missing entry, an orphan entry and each bad tag"
   - file: tests/evals.test.ts
@@ -32,7 +43,11 @@ tests:
   - file: tests/evals.test.ts
     name: "passes a ledger with an entry for every case and none other, and lists stale cases without failing"
   - file: tests/evals.test.ts
-    name: "lays every file on the list the hash reads into the workspace, the fixture wiki as docs/research"
+    name: "lays exactly a case's set: the package files, the files the CLIs import and its declared inputs, the fixture wiki as docs/research"
+  - file: tests/evals.test.ts
+    name: "a case's hash changes with every file its scaffold lays, and no other file outside its own folder, skills and hooks"
+  - file: tests/evals.test.ts
+    name: "generates the eval plugin before each case, with only that case in its eval folder"
   - file: tests/evals.test.ts
     name: "copies from node_modules only the production packages the lockfile lists"
   - file: tests/evals.test.ts
@@ -125,14 +140,21 @@ tests:
 
 A record of how each eval case last scored, and which cases a change needs run again. An eval case is a folder `evals/cases/<skill>/<case>`. `evals/ledger.json` pins the model and judge model, and holds each case's last result with the hash of the inputs it ran on. A case is stale when those inputs have changed since, or it has never run.
 
-A case's hash covers its own folder, its skill's folder in `.claude/skills/`, every file the scaffold copies into its workspace, the eval plugin's manifest and hooks, the pinned models and the `claude` CLI version in `package.json`. A case tagged `trigger` also covers every skill's `description`, so tag every case that grades whether the model starts a skill `trigger`. Only files git sees count: tracked ones, and untracked ones not ignored.
+A case declares what it reads beyond its own skill in its `case.yaml`: `inputs:`, a list of repo paths, files or folders, such as a rules file, a template, `evals/fixtures/wiki` or another skill's folder, and `cores:`, the names of the core skills it calls. A `prompt.md`'s front matter declares neither. What is hashed is what is copied: a case's hash covers exactly what its run gets, and nothing else.
+
+- **Every case**: its own folder, its skill's folder in `.claude/skills/`, `package.json`, the lockfile (which stands for the production packages in `node_modules`), the tool closure, and the pinned models and `claude` CLI version. The tool closure is every file `scripts/wiki.ts` and `scripts/specs.ts` import, read from esbuild's metafile, so a change to either CLI reruns every case and no list goes out of date.
+- **What it declares**: each input, and the folder of each core. A case tagged `routing` hashes only its core's `SKILL.md` front matter, so editing a core's body reruns the core's own cases and the cases that run it in full, not the cases that grade only the call. Declare `.claude/settings.json` to get the wiki's hooks, and hash only them.
+- **A case tagged `trigger`**: every skill's `description` too, so tag every case that grades whether the model starts a skill `trigger`.
+
+So editing a rules file, a template or a file in `src/` that neither CLI imports reruns only the cases that declare it. Only files git sees count: tracked ones, and untracked ones not ignored.
 
 ## How to use it
 
 - `npm run evals -- stale` lists the stale cases, each with its current hash.
-- `npm run evals -- check` checks the ledger against the cases. It is a step of `npm run check`, in [Keep the repo green](keep-the-repo-green.md).
+- `npm run evals -- check` checks the ledger against the cases, and each case's `inputs:` and `cores:`: an input that names no file git sees, or a skill only in part, and a core that is no skill, are findings. It is a step of `npm run check`, in [Keep the repo green](keep-the-repo-green.md).
+- `npm run evals -- rehash` moves each case's recorded hash from the previous hash function to the current one, so that a change to what cases hash starts no paid run. It refuses, naming them, while any case is stale under the previous function, records nothing else and runs no case. Run it by hand on the PR that changes the hash function, never in CI. That PR keeps the old function until it has run `rehash`, then deletes it.
 
-Each case runs in a workspace that `scaffold` lays: the shared fixture wiki in `evals/fixtures/wiki/` as `docs/research/`, the wiki's rules file and templates, the ADR rules, the requirement and ADR templates, the repo's `package.json`, lockfile, `src/` and `scripts/`, and the production packages in `node_modules`, so `npm run wiki` works there as in the repo. It reads the same list of files the hash does, in `src/evals/workspace.ts`. Then it lays the case's own files from its `workspace/` folder over them, at the same paths, so `workspace/docs/research/raw/x.md` adds a source to the wiki. A case's `scaffold_script` runs it from the repo root.
+Each case runs in a workspace that `scaffold` lays from the same set the hash reads: `package.json`, the lockfile, the tool closure and the production packages in `node_modules`, so `npm run wiki` and `npm run specs` work there as in the repo, and the case's declared inputs at their own paths, with the shared fixture wiki in `evals/fixtures/wiki/` as `docs/research/`. A declared skill or `.claude/settings.json` goes into the eval plugin instead. Then it lays the case's own files from its `workspace/` folder over them, at the same paths, so `workspace/docs/research/raw/x.md` adds a source to the wiki. A case's `scaffold_script` runs it from the repo root.
 
 - `npm run evals -- scaffold <case> <workspace>` lays a case's workspace. It marks the workspace, so `npm run temp -- sweep` ([Raise a PR and clean up](raise-a-pr-and-clean-up.md)) removes it from the system temp folder once nothing in it has changed for an hour. Delete one laid anywhere else by hand.
 
@@ -140,7 +162,7 @@ Each case runs in a workspace that `scaffold` lays: the shared fixture wiki in `
 
 - The **Evals** workflow in GitHub Actions runs `evals run` on the operator's Claude subscription. Start it by hand, from `main`; it waits for the `evals` environment's reviewer. It runs the stale cases unless you choose `case` with a glob, or `all`, and runs the no-skill arm only when you tick it. It authenticates with the `evals` environment's `CLAUDE_CODE_OAUTH_TOKEN` secret, from `claude setup-token`, and sets no `ANTHROPIC_API_KEY`, which would win over the token. It installs `bubblewrap` and `socat` for the CLI's Bash sandbox, then starts a user namespace inside `bwrap`, as the sandbox does for its seccomp step, so its log shows whether the sandbox starts. When it doesn't, the job lifts `kernel.apparmor_restrict_unprivileged_userns` and unloads the `bwrap-userns-restrict` AppArmor profile for the run, then tries again: Ubuntu 26.04 sets the first to deny unconfined programs a user namespace, and the second strips every capability from whatever `bwrap` starts. It leaves no token with write access in `.git/config` while the cases run. Whatever the run recorded, even when it fails, it keeps `evals/ledger.json` as an artifact and opens a PR with it to `main` from an `evals-ledger-<run id>` branch. It also keeps the CLI's result files as the `evals-results` artifact, so you can read why a case failed. CI doesn't start on a PR the job opens: close and reopen it to run CI. The job fails when `evals run` does.
 
-`run` generates the eval plugin into the git-ignored `evals/plugin/`, with every case in its `evals/` folder, and runs each case there with the `claude` CLI pinned in `node_modules`, never a global one. It passes `--scaffold`, `--trust-plugin`, `--no-publish`, `--json`, the pinned `--model` and `--judge-model`, and `--max-cost-usd 10` as a size guard on each case, not on the whole run. It grants each case, with `--allow-tools`, only the gated tools its own `allowed_tools` lists, such as `Bash`, `Write` or `Edit`, since `allowed_tools` can't grant those itself. Runs count against the Claude account's usage. Each `claude` gets the `CLAUDE_CODE_OAUTH_TOKEN` from the environment, as on GitHub Actions. On your own machine, when the environment has none, `run` reads it from `~/.config/scorpion/evals.env`, a line `CLAUDE_CODE_OAUTH_TOKEN=<token>`, `export` allowed, and passes it to `claude` alone; with neither, it exits 2 before the canary. Make the token with `claude setup-token`. Before each case it takes group and other write off every file in `evals/plugin/`, since `claude` won't load a plugin others can write, as under `umask 002`. It first runs the canary case, `evals/cases/canary/bash-works`, tagged `canary` and with no story tag: it runs `npm run wiki -- lint` ([Keep the wiki sound](keep-the-wiki-sound.md)) and writes a file through Bash. Its grader passes only when lint printed its findings, so a sandbox where Bash can't find `npm`, as when Node lives under `~/.nvm`, fails the canary. When the canary fails, nothing is recorded, and a canary that scored below 1 has its failed graders named; when the scope picks no case, not even the canary runs. Each result is saved as soon as its case ends. A case's `scaffold_script` finds the repo from its own place in `evals/plugin/evals/<skill>/<case>/`, as the canary's `scaffold.sh` does.
+Before each case, `run` generates the eval plugin into the git-ignored `evals/plugin/`, with only that case in its `evals/` folder, its skill, the cores and skills it declares (every skill for a case tagged `trigger`), and the wiki's hooks only when it declares `.claude/settings.json`, and runs the case there with the `claude` CLI pinned in `node_modules`, never a global one. It passes `--scaffold`, `--trust-plugin`, `--no-publish`, `--json`, the pinned `--model` and `--judge-model`, and `--max-cost-usd 10` as a size guard on each case, not on the whole run. It grants each case, with `--allow-tools`, only the gated tools its own `allowed_tools` lists, such as `Bash`, `Write` or `Edit`, since `allowed_tools` can't grant those itself. Runs count against the Claude account's usage. Each `claude` gets the `CLAUDE_CODE_OAUTH_TOKEN` from the environment, as on GitHub Actions. On your own machine, when the environment has none, `run` reads it from `~/.config/scorpion/evals.env`, a line `CLAUDE_CODE_OAUTH_TOKEN=<token>`, `export` allowed, and passes it to `claude` alone; with neither, it exits 2 before the canary. Make the token with `claude setup-token`. Before each case it takes group and other write off every file in `evals/plugin/`, since `claude` won't load a plugin others can write, as under `umask 002`. It first runs the canary case, `evals/cases/canary/bash-works`, tagged `canary` and with no story tag: it runs `npm run wiki -- lint` ([Keep the wiki sound](keep-the-wiki-sound.md)) and writes a file through Bash. Its grader passes only when lint printed its findings, so a sandbox where Bash can't find `npm`, as when Node lives under `~/.nvm`, fails the canary. When the canary fails, nothing is recorded, and a canary that scored below 1 has its failed graders named; when the scope picks no case, not even the canary runs. Each result is saved as soon as its case ends. A case's `scaffold_script` finds the repo from its own place in `evals/plugin/evals/<skill>/<case>/`, as the canary's `scaffold.sh` does.
 
 Each `claude` gets a fresh `TMPDIR`, `~/.scorpion-evals-*`, removed when it ends. The CLI lays the workspace there, and its sandbox denies Bash all writes to `/tmp`, `/var/tmp` and `/dev/shm`, so in the system temp folder the workspace would be read-only. The CLI runs with `--keep-temp`, so each run's folder is still there when it ends; before removing the `TMPDIR`, after a failed run too, `evals run` copies every `trace.jsonl` in it to `evals/plugin/evals/results/traces/<skill>/<case>/`, at the same path below the `TMPDIR`, so the `evals-results` artifact keeps each run's Bash output. The CLI seals each folder it keeps, so `evals run` restores the owner's permissions before removing it. A killed run, or a failed removal, leaves the folder behind: run `chmod -R u+rwx` on it, then delete it. The CLI writes its result files, with each grader's verdict, to `evals/plugin/evals/results/`, which the next run removes.
 
@@ -150,7 +172,8 @@ The model can't start a skill that sets `disable-model-invocation: true`, such a
 
 ## What you should see
 
-- **From `stale`**: JSON `stale`, each with its `case` and `hash`, and exit 0. It exits 2, saying why, when the ledger or the inputs can't be read.
+- **From `stale`**: JSON `stale`, each with its `case` and `hash`, and exit 0. It exits 2, saying why, when the ledger or the inputs can't be read, or the CLIs can't be bundled.
+- **From `rehash`**: JSON `moved`, the cases whose hash it moved, and exit 0. It exits 2, naming them, while any case is stale under the previous hash function, and changes nothing.
 - **From `scaffold`**: nothing printed, and exit 0. It exits 2, saying why, on a missing case, a workspace that isn't an empty folder, or when git fails.
 - **From `run`**: JSON `recorded`, each case with its score, and `rerun`, each case with the reason its result wasn't recorded: a run that ended `partial`, skipped its paid graders, ended on an error such as a usage or rate limit, or printed no readable result. Rerun those. It exits 1 when any case is listed to rerun or scored below 1, or the canary failed; 2, saying why, with no scope, when `evals check` finds anything, a `--case` glob matches nothing, the pinned CLI isn't installed, or there is no token.
-- **From `check`**: JSON `findings` and `stale`, and exit 1 when there are any findings: a case with no entry, an entry with no case, a bad tag, or a grader whose front matter is missing or isn't YAML. Stale cases are listed and don't fail it.
+- **From `check`**: JSON `findings` and `stale`, and exit 1 when there are any findings: a case with no entry, an entry with no case, a bad tag, a grader whose front matter is missing or isn't YAML, or a bad `inputs:` or `cores:`. Stale cases are listed and don't fail it.
