@@ -47,7 +47,9 @@ Commands:
           case, or a bad tag: a story: tag not story:<n><part>, a spec: tag
           naming no ledger in docs/specs, or story tags without exactly one
           spec: tag. Also fails when the ledger, package.json's CLI pin, a
-          case file or .claude/settings.json can't be read. Lists stale
+          case file or .claude/settings.json can't be read, and on a grader
+          in a case's graders/ whose front matter is missing or isn't
+          YAML, which claude plugin eval won't load. Lists stale
           cases without failing. Prints JSON findings and stale cases, and
           exits 1 when there are any findings. A step of check.
   stale   List the stale cases, each with its current hash, as JSON. Exits

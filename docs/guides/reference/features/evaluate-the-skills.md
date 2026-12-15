@@ -28,6 +28,8 @@ tests:
   - file: tests/evals.test.ts
     name: "fails and names a missing entry, an orphan entry and each bad tag"
   - file: tests/evals.test.ts
+    name: "fails, naming the file, on a grader whose front matter isn't YAML or is missing, and reads only .md files as graders"
+  - file: tests/evals.test.ts
     name: "passes a ledger with an entry for every case and none other, and lists stale cases without failing"
   - file: tests/evals.test.ts
     name: "lays every file on the list the hash reads into the workspace, the fixture wiki as docs/research"
@@ -151,4 +153,4 @@ The model can't start a skill that sets `disable-model-invocation: true`, such a
 - **From `stale`**: JSON `stale`, each with its `case` and `hash`, and exit 0. It exits 2, saying why, when the ledger or the inputs can't be read.
 - **From `scaffold`**: nothing printed, and exit 0. It exits 2, saying why, on a missing case, a workspace that isn't an empty folder, or when git fails.
 - **From `run`**: JSON `recorded`, each case with its score, and `rerun`, each case with the reason its result wasn't recorded: a run that ended `partial`, skipped its paid graders, ended on an error such as a usage or rate limit, or printed no readable result. Rerun those. It exits 1 when any case is listed to rerun or scored below 1, or the canary failed; 2, saying why, with no scope, when `evals check` finds anything, a `--case` glob matches nothing, the pinned CLI isn't installed, or there is no token.
-- **From `check`**: JSON `findings` and `stale`, and exit 1 when there are any findings: a case with no entry, an entry with no case, or a bad tag. Stale cases are listed and don't fail it.
+- **From `check`**: JSON `findings` and `stale`, and exit 1 when there are any findings: a case with no entry, an entry with no case, a bad tag, or a grader whose front matter is missing or isn't YAML. Stale cases are listed and don't fail it.

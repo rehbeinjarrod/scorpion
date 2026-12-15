@@ -636,6 +636,34 @@ describe("evals check", () => {
     assert.equal(none.exitCode, 0);
   });
 
+  test("fails, naming the file, on a grader whose front matter isn't YAML or is missing, and reads only .md files as graders", async () => {
+    const badYaml = `${capture}/graders/bad-yaml.md`;
+    const noFrontMatter = `${capture}/graders/no-front-matter.md`;
+    const { exitCode, parsed } = await check(
+      await makeRepo({
+        [`${capture}/graders/good.md`]:
+          "---\ntype: regex\ntarget: last_message\npattern: 'a[\"'']b'\n---\n",
+        [badYaml]:
+          "---\ntype: regex\ntarget: last_message\npattern: 'a[\"']b'\n---\n",
+        [noFrontMatter]: "Pass if it asks.\n",
+        [`${capture}/graders/notes.txt`]: "Not a grader.\n",
+      }),
+    );
+    assert.equal(exitCode, 1);
+    assert.deepEqual(
+      parsed.findings.map((f) => f.path),
+      [badYaml, noFrontMatter],
+    );
+    assert.match(
+      parsed.findings[0]?.message ?? "",
+      /^Front matter is not valid YAML: \S/,
+    );
+    assert.equal(
+      parsed.findings[1]?.message,
+      "No front matter block at the top of the file",
+    );
+  });
+
   test("reads no settings file as no hooks, and fails on one it can't read", async () => {
     const none = await check(await makeRepo({ ".claude/settings.json": null }));
     assert.deepEqual(none.parsed.findings, []);

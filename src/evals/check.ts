@@ -1,9 +1,11 @@
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as z from "zod";
 import { GitError } from "../git/run.ts";
+import { readFrontMatter } from "../markdown/front-matter.ts";
 import { type EvalLedger, evalLedger } from "../schemas/eval-ledger.ts";
 import { CaseFileError, type EvalCase, readCases } from "./cases.ts";
-import { type Finding, readIfPresent, readJson } from "./files.ts";
+import { type Finding, isMissing, readIfPresent, readJson } from "./files.ts";
 import { caseHashes, type SharedInputs } from "./hash.ts";
 import { type EvalPluginHooks, readEvalPluginHooks } from "./plugin.ts";
 import { RepoFiles } from "./repo-files.ts";
@@ -121,6 +123,29 @@ async function tagFindings(
   return findings;
 }
 
+async function graderFindings(
+  root: string,
+  evalCase: EvalCase,
+): Promise<Finding[]> {
+  const folder = `${evalCase.folder}/graders`;
+  let names: string[];
+  try {
+    names = await readdir(join(root, folder));
+  } catch (error) {
+    if (isMissing(error)) return [];
+    throw error;
+  }
+  const findings: Finding[] = [];
+  for (const name of names.filter((n) => n.endsWith(".md")).sort()) {
+    const path = `${folder}/${name}`;
+    const frontMatter = readFrontMatter(
+      await readFile(join(root, path), "utf8"),
+    );
+    if (!frontMatter.ok) findings.push({ path, message: frontMatter.message });
+  }
+  return findings;
+}
+
 export async function evalState(
   root: string,
   env: NodeJS.ProcessEnv,
@@ -146,6 +171,7 @@ export async function evalState(
     if (!Object.hasOwn(ledger.cases, path))
       findings.push({ path, message: `has no entry in ${ledgerPath}` });
     findings.push(...(await tagFindings(root, evalCase)));
+    findings.push(...(await graderFindings(root, evalCase)));
     if (ledger.cases[path]?.hash !== hash) stale.push({ case: path, hash });
   }
   const folders = new Set(cases.map((c) => c.folder));
