@@ -26,10 +26,12 @@ A story nothing pins can regress without notice. A record that only claims a tes
 - [ ] A check proves each pinned story's tests fail when its behaviour is removed.
 - [ ] A story pinned by judgement names the eval case that covers it.
 - [ ] A story a later spec replaced is recorded with the spec that replaced it, and needs nothing to pin it.
+- [ ] When a change touches what pins a built spec's story, that spec's record is reviewed again and stays pinned.
 
 ## Sources
 
 - [The test/eval decision rule and the story ledger's form](https://github.com/rehbeinjarrod/scorpion/issues/73)
 - [Ledger schema and the specs check command](https://github.com/rehbeinjarrod/scorpion/issues/83)
 - [Prove a ledger's rows are pinned with specs pinned](https://github.com/rehbeinjarrod/scorpion/issues/217)
+- [What the composable-skill standard adds](https://github.com/rehbeinjarrod/scorpion/issues/469)
 - Mutation testing changes the code and runs the tests; a mutant that survives shows code the tests don't cover ([Stryker Mutator](https://stryker-mutator.io/docs/)).
