@@ -1,9 +1,9 @@
 ---
 type: adr
-status: proposed
+status: accepted
 date: 2026-12-14
 decision-makers: [Jarrod Rehbein]
-spec: "https://github.com/rehbeinjarrod/scorpion/issues/418"
+spec: ../../specs/backfill-requirements-from-the-landed-specs.md
 tags: [adr, typescript, node]
 ---
 
