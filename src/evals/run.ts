@@ -31,7 +31,7 @@ import type { RepoFiles } from "./repo-files.ts";
 
 export const canaryTag = "canary";
 
-export const maxCostUsd = 10;
+export const costCeilingUsd = 10;
 
 export const gatedTools = ["Bash", "Write", "Edit", "WebFetch", "WebSearch"];
 
@@ -51,9 +51,12 @@ export type RunOptions = {
   stale: boolean;
   globs: string[];
   noSkillArm: boolean;
+  runs: number | undefined;
+  noRecord: boolean;
 };
 
 const runResult = z.looseObject({
+  score: z.number().min(0).max(1).nullish(),
   error: z.string().nullish(),
   skippedPaidGraders: z.boolean().optional(),
   graders: z
@@ -81,15 +84,16 @@ const evalResult = z.looseObject({
   ]),
 });
 
-type Outcome =
-  | {
-      ok: true;
-      score: number;
-      failedGraders: string[];
-      runs: number;
-      costUsd: number;
-    }
-  | { ok: false; reason: string };
+type Ran = {
+  ok: true;
+  score: number;
+  scores: number[];
+  failedGraders: string[];
+  runs: number;
+  costUsd: number;
+};
+
+type Outcome = Ran | { ok: false; reason: string };
 
 function readOutcome(stdout: string): Outcome {
   let parsed: z.infer<typeof evalResult>;
@@ -108,6 +112,11 @@ function readOutcome(stdout: string): Outcome {
   if (error) return { ok: false, reason: `a run ended on an error: ${error}` };
   if (runs.some((run) => run.skippedPaidGraders))
     return { ok: false, reason: "skipped its paid graders" };
+  const scores = result.arms.with.flatMap((run) =>
+    typeof run.score === "number" ? [run.score] : [],
+  );
+  if (scores.length < result.arms.with.length)
+    return { ok: false, reason: "a run has no score" };
   const failedGraders = result.arms.with
     .flatMap((run) => run.graders)
     .filter((grader) => !grader.passed && grader.scored !== false)
@@ -115,6 +124,7 @@ function readOutcome(stdout: string): Outcome {
   return {
     ok: true,
     score: result.aggregates.score,
+    scores,
     failedGraders: [...new Set(failedGraders)],
     runs: result.arms.with.length,
     costUsd: parsed.costUsd,
@@ -215,6 +225,7 @@ async function runCase(
   evalCase: EvalCase,
   ledger: EvalLedger,
   options: RunOptions,
+  runs: number | undefined,
   env: NodeJS.ProcessEnv,
   plugin: { hooks: EvalPluginHooks; files: RepoFiles },
 ): Promise<Outcome> {
@@ -225,6 +236,7 @@ async function runCase(
     caseName(evalCase.folder),
     evalCase.file,
   );
+  const maxCostUsd = costCeilingUsd * (runs ?? 1);
   const args = [
     "plugin",
     "eval",
@@ -243,6 +255,7 @@ async function runCase(
       ? "with-without"
       : "none",
     "--keep-temp",
+    ...(runs === undefined ? [] : ["--runs", String(runs)]),
     ...grants(evalCase),
     "--json",
   ];
@@ -264,7 +277,7 @@ async function runCase(
   return outcome;
 }
 
-function lowScore({ score, failedGraders }: Outcome & { ok: true }): string {
+function lowScore({ score, failedGraders }: Ran): string {
   const failing =
     failedGraders.length > 0 ? `, failing ${failedGraders.join(", ")}` : "";
   return `it scored ${score}${failing}`;
@@ -324,10 +337,15 @@ export async function runCases(
     .filter(matches(options.globs))
     .filter(({ evalCase }) => !options.stale || stale.has(evalCase.folder));
   const recorded: { case: string; score: number }[] = [];
+  const measured: { case: string; scores: number[]; mean: number }[] = [];
   const rerun: { case: string; reason: string }[] = [];
   const report = (exitCode: number): EvalsOutput => ({
     exitCode,
-    stdout: `${JSON.stringify({ recorded, rerun }, null, 2)}\n`,
+    stdout: `${JSON.stringify(
+      options.noRecord ? { measured, rerun } : { recorded, rerun },
+      null,
+      2,
+    )}\n`,
     stderr: "",
   });
   if (picked.length === 0) return report(0);
@@ -343,8 +361,10 @@ export async function runCases(
     );
   await rm(join(root, evalPluginFolder), { recursive: true, force: true });
   const plugin = { hooks: inputs.pluginHooks, files };
+  const evaluate = (hashed: HashedCase, runs: number | undefined) =>
+    runCase(root, hashed.evalCase, ledger, options, runs, claudeEnv, plugin);
 
-  const entryFor = (hashed: HashedCase, outcome: Outcome & { ok: true }) => ({
+  const entryFor = (hashed: HashedCase, outcome: Ran) => ({
     hash: hashed.hash,
     model: ledger.model,
     judgeModel: ledger.judgeModel,
@@ -355,15 +375,22 @@ export async function runCases(
     date: today(),
     ranOn: ranOn(env),
   });
+  const settle = async (hashed: HashedCase, outcome: Ran): Promise<void> => {
+    const folder = hashed.evalCase.folder;
+    if (options.noRecord) {
+      const { scores } = outcome;
+      const mean =
+        scores.reduce((sum, score) => sum + score, 0) / scores.length;
+      measured.push({ case: folder, scores, mean });
+      return;
+    }
+    ledger.cases[folder] = entryFor(hashed, outcome);
+    recorded.push({ case: folder, score: outcome.score });
+    await writeLedger(root, ledger);
+  };
+  const passed: [HashedCase, Ran][] = [];
   for (const hashed of canaries) {
-    const outcome = await runCase(
-      root,
-      hashed.evalCase,
-      ledger,
-      options,
-      claudeEnv,
-      plugin,
-    );
+    const outcome = await evaluate(hashed, undefined);
     if (!outcome.ok || outcome.score < 1)
       return {
         exitCode: 1,
@@ -372,28 +399,17 @@ export async function runCases(
           outcome.ok ? lowScore(outcome) : outcome.reason
         }\n`,
       };
-    ledger.cases[hashed.evalCase.folder] = entryFor(hashed, outcome);
-    recorded.push({ case: hashed.evalCase.folder, score: outcome.score });
+    passed.push([hashed, outcome]);
   }
-  await writeLedger(root, ledger);
+  for (const [hashed, outcome] of passed) await settle(hashed, outcome);
   for (const hashed of picked) {
     if (canaries.includes(hashed)) continue;
-    const folder = hashed.evalCase.folder;
-    const outcome = await runCase(
-      root,
-      hashed.evalCase,
-      ledger,
-      options,
-      claudeEnv,
-      plugin,
-    );
+    const outcome = await evaluate(hashed, options.runs);
     if (!outcome.ok) {
-      rerun.push({ case: folder, reason: outcome.reason });
+      rerun.push({ case: hashed.evalCase.folder, reason: outcome.reason });
       continue;
     }
-    ledger.cases[folder] = entryFor(hashed, outcome);
-    recorded.push({ case: folder, score: outcome.score });
-    await writeLedger(root, ledger);
+    await settle(hashed, outcome);
   }
   const failed = recorded.some((r) => r.score < 1);
   return report(rerun.length > 0 || failed ? 1 : 0);

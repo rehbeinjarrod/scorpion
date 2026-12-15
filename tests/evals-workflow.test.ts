@@ -125,6 +125,7 @@ describe("the evals workflow", () => {
     assert.deepEqual(Object.keys(inputs).sort(), [
       "case",
       "no_skill_arm",
+      "runs",
       "scope",
     ]);
     assert.equal(inputs.scope?.type, "choice");
@@ -134,6 +135,12 @@ describe("the evals workflow", () => {
     assert.equal(inputs.case?.default, "");
     assert.equal(inputs.no_skill_arm?.type, "boolean");
     assert.equal(inputs.no_skill_arm?.default, false);
+  });
+
+  test("takes runs as a number input, 1 by default", async () => {
+    const inputs = (await readWorkflow()).on.workflow_dispatch?.inputs ?? {};
+    assert.equal(inputs.runs?.type, "number");
+    assert.equal(inputs.runs?.default, 1);
   });
 
   test("has one job, in the evals environment, that runs only from main in this repo", async () => {
@@ -265,6 +272,7 @@ ${bwrap}
         SCOPE: expression("inputs.scope"),
         CASE: expression("inputs.case"),
         NO_SKILL_ARM: expression("inputs.no_skill_arm"),
+        RUNS: expression("inputs.runs"),
       },
     );
     const cases: [Record<string, string>, string][] = [
@@ -289,7 +297,30 @@ ${bwrap}
     for (const [inputs, args] of cases) {
       const bin = await fakeBin("npm");
       const result = runScript(step.run ?? "", bin, {
+        RUNS: "1",
         ...inputs,
+        PATH: `${bin}:${process.env.PATH}`,
+      });
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(await logOf(bin, "npm"), [
+        `[run][evals][--][run]${args}`,
+      ]);
+    }
+  });
+
+  test("passes --runs and --no-record to evals run when runs isn't 1, and neither when it is", async () => {
+    const step = await evalsStep();
+    assert.equal(step.env?.RUNS, expression("inputs.runs"));
+    for (const [runs, args] of [
+      ["5", "[--case][wiki-*/*][--runs][5][--no-record]"],
+      ["1", "[--case][wiki-*/*]"],
+    ] as const) {
+      const bin = await fakeBin("npm");
+      const result = runScript(step.run ?? "", bin, {
+        SCOPE: "case",
+        CASE: "wiki-*/*",
+        NO_SKILL_ARM: "false",
+        RUNS: runs,
         PATH: `${bin}:${process.env.PATH}`,
       });
       assert.equal(result.status, 0, result.stderr);
@@ -307,6 +338,7 @@ ${bwrap}
         SCOPE: "stale",
         CASE: "",
         NO_SKILL_ARM: "false",
+        RUNS: "1",
         PATH: `${bin}:${process.env.PATH}`,
       });
       assert.equal(result.status, Number(code));

@@ -18,8 +18,8 @@ import { rehash } from "./rehash.ts";
 import { RepoFiles } from "./repo-files.ts";
 import {
   canaryTag,
+  costCeilingUsd,
   gatedTools,
-  maxCostUsd,
   type RunOptions,
   resultsFolder,
   runCases,
@@ -96,7 +96,9 @@ Commands:
           on a missing or unreadable case, a workspace that isn't an empty
           folder, when the CLIs can't be bundled, or when git fails.
   run (--stale [--case <glob>] | --case <glob> | --all) [--no-skill-arm]
-          Run eval cases and record their results. Needs a scope, and with
+      [--runs <n>] [--no-record]
+          Run eval cases and record their results, or with --no-record
+          only measure them. Needs a scope, and with
           none prints this and exits 2:
             --stale        the stale cases; with --case, those it matches
             --case <glob>  the cases whose <skill>/<case> the glob matches;
@@ -106,13 +108,21 @@ Commands:
           what the skills add to its score. That doubles the cost, and only
           the baseline run needs it. A case tagged ${triggerTag} still runs with the
           plugin only, since a second arm leaves its Skill graders unscored.
+          With --runs <n>, a whole number above 0, each case but the canary
+          runs n times, passed to claude as --runs <n>, with its
+          --max-cost-usd multiplied by n; above 1 it needs
+          --no-record, and without it prints this and exits 2. With
+          --no-record it records nothing and leaves ${ledgerPath}
+          untouched: it prints JSON measured, each with its case, scores,
+          one a run, and their mean, and rerun as below, and exits 1 only
+          when a case is listed to rerun or the canary fails.
           Before each case, generates the eval plugin into ${evalPluginFolder},
           with only that case in its evals/, its skill and the skills it
           declares (every skill for a case tagged ${triggerTag}), and the
           wiki's hooks only when it declares ${settingsPath}; then runs it,
           with the claude CLI pinned in node_modules, never a global one: claude plugin eval
           <case file> --scaffold --trust-plugin --no-publish --model <model>
-          --judge-model <judge model> --max-cost-usd ${maxCostUsd} --ablation
+          --judge-model <judge model> --max-cost-usd ${costCeilingUsd} --ablation
           none (with-without with --no-skill-arm, unless tagged ${triggerTag})
           --keep-temp --allow-tools <tools> --json, with the models pinned
           in ${ledgerPath}. The --max-cost-usd is a size guard on each case, not on the run. It
@@ -196,6 +206,8 @@ function runOptions(args: readonly string[]): RunOptions | undefined {
     stale?: boolean;
     case?: string[];
     "no-skill-arm"?: boolean;
+    runs?: string;
+    "no-record"?: boolean;
   };
   try {
     ({ values } = parseArgs({
@@ -205,19 +217,27 @@ function runOptions(args: readonly string[]): RunOptions | undefined {
         stale: { type: "boolean" },
         case: { type: "string", multiple: true },
         "no-skill-arm": { type: "boolean" },
+        runs: { type: "string" },
+        "no-record": { type: "boolean" },
       },
     }));
   } catch {
     return undefined;
   }
   const stale = values.stale ?? false;
+  const noRecord = values["no-record"] ?? false;
+  if (values.runs !== undefined && !/^[1-9]\d*$/.test(values.runs))
+    return undefined;
+  const runs = values.runs === undefined ? undefined : Number(values.runs);
+  if ((runs ?? 1) > 1 && !noRecord) return undefined;
   const noSkillArm = values["no-skill-arm"] ?? false;
+  const howToRun = { noSkillArm, runs, noRecord };
   if (values.all)
     return stale || values.case !== undefined
       ? undefined
-      : { stale, globs: [], noSkillArm };
+      : { stale, globs: [], ...howToRun };
   if (!stale && values.case === undefined) return undefined;
-  return { stale, globs: values.case ?? [], noSkillArm };
+  return { stale, globs: values.case ?? [], ...howToRun };
 }
 
 const caseFolder = new RegExp(`^${casesFolder}/[^/.][^/]*/[^/.][^/]*$`);
