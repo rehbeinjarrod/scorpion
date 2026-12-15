@@ -108,14 +108,18 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
       /Never set a classification silently\. Under the draft of a new requirement, list each value you assumed, one line each: the field, the value, a one-line reason, and the words "a default you haven't chosen"\./,
     );
     for (const field of [
-      /`level: solution`/,
-      /`category: functional`/,
-      /`priority: must`/,
-      /`originator`: the operator/,
-      /`status: draft`/,
+      /^- `level: solution`: it says what the product must do$/m,
+      /^- `category: functional`: it describes behaviour, not a quality or a limit$/m,
+      /^- `priority: must`: nothing in the finding argues for lower$/m,
+      /^- `originator`: the operator, who started the promote$/m,
+      /^- `status: draft`: only the operator approves$/m,
       /`quality`: only when `category` is `non-functional`/,
     ])
       assert.match(text, field);
+    assert.match(
+      text,
+      /Give the reason beside each default below, or your own when the finding calls for another value\./,
+    );
     assert.match(
       text,
       /When the finding clearly calls for another value, propose it in the same list, marked as proposed/,
@@ -123,6 +127,19 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     assert.match(
       text,
       /The operator confirms or changes each value before the file is written; agreeing to the draft confirms the whole list\./,
+    );
+  });
+
+  test("a promote restates a finding in its own words, quotes any wording it copies from the primary source, and never copies the wiki page", () => {
+    const text = section(skill(), draft);
+
+    assert.match(
+      text,
+      /Restate the finding in the doc's own words, paraphrased and synthesised rather than copied, with its primary-source link beside it/,
+    );
+    assert.match(
+      text,
+      /Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it\. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed\. This holds in every section, Sources included\./,
     );
   });
 
