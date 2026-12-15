@@ -85,7 +85,7 @@ describe("the wiki-lint skill's judgement pass and the rules' Lint section", () 
     );
     assert.match(
       skill().split(/^## 1\. /m)[0] ?? "",
-      /Only the operator agrees to a fix by hand\. When an agent started this lint, or asks for it on someone's behalf, it is \*\*agent-started\*\*: run both passes, let `--fix` make its safe fixes, ask nothing, change nothing else, and log every other finding, judgement findings included, under Open\./,
+      /^When an agent started this lint, or asks for it on someone's behalf, it is \*\*agent-started\*\*: run both passes, let `--fix` make its safe fixes, ask nothing, change nothing else, and log every other finding, judgement findings included, under Open\./m,
     );
   });
 

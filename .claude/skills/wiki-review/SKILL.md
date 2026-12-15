@@ -6,13 +6,13 @@ disable-model-invocation: true
 
 # Review
 
-The weekly review: settle every draft and disputed page with the operator, one at a time, then check that the PARA folders still reflect what is active and make the moves the operator approves. Only the operator starts a review and answers its questions. An agent that starts one, or receives one of its questions, such as an orchestrator, says it isn't the operator and stops: every draft, dispute and move stays open, and the review writes nothing, not even a log entry. A review the operator runs ends with a `review` log entry.
+The weekly review: settle every draft and disputed page with the operator, one at a time, then check that the PARA folders still reflect what is active and make the moves the operator approves. Only the operator starts a review. An agent that starts one, or receives one of its questions, stops: every draft, dispute and move stays open, and the review writes nothing, not even a log entry. A review the operator runs ends with a `review` log entry.
 
-Change pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc, so the repo's lint hook checks each change. This holds in every step, the log entry included. Only `wiki move`, and a rejection deleting a page its ingest made, change them otherwise.
+Besides the Edit and Write tools, only `wiki move`, and a rejection deleting a page its ingest made, change pages, the index and the log.
 
 ## 1. Find the wiki
 
-List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.
+Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.
 
 Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
 

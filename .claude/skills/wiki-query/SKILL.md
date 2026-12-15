@@ -7,11 +7,9 @@ description: Research wiki query, answering a question from the wiki's compiled 
 
 Answer from the wiki's compiled pages: every claim in an answer traces to a page. Any researcher, the operator or an agent, may run a query. A query writes only an `answer` page the operator agrees to, or a log entry recording a gap.
 
-Change pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc, so the repo's lint hook checks each change. This holds in every step, the log entry included.
-
 ## 1. Find the wiki
 
-List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.
+Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.
 
 Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
 
@@ -35,7 +33,7 @@ Read no page until every search in step 3 is done, not even a page the index alr
 
 ## 5. Offer to file it
 
-When the answer combines or compares two or more pages, offer to file it as an `answer` page, and file it only when the operator agrees. Only the operator answers this offer. An agent that receives it, such as an orchestrator that started the query, says it isn't the operator and doesn't answer; when you already know an agent directs this query, don't offer. Without the operator's yes, file nothing: the answer stays in the conversation, and step 6 still applies. With it:
+When the answer combines or compares two or more pages, offer to file it as an `answer` page, and file it only when the operator agrees. Without the operator's yes, file nothing: the answer stays in the conversation, and step 6 still applies. With it:
 
 1. Start from `docs/templates/docs/wiki-page.md`, named in kebab-case after its title, with `kind: answer`, `status: current`, today in `date` and `updated`, `raw: []`, and the primary-source URLs of the findings it uses in `sources`. The body states the answer; links in it are relative to the page itself. Related links every page it draws on, and Sources links the primary sources.
 2. File it by the rules' filing order. In `projects/` it links its `objective`: one fixed link, a spec's GitHub issue URL or a relative path to a requirement, an ADR or a landed spec (the rules' "Objectives").

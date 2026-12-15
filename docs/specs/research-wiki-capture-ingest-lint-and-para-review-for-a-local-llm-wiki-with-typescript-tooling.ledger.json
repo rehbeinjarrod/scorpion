@@ -1078,7 +1078,7 @@
       "mutation": [
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
-          "text": ", and file it only when the operator agrees. Only the operator answers this offer. An agent that receives it, such as an orchestrator that started the query, says it isn't the operator and doesn't answer; when you already know an agent directs this query, don't offer. Without the operator's yes, file nothing: the answer stays in the conversation, and step 6 still applies. With it:",
+          "text": ", and file it only when the operator agrees. Without the operator's yes, file nothing: the answer stays in the conversation, and step 6 still applies. With it:",
           "replacement": ", then file it:"
         },
         {
@@ -1498,11 +1498,6 @@
           "file": ".claude/skills/wiki-lint/SKILL.md",
           "text": "Act only on what the operator agrees to, by the rules, and run",
           "replacement": "Act by the rules, and run"
-        },
-        {
-          "file": ".claude/skills/wiki-lint/SKILL.md",
-          "text": "Only the operator agrees to a fix by hand. ",
-          "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-lint/SKILL.md",
@@ -2173,48 +2168,53 @@
       "tests": [
         {
           "file": "tests/wiki-skills.test.ts",
-          "name": "every wiki skill's first step stops when the research wiki folder is missing"
+          "name": "every wiki skill's first step calls the guard core, which stops when the research wiki folder is missing"
         },
         {
           "file": "tests/wiki-skills.test.ts",
-          "name": "the wiki rules point to the checkout that has the wiki, and forbid starting one here"
+          "name": "the guard core points to the checkout that has the wiki, and forbids starting one here"
         }
       ],
-      "deletion": "Deleting each wiki skill's first step, checking the wiki folder exists and stopping when it doesn't, or the wiki rules pointing to the checkout that has the wiki and forbidding a wiki started here",
+      "deletion": "Deleting a wiki skill's first step, calling the guard core, or the guard core's check that the wiki folder exists and stop when it doesn't, pointing to the checkout that has the wiki and forbidding a wiki started here",
       "mutation": [
         {
           "file": ".claude/skills/wiki-capture/SKILL.md",
-          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here: say so, write nothing, and stop, as the rules say.",
+          "text": "Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.\n\n",
+          "text": "Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-lint/SKILL.md",
-          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.\n\n",
+          "text": "Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
-          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.\n\n",
+          "text": "Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-promote/SKILL.md",
-          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.\n\n",
+          "text": "Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-review/SKILL.md",
-          "text": "List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.\n\n",
+          "text": "Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.",
           "replacement": ""
         },
         {
-          "file": "docs/research/AGENTS.md",
-          "text": " Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.",
+          "file": ".claude/skills/wiki-guard/SKILL.md",
+          "text": "List `docs/research/`. When it is missing, or holds nothing but the two files git tracks there, its rules file and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop, and the skill that called this one goes no further. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-guard/SKILL.md",
+          "text": "Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.",
           "replacement": ""
         }
       ],
@@ -2384,10 +2384,10 @@
         },
         {
           "file": "tests/wiki-skills.test.ts",
-          "name": "the wiki rules say only the operator starts review and promote and settles every judgement"
+          "name": "the wiki rules say only the operator starts review and promote, and the guard core that only the operator settles every judgement"
         }
       ],
-      "deletion": "Dropping `disable-model-invocation` from the review or promote skill, or the rules' lines that only the operator starts them and settles every judgement",
+      "deletion": "Dropping `disable-model-invocation` from the review or promote skill, the rules' line that only the operator starts them, or the guard core's line that only the operator settles every judgement",
       "mutation": [
         {
           "file": ".claude/skills/wiki-review/SKILL.md",
@@ -2405,7 +2405,7 @@
           "replacement": ""
         },
         {
-          "file": "docs/research/AGENTS.md",
+          "file": ".claude/skills/wiki-guard/SKILL.md",
           "text": "These steps are the **operator's** alone: watching an ingest, accepting or rejecting drafts, settling disputes, approving moves, agreeing to file an answer page, agreeing to fix a lint finding by hand, and promoting. Only the operator answers a question about one. ",
           "replacement": ""
         }

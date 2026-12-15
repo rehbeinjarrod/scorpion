@@ -8,11 +8,9 @@ argument-hint: "[source] [watch]"
 
 Compile one captured source into pages. Every finding in the source ends up on a page, with its primary source, or under Skipped with a reason. Run one ingest at a time: the index and log are shared.
 
-Change pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc, so the repo's lint hook checks each change. This holds in every step, the log entry included.
-
 ## 1. Find the wiki
 
-List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.
+Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.
 
 Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
 
@@ -41,13 +39,11 @@ Sort the source as the first of these that applies:
 - **update**: confirms or extends pages;
 - **new**: covers only subjects no page covers yet.
 
-Watched, discuss the takeaways with the operator now: the sort, the findings you would keep or skip, the pages you would write and change, and where each new page would be filed. Write nothing until they agree. An answer from anyone else, such as an orchestrating agent, isn't the operator's: say so and wait. Unwatched, carry on without asking.
+Watched, discuss the takeaways with the operator now: the sort, the findings you would keep or skip, the pages you would write and change, and where each new page would be filed. Write nothing until they agree. Unwatched, carry on without asking.
 
 Done when every finding in the source is placed on a page you will write or change, or listed for Skipped with a reason.
 
 ## 4. Write pages
-
-Write and change pages, the index and the log with the Edit and Write tools only, never a shell redirect or heredoc such as `cat >` or `>>`, so the repo's lint hook checks each change as it lands.
 
 Write a `source-summary` page for the source, plus a page of its own for each concept, entity or comparison the source adds to (extend an existing page rather than writing a second on one subject). The source-summary goes in the folder of the page it adds most to. Start each new page from `docs/templates/docs/wiki-page.md`, named in kebab-case after its title, with today in `date`.
 

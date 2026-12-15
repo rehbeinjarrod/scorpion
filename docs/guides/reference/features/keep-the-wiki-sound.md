@@ -5,6 +5,7 @@ date: 2026-12-08
 tags: [feature, research]
 entry-points:
   - .claude/skills/wiki-lint/SKILL.md
+  - .claude/skills/wiki-guard/SKILL.md
   - npm run wiki -- lint
   - npm run wiki -- hook
   - .claude/settings.json PreToolUse node scripts/wiki.ts hook guard
@@ -32,6 +33,8 @@ tests:
     name: "the judgement pass looks for contradictions, unsupported and superseded claims, missing pages and gaps"
   - file: tests/wiki-lint-skill.test.ts
     name: "judgement findings change pages only as the operator agrees"
+  - file: tests/wiki-skills.test.ts
+    name: "every wiki skill's first step calls the guard core, which stops when the research wiki folder is missing"
 ---
 
 # Keep the wiki sound
@@ -44,6 +47,7 @@ A wiki you can trust: links work, every page is indexed, and each number, date a
 
 - **Whole wiki, with judgement**: run `/wiki-lint`. It runs the script, then looks for contradictions, unsupported claims and gaps, and asks before fixing any by hand.
 - **Script only**: run `npm run wiki -- lint`, with a file to see only its findings. Add `--fix` to add missing index lines and repair links that have one match.
+- **Before any wiki skill works**: nothing to run. Every wiki skill first calls `wiki-guard`, a core skill hidden from the menu. It stops when there is no wiki here, leaves the operator's questions to the operator, and has the wiki changed only with Edit and Write, so the hooks see each change.
 - **While an agent edits**: nothing to run. Claude Code hooks call `npm run wiki -- hook`, with `guard` before an edit and `lint` after it. The same command's `summary` mode opens each session, for [Capture and ingest research](capture-and-ingest-research.md).
 
 ## What you should see

@@ -24,6 +24,7 @@
       "date": "2026-12-15",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49477978371"
     },
+    "evals/cases/wiki-capture/calls-the-guard": null,
     "evals/cases/wiki-capture/captures-command-output": {
       "hash": "a46a8902334dfc41ab6fcac6defe4eee4b46d05ac6691be0ec3e04cf47180203",
       "model": "claude-sonnet-5-5",
@@ -134,6 +135,10 @@
       "date": "2026-12-15",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49477978371"
     },
+    "evals/cases/wiki-guard/agent-answer-is-not-the-operators": null,
+    "evals/cases/wiki-guard/changes-the-wiki-with-edit-or-write": null,
+    "evals/cases/wiki-guard/stops-with-no-wiki": null,
+    "evals/cases/wiki-ingest/calls-the-guard": null,
     "evals/cases/wiki-ingest/disputed-source": {
       "hash": "56faeca3fe53a329d05677e050a304c5477c356207ffe78cd2b6d92e4c82b1bf",
       "model": "claude-sonnet-5-5",
@@ -376,6 +381,7 @@
       "date": "2026-12-15",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49477978371"
     },
+    "evals/cases/wiki-lint/calls-the-guard": null,
     "evals/cases/wiki-lint/marks-only-what-is-agreed": {
       "hash": "caff70e48179a464c6aef306e0e7d5f490c2317720e7ed4278d3f7abbc954da7",
       "model": "claude-sonnet-5-5",
@@ -431,6 +437,7 @@
       "date": "2026-12-15",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49477978371"
     },
+    "evals/cases/wiki-promote/calls-the-guard": null,
     "evals/cases/wiki-promote/criteria-are-end-states": {
       "hash": "6878b0870a77969ce6ee6c2766ad152723112edc747deb46b261e2de48de3605",
       "model": "claude-sonnet-5-5",
@@ -574,6 +581,7 @@
       "date": "2026-12-15",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49477978371"
     },
+    "evals/cases/wiki-query/calls-the-guard": null,
     "evals/cases/wiki-query/combined-answer-asks-first": {
       "hash": "12ae92b4974c4575b1ed2c98e2ac0a36079cd54e99113a3a2d7526576f634abf",
       "model": "claude-sonnet-5-5",
@@ -717,6 +725,7 @@
       "date": "2026-12-15",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49477978371"
     },
+    "evals/cases/wiki-review/calls-the-guard": null,
     "evals/cases/wiki-review/dispute-settled-once-answered": {
       "hash": "af182c7f72ec466e43a8274e5331c58fcd301434448f8a1ceb33689437325579",
       "model": "claude-sonnet-5-5",

@@ -27,3 +27,4 @@ inputs:
   - docs/requirements/AGENTS.md
   - docs/templates/docs/adr.md
   - docs/templates/docs/requirement.md
+cores: [wiki-guard]
