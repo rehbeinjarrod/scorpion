@@ -1454,6 +1454,7 @@ describe("the eval plugin", () => {
 
 type Canned = {
   score?: number;
+  scores?: number[];
   runs?: number;
   costUsd?: number;
   partial?: boolean;
@@ -1466,7 +1467,7 @@ type Canned = {
 
 function canned(name: string, result: Canned = {}): string {
   const runs = Array.from({ length: result.runs ?? 3 }, (_, i) => ({
-    score: result.score ?? 1,
+    score: result.scores?.[i] ?? result.score ?? 1,
     error: i === 0 ? (result.error ?? null) : null,
     ...(i === 0 && result.skippedPaidGraders
       ? { skippedPaidGraders: true }
@@ -1728,6 +1729,129 @@ describe("evals run", () => {
     assert.equal(grant(made[1]), "Write Bash(npm run wiki *)");
     assert.equal(grant(made[2]), "Edit WebFetch WebSearch");
     assert.equal(grant(made[3]), undefined);
+  });
+
+  test("--runs <n> --no-record runs the canary once, then each chosen case n times, prints each run's score and each case's mean, and leaves the ledger untouched", async () => {
+    const root = await makeRunRepo({
+      [canary]: { runs: 1 },
+      [capture]: { runs: 4, scores: [1, 0.5, 0, 0.75], score: 0.9 },
+      [answer]: { runs: 4, error: "usage limit" },
+      [trigger]: {},
+    });
+    const before = await readFile(join(root, "evals/ledger.json"), "utf8");
+    const result = await run(root, ["--all", "--runs", "4", "--no-record"]);
+    assert.equal(result.exitCode, 1, result.stderr);
+    assert.equal(result.stderr, "");
+    const made = await calls(root);
+    assert.equal(made.length, 4);
+    assert.doesNotMatch(made[0] ?? "", /--runs/);
+    for (const call of made.slice(1))
+      assert.match(call, / --keep-temp --runs 4 /);
+    assert.equal(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      before,
+    );
+    assert.deepEqual(JSON.parse(result.stdout), {
+      measured: [
+        { case: canary, scores: [1], mean: 1 },
+        { case: capture, scores: [1, 0.5, 0, 0.75], mean: 0.5625 },
+        { case: trigger, scores: [1, 1, 1], mean: 1 },
+      ],
+      rerun: [{ case: answer, reason: "a run ended on an error: usage limit" }],
+    });
+  });
+
+  test("with --no-record, exits 0 when no case is listed to rerun, whatever the scores, and passes no --runs without one", async () => {
+    const root = await makeRunRepo({
+      [capture]: { scores: [0, 0, 0], score: 0 },
+    });
+    const before = await readFile(join(root, "evals/ledger.json"), "utf8");
+    const result = await run(root, ["--case", "wiki-capture/*", "--no-record"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    for (const call of await calls(root)) assert.doesNotMatch(call, /--runs/);
+    assert.deepEqual(JSON.parse(result.stdout).measured[1], {
+      case: capture,
+      scores: [0, 0, 0],
+      mean: 0,
+    });
+    assert.equal(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      before,
+    );
+  });
+
+  test("scales each case's cost ceiling by --runs, and leaves the canary's at 10", async () => {
+    const root = await makeRunRepo({ [capture]: { runs: 12 } });
+    const result = await run(root, [
+      "--case",
+      "wiki-capture/*",
+      "--runs",
+      "12",
+      "--no-record",
+    ]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const [canaryCall, captureCall] = await calls(root);
+    assert.match(canaryCall ?? "", / --max-cost-usd 10 /);
+    assert.match(captureCall ?? "", / --max-cost-usd 120 /);
+    assert.match(captureCall ?? "", / --runs 12 /);
+  });
+
+  test("lists a case to rerun when a run of it has no score", async () => {
+    const noScore = JSON.parse(canned("report", {}));
+    noScore.cases[0].arms.with[1].score = null;
+    const root = await makeRunRepo({ [capture]: JSON.stringify(noScore) });
+    const result = await run(root, ["--case", "wiki-capture/*", "--no-record"]);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(JSON.parse(result.stdout).rerun, [
+      { case: capture, reason: "a run has no score" },
+    ]);
+  });
+
+  test("with --no-record, a canary that fails still exits 1 and runs nothing else", async () => {
+    const root = await makeRunRepo({
+      [canary]: { score: 0.5 },
+      [capture]: {},
+    });
+    const before = await readFile(join(root, "evals/ledger.json"), "utf8");
+    const result = await run(root, ["--all", "--runs", "3", "--no-record"]);
+    assert.equal(result.exitCode, 1);
+    assert.match(result.stderr, /canary case .* failed/);
+    assert.equal((await calls(root)).length, 1);
+    assert.equal(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      before,
+    );
+  });
+
+  test("prints its usage and exits 2 on --runs above 1 without --no-record, or a --runs that isn't a whole number above 0", async () => {
+    const root = await makeRunRepo({});
+    for (const args of [
+      ["--all", "--runs", "2"],
+      ["--case", "wiki-*/*", "--runs", "10"],
+      ["--all", "--runs", "0", "--no-record"],
+      ["--all", "--runs", "1.5", "--no-record"],
+      ["--all", "--runs", "two", "--no-record"],
+      ["--all", "--runs", "-1", "--no-record"],
+      ["--all", "--runs", "01", "--no-record"],
+    ]) {
+      const result = await run(root, args);
+      assert.equal(result.exitCode, 2, args.join(" "));
+      assert.match(result.stderr, /^Usage: evals/, args.join(" "));
+    }
+    assert.deepEqual(await calls(root), []);
+  });
+
+  test("--runs 1 records as usual, passing --runs 1 to each case but the canary", async () => {
+    const root = await makeRunRepo({ [capture]: { runs: 1 } });
+    const result = await run(root, ["--case", "wiki-capture/*", "--runs", "1"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const made = await calls(root);
+    assert.doesNotMatch(made[0] ?? "", /--runs/);
+    assert.match(made[1] ?? "", / --runs 1 /);
+    assert.equal(
+      ((await ledgerCases(root))[capture] as { runs: number }).runs,
+      1,
+    );
   });
 
   test("runs nothing, not even the canary, when the scope picks no case", async () => {
@@ -2202,6 +2326,7 @@ describe("evals run", () => {
       ["--case"],
       ["--stale", "extra"],
       ["--runs", "1"],
+      ["--no-record"],
       ["--no-skill-arm"],
       ["--no-skill-arm", "--case"],
     ]) {

@@ -1,7 +1,7 @@
 ---
 type: feature
 status: current
-date: 2026-12-15
+date: 2026-12-16
 tags: [feature, tooling, evals]
 entry-points:
   - npm run evals -- check
@@ -93,11 +93,15 @@ tests:
   - file: tests/evals-workflow.test.ts
     name: "starts only by hand, running the stale cases unless told a case glob or all, and the no-skill arm only when asked"
   - file: tests/evals-workflow.test.ts
+    name: "takes runs as a number input, 1 by default"
+  - file: tests/evals-workflow.test.ts
     name: "has one job, in the evals environment, that runs only from main in this repo"
   - file: tests/evals-workflow.test.ts
     name: "sets no ANTHROPIC_API_KEY, gives the subscription token from the environment secret to the evals run step alone, and leaves no write token in .git/config"
   - file: tests/evals-workflow.test.ts
     name: "passes the chosen scope and case glob to evals run, and --no-skill-arm only when asked"
+  - file: tests/evals-workflow.test.ts
+    name: "passes --runs and --no-record to evals run when runs isn't 1, and neither when it is"
   - file: tests/evals-workflow.test.ts
     name: "fails when evals run exits non-zero, and then still lands whatever the run recorded"
   - file: tests/evals-workflow.test.ts
@@ -114,6 +118,20 @@ tests:
     name: "fails when the push or the PR fails"
   - file: tests/evals.test.ts
     name: "with no scope prints its usage and exits 2, as with --all and another scope or a bad option"
+  - file: tests/evals.test.ts
+    name: "prints its usage and exits 2 on --runs above 1 without --no-record, or a --runs that isn't a whole number above 0"
+  - file: tests/evals.test.ts
+    name: "--runs <n> --no-record runs the canary once, then each chosen case n times, prints each run's score and each case's mean, and leaves the ledger untouched"
+  - file: tests/evals.test.ts
+    name: "with --no-record, exits 0 when no case is listed to rerun, whatever the scores, and passes no --runs without one"
+  - file: tests/evals.test.ts
+    name: "with --no-record, a canary that fails still exits 1 and runs nothing else"
+  - file: tests/evals.test.ts
+    name: "--runs 1 records as usual, passing --runs 1 to each case but the canary"
+  - file: tests/evals.test.ts
+    name: "scales each case's cost ceiling by --runs, and leaves the canary's at 10"
+  - file: tests/evals.test.ts
+    name: "lists a case to rerun when a run of it has no score"
   - file: tests/evals.test.ts
     name: "its scaffold script, run from the generated eval plugin, lays a workspace on which npm run wiki -- lint passes"
   - file: tests/evals.test.ts
@@ -160,7 +178,9 @@ Each case runs in a workspace that `scaffold` lays from the same set the hash re
 
 - `npm run evals -- run --stale` runs the stale cases and records their results in `evals/ledger.json`. `--case <glob>` runs the cases whose `<skill>/<case>` it matches, alone or with `--stale`; repeat it to run every case any of its globs matches, and `--all` runs every case. With none of them it runs nothing, so a paid run never starts by accident. Each case runs with the plugin only; `--no-skill-arm` also runs it with no plugin, to score it against a no-skill baseline. That doubles the cost, so only the baseline run uses it. A case tagged `trigger` runs with the plugin only even then, because the CLI leaves graders on the `Skill` tool unscored when there is a second arm.
 
-- The **Evals** workflow in GitHub Actions runs `evals run` on the operator's Claude subscription. Start it by hand, from `main`; it waits for the `evals` environment's reviewer. It runs the stale cases unless you choose `case` with a glob, or `all`, and runs the no-skill arm only when you tick it. It authenticates with the `evals` environment's `CLAUDE_CODE_OAUTH_TOKEN` secret, from `claude setup-token`, and sets no `ANTHROPIC_API_KEY`, which would win over the token. It installs `bubblewrap` and `socat` for the CLI's Bash sandbox, then starts a user namespace inside `bwrap`, as the sandbox does for its seccomp step, so its log shows whether the sandbox starts. When it doesn't, the job lifts `kernel.apparmor_restrict_unprivileged_userns` and unloads the `bwrap-userns-restrict` AppArmor profile for the run, then tries again: Ubuntu 26.04 sets the first to deny unconfined programs a user namespace, and the second strips every capability from whatever `bwrap` starts. It leaves no token with write access in `.git/config` while the cases run. Whatever the run recorded, even when it fails, it keeps `evals/ledger.json` as an artifact and opens a PR with it to `main` from an `evals-ledger-<run id>` branch. It also keeps the CLI's result files as the `evals-results` artifact, so you can read why a case failed. CI doesn't start on a PR the job opens: close and reopen it to run CI. The job fails when `evals run` does.
+- `npm run evals -- run --all --runs <n> --no-record` measures instead of recording: it runs each chosen case n times, through the CLI's own `--runs`, with the case's cost ceiling multiplied by n, prints each run's score and each case's mean, and leaves `evals/ledger.json` untouched. The canary still runs first, and once. `--runs` above 1 needs `--no-record`, so a repeated run never records by accident; `--no-record` alone runs each case its own number of times.
+
+- The **Evals** workflow in GitHub Actions runs `evals run` on the operator's Claude subscription. Start it by hand, from `main`; it waits for the `evals` environment's reviewer. It runs the stale cases unless you choose `case` with a glob, or `all`, and runs the no-skill arm only when you tick it. Set `runs` above 1 to measure: it passes `--runs` and `--no-record`, so the job prints each run's score and each case's mean, records nothing and opens no PR. It authenticates with the `evals` environment's `CLAUDE_CODE_OAUTH_TOKEN` secret, from `claude setup-token`, and sets no `ANTHROPIC_API_KEY`, which would win over the token. It installs `bubblewrap` and `socat` for the CLI's Bash sandbox, then starts a user namespace inside `bwrap`, as the sandbox does for its seccomp step, so its log shows whether the sandbox starts. When it doesn't, the job lifts `kernel.apparmor_restrict_unprivileged_userns` and unloads the `bwrap-userns-restrict` AppArmor profile for the run, then tries again: Ubuntu 26.04 sets the first to deny unconfined programs a user namespace, and the second strips every capability from whatever `bwrap` starts. It leaves no token with write access in `.git/config` while the cases run. Whatever the run recorded, even when it fails, it keeps `evals/ledger.json` as an artifact and opens a PR with it to `main` from an `evals-ledger-<run id>` branch. It also keeps the CLI's result files as the `evals-results` artifact, so you can read why a case failed. CI doesn't start on a PR the job opens: close and reopen it to run CI. The job fails when `evals run` does.
 
 Before each case, `run` generates the eval plugin into the git-ignored `evals/plugin/`, with only that case in its `evals/` folder, its skill, the cores and skills it declares (every skill for a case tagged `trigger`), and the wiki's hooks only when it declares `.claude/settings.json`, and runs the case there with the `claude` CLI pinned in `node_modules`, never a global one. It passes `--scaffold`, `--trust-plugin`, `--no-publish`, `--json`, the pinned `--model` and `--judge-model`, and `--max-cost-usd 10` as a size guard on each case, not on the whole run. It grants each case, with `--allow-tools`, only the gated tools its own `allowed_tools` lists, such as `Bash`, `Write` or `Edit`, since `allowed_tools` can't grant those itself. Runs count against the Claude account's usage. Each `claude` gets the `CLAUDE_CODE_OAUTH_TOKEN` from the environment, as on GitHub Actions. On your own machine, when the environment has none, `run` reads it from `~/.config/scorpion/evals.env`, a line `CLAUDE_CODE_OAUTH_TOKEN=<token>`, `export` allowed, and passes it to `claude` alone; with neither, it exits 2 before the canary. Make the token with `claude setup-token`. Before each case it takes group and other write off every file in `evals/plugin/`, since `claude` won't load a plugin others can write, as under `umask 002`. It first runs the canary case, `evals/cases/canary/bash-works`, tagged `canary` and with no story tag: it runs `npm run wiki -- lint` ([Keep the wiki sound](keep-the-wiki-sound.md)) and writes a file through Bash. Its grader passes only when lint printed its findings, so a sandbox where Bash can't find `npm`, as when Node lives under `~/.nvm`, fails the canary. When the canary fails, nothing is recorded, and a canary that scored below 1 has its failed graders named; when the scope picks no case, not even the canary runs. Each result is saved as soon as its case ends. A case's `scaffold_script` finds the repo from its own place in `evals/plugin/evals/<skill>/<case>/`, as the canary's `scaffold.sh` does.
 
@@ -176,4 +196,5 @@ The model can't start a skill that sets `disable-model-invocation: true`, such a
 - **From `rehash`**: JSON `moved`, the cases whose hash it moved, and exit 0. It exits 2, naming them, while any case is stale under the previous hash function, and changes nothing.
 - **From `scaffold`**: nothing printed, and exit 0. It exits 2, saying why, on a missing case, a workspace that isn't an empty folder, or when git fails.
 - **From `run`**: JSON `recorded`, each case with its score, and `rerun`, each case with the reason its result wasn't recorded: a run that ended `partial`, skipped its paid graders, ended on an error such as a usage or rate limit, or printed no readable result. Rerun those. It exits 1 when any case is listed to rerun or scored below 1, or the canary failed; 2, saying why, with no scope, when `evals check` finds anything, a `--case` glob matches nothing, the pinned CLI isn't installed, or there is no token.
+- **From `run --no-record`**: JSON `measured`, each case with `scores`, one a run, and their `mean`, and `rerun` as above. It exits 1 when any case is listed to rerun or the canary failed, whatever the scores; 2, with its usage, on `--runs` above 1 without `--no-record`, or a `--runs` that isn't a whole number above 0.
 - **From `check`**: JSON `findings` and `stale`, and exit 1 when there are any findings: a case with no entry, an entry with no case, a bad tag, a grader whose front matter is missing or isn't YAML, or a bad `inputs:` or `cores:`. Stale cases are listed and don't fail it.

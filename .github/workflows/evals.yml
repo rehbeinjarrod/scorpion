@@ -16,6 +16,10 @@ on:
         description: "Also run each case with no plugin. Only the baseline needs it, and it doubles the cost."
         type: boolean
         default: false
+      runs:
+        description: "Runs of each case but the canary. Above 1, the job measures: it prints each run's score and each case's mean, and records nothing."
+        type: number
+        default: 1
 
 permissions:
   contents: read
@@ -69,11 +73,13 @@ jobs:
           SCOPE: ${{ inputs.scope }}
           CASE: ${{ inputs.case }}
           NO_SKILL_ARM: ${{ inputs.no_skill_arm }}
+          RUNS: ${{ inputs.runs }}
         run: |
           args=()
           if [ "$SCOPE" != case ]; then args+=("--$SCOPE"); fi
           if [ -n "$CASE" ]; then args+=(--case "$CASE"); fi
           if [ "$NO_SKILL_ARM" = true ]; then args+=(--no-skill-arm); fi
+          if [ "$RUNS" != 1 ]; then args+=(--runs "$RUNS" --no-record); fi
           npm run evals -- run "${args[@]}"
       - name: Keep the ledger in case the push's check rejects it
         if: ${{ !cancelled() }}
