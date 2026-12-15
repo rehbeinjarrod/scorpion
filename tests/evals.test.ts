@@ -100,7 +100,8 @@ const baseFiles: Record<string, string> = {
   "src/wiki/lint.ts": "export const lint = 1;\n",
   "src/specs/check.ts": "export const check = 1;\n",
   "src/unused.ts": "export const unused = 1;\n",
-  "scripts/wiki.ts": 'import { lint } from "../src/wiki/lint.ts";\nlint;\n',
+  "scripts/wiki.ts":
+    'import "yaml";\nimport { lint } from "../src/wiki/lint.ts";\nlint;\n',
   "scripts/specs.ts":
     'import { check } from "../src/specs/check.ts";\ncheck;\n',
   "scripts/other.ts": "export {};\n",
@@ -223,8 +224,11 @@ async function edit(root: string, path: string, from: string, to: string) {
 }
 
 describe("evals stale", () => {
-  test("lists every case with no result yet, each with its current hash, and exits 0", async () => {
-    const listed = await stale(await makeRepo());
+  test("lists every case with no result yet, each with its current hash, and exits 0, writing no file", async () => {
+    const root = await makeRepo();
+    const before = await readTree(root);
+    const listed = await stale(root);
+    assert.deepEqual(await readTree(root), before);
     assert.deepEqual(
       listed.map((c) => c.case),
       allCases,
@@ -611,6 +615,25 @@ describe("evals rehash", () => {
       );
   });
 
+  test("moves nothing, and exits 0, when the hash function hasn't changed since the cases ran", async () => {
+    const root = await makeRecordedRepo();
+    const before = await readFile(join(root, "evals/ledger.json"), "utf8");
+    const result = await runEvals({
+      args: ["rehash"],
+      repoRoot: root,
+      childEnv: env,
+    });
+    assert.deepEqual(result, {
+      exitCode: 0,
+      stdout: `${JSON.stringify({ moved: [] }, null, 2)}\n`,
+      stderr: "",
+    });
+    assert.equal(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      before,
+    );
+  });
+
   test("refuses, naming each case stale under the previous hash function, and changes nothing", async () => {
     const root = await makePreviouslyRecordedRepo();
     const recorded = JSON.parse(
@@ -636,10 +659,16 @@ describe("evals rehash", () => {
 
   test("exits 2 and says why when the inputs can't be read, and prints its usage and exits 2 given an argument", async () => {
     const unreadable = await rehash(
-      await makeRepo({ "evals/ledger.json": "{" }),
+      await makeRepo({
+        "evals/ledger.json": "{",
+        "package.json": "{}",
+      }),
     );
     assert.equal(unreadable.exitCode, 2);
-    assert.match(unreadable.stderr, /^evals\/ledger\.json: isn't JSON/);
+    assert.match(
+      unreadable.stderr,
+      /^evals\/ledger\.json: isn't JSON.*\npackage\.json: pins no /,
+    );
     const root = await makePreviouslyRecordedRepo();
     for (const args of [["x"], ["--all"]]) {
       const result = await rehash(root, args);
@@ -1049,6 +1078,13 @@ describe("evals scaffold", () => {
       "src/wiki/untracked.ts",
     ];
     assert.deepEqual(await outsideNodeModules(answer), set(toolSet));
+    await write(root, {
+      [`${trigger}/case.yaml`]: "inputs: [evals/fixtures/wiki/index.md]\n",
+    });
+    assert.deepEqual(await outsideNodeModules(trigger), {
+      ...set(toolSet),
+      "docs/research/index.md": repo["evals/fixtures/wiki/index.md"],
+    });
     assert.deepEqual(await outsideNodeModules(capture), {
       ...set([...toolSet, "docs/research/AGENTS.md"]),
       "docs/research/index.md": repo["evals/fixtures/wiki/index.md"],

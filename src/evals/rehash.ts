@@ -35,7 +35,7 @@ export async function rehash(
     entry.hash = hash;
     moved.push(evalCase.folder);
   }
-  if (moved.length > 0) await writeLedger(root, ledger);
+  await writeLedger(root, ledger);
   return {
     exitCode: 0,
     stdout: `${JSON.stringify({ moved }, null, 2)}\n`,

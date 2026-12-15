@@ -11,7 +11,7 @@ entry-points:
   - npm run evals -- run
 tests:
   - file: tests/evals.test.ts
-    name: "lists every case with no result yet, each with its current hash, and exits 0"
+    name: "lists every case with no result yet, each with its current hash, and exits 0, writing no file"
   - file: tests/evals.test.ts
     name: "a change to a case's own folder makes only that case stale"
   - file: tests/evals.test.ts

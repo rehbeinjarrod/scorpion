@@ -7,12 +7,7 @@ import { type EvalLedger, evalLedger } from "../schemas/eval-ledger.ts";
 import { CaseFileError, type EvalCase, readCases } from "./cases.ts";
 import { type Finding, isMissing, readIfPresent, readJson } from "./files.ts";
 import { caseHashes, type HashedCase, type SharedInputs } from "./hash.ts";
-import {
-  skillOfInput,
-  skillsFolder,
-  ToolClosureError,
-  toolClosure,
-} from "./inputs.ts";
+import { skillOfInput, skillsFolder, toolClosure } from "./inputs.ts";
 import { type EvalPluginHooks, readEvalPluginHooks } from "./plugin.ts";
 import { RepoFiles } from "./repo-files.ts";
 
@@ -83,16 +78,12 @@ async function load(root: string): Promise<Loaded> {
   const hooks = await readEvalPluginHooks(root);
   if (hooks.ok) pluginHooks = hooks.hooks;
   else findings.push(hooks.finding);
-  let closure: string[] = [];
-  try {
-    closure = await toolClosure(root);
-  } catch (error) {
-    if (!(error instanceof ToolClosureError)) throw error;
+  const closure = await toolClosure(root);
+  if (!closure.ok)
     findings.push({
       path: "scripts",
-      message: `can't be bundled to find the files the CLIs import: ${error.message}`,
+      message: `can't be bundled to find the files the CLIs import: ${closure.reason}`,
     });
-  }
   let cases: EvalCase[] = [];
   try {
     cases = await readCases(root);
@@ -100,7 +91,12 @@ async function load(root: string): Promise<Loaded> {
     if (!(error instanceof CaseFileError)) throw error;
     findings.push({ path: error.path, message: error.message });
   }
-  if (ledger === undefined || cliVersion === undefined || findings.length > 0)
+  if (
+    ledger === undefined ||
+    cliVersion === undefined ||
+    !closure.ok ||
+    findings.length > 0
+  )
     return { ok: false, findings };
   const pins = {
     model: ledger.model,
@@ -111,7 +107,7 @@ async function load(root: string): Promise<Loaded> {
     ok: true,
     ledger,
     cases,
-    inputs: { pins, pluginHooks, toolClosure: closure },
+    inputs: { pins, pluginHooks, toolClosure: closure.files },
   };
 }
 
@@ -160,7 +156,6 @@ function declarationFindings(evalCase: EvalCase, files: RepoFiles): Finding[] {
     if (
       isAbsolute(input) ||
       normalize(input) !== input ||
-      input === ".." ||
       input.startsWith("../")
     )
       findings.push({

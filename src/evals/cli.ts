@@ -9,9 +9,7 @@ import {
   routingTag,
   settingsPath,
   skillsFolder,
-  ToolClosureError,
   toolClosure,
-  toolEntries,
   triggerTag,
 } from "./inputs.ts";
 import { type EvalsOutput, refuse } from "./output.ts";
@@ -48,7 +46,7 @@ prompt.md. Its case.yaml may declare, as lists, the inputs: it reads beyond
 its own skill, repo paths of files or folders, and the cores: it calls, skill
 names in ${skillsFolder}; a prompt.md's front matter declares neither. A case's
 set is the package.json, the package-lock.json, the tool closure (every file
-${toolEntries.join(" and ")} import, from esbuild's metafile), and its
+scripts/wiki.ts and scripts/specs.ts import, from esbuild's metafile), and its
 declared inputs: the scaffold lays exactly these in its workspace, with
 evals/fixtures/wiki as docs/research, and from node_modules the production
 packages the lockfile lists. An input in ${skillsFolder}/<skill> or
@@ -252,16 +250,15 @@ async function scaffoldCase(
   if (!(await isEmptyFolder(target)))
     return refuse(`${workspace}: isn't an empty folder`);
   let files: RepoFiles;
-  let closure: string[];
   try {
     files = await RepoFiles.list(repoRoot, env);
-    closure = await toolClosure(repoRoot);
   } catch (error) {
-    if (!(error instanceof GitError || error instanceof ToolClosureError))
-      throw error;
+    if (!(error instanceof GitError)) throw error;
     return refuse(error.message);
   }
-  await scaffold(repoRoot, files, read, closure, target);
+  const closure = await toolClosure(repoRoot);
+  if (!closure.ok) return refuse(closure.reason);
+  await scaffold(repoRoot, files, read, closure.files, target);
   return { exitCode: 0, stdout: "", stderr: "" };
 }
 

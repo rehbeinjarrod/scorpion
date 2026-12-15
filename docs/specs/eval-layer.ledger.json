@@ -238,8 +238,8 @@
       "mutation": [
         {
           "file": "src/evals/inputs.ts",
-          "text": "    if (await exists(join(root, entry))) entryPoints.push(entry);",
-          "replacement": "    if (await exists(join(root, entry))) entryPoints.push();"
+          "text": "      entryPoints: toolEntries.filter((entry) => existsSync(join(root, entry))),",
+          "replacement": "      entryPoints: [],"
         },
         {
           "file": "src/evals/inputs.ts",
@@ -387,13 +387,13 @@
       "mutation": [
         {
           "file": "src/evals/hash.ts",
-          "text": "          set.workspace.map(async ({ path, to }) => [",
-          "replacement": "          set.workspace.slice(1).map(async ({ path, to }) => ["
+          "text": "          workspaceFiles(set, toolClosure).map(async ({ path, to }) => [",
+          "replacement": "          workspaceFiles(set, toolClosure).slice(1).map(async ({ path, to }) => ["
         },
         {
           "file": "src/evals/workspace.ts",
-          "text": "  for (const { path, to } of caseInputs(evalCase, toolClosure).workspace)",
-          "replacement": "  for (const { path, to } of caseInputs(evalCase, toolClosure).workspace.slice(1))"
+          "text": "  for (const { path, to } of workspaceFiles(caseInputs(evalCase), toolClosure))",
+          "replacement": "  for (const { path, to } of workspaceFiles(caseInputs(evalCase), toolClosure).slice(1))"
         }
       ],
       "evalCase": null
@@ -529,7 +529,7 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "lists every case with no result yet, each with its current hash, and exits 0"
+          "name": "lists every case with no result yet, each with its current hash, and exits 0, writing no file"
         },
         {
           "file": "tests/evals.test.ts",

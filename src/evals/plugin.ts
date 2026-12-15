@@ -17,10 +17,10 @@ async function clearKeepingResults(plugin: string): Promise<void> {
     [plugin, pluginCasesFolder],
     [join(plugin, pluginCasesFolder), pluginResultsFolder],
   ];
+  await mkdir(join(plugin, pluginCasesFolder), { recursive: true });
   for (const [folder, kept] of keep)
-    for (const entry of await readdir(folder).catch((): string[] => []))
-      if (entry !== kept)
-        await rm(join(folder, entry), { recursive: true, force: true });
+    for (const entry of await readdir(folder))
+      if (entry !== kept) await rm(join(folder, entry), { recursive: true });
 }
 
 export const pluginManifest = {
@@ -86,7 +86,7 @@ export async function writeEvalPlugin(
   files: RepoFiles,
   evalCase: EvalCase,
 ): Promise<void> {
-  const inputs = caseInputs(evalCase, []);
+  const inputs = caseInputs(evalCase);
   const plugin = join(root, evalPluginFolder);
   await clearKeepingResults(plugin);
   await mkdir(join(plugin, ".claude-plugin"), { recursive: true });

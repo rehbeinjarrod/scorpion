@@ -4,7 +4,7 @@ import * as z from "zod";
 import { markWorkspace } from "../git/workspace-mark.ts";
 import type { EvalCase } from "./cases.ts";
 import { isMissing } from "./files.ts";
-import { caseInputs, lockfilePath } from "./inputs.ts";
+import { caseInputs, lockfilePath, workspaceFiles } from "./inputs.ts";
 import type { RepoFiles } from "./repo-files.ts";
 
 export const overlayFolder = "workspace";
@@ -47,7 +47,7 @@ export async function scaffold(
   workspace: string,
 ): Promise<void> {
   await markWorkspace(workspace);
-  for (const { path, to } of caseInputs(evalCase, toolClosure).workspace)
+  for (const { path, to } of workspaceFiles(caseInputs(evalCase), toolClosure))
     await files.copy(path, join(workspace, to));
   await copyProductionPackages(root, lockfilePath, "node_modules", workspace);
   await files.copy(`${evalCase.folder}/${overlayFolder}`, workspace);

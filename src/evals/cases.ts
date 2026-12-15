@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { parse } from "yaml";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { readIfPresent, reasonOf, subfolders } from "./files.ts";
@@ -114,7 +114,7 @@ export async function readCase(
   folder: string,
 ): Promise<EvalCase | undefined> {
   const data = await caseData(root, folder);
-  const [skill = ""] = folder.slice(casesFolder.length + 1).split("/");
+  const skill = basename(dirname(folder));
   return data === undefined ? undefined : { folder, skill, ...data };
 }
 

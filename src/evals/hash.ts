@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import type { EvalCase } from "./cases.ts";
 import { readIfPresent, subfolders } from "./files.ts";
-import { caseInputs, skillsFolder } from "./inputs.ts";
+import { caseInputs, skillsFolder, workspaceFiles } from "./inputs.ts";
 import { type EvalPluginHooks, pluginManifest } from "./plugin.ts";
 import { type RepoFiles, sha256 } from "./repo-files.ts";
 
@@ -47,13 +47,13 @@ export const caseHashes: CaseHashes = async (
   const descriptions = await skillDescriptions(root);
   return Promise.all(
     cases.map(async (evalCase) => {
-      const set = caseInputs(evalCase, toolClosure);
+      const set = caseInputs(evalCase);
       const inputs = [
         pins,
         pluginManifest,
         await files.digest(evalCase.folder),
         await Promise.all(
-          set.workspace.map(async ({ path, to }) => [
+          workspaceFiles(set, toolClosure).map(async ({ path, to }) => [
             to,
             await files.digest(path),
           ]),
@@ -72,4 +72,4 @@ export const caseHashes: CaseHashes = async (
   );
 };
 
-export { legacyCaseHashes as previousCaseHashes } from "./legacy-hash.ts";
+export const previousCaseHashes: CaseHashes = caseHashes;
