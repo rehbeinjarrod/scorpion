@@ -636,7 +636,7 @@ describe("evals check", () => {
     assert.equal(none.exitCode, 0);
   });
 
-  test("fails, naming the file, on a grader whose front matter isn't YAML or is missing", async () => {
+  test("fails, naming the file, on a grader whose front matter isn't YAML or is missing, and reads only .md files as graders", async () => {
     const badYaml = `${capture}/graders/bad-yaml.md`;
     const noFrontMatter = `${capture}/graders/no-front-matter.md`;
     const { exitCode, parsed } = await check(
@@ -646,6 +646,7 @@ describe("evals check", () => {
         [badYaml]:
           "---\ntype: regex\ntarget: last_message\npattern: 'a[\"']b'\n---\n",
         [noFrontMatter]: "Pass if it asks.\n",
+        [`${capture}/graders/notes.txt`]: "Not a grader.\n",
       }),
     );
     assert.equal(exitCode, 1);

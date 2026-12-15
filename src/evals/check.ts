@@ -1,4 +1,4 @@
-import { readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as z from "zod";
 import { GitError } from "../git/run.ts";
@@ -139,7 +139,7 @@ async function graderFindings(
   for (const name of names.filter((n) => n.endsWith(".md")).sort()) {
     const path = `${folder}/${name}`;
     const frontMatter = readFrontMatter(
-      (await readIfPresent(join(root, path))) ?? "",
+      await readFile(join(root, path), "utf8"),
     );
     if (!frontMatter.ok) findings.push({ path, message: frontMatter.message });
   }

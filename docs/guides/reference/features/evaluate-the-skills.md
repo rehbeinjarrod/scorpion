@@ -28,7 +28,7 @@ tests:
   - file: tests/evals.test.ts
     name: "fails and names a missing entry, an orphan entry and each bad tag"
   - file: tests/evals.test.ts
-    name: "fails, naming the file, on a grader whose front matter isn't YAML or is missing"
+    name: "fails, naming the file, on a grader whose front matter isn't YAML or is missing, and reads only .md files as graders"
   - file: tests/evals.test.ts
     name: "passes a ledger with an entry for every case and none other, and lists stale cases without failing"
   - file: tests/evals.test.ts
