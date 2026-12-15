@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -443,3 +443,15 @@ async function ledgerRepo(ghExitCodes: Record<string, number> = {}): Promise<{
   git(clone, "push", "--quiet", "origin", "main");
   return { clone, remote, bin: await fakeBin("gh", ghExitCodes) };
 }
+
+describe("evals rehash in CI", () => {
+  test("no workflow runs evals rehash", async () => {
+    const folder = join(repoRoot, ".github", "workflows");
+    for (const name of await readdir(folder))
+      assert.doesNotMatch(
+        await readFile(join(folder, name), "utf8"),
+        /\brehash\b/,
+        name,
+      );
+  });
+});

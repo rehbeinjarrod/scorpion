@@ -16,7 +16,6 @@ import { describe, test } from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { runEvals } from "../src/evals/cli.ts";
-import { workspaceFiles } from "../src/evals/workspace.ts";
 import { runTemp, type TempInput } from "../src/temp/cli.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
@@ -205,15 +204,16 @@ const evalCase = "evals/cases/a-skill/a-case";
 async function makeEvalsRepo(): Promise<string> {
   const root = await makeTempFolder("sweep-repo");
   git(root, "init", "--quiet");
-  const files = [
-    ...workspaceFiles
-      .filter((file) => file.productionPackagesFrom === undefined)
-      .map(({ path }) => (path.includes(".") ? path : `${path}/file.md`)),
-    `${evalCase}/case.yaml`,
-  ];
-  for (const file of files) {
+  const files = {
+    "package.json": "{}\n",
+    "package-lock.json": '{ "packages": {} }\n',
+    "src/file.md": "# A file\n",
+    "evals/fixtures/wiki/file.md": "# A page\n",
+    [`${evalCase}/case.yaml`]: "inputs: [src, evals/fixtures/wiki]\n",
+  };
+  for (const [file, text] of Object.entries(files)) {
     await mkdir(dirname(join(root, file)), { recursive: true });
-    await writeFile(join(root, file), '{ "packages": {} }\n');
+    await writeFile(join(root, file), text);
   }
   return root;
 }

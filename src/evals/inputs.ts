@@ -1,0 +1,100 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { build } from "esbuild";
+import type { EvalCase } from "./cases.ts";
+import { reasonOf } from "./files.ts";
+
+export const skillsFolder = ".claude/skills";
+
+export const settingsPath = ".claude/settings.json";
+
+const toolEntries = ["scripts/wiki.ts", "scripts/specs.ts"];
+
+export const lockfilePath = "package-lock.json";
+
+const packageFiles = ["package.json", lockfilePath];
+
+export const triggerTag = "trigger";
+
+export const routingTag = "routing";
+
+const fixtureWiki = { from: "evals/fixtures/wiki", to: "docs/research" };
+
+export type ToolClosure =
+  | { ok: true; files: string[] }
+  | { ok: false; reason: string };
+
+export async function toolClosure(root: string): Promise<ToolClosure> {
+  try {
+    const { metafile } = await build({
+      absWorkingDir: root,
+      entryPoints: toolEntries.filter((entry) => existsSync(join(root, entry))),
+      outdir: "closure",
+      write: false,
+      bundle: true,
+      packages: "external",
+      format: "esm",
+      metafile: true,
+      logLevel: "silent",
+    });
+    return { ok: true, files: Object.keys(metafile.inputs).sort() };
+  } catch (error) {
+    return { ok: false, reason: reasonOf(error) };
+  }
+}
+
+export type Laid = { path: string; to: string };
+
+export type CaseInputs = {
+  declared: Laid[];
+  skills: string[];
+  coreFrontMatter: string[];
+  hooks: boolean;
+  everySkill: boolean;
+};
+
+function laidAt(path: string): string {
+  const { from, to } = fixtureWiki;
+  return path === from || path.startsWith(`${from}/`)
+    ? `${to}${path.slice(from.length)}`
+    : path;
+}
+
+export function skillOfInput(input: string): string | undefined {
+  return input.startsWith(`${skillsFolder}/`)
+    ? input.slice(skillsFolder.length + 1)
+    : undefined;
+}
+
+export function caseInputs(evalCase: EvalCase): CaseInputs {
+  const declared: Laid[] = [];
+  const skills = new Set([evalCase.skill]);
+  let hooks = false;
+  for (const input of evalCase.inputs) {
+    const skill = skillOfInput(input);
+    if (input === settingsPath) hooks = true;
+    else if (skill !== undefined) skills.add(skill);
+    else declared.push({ path: input, to: laidAt(input) });
+  }
+  const routing = evalCase.tags.includes(routingTag);
+  const coreFrontMatter = new Set<string>();
+  for (const core of evalCase.cores)
+    (routing ? coreFrontMatter : skills).add(core);
+  return {
+    declared,
+    skills: [...skills],
+    coreFrontMatter: [...coreFrontMatter],
+    hooks,
+    everySkill: evalCase.tags.includes(triggerTag),
+  };
+}
+
+export function workspaceFiles(
+  inputs: CaseInputs,
+  closure: readonly string[],
+): Laid[] {
+  return [
+    ...[...packageFiles, ...closure].map((path) => ({ path, to: path })),
+    ...inputs.declared,
+  ];
+}

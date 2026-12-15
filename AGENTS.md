@@ -49,9 +49,10 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 | `npm run history -- check --base <ref>` | Reports each forbidden change to an ADR, a requirement, a business rule, a landed spec or the plugin's `version`; CI runs it on every PR |
 | `npm run mutate -- --base <ref>` or `--all` | Lists the mutants no test kills in `src/` outside `src/schemas/`; run it with a base as below, and the weekly workflow runs it with `--all` |
 | `npm run docs -- check` | Checks the links, file names and front matter of the Markdown files git tracks |
-| `npm run evals -- check` | Fails on a missing or orphan ledger entry, a bad tag, or a grader with unreadable front matter, and lists stale cases |
+| `npm run evals -- check` | Fails on a missing or orphan ledger entry, a bad tag or grader, or a declared input or core naming nothing; lists stale cases |
 | `npm run evals -- stale` | Lists the eval cases whose inputs changed since their recorded result |
-| `npm run evals -- scaffold <case> <workspace>` | Lays an eval case's workspace: the fixture wiki, the repo's tooling and the case's own files |
+| `npm run evals -- rehash` | Moves each eval case fresh under the previous hash function to its new hash; by hand, on the PR changing the hash, never in CI |
+| `npm run evals -- scaffold <case> <workspace>` | Lays an eval case's workspace: the files the CLIs import, its declared inputs and its own files |
 | `npm run evals -- run --stale`, `--case <glob>` or `--all` | Runs the canary case, then the chosen eval cases, on the pinned `claude`, and records their results in `evals/ledger.json` |
 | `npm run temp -- sweep` | Removes the `scorpion-*` folders killed runs left in the system temp folder, and the workspaces `evals scaffold` laid anywhere under it |
 | `npm run wiki -- lint [<file>]` | Checks the research wiki; `--fix` applies the safe fixes first |

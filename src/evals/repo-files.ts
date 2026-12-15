@@ -35,6 +35,10 @@ export class RepoFiles {
     );
   }
 
+  holds(path: string): boolean {
+    return this.#under(path).length > 0;
+  }
+
   async digest(path: string): Promise<string[]> {
     const lines: string[] = [];
     for (const file of this.#under(path)) {

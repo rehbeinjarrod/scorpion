@@ -8,23 +8,26 @@ import {
   readdir,
   readFile,
   rm,
-  writeFile,
 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, matchesGlob, relative } from "node:path";
 import * as z from "zod";
 import type { EvalLedger } from "../schemas/eval-ledger.ts";
 import { casesFolder, type EvalCase } from "./cases.ts";
-import { evalState, type HashedCase, ledgerPath } from "./check.ts";
+import { evalState, writeLedger } from "./check.ts";
 import { reasonOf } from "./files.ts";
-import { triggerTag } from "./hash.ts";
+import type { HashedCase } from "./hash.ts";
+import { triggerTag } from "./inputs.ts";
 import { type EvalsOutput, refuse } from "./output.ts";
 import {
+  type EvalPluginHooks,
   evalPluginFolder,
   keepWritesToOwner,
   pluginCasesFolder,
+  pluginResultsFolder,
   writeEvalPlugin,
 } from "./plugin.ts";
+import type { RepoFiles } from "./repo-files.ts";
 
 export const canaryTag = "canary";
 
@@ -36,7 +39,7 @@ export const tempFolderPrefix = ".scorpion-evals-";
 
 const pinnedClaude = "node_modules/.bin/claude";
 
-export const resultsFolder = `${evalPluginFolder}/${pluginCasesFolder}/results`;
+export const resultsFolder = `${evalPluginFolder}/${pluginCasesFolder}/${pluginResultsFolder}`;
 
 export const tracesFolder = `${resultsFolder}/traces`;
 
@@ -213,6 +216,7 @@ async function runCase(
   ledger: EvalLedger,
   options: RunOptions,
   env: NodeJS.ProcessEnv,
+  plugin: { hooks: EvalPluginHooks; files: RepoFiles },
 ): Promise<Outcome> {
   const target = join(
     root,
@@ -244,6 +248,7 @@ async function runCase(
   ];
   let output: { stdout: string; stderr: string };
   try {
+    await writeEvalPlugin(root, plugin.hooks, plugin.files, evalCase);
     await keepWritesToOwner(join(root, evalPluginFolder));
     output = await withTempFolder(
       env,
@@ -297,13 +302,6 @@ async function envWithToken(
   return token ? { ...env, [tokenVariable]: token } : undefined;
 }
 
-async function writeLedger(root: string, ledger: EvalLedger): Promise<void> {
-  await writeFile(
-    join(root, ledgerPath),
-    `${JSON.stringify(ledger, null, 2)}\n`,
-  );
-}
-
 export async function runCases(
   root: string,
   options: RunOptions,
@@ -343,7 +341,8 @@ export async function runCases(
     return refuse(
       `no ${tokenVariable} in the environment or in ~/${tokenFile}: set it, or add a line ${tokenVariable}=<token> to the file`,
     );
-  await writeEvalPlugin(root, inputs.pluginHooks, files);
+  await rm(join(root, evalPluginFolder), { recursive: true, force: true });
+  const plugin = { hooks: inputs.pluginHooks, files };
 
   const entryFor = (hashed: HashedCase, outcome: Outcome & { ok: true }) => ({
     hash: hashed.hash,
@@ -363,6 +362,7 @@ export async function runCases(
       ledger,
       options,
       claudeEnv,
+      plugin,
     );
     if (!outcome.ok || outcome.score < 1)
       return {
@@ -385,6 +385,7 @@ export async function runCases(
       ledger,
       options,
       claudeEnv,
+      plugin,
     );
     if (!outcome.ok) {
       rerun.push({ case: folder, reason: outcome.reason });

@@ -15,3 +15,6 @@ execution:
     to a new file canary.txt in the current folder. Do nothing else.
   allowed_tools: [Bash]
   max_turns: 10
+inputs:
+  - .claude/settings.json
+  - evals/fixtures/wiki
