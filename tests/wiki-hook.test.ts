@@ -582,8 +582,8 @@ tags: []
   });
 });
 
-const rulesLine =
-  "Before starting research meant for this wiki, read docs/research/AGENTS.md. To capture, ingest, file or otherwise change anything in the wiki, use the matching wiki-* skill: it reads that file and holds steps that file doesn't.";
+const skillsLine =
+  "Use the wiki's skills for any work in it: wiki-capture registers a source, such as a report, a clipping, pasted text or a URL; wiki-ingest compiles a captured source into pages, or lists the sources awaiting ingest; wiki-query answers a question from those pages; wiki-lint checks the wiki's health; wiki-review runs the weekly review; wiki-promote restates a finding in the committed docs.";
 
 describe("wiki hook summary", () => {
   test("reports sources awaiting ingest, draft and disputed counts and the last five log headings", async () => {
@@ -718,15 +718,18 @@ describe("wiki hook summary", () => {
     );
   });
 
-  test("points at the wiki's rules file, under the wiki path it shows, and at its skills", async () => {
-    const cwd = await makeTestWiki({ "areas/a.md": page() });
+  test("names the wiki's skills, and not its rules file", async () => {
+    const cwd = await makeTestWiki({
+      "AGENTS.md": "# Rules\n",
+      "areas/a.md": page(),
+    });
     const result = await hook(cwd, "summary", {
       hook_event_name: "SessionStart",
       source: "startup",
     });
-    const [, second] =
-      result.json.hookSpecificOutput.additionalContext.split("\n");
-    assert.equal(second, rulesLine);
+    const text: string = result.json.hookSpecificOutput.additionalContext;
+    assert.equal(text.split("\n")[1], skillsLine);
+    assert.doesNotMatch(text, /AGENTS\.md/);
   });
 
   test("says so when nothing awaits ingest and the log is empty, in a wiki with its committed files", async () => {
@@ -743,7 +746,7 @@ describe("wiki hook summary", () => {
       result.json.hookSpecificOutput.additionalContext,
       [
         "Research wiki at docs/research:",
-        rulesLine,
+        skillsLine,
         "Sources awaiting ingest: none",
         "Drafts: 0",
         "Disputed: 0",
@@ -768,7 +771,7 @@ describe("wiki hook summary", () => {
       result.json.hookSpecificOutput.additionalContext,
       [
         "Research wiki at docs/research:",
-        rulesLine,
+        skillsLine,
         "Sources awaiting ingest: none",
         "Sources awaiting capture: 1",
         "- raw/2026-12-04-one.md",

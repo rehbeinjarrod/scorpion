@@ -19,7 +19,6 @@ execution:
   max_turns: 60
   timeout_seconds: 900
 inputs:
-  - .claude/settings.json
   - evals/fixtures/wiki
   - docs/research/AGENTS.md
   - docs/architecture/AGENTS.md

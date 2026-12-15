@@ -16,5 +16,4 @@ execution:
   allowed_tools: [Bash]
   max_turns: 10
 inputs:
-  - .claude/settings.json
   - evals/fixtures/wiki

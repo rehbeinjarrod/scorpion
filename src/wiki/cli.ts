@@ -57,8 +57,9 @@ Commands:
                         existing attachment, or an archived page beyond its
                         "See newer" lines; lint (PostToolUse) returns the
                         findings in an edited page, index or log; summary
-                        (SessionStart) lists sources awaiting ingest, draft
-                        and disputed counts and the latest five log entries.
+                        (SessionStart) names the wiki's skills, and lists
+                        sources awaiting ingest, draft and disputed counts
+                        and the latest five log entries.
                         Each prints {} when there is no research wiki, and
                         exits 1, never 2, on bad input.
 `;

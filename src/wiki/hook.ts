@@ -246,7 +246,7 @@ async function summary(wiki: string, repo: string): Promise<HookOutput> {
   const shown = displayPath(repo, wiki);
   const lines = [
     `Research wiki at ${shown}:`,
-    `Before starting research meant for this wiki, read ${shown}/AGENTS.md. To capture, ingest, file or otherwise change anything in the wiki, use the matching wiki-* skill: it reads that file and holds steps that file doesn't.`,
+    "Use the wiki's skills for any work in it: wiki-capture registers a source, such as a report, a clipping, pasted text or a URL; wiki-ingest compiles a captured source into pages, or lists the sources awaiting ingest; wiki-query answers a question from those pages; wiki-lint checks the wiki's health; wiki-review runs the weekly review; wiki-promote restates a finding in the committed docs.",
     ...listing("Sources awaiting ingest", awaitingIngest),
     ...(awaitingCapture.length > 0
       ? listing("Sources awaiting capture", awaitingCapture)
