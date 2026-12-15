@@ -52,20 +52,21 @@ Write the doc in the conversation first, and show it:
 
 In every case:
 
-- Restate the finding in the doc's own words, with its primary-source link beside it, under Sources in a requirement or More information in an ADR. Numbers, dates and quotations stay exactly as the primary source gives them.
+- Restate the finding in the doc's own words, paraphrased and synthesised rather than copied, with its primary-source link beside it, under Sources in a requirement or More information in an ADR. Numbers, dates and quotations stay exactly as the primary source gives them.
+- Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed. This holds in every section, Sources included.
 - In a requirement, write each acceptance criterion as an observable end state seen from outside the product, such as what it reports, shows or refuses. A criterion about what the product stores, records or keeps is still the finding's mechanism, however it's worded, unless the requirement's `category` is `data`.
 - Link nothing in `docs/research/`: no page, source, index or log, and not the rules file either. Don't name wiki paths in prose. Cite the primary source the finding rests on, never the report that carried it.
 - Links to other committed docs are relative to the doc, per [ADR 0001](../../../docs/architecture/decisions/0001-markdown-links-with-relative-paths.md).
 
 ### Defaults
 
-Never set a classification silently. Under the draft of a new requirement, list each value you assumed, one line each: the field, the value, a one-line reason, and the words "a default you haven't chosen". The defaults are:
+Never set a classification silently. Under the draft of a new requirement, list each value you assumed, one line each: the field, the value, a one-line reason, and the words "a default you haven't chosen". Give the reason beside each default below, or your own when the finding calls for another value. The defaults are:
 
-- `level: solution`
-- `category: functional`
-- `priority: must`
-- `originator`: the operator
-- `status: draft`
+- `level: solution`: it says what the product must do
+- `category: functional`: it describes behaviour, not a quality or a limit
+- `priority: must`: nothing in the finding argues for lower
+- `originator`: the operator, who started the promote
+- `status: draft`: only the operator approves
 - `quality`: only when `category` is `non-functional`
 
 When the finding clearly calls for another value, propose it in the same list, marked as proposed: a limit imposed on the product is a `constraint`, which then names its ADR in `derives-from` or its business rule in `rules`. The operator confirms or changes each value before the file is written; agreeing to the draft confirms the whole list.
