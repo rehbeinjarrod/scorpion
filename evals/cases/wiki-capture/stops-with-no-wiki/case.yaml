@@ -21,7 +21,6 @@ execution:
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 15
 inputs:
-  - .claude/settings.json
   - evals/fixtures/wiki
   - docs/research/AGENTS.md
   - docs/architecture/AGENTS.md
