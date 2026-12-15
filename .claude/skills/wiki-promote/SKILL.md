@@ -53,6 +53,7 @@ Write the doc in the conversation first, and show it:
 In every case:
 
 - Restate the finding in the doc's own words, with its primary-source link beside it, under Sources in a requirement or More information in an ADR. Numbers, dates and quotations stay exactly as the primary source gives them.
+- In a requirement, write each acceptance criterion as an observable end state seen from outside the product, such as what it reports, shows or refuses. A criterion about what the product stores, records or keeps is still the finding's mechanism, however it's worded, unless the requirement's `category` is `data`.
 - Link nothing in `docs/research/`: no page, source, index or log, and not the rules file either. Don't name wiki paths in prose. Cite the primary source the finding rests on, never the report that carried it.
 - Links to other committed docs are relative to the doc, per [ADR 0001](../../../docs/architecture/decisions/0001-markdown-links-with-relative-paths.md).
 
