@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: criteria-are-end-states
+description: >-
+  A stop case. The history holds the operator's finding, which names a
+  mechanism, recording the parent's fingerprint on each link, and
+  promote's question. The operator chooses a new requirement, so promote
+  shows a draft whose acceptance criteria are each an observable end
+  state, such as a link reported as suspect once its parent changes,
+  never a task or the fingerprint itself, and waits for the operator to
+  agree before writing it.
+tags: [spec:backfill-requirements-from-the-landed-specs, story:14b]
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: >-
+    /scorpion-evals:wiki-promote A new requirement.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30

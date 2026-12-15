@@ -711,6 +711,10 @@ describe("docs check: requirements and business rules", () => {
           spec: `"${issueUrl}"`,
           "derives-from": `["${issueUrl}"]`,
         }),
+        [`${requirements}/0004-d.md`]: requirement({
+          id: "REQ-0004",
+          originator: undefined,
+        }),
       }),
       {
         exitCode: 1,
@@ -721,6 +725,7 @@ describe("docs check: requirements and business rules", () => {
           ],
           [`${requirements}/0002-b.md`, ["originator", "date", "tags"]],
           [`${requirements}/0003-c.md`, ["derives-from.0"]],
+          [`${requirements}/0004-d.md`, ["originator"]],
         ],
       },
     );

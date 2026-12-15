@@ -1,0 +1,1537 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/418",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Requirement under Building the product"
+        }
+      ],
+      "deletion": "CONTEXT.md's Requirement entry no longer covering the repo's build tooling, or no longer saying a requirement never tracks the specs that slice it",
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "It covers the repo's own build tooling as well as what the product ships, and most of its non-functional requirements. ",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": " A requirement never tracks the specs that slice it, just as research never tracks build objectives.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Business rule under Building the product"
+        }
+      ],
+      "deletion": "CONTEXT.md's Business rule entry no longer saying requirements point up to it, or that it never names a requirement",
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "A policy the business holds, recorded with its source, that requirements point up to.",
+          "replacement": "A policy the business holds."
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": " A rule constrains requirements and never names one.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md has no Goal entry, and its Project and Resource entries say objective"
+        }
+      ],
+      "deletion": "CONTEXT.md regaining a Goal entry",
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "**Objective**:\n",
+          "replacement": "**Goal**:\nThe end state the product should reach.\n\n**Objective**:\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules give a requirement's file name, front matter and body"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an id that doesn't match its file's number or kind, and a record whose file has no number"
+        }
+      ],
+      "deletion": "The requirements rules no longer naming a requirement's file NNNN-<slug>.md, or docs check passing a requirement whose file has no four-digit number",
+      "mutation": [
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "Name the file `NNNN-<slug>.md`, taking the next unused four-digit number in this folder",
+          "replacement": "Name the file `<slug>.md`, in this folder"
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "  if (number === undefined)\n    return \"File name must be NNNN-<slug>.md, where NNNN is the number in its id\";\n",
+          "replacement": "  if (number === undefined) return;\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules give a requirement's file name, front matter and body"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a requirement that breaks the requirement schema, naming each property at fault"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an id that doesn't match its file's number or kind, and a record whose file has no number"
+        }
+      ],
+      "deletion": "The requirement schema loosening type, id, status, date or tags, or the requirements rules dropping the id row of the front-matter table",
+      "mutation": [
+        {
+          "file": "src/schemas/requirement.ts",
+          "text": "type: z.literal(\"requirement\"),",
+          "replacement": "type: z.string(),"
+        },
+        {
+          "file": "src/schemas/requirement.ts",
+          "text": "id: recordId(\"REQ\").meta({",
+          "replacement": "id: z.string().meta({"
+        },
+        {
+          "file": "src/schemas/requirement.ts",
+          "text": "    status: recordStatus,\n",
+          "replacement": "    status: z.string(),\n"
+        },
+        {
+          "file": "src/schemas/requirement.ts",
+          "text": "date: isoDate.meta({ description: \"When the requirement was written\" }),",
+          "replacement": "date: isoDate.optional().meta({ description: \"When the requirement was written\" }),"
+        },
+        {
+          "file": "src/schemas/requirement.ts",
+          "text": "    tags,\n  })\n  .superRefine((record, ctx) => {",
+          "replacement": "    tags: tags.optional(),\n  })\n  .superRefine((record, ctx) => {"
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "| `id` | `REQ-NNNN`, the file's number |\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules classify by BABOK level, category, ISO/IEC 25010:2023 quality and MoSCoW priority"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a requirement that breaks the requirement schema, naming each property at fault"
+        }
+      ],
+      "deletion": "The requirement schema accepting a level outside the BABOK four, or the rules no longer listing them",
+      "mutation": [
+        {
+          "file": "src/schemas/requirement.ts",
+          "text": ".enum([\"business\", \"stakeholder\", \"solution\", \"transition\"])",
+          "replacement": ".string()"
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "`business`, `stakeholder`, `solution` or `transition`, the BABOK levels",
+          "replacement": "the requirement's level"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules classify by BABOK level, category, ISO/IEC 25010:2023 quality and MoSCoW priority"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a solution or transition requirement with no category, and a business or stakeholder one with one"
+        }
+      ],
+      "deletion": "The requirement schema no longer tying category to solution and transition level, or the rules no longer saying so",
+      "mutation": [
+        {
+          "file": "src/schemas/requirement.ts",
+          "text": "categorisedLevels.includes(record.level),",
+          "replacement": "record.category !== undefined,"
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "At `solution` and `transition` level only: ",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules classify by BABOK level, category, ISO/IEC 25010:2023 quality and MoSCoW priority"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a non-functional requirement with no quality, and any other with one"
+        }
+      ],
+      "deletion": "The requirement schema no longer tying quality to a non-functional category, or the rules no longer listing the ISO/IEC 25010:2023 qualities",
+      "mutation": [
+        {
+          "file": "src/schemas/requirement.ts",
+          "text": "record.category === \"non-functional\",",
+          "replacement": "record.quality !== undefined,"
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": ", the ISO/IEC 25010:2023 qualities less functional suitability",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules classify by BABOK level, category, ISO/IEC 25010:2023 quality and MoSCoW priority"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a requirement that breaks the requirement schema, naming each property at fault"
+        }
+      ],
+      "deletion": "The requirement schema accepting a priority outside MoSCoW, or the rules no longer listing it",
+      "mutation": [
+        {
+          "file": "src/schemas/requirement.ts",
+          "text": ".enum([\"must\", \"should\", \"could\", \"wont\"])",
+          "replacement": ".string()"
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "`must`, `should`, `could` or `wont` (MoSCoW)",
+          "replacement": "How much it matters"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a requirement that breaks the requirement schema, naming each property at fault"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a business rule that breaks the business-rule schema, or carries a classification"
+        }
+      ],
+      "deletion": "A blank or missing originator passing the requirement or business-rule schema",
+      "mutation": [
+        {
+          "file": "src/schemas/record.ts",
+          "text": "  .regex(/\\S/, { message: \"Must name a person or role\" });",
+          "replacement": "  ;"
+        },
+        {
+          "file": "src/schemas/requirement.ts",
+          "text": "    originator: originator.meta({\n      description: \"The person or role who asked for it\",\n    }),",
+          "replacement": "    originator: originator.optional().meta({\n      description: \"The person or role who asked for it\",\n    }),"
+        },
+        {
+          "file": "src/schemas/business-rule.ts",
+          "text": "    originator: originator.meta({\n      description: \"The person or role who holds the rule\",\n    }),",
+          "replacement": "    originator: originator.optional().meta({\n      description: \"The person or role who holds the rule\",\n    }),"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules give a requirement's file name, front matter and body"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "passes a valid requirement and business rule, each with every optional field, and leaves out the rules file"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a derives-from, depends-on or rules link to the wrong kind of record"
+        }
+      ],
+      "deletion": "The requirement schema or the rules' front-matter table losing derives-from, depends-on or rules",
+      "mutation": [
+        {
+          "file": "src/schemas/requirement.ts",
+          "text": "    \"derives-from\": z\n      .array(recordLink)\n      .optional()\n      .meta({ description: \"The requirements and ADRs it comes from\" }),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/schemas/requirement.ts",
+          "text": "    rules: z\n      .array(recordLink)\n      .optional()\n      .meta({ description: \"The business rules it points up to\" }),\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "| `depends-on` | Optional: the requirements it depends on |\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules classify by BABOK level, category, ISO/IEC 25010:2023 quality and MoSCoW priority"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a constraint with neither a business rule in rules nor an ADR in derives-from"
+        }
+      ],
+      "deletion": "The rules no longer saying a constraint names its source, or docs check passing a constraint with neither a business rule nor an ADR",
+      "mutation": [
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "**A constraint names its source**: a business rule in `rules`, or an ADR in `derives-from`. ",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/records.ts",
+          "text": "constraint: data.category === \"constraint\",",
+          "replacement": "constraint: false,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules give a requirement's file name, front matter and body"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "the requirement template has Need, Rationale, Acceptance criteria and Sources"
+        }
+      ],
+      "deletion": "The requirements rules or the requirement template losing the Rationale section or no longer saying every requirement has one, or losing the Need, Acceptance criteria or Sources section",
+      "mutation": [
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "- **Rationale**: why it matters. Every requirement has one.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/templates/docs/requirement.md",
+          "text": "## Rationale\n\nWhy the need matters, and what goes wrong without it.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/templates/docs/requirement.md",
+          "text": "## Sources\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": " Every requirement has one.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules give a requirement's file name, front matter and body"
+        }
+      ],
+      "deletion": "The requirements rules no longer saying each acceptance criterion is an observable end state that a journey, doc, measure or test could show",
+      "mutation": [
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "- **Acceptance criteria**: each an observable end state that a journey, doc, measure or test could show.",
+          "replacement": "- **Acceptance criteria**: what it must do."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent writing a requirement's acceptance criteria as observable end states rather than tasks or implementation choices",
+      "mutation": null,
+      "evalCase": ["evals/cases/wiki-promote/criteria-are-end-states"]
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules give a requirement's file name, front matter and body"
+        }
+      ],
+      "deletion": "The requirements rules no longer saying reclassifying or rewording a requirement leaves its number unchanged",
+      "mutation": [
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": " The number is permanent: reclassifying or rewording a requirement leaves it unchanged, so links to it survive.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules say a requirement never names a spec"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a requirement or business rule linking to a landed spec or a spec's issue, in front matter or body"
+        }
+      ],
+      "deletion": "The rules no longer saying a requirement never names a spec, or docs check passing a requirement that links to one",
+      "mutation": [
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "A requirement never names a spec, landed or in its issue: not in any front-matter field, its Sources or anywhere else in its body. ",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/records.ts",
+          "text": "if (this.#specIssues === undefined) return;",
+          "replacement": "return;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules give a business rule's file name, front matter and body, with no classification"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a business rule that breaks the business-rule schema, or carries a classification"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an id that doesn't match its file's number or kind, and a record whose file has no number"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "the business-rule template has Statement and Rationale"
+        }
+      ],
+      "deletion": "The business-rule schema, rules or template losing the type, the BR id in its own sequence, or the Statement section",
+      "mutation": [
+        {
+          "file": "src/schemas/business-rule.ts",
+          "text": "type: z.literal(\"business-rule\"),",
+          "replacement": "type: z.string(),"
+        },
+        {
+          "file": "src/schemas/business-rule.ts",
+          "text": "id: recordId(\"BR\").meta({",
+          "replacement": "id: recordId(\"REQ\").meta({"
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "Name the file `business-rules/NNNN-<slug>.md`, taking the next unused four-digit number in that folder: business rules are numbered in a sequence of their own.",
+          "replacement": "Name the file `business-rules/<slug>.md`."
+        },
+        {
+          "file": "docs/templates/docs/business-rule.md",
+          "text": "## Statement\n\nThe policy the business holds, in one or two sentences. It names no requirement.\n\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules give a business rule's file name, front matter and body, with no classification"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "passes a valid requirement and business rule, each with every optional field, and leaves out the rules file"
+        }
+      ],
+      "deletion": "A business rule's source limited to an external URL, or the rules no longer saying it may be any link",
+      "mutation": [
+        {
+          "file": "src/schemas/business-rule.ts",
+          "text": "source: z.union([z.url({ protocol: /^https?$/ }), relativeLink]).meta({",
+          "replacement": "source: z.url({ protocol: /^https?$/ }).meta({"
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "any link, such as an issue, an ADR or an external URL",
+          "replacement": "an issue URL"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "only the record moves in the spec's table pass, of every pair of statuses, new and deleted included"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules say only the operator approves, by a PR changing only status"
+        }
+      ],
+      "deletion": "history check letting a superseded or retired record move back, or the rules no longer saying the two are final",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "    { from: \"superseded\", to: \"superseded\", mayChange: recordLinkTargets },\n",
+          "replacement": "    { from: \"superseded\", to: \"superseded\", mayChange: recordLinkTargets },\n    { from: \"superseded\", to: \"approved\", mayChange: \"anything\" },\n"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "    { from: \"retired\", to: \"retired\", mayChange: recordLinkTargets },\n",
+          "replacement": "    { from: \"retired\", to: \"retired\", mayChange: recordLinkTargets },\n    { from: \"retired\", to: \"draft\", mayChange: \"anything\" },\n"
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": " `superseded` and `retired` are final.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a draft record may be edited as it stays a draft, is retired or is deleted"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "only the record moves in the spec's table pass, of every pair of statuses, new and deleted included"
+        }
+      ],
+      "deletion": "history check reporting an edit to a draft, or a draft being deleted or retired",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"draft\", to: \"draft\", mayChange: \"anything\" },",
+          "replacement": "{ from: \"draft\", to: \"draft\", mayChange: recordStatusOnly },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "    { from: \"draft\", to: \"deleted\", mayChange: \"anything\" },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "    { from: \"draft\", to: \"retired\", mayChange: \"anything\" },\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "approving a draft record may change nothing but its status line"
+        }
+      ],
+      "deletion": "history check letting an approval change more than status",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"draft\", to: \"approved\", mayChange: recordStatusOnly },",
+          "replacement": "{ from: \"draft\", to: \"approved\", mayChange: \"anything\" },"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "an approved requirement may change its priority, category, quality and depends-on, and its links' targets"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "an approved requirement may change nothing else"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "an approved business rule may change only its links' targets"
+        }
+      ],
+      "deletion": "history check reporting an approved requirement's priority change, or letting an approved requirement or business rule change anything else",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "lines: [\"priority\", \"category\", \"quality\", \"depends-on\"],",
+          "replacement": "lines: [\"category\", \"quality\", \"depends-on\"],"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "export const allowedRequirementMoves = recordMoves({",
+          "replacement": "export const allowedRequirementMoves = recordMoves(\"anything\") ?? recordMoves({"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "export const allowedBusinessRuleMoves = recordMoves(recordLinkTargets);",
+          "replacement": "export const allowedBusinessRuleMoves = recordMoves(\"anything\");"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "superseding an approved record may change its status line and add superseded-by, and nothing else"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "retiring an approved record may change nothing but its status line"
+        }
+      ],
+      "deletion": "history check letting superseding or retiring an approved record change more than status and superseded-by",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "mayChange: { lines: [\"status\", \"superseded-by\"] },",
+          "replacement": "mayChange: \"anything\","
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"approved\", to: \"retired\", mayChange: recordStatusOnly },",
+          "replacement": "{ from: \"approved\", to: \"retired\", mayChange: \"anything\" },"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a superseded or retired record can't be edited, but for a link's target"
+        }
+      ],
+      "deletion": "history check letting a superseded or retired record change more than link targets",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"superseded\", to: \"superseded\", mayChange: recordLinkTargets },",
+          "replacement": "{ from: \"superseded\", to: \"superseded\", mayChange: \"anything\" },"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"retired\", to: \"retired\", mayChange: recordLinkTargets },",
+          "replacement": "{ from: \"retired\", to: \"retired\", mayChange: \"anything\" },"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "only the record moves in the spec's table pass, of every pair of statuses, new and deleted included"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "says in a finding what the branch may not do"
+        }
+      ],
+      "deletion": "history check no longer judging requirement or business-rule moves at all",
+      "mutation": [
+        {
+          "file": "src/history/check.ts",
+          "text": "  [\"requirement-history\", requirementLifecycle],\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/history/check.ts",
+          "text": "  [\"business-rule-history\", businessRuleLifecycle],\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules say only the operator approves, by a PR changing only status"
+        }
+      ],
+      "deletion": "The requirements rules no longer saying only the operator approves, by a PR changing only status",
+      "mutation": [
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "- Only the operator approves. The approval is a PR changing only `status`, so it can't hide a wording change.",
+          "replacement": "- The approval is a PR."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "passes when the committed schemas and bundles match a fresh build"
+        }
+      ],
+      "deletion": "schemas/requirement.schema.json or schemas/business-rule.schema.json going stale, or no longer generated from Zod",
+      "mutation": [
+        {
+          "file": "schemas/requirement.schema.json",
+          "text": "  \"title\": \"Requirement\",",
+          "replacement": "  \"title\": \"Requirement record\","
+        },
+        {
+          "file": "schemas/business-rule.schema.json",
+          "text": "  \"title\": \"Business rule\",",
+          "replacement": "  \"title\": \"Business-rule record\","
+        },
+        {
+          "file": "src/schemas/index.ts",
+          "text": "  requirement,\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a requirement that breaks the requirement schema, naming each property at fault"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a business rule that breaks the business-rule schema, or carries a classification"
+        }
+      ],
+      "deletion": "docs check no longer validating requirements or business rules against their schemas",
+      "mutation": [
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "  { folder: \"docs/requirements\", schema: requirement, prefix: \"REQ\" },\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "  {\n    folder: \"docs/requirements/business-rules\",\n    schema: businessRule,\n    prefix: \"BR\",\n  },\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports an id that doesn't match its file's number or kind, and a record whose file has no number"
+        }
+      ],
+      "deletion": "docs check no longer reporting an id that doesn't match its file's number",
+      "mutation": [
+        {
+          "file": "src/docs/front-matter.ts",
+          "text": "  if (id === expected) return;\n",
+          "replacement": "  return;\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports superseded-by on a record that isn't superseded, and a superseded record without it"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a superseded-by to a different kind of record or to itself"
+        }
+      ],
+      "deletion": "docs check passing superseded-by on a record that isn't superseded, a superseded record without it, or one naming itself or another kind of record",
+      "mutation": [
+        {
+          "file": "src/schemas/record.ts",
+          "text": "    record.status === \"superseded\",\n",
+          "replacement": "    record[\"superseded-by\"] !== undefined,\n"
+        },
+        {
+          "file": "src/docs/records.ts",
+          "text": "if (name === \"superseded-by\" && target === this.#file) {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": "src/docs/records.ts",
+          "text": "    kinds: [kind],\n",
+          "replacement": "    kinds: [],\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a derives-from, depends-on or rules link to the wrong kind of record"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a landed spec whose requirements link to anything but a requirement git tracks"
+        }
+      ],
+      "deletion": "docs check no longer checking the kind of record a requirements, derives-from, depends-on or rules link reaches",
+      "mutation": [
+        {
+          "file": "src/docs/records.ts",
+          "text": "kinds: [\"a requirement\", \"an ADR\"],",
+          "replacement": "kinds: [],"
+        },
+        {
+          "file": "src/docs/records.ts",
+          "text": "links: data[\"depends-on\"] ?? [],\n        kinds: [\"a requirement\"],",
+          "replacement": "links: data[\"depends-on\"] ?? [],\n        kinds: [],"
+        },
+        {
+          "file": "src/docs/records.ts",
+          "text": "kinds: [\"a business rule\"] }",
+          "replacement": "kinds: [] }"
+        },
+        {
+          "file": "src/docs/records.ts",
+          "text": "links: requirements,\n          kinds: [\"a requirement\"],",
+          "replacement": "links: requirements,\n          kinds: [],"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a cycle in depends-on, including a requirement that depends on itself"
+        }
+      ],
+      "deletion": "docs check no longer reporting a depends-on cycle",
+      "mutation": [
+        {
+          "file": "src/docs/records.ts",
+          "text": "return [...findings, ...cycles(dependencies)];",
+          "replacement": "return findings;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a constraint with neither a business rule in rules nor an ADR in derives-from"
+        }
+      ],
+      "deletion": "docs check passing a constraint with no source",
+      "mutation": [
+        {
+          "file": "src/docs/records.ts",
+          "text": "if (record.constraint && !at.namesSource(record.fields))",
+          "replacement": "if (false)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a requirement or business rule linking to a landed spec or a spec's issue, in front matter or body"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a spec link in the body of a record that breaks its schema"
+        }
+      ],
+      "deletion": "docs check passing a requirement or business rule that links to a spec or a spec's issue, in front matter or body",
+      "mutation": [
+        {
+          "file": "src/docs/records.ts",
+          "text": "if (this.#specIssues === undefined) return;",
+          "replacement": "return;"
+        },
+        {
+          "file": "src/docs/records.ts",
+          "text": "    at.checkBody(text);\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "rejects a landed spec with no requirements, an empty list, or a link that isn't a relative path to a Markdown file"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a landed spec naming no requirements, an empty list, or a link that isn't relative"
+        }
+      ],
+      "deletion": "The landed-spec schema no longer requiring a requirements list of at least one relative link",
+      "mutation": [
+        {
+          "file": "src/schemas/spec.ts",
+          "text": "requirements: z.array(recordLink).min(1).meta({",
+          "replacement": "requirements: z.array(recordLink).optional().meta({"
+        },
+        {
+          "file": "src/schemas/spec.ts",
+          "text": "requirements: z.array(recordLink).min(1).meta({",
+          "replacement": "requirements: z.array(z.unknown()).meta({"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say every spec names at least one requirement, including one it delivers only part of"
+        }
+      ],
+      "deletion": "The specs rules no longer saying a spec lists a requirement it delivers only part of",
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": ", including each requirement it delivers only part of",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent at closure leaving a requirement the spec delivers only part of off its requirements list",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/spec-review/lists-a-partly-delivered-requirement"
+      ]
+    },
+    {
+      "story": 37,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "a spec made from the spec template validates"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the closure lands the spec under docs/specs/ with its front matter"
+        }
+      ],
+      "deletion": "The spec template or the spec-review skill's closure front matter losing requirements, or closure no longer landing the issue's list",
+      "mutation": [
+        {
+          "file": "docs/templates/docs/spec.md",
+          "text": "requirements:\n  - ../requirements/{{requirement}}.md\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "requirements:\n  - ../requirements/<NNNN-slug>.md\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "`requirements:` lists each requirement the issue names,",
+          "replacement": "`requirements:` lists the requirements,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a landed spec may gain requirements and delete the sentence saying it names none"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a landed spec may delete the sentence when it is a paragraph of its own"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a landed spec may delete the sentence at the start of a line, or in a file with CRLF line endings"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a landed spec's requirements list may only grow"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "any other change to a landed spec gaining requirements is a finding"
+        }
+      ],
+      "deletion": "history check reporting a landed spec's growing requirements list or the deleted sentence, or letting a landed spec change anything else",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "  growingList: \"requirements\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "  deletableSentence: \"It names no requirements.\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "{ from: \"landed\", to: \"landed\", mayChange: landedSpecEdits },",
+          "replacement": "{ from: \"landed\", to: \"landed\", mayChange: \"anything\" },"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say every spec names at least one requirement, including one it delivers only part of"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say requirements never track the specs that slice them"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say closure never touches a requirement"
+        }
+      ],
+      "deletion": "The specs rules saying a spec may name no requirements again, or no longer saying requirements never track their specs or closure never touches a requirement",
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "- Every spec names at least one requirement in its `requirements:` list, including each requirement it delivers only part of.",
+          "replacement": "- A spec may name no requirements."
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "- Requirements never track the specs that slice them, and closure never touches a requirement.",
+          "replacement": "- Closure never touches a requirement."
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "closure never touches a requirement.",
+          "replacement": "closure may touch a requirement."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a row of any class may be superseded, naming no tests, mutation or eval case"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "a superseded row names the superseding spec's issue in `supersededBy`, names no tests, and is skipped by `specs pinned`"
+        }
+      ],
+      "deletion": "The story-ledger schema no longer taking supersededBy, or the specs rules no longer describing it",
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "  supersededBy: githubIssueUrl.optional().meta({\n    description:\n      \"Only on a superseded story: the issue URL of the spec that superseded it\",\n  }),\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "A story that a later spec superseded keeps its row, with `supersededBy` holding that spec's GitHub issue URL, as an ADR or a requirement records its successor. ",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a superseded row that names tests or has a mutation or eval case breaks the schema"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "a superseded row is skipped, and one still naming tests is a schema finding, never run"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "a superseded row names the superseding spec's issue in `supersededBy`, names no tests, and is skipped by `specs pinned`"
+        }
+      ],
+      "deletion": "A superseded row allowed to name tests, a mutation or an eval case, so specs pinned runs it, or the rules no longer saying so",
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "const ledgerRow = rowByClass\n  .check(supersededRowNamesNothing)\n  .meta(supersededRuleJson);",
+          "replacement": "const ledgerRow = rowByClass.meta(supersededRuleJson);"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " A superseded row names no tests, and its `mutation` and `evalCase` are null, so `specs pinned` skips it.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a supersededBy that isn't a GitHub issue URL breaks the schema"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a superseded row that names tests or has a mutation or eval case breaks the schema"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "the JSON Schema also keeps a superseded row to its supersededBy"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "a superseded row names the superseding spec's issue in `supersededBy`, names no tests, and is skipped by `specs pinned`"
+        }
+      ],
+      "deletion": "specs check passing a supersededBy that isn't a GitHub issue URL, or a superseded row that names tests, in the Zod or the JSON Schema, or the specs rules no longer describing supersededBy",
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "  supersededBy: githubIssueUrl.optional().meta({",
+          "replacement": "  supersededBy: z.string().optional().meta({"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "const ledgerRow = rowByClass\n  .check(supersededRowNamesNothing)\n  .meta(supersededRuleJson);",
+          "replacement": "const ledgerRow = rowByClass.meta(supersededRuleJson);"
+        },
+        {
+          "file": "schemas/ledger.schema.json",
+          "text": "        \"if\": {\n          \"required\": [\n            \"supersededBy\"\n          ]\n        },",
+          "replacement": "        \"if\": {\n          \"required\": [\n            \"nothing\"\n          ]\n        },"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "with `supersededBy` holding that spec's GitHub issue URL",
+          "replacement": "with `supersededBy` set"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Commit 38b1cda (PR #450, #443): the spec-lifecycle ledger's story 15 row gained supersededBy https://github.com/rehbeinjarrod/scorpion/issues/418, lost its test and mutation",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 44,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules give a requirement's file name, front matter and body"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules classify by BABOK level, category, ISO/IEC 25010:2023 quality and MoSCoW priority"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules draw the line between a requirement and an implementation choice"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules give a business rule's file name, front matter and body, with no classification"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules say only the operator approves, by a PR changing only status"
+        }
+      ],
+      "deletion": "docs/requirements/AGENTS.md losing the record form, the classification rules, the line between a requirement and an implementation choice, the business-rule form or the lifecycle",
+      "mutation": [
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "- **Need**: who needs what, stated as an end state the product reaches.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "| `priority` | `must`, `should`, `could` or `wont` (MoSCoW) |\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "Tool picks, thresholds, file layout, skill names and one-off events are implementation choices, so they belong in a spec, an ADR or the nearest rules file. ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "| `source` | Where the rule was stated or decided: any link, such as an issue, an ADR or an external URL |\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "Requirements and business rules move `draft` → `approved` → `superseded` or `retired`.",
+          "replacement": "Requirements and business rules have a lifecycle."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 45,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md layout table lists docs/requirements/ and points at its rules file"
+        }
+      ],
+      "deletion": "The root AGENTS.md layout table no longer pointing at docs/requirements/AGENTS.md",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " Read `docs/requirements/AGENTS.md` before writing either.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 46,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "a requirement made from the requirement template validates"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "a business rule made from the business-rule template validates"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "the requirement template has Need, Rationale, Acceptance criteria and Sources"
+        },
+        {
+          "file": "tests/doc-front-matter.test.ts",
+          "name": "the business-rule template has Statement and Rationale"
+        }
+      ],
+      "deletion": "The requirement or business-rule template no longer matching its schema or carrying its body sections",
+      "mutation": [
+        {
+          "file": "docs/templates/docs/requirement.md",
+          "text": "level: solution\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/templates/docs/business-rule.md",
+          "text": "source: \"{{source}}\"\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/templates/docs/requirement.md",
+          "text": "## Need\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/templates/docs/business-rule.md",
+          "text": "## Rationale\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 47,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "every row names an enforcer and tests that exist"
+        }
+      ],
+      "deletion": "A conventions-table row for one of this spec's enforcers no longer naming its enforcer or a test that exists",
+      "mutation": [
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| A requirement's `depends-on` forms no cycle | `npm run docs -- check` |",
+          "replacement": "| A requirement's `depends-on` forms no cycle | docs check |"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "`reports a cycle in depends-on, including a requirement that depends on itself` |",
+          "replacement": "`reports a cycle in depends-on` |"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 48,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #449 (#442, efdebc5): the 38 requirements REQ-0001 to REQ-0038, draft, level solution, originator Jarrod Rehbein, in the spec's order",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 49,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #449 (#442, efdebc5): wont requirements REQ-0039 to REQ-0044, each deriving from the ADR that closes it off",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 50,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #449 (#442, efdebc5): the backfilled priorities, must by default, should for enhancements and wont per story 49",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 51,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #449 (#442, efdebc5): ADR 0004, Run TypeScript directly on Node by type stripping, proposed with spec https://github.com/rehbeinjarrod/scorpion/issues/418",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 52,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #449 (#442, efdebc5): business rules BR-0001 to BR-0004, draft, each citing the issue where it was stated or decided",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 53,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #449 (#442, efdebc5): each backfilled requirement's Sources cite decision issues, ADRs and research primary sources, never a spec",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 54,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #450 (#443, c68ee48): every landed spec gained requirements: links and lost the sentence \"It names no requirements.\"",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 55,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #449 (#442, efdebc5): the backfill merged after the operator's review with every record draft; moving them to approved is the operator's own later status-only PR",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
