@@ -59,6 +59,18 @@ _Avoid_: outdated case, failing case
 The eval case run first in every eval run, to show the run's environment works. When it fails, nothing from the run is recorded.
 _Avoid_: smoke test, health check
 
+**Core skill**:
+A model-invoked skill that owns rules more than one skill applies, which other skills call for those rules.
+_Avoid_: leaf skill, sub-skill, shared skill
+
+**Orchestrator skill**:
+A skill, usually started by the operator, whose steps call core skills and hold only the rules no other skill applies.
+_Avoid_: hub skill, parent skill
+
+**Routing case**:
+An eval case graded only on whether an orchestrator skill calls the core skill it should.
+_Avoid_: trigger case (a trigger case is about a description drawing a skill unprompted)
+
 **Binding check**:
 A check whose failure stops work from moving on: an agent's turn ending, a push, or a merge. A check that only reports is advisory, not binding.
 _Avoid_: gate, guard, required check (a required check is one way to bind, at merge)
