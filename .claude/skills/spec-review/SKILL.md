@@ -23,7 +23,7 @@ Done when the checkout is a clean copy of `origin/main`.
 
 Fetch, for spec issue `N`:
 
-- **The spec**: `gh issue view N --json number,title,body,state,url`. The body is the spec. When the issue is closed, say so and stop: a closed spec has had its closure.
+- **The spec**: `gh issue view N --json number,title,body,state,url`. The body is the spec. When the issue is closed, the spec has had its closure: fetch nothing more, and go to *A closed spec* below, which takes the place of the rest of this skill.
 - **Its sub-issues**: `gh api --paginate repos/{owner}/{repo}/issues/N/sub_issues --jq '.[] | {number, title, state, state_reason}'`.
 - **Each sub-issue's PRs**: for each sub-issue `S`,
 
@@ -44,6 +44,12 @@ Sort the sub-issues into three sets:
 A sub-issue may carry several findings, listed in its body. Tell the operator the spec's title, the commit, whether it has a ledger on `main`, how many sub-issues are done, open and waived, and how many eval cases have no result.
 
 Done when every sub-issue is in exactly one set.
+
+### A closed spec
+
+A closed spec is landed as `docs/specs/<slug>.md`, with its ledger beside it. Take as the base the last commit that changed the ledger: `git log -1 --format=%H -- docs/specs/<slug>.ledger.json`. Call the `review-ledger` skill with the Skill tool, giving it the landed spec's path and that base, and follow it to its end.
+
+Then give the operator what it handed back, and stop: the ledger it leaves uncommitted is theirs to take to a branch.
 
 ## 3. Review
 
