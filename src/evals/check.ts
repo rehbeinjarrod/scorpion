@@ -260,10 +260,10 @@ function gradedCores(
 function routingFindings(
   evalCase: EvalCase,
   graders: readonly Grader[],
-  cores: ReadonlyMap<string, string[]>,
+  callers: ReadonlyMap<string, string[]>,
 ): Finding[] {
   if (!evalCase.tags.includes(routingTag)) return [];
-  return gradedCores(graders, cores.keys())
+  return gradedCores(graders, callers.keys())
     .filter((core) => !evalCase.cores.includes(core))
     .map((core) => ({
       path: evalCase.folder,

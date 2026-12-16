@@ -820,7 +820,7 @@ describe("evals check", () => {
         ".claude/skills/wiki-query/SKILL.md": skill(
           "wiki-query",
           "Answer it.",
-          "Call the `guard` skill with the Skill tool before anything else.\n",
+          "It calls the\n`guard` skill with the Skill tool before anything else.\n",
         ),
         ".claude/skills/guard/SKILL.md": blocked(
           "guard",
@@ -1454,31 +1454,21 @@ describe("the eval plugin", () => {
     }
   });
 
-  test("gives a routing case a stub of each core it declares: the core's own front matter, and a body saying Reply `core called` and stop", async () => {
-    const frontMatter =
-      "---\nname: guard\ndescription: Guard the wiki.\nuser-invocable: false\n---\n";
+  test("lays only the stub of a core a routing case declares, even when it also gets every skill", async () => {
     const root = await makeRepo({
-      ".claude/skills/guard/SKILL.md": `${frontMatter}\n# Guard\n\nStop when there is no wiki.\n`,
       ".claude/skills/guard/references/rules.md": "# Rules\n",
+      [`${routing}/case.yaml`]:
+        'schema_version: "1.1"\ntags: [routing, trigger]\ncores: [guard]\ninputs: [.claude/skills/guard]\n',
     });
     const plugin = await writePlugin(root, routing);
     assert.deepEqual(
-      Object.entries(plugin).filter(([file]) =>
-        file.startsWith("skills/guard/"),
-      ),
-      [
-        [
-          "skills/guard/SKILL.md",
-          `${frontMatter}\nReply \`core called\` and stop.\n`,
-        ],
-      ],
+      Object.keys(plugin).filter((file) => file.startsWith("skills/guard/")),
+      ["skills/guard/SKILL.md"],
     );
-    const full = await writePlugin(root, capture);
     assert.equal(
-      full["skills/guard/SKILL.md"],
-      `${frontMatter}\n# Guard\n\nStop when there is no wiki.\n`,
+      plugin["skills/guard/SKILL.md"],
+      "---\nname: guard\ndescription: Guard the wiki.\n---\n\nReply `core called` and stop.\n",
     );
-    assert.equal(full["skills/guard/references/rules.md"], "# Rules\n");
   });
 
   test("holds every skill for a case tagged trigger", async () => {
@@ -2050,6 +2040,40 @@ describe("evals run", () => {
     assert.ok(".claude-plugin/plugin.json" in plugin);
     assert.ok("skills/wiki-capture/SKILL.md" in plugin);
     assert.ok("skills/guard/SKILL.md" in plugin);
+  });
+
+  test("gives a routing case a stub of each core it declares: the core's own front matter, and a body saying Reply `core called` and stop", async () => {
+    const frontMatter =
+      "---\nname: guard\ndescription: Guard the wiki.\nuser-invocable: false\n---\n";
+    const root = await makeRunRepo(
+      { [routing]: {} },
+      {
+        ".claude/skills/guard/SKILL.md": `${frontMatter}\n# Guard\n\nStop when there is no wiki.\n`,
+        ".claude/skills/guard/references/rules.md": "# Rules\n",
+        [`${routing}/case.yaml`]:
+          'schema_version: "1.1"\ntags: [routing]\ncores: [guard]\n',
+        "evals/ledger.json": ledger(
+          Object.fromEntries(
+            [...runCases, routing].map((path) => [path, null]),
+          ),
+        ),
+      },
+    );
+    const result = await run(root, ["--case", "wiki-query/calls-the-guard"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const plugin = await readTree(join(root, evalPlugin));
+    assert.deepEqual(
+      Object.entries(plugin).filter(([file]) =>
+        file.startsWith("skills/guard/"),
+      ),
+      [
+        [
+          "skills/guard/SKILL.md",
+          `${frontMatter}\nReply \`core called\` and stop.\n`,
+        ],
+      ],
+    );
+    assert.ok("skills/wiki-query/SKILL.md" in plugin);
   });
 
   test("records a failing case's score and exits 1", async () => {

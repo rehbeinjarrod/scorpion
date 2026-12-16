@@ -109,6 +109,7 @@ export async function writeEvalPlugin(
       );
   for (const core of inputs.stubCores) {
     const stub = await readStubCore(root, core);
+    await rm(join(plugin, "skills", core), { recursive: true, force: true });
     await mkdir(join(plugin, "skills", core), { recursive: true });
     await writeFile(join(plugin, "skills", core, "SKILL.md"), stub);
   }

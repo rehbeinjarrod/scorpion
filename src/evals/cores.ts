@@ -23,7 +23,7 @@ export async function readStubCore(
 
 export type RepoSkill = { name: string; frontMatter: unknown };
 
-const call = /\bcall\s+the\s+`(?:[\w-]+:)?([\w-]+)`\s+skill\b/gi;
+const call = /\bcalls?\s+the\s+`(?:[\w-]+:)?([\w-]+)`\s+skill\b/gi;
 
 export async function readSkills(
   root: string,
