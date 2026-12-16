@@ -48,7 +48,7 @@ export type Laid = { path: string; to: string };
 export type CaseInputs = {
   declared: Laid[];
   skills: string[];
-  coreFrontMatter: string[];
+  stubCores: string[];
   hooks: boolean;
   everySkill: boolean;
 };
@@ -77,13 +77,12 @@ export function caseInputs(evalCase: EvalCase): CaseInputs {
     else declared.push({ path: input, to: laidAt(input) });
   }
   const routing = evalCase.tags.includes(routingTag);
-  const coreFrontMatter = new Set<string>();
-  for (const core of evalCase.cores)
-    (routing ? coreFrontMatter : skills).add(core);
+  const stubCores = new Set<string>();
+  for (const core of evalCase.cores) (routing ? stubCores : skills).add(core);
   return {
     declared,
     skills: [...skills],
-    coreFrontMatter: [...coreFrontMatter],
+    stubCores: [...stubCores],
     hooks,
     everySkill: evalCase.tags.includes(triggerTag),
   };

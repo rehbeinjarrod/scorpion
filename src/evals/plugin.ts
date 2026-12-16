@@ -2,6 +2,7 @@ import { chmod, mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as z from "zod";
 import { casesFolder, type EvalCase } from "./cases.ts";
+import { readStubCore } from "./cores.ts";
 import { type Finding, readJson, reasonOf } from "./files.ts";
 import { caseInputs, settingsPath, skillsFolder } from "./inputs.ts";
 import type { RepoFiles } from "./repo-files.ts";
@@ -101,11 +102,17 @@ export async function writeEvalPlugin(
   );
   if (inputs.everySkill) await files.copy(skillsFolder, join(plugin, "skills"));
   else
-    for (const skill of [...inputs.skills, ...inputs.coreFrontMatter])
+    for (const skill of inputs.skills)
       await files.copy(
         `${skillsFolder}/${skill}`,
         join(plugin, "skills", skill),
       );
+  for (const core of inputs.stubCores) {
+    const stub = await readStubCore(root, core);
+    await rm(join(plugin, "skills", core), { recursive: true, force: true });
+    await mkdir(join(plugin, "skills", core), { recursive: true });
+    await writeFile(join(plugin, "skills", core, "SKILL.md"), stub);
+  }
   await files.copy(
     evalCase.folder,
     join(plugin, pluginCasesFolder, evalCase.folder.slice(casesFolder.length)),

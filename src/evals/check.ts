@@ -2,13 +2,33 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, normalize } from "node:path";
 import * as z from "zod";
 import { GitError } from "../git/run.ts";
-import { readFrontMatter } from "../markdown/front-matter.ts";
+import {
+  type FrontMatter,
+  isMapping,
+  readFrontMatter,
+} from "../markdown/front-matter.ts";
 import { type EvalLedger, evalLedger } from "../schemas/eval-ledger.ts";
 import { CaseFileError, type EvalCase, readCases } from "./cases.ts";
-import { type Finding, isMissing, readIfPresent, readJson } from "./files.ts";
+import { type RepoSkill, readSkills } from "./cores.ts";
+import {
+  type Finding,
+  isMissing,
+  readIfPresent,
+  readJson,
+  reasonOf,
+} from "./files.ts";
 import { caseHashes, type HashedCase, type SharedInputs } from "./hash.ts";
-import { skillOfInput, skillsFolder, toolClosure } from "./inputs.ts";
-import { type EvalPluginHooks, readEvalPluginHooks } from "./plugin.ts";
+import {
+  routingTag,
+  skillOfInput,
+  skillsFolder,
+  toolClosure,
+} from "./inputs.ts";
+import {
+  type EvalPluginHooks,
+  pluginManifest,
+  readEvalPluginHooks,
+} from "./plugin.ts";
 import { RepoFiles } from "./repo-files.ts";
 
 export const ledgerPath = "evals/ledger.json";
@@ -182,10 +202,12 @@ function declarationFindings(evalCase: EvalCase, files: RepoFiles): Finding[] {
   return findings;
 }
 
-async function graderFindings(
+type Grader = { path: string; frontMatter: FrontMatter };
+
+async function readGraders(
   root: string,
   evalCase: EvalCase,
-): Promise<Finding[]> {
+): Promise<Grader[]> {
   const folder = `${evalCase.folder}/graders`;
   let names: string[];
   try {
@@ -194,15 +216,84 @@ async function graderFindings(
     if (isMissing(error)) return [];
     throw error;
   }
-  const findings: Finding[] = [];
+  const graders: Grader[] = [];
   for (const name of names.filter((n) => n.endsWith(".md")).sort()) {
     const path = `${folder}/${name}`;
-    const frontMatter = readFrontMatter(
-      await readFile(join(root, path), "utf8"),
-    );
-    if (!frontMatter.ok) findings.push({ path, message: frontMatter.message });
+    const text = await readFile(join(root, path), "utf8");
+    graders.push({ path, frontMatter: readFrontMatter(text) });
   }
-  return findings;
+  return graders;
+}
+
+function graderFindings(graders: readonly Grader[]): Finding[] {
+  return graders.flatMap(({ path, frontMatter }) =>
+    frontMatter.ok ? [] : [{ path, message: frontMatter.message }],
+  );
+}
+
+function skillCalls(core: string): string[] {
+  return [core, `${pluginManifest.name}:${core}`].flatMap((skill) => [
+    JSON.stringify({ skill }),
+    `{"skill": ${JSON.stringify(skill)}}`,
+  ]);
+}
+
+function routingFindings(
+  evalCase: EvalCase,
+  graders: readonly Grader[],
+  callers: ReadonlyMap<string, string[]>,
+): Finding[] {
+  if (!evalCase.tags.includes(routingTag)) return [];
+  const findings: Finding[] = [];
+  const patterns: RegExp[] = [];
+  for (const { path, frontMatter } of graders) {
+    const data = frontMatter.ok ? frontMatter.data : null;
+    if (
+      !isMapping(data) ||
+      data.type !== "tool_used" ||
+      data.tool !== "Skill" ||
+      typeof data.input_match !== "string"
+    )
+      continue;
+    try {
+      patterns.push(new RegExp(data.input_match));
+    } catch (error) {
+      findings.push({
+        path,
+        message: `has an input_match that can't be read as a regular expression, so the core it grades can't be checked: ${reasonOf(error)}`,
+      });
+    }
+  }
+  const graded = [...callers.keys()].filter((core) =>
+    skillCalls(core).some((call) => patterns.some((p) => p.test(call))),
+  );
+  return findings.concat(
+    graded
+      .filter((core) => !evalCase.cores.includes(core))
+      .map((core) => ({
+        path: evalCase.folder,
+        message: `is a routing case grading a call to the core ${core}, but doesn't declare it in cores:`,
+      })),
+  );
+}
+
+function coreFindings(
+  skills: readonly RepoSkill[],
+  callers: ReadonlyMap<string, string[]>,
+): Finding[] {
+  return skills.flatMap(({ name, frontMatter }) => {
+    const calledBy = callers.get(name);
+    return calledBy !== undefined &&
+      isMapping(frontMatter) &&
+      frontMatter["disable-model-invocation"] === true
+      ? [
+          {
+            path: `${skillsFolder}/${name}/SKILL.md`,
+            message: `is a core skill, called by ${calledBy.join(", ")}, but sets disable-model-invocation: true, which blocks that call`,
+          },
+        ]
+      : [];
+  });
 }
 
 export async function evalState(
@@ -223,6 +314,7 @@ export async function evalState(
     };
   }
   const hashes = await caseHashes(root, cases, inputs, files);
+  const { skills, callers } = await readSkills(root);
   const findings: Finding[] = [];
   const stale: StaleCase[] = [];
   for (const { evalCase, hash } of hashes) {
@@ -230,7 +322,9 @@ export async function evalState(
     if (!Object.hasOwn(ledger.cases, path))
       findings.push({ path, message: `has no entry in ${ledgerPath}` });
     findings.push(...(await tagFindings(root, evalCase)));
-    findings.push(...(await graderFindings(root, evalCase)));
+    const graders = await readGraders(root, evalCase);
+    findings.push(...graderFindings(graders));
+    findings.push(...routingFindings(evalCase, graders, callers));
     findings.push(...declarationFindings(evalCase, files));
     if (ledger.cases[path]?.hash !== hash) stale.push({ case: path, hash });
   }
@@ -242,6 +336,7 @@ export async function evalState(
         message: `has an entry in ${ledgerPath}, but is no eval case`,
       });
   }
+  findings.push(...coreFindings(skills, callers));
   return {
     readable: true,
     findings,

@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import type { EvalCase } from "./cases.ts";
+import { readStubCore } from "./cores.ts";
 import { readIfPresent, subfolders } from "./files.ts";
 import { caseInputs, skillsFolder, workspaceFiles } from "./inputs.ts";
 import { type EvalPluginHooks, pluginManifest } from "./plugin.ts";
@@ -62,7 +63,7 @@ export const caseHashes: CaseHashes = async (
           set.skills.map((skill) => files.digest(`${skillsFolder}/${skill}`)),
         ),
         await Promise.all(
-          set.coreFrontMatter.map((core) => frontMatter(root, core)),
+          set.stubCores.map((core) => readStubCore(root, core)),
         ),
         set.hooks && pluginHooks,
         set.everySkill && descriptions,

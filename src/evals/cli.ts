@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import { GitError } from "../git/run.ts";
 import { CaseFileError, casesFolder, readCase } from "./cases.ts";
 import { evalState, ledgerPath } from "./check.ts";
+import { stubBody } from "./cores.ts";
 import { type CaseHashes, previousCaseHashes } from "./hash.ts";
 import {
   routingTag,
@@ -51,9 +52,12 @@ declared inputs: the scaffold lays exactly these in its workspace, with
 evals/fixtures/wiki as docs/research, and from node_modules the production
 packages the lockfile lists. An input in ${skillsFolder}/<skill> or
 ${settingsPath} goes into the eval plugin instead: the skill whole, or the
-wiki's hooks. A case's hash covers its set, its own folder, its skill's
-folder, the folder of each core it declares (only the core's SKILL.md front
-matter for a case tagged ${routingTag}), the model and judge model pinned in
+wiki's hooks. A skill is a core when another skill's SKILL.md body tells
+it to call it, as "call the \`<core>\` skill". A case tagged ${routingTag}
+gets a stub of each core it declares: the core's SKILL.md front matter, and
+the body: ${stubBody.trim()} A case's hash covers its set, its own
+folder, its skill's folder, the folder of each core it declares (only the
+core's stub for a case tagged ${routingTag}), the model and judge model pinned in
 ${ledgerPath}, and the claude CLI version pinned in package.json. A case
 tagged ${triggerTag} also hashes every skill's description. Only files git
 sees count: tracked ones, and untracked ones not ignored. A case is stale when
@@ -68,7 +72,11 @@ Commands:
           be bundled, on a grader in a case's graders/ whose front matter
           is missing or isn't YAML, which claude plugin eval won't load,
           and on a declared input that names no file git sees or a skill
-          in part, or a declared core that is no skill. Lists stale
+          in part, a declared core that is no skill, a core that sets
+          disable-model-invocation: true, and a case tagged ${routingTag}
+          with a tool_used grader on Skill whose input_match matches a
+          call to a core it doesn't declare, or an input_match that
+          can't be read as a regular expression. Lists stale
           cases without failing. Prints JSON findings and stale cases, and
           exits 1 when there are any findings. A step of check.
   stale   List the stale cases, each with its current hash, as JSON. Exits
@@ -118,7 +126,8 @@ Commands:
           when a case is listed to rerun or the canary fails.
           Before each case, generates the eval plugin into ${evalPluginFolder},
           with only that case in its evals/, its skill and the skills it
-          declares (every skill for a case tagged ${triggerTag}), and the
+          declares (every skill for a case tagged ${triggerTag}), the stub
+          of each core a case tagged ${routingTag} declares, and the
           wiki's hooks only when it declares ${settingsPath}; then runs it,
           with the claude CLI pinned in node_modules, never a global one: claude plugin eval
           <case file> --scaffold --trust-plugin --no-publish --model <model>
