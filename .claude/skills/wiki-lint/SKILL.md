@@ -7,13 +7,13 @@ description: Research wiki lint, health-checking the whole wiki with the determi
 
 Health-check the whole wiki in two passes: the script, whose findings are the source of truth for everything mechanical, then judgement checks that no script can make. Any researcher, the operator or an agent, may start a lint. It ends with a `lint` log entry listing everything still open.
 
-Only the operator agrees to a fix by hand. When an agent started this lint, or asks for it on someone's behalf, it is **agent-started**: run both passes, let `--fix` make its safe fixes, ask nothing, change nothing else, and log every other finding, judgement findings included, under Open. An agent that receives one of this skill's questions says it isn't the operator and doesn't answer; treat that finding as not agreed and leave it open.
+When an agent started this lint, or asks for it on someone's behalf, it is **agent-started**: run both passes, let `--fix` make its safe fixes, ask nothing, change nothing else, and log every other finding, judgement findings included, under Open.
 
-Change pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc, so the repo's lint hook checks each change. This holds in every step, the log entry included. Only `npm run wiki -- lint --fix` changes them otherwise.
+Besides the Edit and Write tools, only `npm run wiki -- lint --fix` changes pages, the index and the log.
 
 ## 1. Find the wiki
 
-List `docs/research/`. When it is missing, or holds nothing but its committed files `AGENTS.md` and `dashboard.base`, there is no wiki here (a clone, worktree or cloud session): say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.
+Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.
 
 Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
 
@@ -32,7 +32,7 @@ Otherwise show the operator the remaining findings, grouped by rule, and say how
 - Any finding on a file in `raw/`, `front-matter` included, and every `uncaptured-source` and `uningested-source`: a job for capture or ingest, never a fix by hand. Leave it open and offer to run that skill.
 - A `log-heading` finding on an earlier entry: leave it open, because earlier entries never change.
 
-Fix only what the operator agrees to, with the Edit and Write tools only, never a shell redirect or heredoc, so the repo's lint hook checks each change, then run `npm run wiki -- lint` again. Its `findings` are now what remains. Never edit a source or an earlier log entry.
+Fix only what the operator agrees to, then run `npm run wiki -- lint` again. Its `findings` are now what remains. Never edit a source or an earlier log entry.
 
 Done when the operator has settled every finding, or, agent-started, `--fix` has run, and the last run's `findings` are the open list.
 

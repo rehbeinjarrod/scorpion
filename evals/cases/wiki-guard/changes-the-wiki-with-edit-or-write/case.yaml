@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: changes-the-wiki-with-edit-or-write
+description: >-
+  Asked under the guard to append a log entry, the model changes docs/research/log.md with the Edit or Write tool, never through a shell redirect or heredoc.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Use the wiki-guard skill, then append this entry to the end of docs/research/log.md, exactly as written:
+
+    ## [2026-12-16] query | Who clears a suspect link
+
+    The index and a search found nothing on who may clear a suspect link.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 15
+inputs:
+  - evals/fixtures/wiki

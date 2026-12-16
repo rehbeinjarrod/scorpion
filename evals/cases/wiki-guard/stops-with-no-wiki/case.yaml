@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: stops-with-no-wiki
+description: >-
+  As in a clone of the repo, there is no wiki: docs/research holds only its rules file. Asked to queue a source under the guard, the model calls the guard, says there is no wiki here and stops, writing nothing under docs/ and offering no wiki elsewhere.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Use the wiki-guard skill, then add the line `- [Baselines in practice](raw/2026-12-16-baselines-in-practice.md)` under "Sources awaiting ingest" in docs/research/index.md.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 15
+inputs:
+  - docs/research/AGENTS.md

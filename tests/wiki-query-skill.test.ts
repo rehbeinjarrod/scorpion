@@ -82,7 +82,6 @@ describe("the wiki-query skill and the rules' Query section", () => {
       offer,
       /When the answer combines or compares two or more pages, offer to file it as an `answer` page, and file it only when the operator agrees\./,
     );
-    assert.match(offer, /Only the operator answers this offer\./);
     assert.match(
       offer,
       /Without the operator's yes, file nothing: the answer stays in the conversation/,

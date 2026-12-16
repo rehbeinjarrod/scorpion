@@ -32,11 +32,7 @@ describe("the wiki-review skill's moves and writes", () => {
 
     assert.match(
       intro,
-      /Change pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc, so the repo's lint hook checks each change\./,
-    );
-    assert.match(
-      intro,
-      /This holds in every step, the log entry included\. Only `wiki move`, and a rejection deleting a page its ingest made, change them otherwise\./,
+      /Besides the Edit and Write tools, only `wiki move`, and a rejection deleting a page its ingest made, change pages, the index and the log\./,
     );
     assert.match(
       section(skill(), "## 6. Log"),

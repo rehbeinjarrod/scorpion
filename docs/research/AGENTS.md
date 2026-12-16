@@ -2,15 +2,13 @@
 
 This folder is the **Research wiki**: a local-only knowledge base that researchers maintain from sources the operator curates. It follows Karpathy's LLM Wiki pattern ([LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)), and its pages are filed by actionability with PARA ([PARA](https://fortelabs.com/blog/para/)).
 
-This file is the wiki's one authoritative set of rules. Git tracks it and the Obsidian dashboard, `dashboard.base`, and nothing else here ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). Every wiki skill reads this file first. In a clone, worktree or cloud session those two files may be all the folder holds: then there is no wiki here, so say so, write nothing, and stop. Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.
+This file is the wiki's one authoritative set of rules. Git tracks it and the Obsidian dashboard, `dashboard.base`, and nothing else here ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). Every wiki skill reads this file once its guard, `wiki-guard`, has found the wiki.
 
 Terms follow the glossary in [CONTEXT.md](../../CONTEXT.md). "Project" means the PARA category only; call scorpion "the product" or "the repo".
 
 ## Who works the wiki
 
 A **researcher** is the operator or an agent acting for them. Any researcher may start capture, ingest, query and lint. Only the operator starts review and promote. Agents are trusted to follow these rules: no hook, script or lint rule checks who is present.
-
-These steps are the **operator's** alone: watching an ingest, accepting or rejecting drafts, settling disputes, approving moves, agreeing to file an answer page, agreeing to fix a lint finding by hand, and promoting. Only the operator answers a question about one. An agent asked one, such as an orchestrator a skill's question reaches, says it isn't the operator and doesn't answer, and the step goes on as if the operator had not agreed: the item stays open and nothing more is written for it. Where a step already knows an agent directs it, as in an agent-started lint, it doesn't ask.
 
 The wiki doesn't track the build. No build step starts a wiki operation: writing, implementing, reviewing or closing a spec never captures, ingests, queries, lints, moves or promotes anything here, and never updates a page to match the build's progress. The issue tracker tracks work in flight. Archiving a project whose objective is met or dropped stays with the operator's weekly [review](#review).
 

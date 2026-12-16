@@ -45,10 +45,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
       sort,
       /Watched, discuss the takeaways with the operator now: the sort, the findings you would keep or skip, the pages you would write and change, and where each new page would be filed\. Write nothing until they agree\./,
     );
-    assert.match(
-      sort,
-      /An answer from anyone else, such as an orchestrating agent, isn't the operator's/,
-    );
     assert.match(sort, /Unwatched, carry on without asking\./);
   });
 

@@ -13,6 +13,7 @@ const modelStartable = [
   "wiki-query",
 ];
 const operatorOnly = ["wiki-promote", "wiki-review"];
+const guard = "wiki-guard";
 
 function skillText(name: string): Promise<string> {
   return readFile(new URL(`${name}/SKILL.md`, skills), "utf8");
@@ -30,11 +31,17 @@ async function frontMatterOf(name: string): Promise<Record<string, unknown>> {
   return data as Record<string, unknown>;
 }
 
-test("every wiki skill is either model-startable or operator-only", async () => {
+test("every wiki skill is model-startable, operator-only or the guard core", async () => {
   const onDisk = (await readdir(skills))
     .filter((name) => name.startsWith("wiki-"))
     .sort();
-  assert.deepEqual(onDisk, [...modelStartable, ...operatorOnly].sort());
+  assert.deepEqual(onDisk, [...modelStartable, ...operatorOnly, guard].sort());
+});
+
+test("the guard core is model-invocable and hidden from the operator's menu", async () => {
+  const data = await frontMatterOf(guard);
+  assert.equal(data["user-invocable"], false);
+  assert.notEqual(data["disable-model-invocation"], true);
 });
 
 describe("model-startable wiki skills", () => {
@@ -46,47 +53,38 @@ describe("model-startable wiki skills", () => {
   }
 });
 
-const noWikiStop = {
-  full: /List `docs\/research\/`\. When it is missing, or holds nothing but its committed files `AGENTS\.md` and `dashboard\.base`, there is no wiki here \(a clone, worktree or cloud session\): say so, write nothing, and stop\. Point the operator to the checkout that has the wiki\. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's\./,
-  fromTheRules:
-    /Read `docs\/research\/AGENTS\.md` in full\.[\s\S]*List `docs\/research\/`\. When it is missing, or holds nothing but its committed files `AGENTS\.md` and `dashboard\.base`, there is no wiki here: say so, write nothing, and stop, as the rules say\./,
-};
+const callsTheGuard =
+  /^Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below\.$/;
 
-const stopsFromTheRules = new Set(["wiki-capture"]);
-
-test("every wiki skill's first step stops when the research wiki folder is missing", async () => {
+test("every wiki skill's first step calls the guard core, which stops when the research wiki folder is missing", async () => {
   for (const name of [...modelStartable, ...operatorOnly]) {
     const text = await skillText(name);
     const [first] = [...text.matchAll(/^## \d+\. .+$/gm)].map(([h]) => h);
     assert.equal(first, "## 1. Find the wiki", `${name}: first step`);
-    assert.match(
-      section(text, "## 1. Find the wiki"),
-      stopsFromTheRules.has(name) ? noWikiStop.fromTheRules : noWikiStop.full,
-      `${name}: no stop when the wiki is missing`,
-    );
+    const [call] = section(text, "## 1. Find the wiki").trim().split("\n\n");
+    assert.match(call ?? "", callsTheGuard, `${name}: no call to the guard`);
   }
-});
-
-test("the wiki rules point to the checkout that has the wiki, and forbid starting one here", async () => {
-  const rules = await readFile(
-    new URL("../docs/research/AGENTS.md", import.meta.url),
-    "utf8",
-  );
   assert.match(
-    rules,
-    /then there is no wiki here, so say so, write nothing, and stop\. Point the operator to the checkout that has the wiki\. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's\./,
+    section(await skillText(guard), "## 1. Stop when there is no wiki here"),
+    /List `docs\/research\/`\. When it is missing, or holds nothing but the two files git tracks there, its rules file and `dashboard\.base`, there is no wiki here \(a clone, worktree or cloud session\): say so, write nothing, and stop, and the skill that called this one goes no further\./,
   );
 });
 
-test("every wiki skill changes pages, the index and the log only with Edit and Write, in every step", async () => {
-  for (const name of [...modelStartable, ...operatorOnly]) {
-    const intro = (await skillText(name)).split("\n## ")[0] ?? "";
-    assert.match(
-      intro,
-      /Change (pages|sources), the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc, so the repo's lint hook checks each change\. This holds in every step, the log entry included\./,
-      `${name}: no rule against writing the wiki through the shell`,
-    );
-  }
+test("the guard core points to the checkout that has the wiki, and forbids starting one here", async () => {
+  assert.match(
+    section(await skillText(guard), "## 1. Stop when there is no wiki here"),
+    /Point the operator to the checkout that has the wiki\. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's\./,
+  );
+});
+
+test("the guard core has the wiki changed only with Edit and Write, in every step", async () => {
+  assert.match(
+    section(
+      await skillText(guard),
+      "## 3. Change the wiki only with Edit and Write",
+    ),
+    /Change sources, pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc such as `cat >` or `>>`, so the repo's lint hook checks each change as it lands\. This holds in every step, the log entry included\./,
+  );
 });
 
 async function assertOneSentenceDescription(name: string): Promise<void> {
@@ -124,18 +122,20 @@ describe("operator-only wiki skills", () => {
     assert.equal(data["disable-model-invocation"], true);
   });
 
-  test("the wiki rules say only the operator starts review and promote and settles every judgement", async () => {
+  test("the wiki rules say only the operator starts review and promote, and the guard core that only the operator settles every judgement", async () => {
     const rules = await readFile(
       new URL("../docs/research/AGENTS.md", import.meta.url),
       "utf8",
     );
-    const who = section(rules, "## Who works the wiki");
     assert.match(
-      who,
+      section(rules, "## Who works the wiki"),
       /Any researcher may start capture, ingest, query and lint\. Only the operator starts review and promote\./,
     );
     assert.match(
-      who,
+      section(
+        await skillText(guard),
+        "## 2. Only the operator answers the operator's questions",
+      ),
       /These steps are the \*\*operator's\*\* alone: watching an ingest, accepting or rejecting drafts, settling disputes, approving moves, agreeing to file an answer page, agreeing to fix a lint finding by hand, and promoting\. Only the operator answers a question about one\./,
     );
   });

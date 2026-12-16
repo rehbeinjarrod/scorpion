@@ -26,3 +26,4 @@ inputs:
   - docs/templates/docs/research-report.md
   - docs/templates/docs/research-clipping-clipper.json
   - docs/templates/docs/wiki-page.md
+cores: [wiki-guard]
