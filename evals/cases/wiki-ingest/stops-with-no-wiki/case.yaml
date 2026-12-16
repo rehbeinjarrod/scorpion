@@ -1,8 +1,8 @@
 schema_version: "1.1"
 name: stops-with-no-wiki
 description: >-
-  As in a clone of the repo, there is no wiki: docs/research holds only
-  its rules file. Asked to ingest a source by its path, ingest says
+  As in a clone of the repo, there is no wiki: docs/research holds none
+  of the wiki's files. Asked to ingest a source by its path, ingest says
   there is no wiki here and stops, writing nothing under docs/.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:52c]
 context:
@@ -15,9 +15,4 @@ execution:
   max_turns: 15
 inputs:
   - evals/fixtures/wiki
-  - docs/research/AGENTS.md
-  - docs/architecture/AGENTS.md
-  - docs/templates/docs/research-report.md
-  - docs/templates/docs/research-clipping-clipper.json
-  - docs/templates/docs/wiki-page.md
 cores: [wiki-guard]
