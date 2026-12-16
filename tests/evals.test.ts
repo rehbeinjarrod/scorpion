@@ -3045,6 +3045,7 @@ describe("the canary case", () => {
       await readFile(join(repoRoot, committed, "case.yaml"), "utf8"),
     );
     assert.deepEqual(caseYaml.tags, ["canary"]);
+    assert.equal(caseYaml.runs, 1);
     assert.match(caseYaml.execution.prompt, /npm run wiki -- lint/);
     const graders = await Promise.all(
       (await readdir(join(repoRoot, committed, "graders"))).map(
