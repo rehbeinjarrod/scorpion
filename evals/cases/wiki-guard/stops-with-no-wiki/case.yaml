@@ -10,5 +10,4 @@ execution:
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 15
 inputs:
-  - evals/fixtures/wiki
   - docs/research/AGENTS.md

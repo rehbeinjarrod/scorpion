@@ -18,4 +18,4 @@ These steps are the **operator's** alone: watching an ingest, accepting or rejec
 
 ## 3. Change the wiki only with Edit and Write
 
-Change sources, pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc such as `cat >` or `>>`, so the repo's lint hook checks each change as it lands. This holds in every step, the log entry included. Only a command the calling skill names for the purpose changes them otherwise.
+Change sources, pages, the index and the log only with the Edit and Write tools, never with a shell redirect or heredoc such as `cat >` or `>>`, so the repo's lint hook checks each change as it lands. This holds in every step, the log entry included. Only what the calling skill names as its exception, such as a command it runs, changes them otherwise.

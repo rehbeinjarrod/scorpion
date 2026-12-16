@@ -2175,7 +2175,7 @@
           "name": "the guard core points to the checkout that has the wiki, and forbids starting one here"
         }
       ],
-      "deletion": "Deleting a wiki skill's first step, calling the guard core, or the guard core's check that the wiki folder exists and stop when it doesn't, pointing to the checkout that has the wiki and forbidding a wiki started here",
+      "deletion": "Deleting any wiki skill's first step, calling the guard core, or the guard core's check that the wiki folder exists and stop when it doesn't, pointing to the checkout that has the wiki and forbidding a wiki started here",
       "mutation": [
         {
           "file": ".claude/skills/wiki-capture/SKILL.md",
