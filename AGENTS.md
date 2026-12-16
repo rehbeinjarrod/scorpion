@@ -96,7 +96,7 @@ Give a lifecycle a transition table, like those in `src/history/moves.ts`, only 
 - Link with Markdown links and paths relative to the current file, e.g. `[ADR 0001](../architecture/decisions/0001-markdown-links-with-relative-paths.md)` ([ADR 0001](docs/architecture/decisions/0001-markdown-links-with-relative-paths.md)).
 - Open every doc with YAML frontmatter carrying `type`, `status`, `date` and `tags`, as the templates do. Research wiki sources and pages follow the wiki's own schemas instead.
 - List every entry point in the front matter of exactly one file in `docs/guides/reference/features/`, under its main feature. [CONTEXT.md](CONTEXT.md) defines both terms.
-- Record a decision as an ADR only when it passes the three tests in `docs/architecture/AGENTS.md`.
+- Record a decision as an ADR only when it passes the three tests in the `write-adr` skill.
 
 ## Research is local only
 

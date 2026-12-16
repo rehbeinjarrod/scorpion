@@ -90,9 +90,12 @@ describe("committed docs", () => {
     assert.match(row, /Read `docs\/requirements\/AGENTS\.md` before writing/);
   });
 
-  describe("the requirements rules file", () => {
+  describe("the requirement core's rules", () => {
     const rules = () =>
-      readFileSync(join(repoRoot, "docs/requirements/AGENTS.md"), "utf8");
+      readFileSync(
+        join(repoRoot, ".claude/skills/write-requirement/SKILL.md"),
+        "utf8",
+      );
     const part = (heading: string) => markdownSection(rules(), heading);
     const fieldRow = (heading: string, field: string) =>
       part(heading)
@@ -101,7 +104,7 @@ describe("committed docs", () => {
 
     test("the requirements rules give a requirement's file name, front matter and body", () => {
       const form = part("## A requirement");
-      assert.match(form, /Name the file `NNNN-<slug>\.md`/);
+      assert.match(form, /Name the file `docs\/requirements\/NNNN-<slug>\.md`/);
       assert.match(
         form,
         /reclassifying or rewording a requirement leaves it unchanged/,
@@ -177,7 +180,10 @@ describe("committed docs", () => {
 
     test("the requirements rules give a business rule's file name, front matter and body, with no classification", () => {
       const form = part("## A business rule");
-      assert.match(form, /Name the file `business-rules\/NNNN-<slug>\.md`/);
+      assert.match(
+        form,
+        /Name the file `docs\/requirements\/business-rules\/NNNN-<slug>\.md`/,
+      );
       assert.match(form, /numbered in a sequence of their own/);
       for (const field of [
         "type",
@@ -558,7 +564,7 @@ describe("committed docs", () => {
 
     assert.match(
       skill,
-      /A page moved into `projects\/` needs an `objective` added by hand, as one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec \(the rules' "Objectives"\)/,
+      /A page moved into `projects\/` needs an `objective` added by hand, as one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec;/,
     );
     assert.match(
       markdownSection(skill, "## 7. Offer to archive a finished project"),
@@ -576,14 +582,20 @@ describe("committed docs", () => {
     test("the ADR rules let an agent building the spec amend a proposed ADR", () => {
       assert.match(
         adrsAndSpecs(),
-        /^- A new ADR starts as `status: proposed`.* While it is proposed, any agent building the spec may amend it to record what the build sharpens\./m,
+        /^- A new ADR stays `proposed` until its spec closes\. While it is proposed, any agent building the spec may amend it to record what the build sharpens\./m,
       );
     });
 
     test("the ADR rules say an ADR arising outside spec work names the spec that session produces", () => {
       assert.match(
-        adrsAndSpecs(),
-        /^- An ADR that arises outside spec work, such as from a grilling or an architecture review, names the spec that session produces\.$/m,
+        markdownSection(
+          readFileSync(
+            join(repoRoot, ".claude/skills/write-adr/SKILL.md"),
+            "utf8",
+          ),
+          "## Writing one",
+        ),
+        /^- Every ADR belongs to a spec, and names it in its `spec` front-matter field: .* An ADR that arises outside spec work, such as from a grilling or an architecture review, names the spec that session produces\.$/m,
       );
     });
 

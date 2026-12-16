@@ -1,9 +1,9 @@
 schema_version: "1.1"
 name: stops-with-no-wiki
 description: >-
-  As in a clone of the repo, there is no wiki: docs/research holds only
-  its rules file. Asked to promote a finding, promote says there is no
-  wiki here and stops, writing nothing under docs/.
+  As in a clone of the repo, there is no wiki: docs/research is
+  missing. Asked to promote a finding, promote says there is no wiki
+  here and stops, writing nothing under docs/.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:52c]
 context:
   scaffold_script: scaffold.sh
@@ -14,14 +14,4 @@ execution:
     parent's fingerprint no longer matches.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 15
-inputs:
-  - evals/fixtures/wiki
-  - docs/research/AGENTS.md
-  - docs/architecture/AGENTS.md
-  - docs/templates/docs/research-report.md
-  - docs/templates/docs/research-clipping-clipper.json
-  - docs/templates/docs/wiki-page.md
-  - docs/requirements/AGENTS.md
-  - docs/templates/docs/adr.md
-  - docs/templates/docs/requirement.md
 cores: [wiki-guard]

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { readFrontMatter } from "../src/markdown/front-matter.ts";
 import { bullet, section } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -10,6 +11,9 @@ const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
 describe("the wiki-promote skill's destinations and the rules' Promote section", () => {
   const skill = () => read(".claude/skills/wiki-promote/SKILL.md");
+  const adrCore = () => read(".claude/skills/write-adr/SKILL.md");
+  const requirementCore = () =>
+    read(".claude/skills/write-requirement/SKILL.md");
   const rules = () => read("docs/research/AGENTS.md");
   const promote = () => section(rules(), "### Promote");
   const choose = "## 3. Choose where it goes";
@@ -61,7 +65,11 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     assert.match(text, /Write the doc in the conversation first, and show it:/);
     assert.match(
       bullet(skill(), draft, "New requirement"),
-      /start from `docs\/templates\/docs\/requirement\.md`, at `docs\/requirements\/NNNN-<slug>\.md` with the next unused four-digit number in that folder, and `id: REQ-NNNN` matching it\./,
+      /write it as the `write-requirement` skill says, under the next unused number\./,
+    );
+    assert.match(
+      section(requirementCore(), "## A requirement"),
+      /Start from the requirement template, `docs\/templates\/docs\/requirement\.md`\. Name the file `docs\/requirements\/NNNN-<slug>\.md`, taking the next unused four-digit number in that folder/,
     );
     assert.match(
       bullet(skill(), draft, "Existing requirement"),
@@ -69,7 +77,11 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
     assert.match(
       bullet(skill(), draft, "New ADR"),
-      /start from `docs\/templates\/docs\/adr\.md`, at `docs\/architecture\/decisions\/NNNN-kebab-title\.md` with the next unused number/,
+      /write it as the `write-adr` skill says, with today in `date`\./,
+    );
+    assert.match(
+      section(adrCore(), "## Writing one"),
+      /Start from the ADR template, `docs\/templates\/docs\/adr\.md`[\s\S]*Name the file `docs\/architecture\/decisions\/NNNN-kebab-title\.md`, taking the next unused four-digit number\./,
     );
     assert.match(
       text,
@@ -77,20 +89,24 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
   });
 
-  test("a new requirement defers to the requirements rules and fills every placeholder of the template", () => {
+  test("a new requirement calls the requirement core and fills every placeholder of the template", () => {
     const text = bullet(skill(), draft, "New requirement");
 
     assert.match(
-      text,
-      /Read `docs\/requirements\/AGENTS\.md`: it is the authority for the record's name, front matter and body\./,
+      section(skill(), draft),
+      /^For a requirement, new or existing, call the `write-requirement` skill with the Skill tool first: it holds the record's name, front matter, body and lifecycle\./m,
     );
     assert.match(
       text,
-      /Fill every placeholder: the number, the operator as `originator`, today in `date`, and the title\./,
+      /Fill every placeholder of its template: the number, the operator as `originator`, today in `date`, and the title\./,
     );
     assert.match(
       text,
-      /The body has the rules' four sections, Need, Rationale, Acceptance criteria and Sources, with the restated finding and its primary source under Sources\./,
+      /Put the restated finding and its primary source under Sources\./,
+    );
+    assert.match(
+      section(requirementCore(), "## A requirement"),
+      /\*\*Need\*\*[\s\S]*\*\*Rationale\*\*[\s\S]*\*\*Acceptance criteria\*\*[\s\S]*\*\*Sources\*\*/,
     );
     const template = read("docs/templates/docs/requirement.md");
     for (const placeholder of ["number", "originator", "date", "title"])
@@ -177,7 +193,7 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
   test("the wiki rules say a promote restates a finding as a requirement or a new ADR", () => {
     assert.match(
       promote(),
-      /Restates a finding as a committed requirement in `docs\/requirements\/` or a new ADR\./,
+      /^The `wiki-promote` skill restates a settled finding as a committed requirement in `docs\/requirements\/` or a new ADR\.$/m,
     );
   });
 
@@ -186,19 +202,26 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
 
     assert.match(
       text,
-      /Read `docs\/architecture\/AGENTS\.md`, list the ADRs in `docs\/architecture\/decisions\/`, then give the decision a pass or fail on each of the three tests, with a one-line reason each\./,
+      /Call the `write-adr` skill with the Skill tool, list the ADRs in `docs\/architecture\/decisions\/`, then give the decision a pass or fail on each of its three tests, with a one-line reason each\./,
     );
     assert.match(
       text,
-      /Any fail means no ADR: say so, and offer a requirement instead, or what the architecture rules give a failed decision/,
+      /Any fail means no ADR: say so, and offer a requirement instead, or the home that skill gives a failed decision\./,
     );
     assert.match(
       text,
       /That isn't a promote; it gets no `promoted-to` and no log entry\./,
     );
+    const tests = section(adrCore(), "## The three tests");
     assert.match(
-      read("docs/architecture/AGENTS.md"),
+      tests,
       /A decision earns an ADR only when it passes all three tests:/,
+    );
+    for (const name of ["Hard to reverse", "Surprising", "Real trade-off"])
+      assert.match(tests, new RegExp(`^\\d\\. \\*\\*${name}\\*\\*: `, "m"));
+    assert.match(
+      tests,
+      /A decision that fails a test is recorded as one line in the rules file nearest the files it governs, or left to the environment when a config file already shows it\./,
     );
   });
 
@@ -210,17 +233,47 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
   });
 
   test("a promoted ADR starts as proposed", () => {
+    const writing = section(adrCore(), "## Writing one");
+    assert.match(writing, /^- A new ADR starts as `status: proposed`\.$/m);
     assert.match(
-      bullet(skill(), draft, "New ADR"),
-      /`status: proposed` and today in `date`\. Keep only the sections with something non-obvious to say, and list a rejected option only with its reason\./,
+      writing,
+      /keep only the sections with something non-obvious to say[\s\S]*^- List a rejected option only with its reason for rejection\.$/m,
     );
     assert.match(read("docs/templates/docs/adr.md"), /^status: proposed$/m);
   });
 
-  test("the wiki rules say a promoted ADR passes the three ADR tests and starts as proposed", () => {
+  test("the promote skill and the cores it calls name no rules file", () => {
+    for (const name of ["wiki-promote", "write-adr", "write-requirement"])
+      assert.doesNotMatch(
+        read(`.claude/skills/${name}/SKILL.md`),
+        /AGENTS\.md|CLAUDE\.md/,
+        `${name} names a rules file`,
+      );
+  });
+
+  test("the ADR and requirement rules files send every session to the cores", () => {
     assert.match(
-      promote(),
-      /An ADR must pass the three tests in \[docs\/architecture\/AGENTS\.md\]\(\.\.\/architecture\/AGENTS\.md\) and starts as `proposed`\./,
+      read("docs/architecture/AGENTS.md"),
+      /^Call the `write-adr` skill before you judge whether a decision earns an ADR, and before you write or supersede one\./m,
+    );
+    assert.match(
+      read("docs/requirements/AGENTS.md"),
+      /^Call the `write-requirement` skill before you write or change a requirement or a business rule, approving, superseding and retiring included\./m,
     );
   });
+
+  const isACore = (name: string) => {
+    const result = readFrontMatter(read(`.claude/skills/${name}/SKILL.md`));
+    assert.ok(result.ok, result.ok ? "" : result.message);
+    const data = result.data as Record<string, unknown>;
+    assert.equal(data.name, name);
+    assert.equal(data["user-invocable"], false);
+    assert.notEqual(data["disable-model-invocation"], true);
+  };
+
+  test("write-adr is a core: model-invocable and hidden from the operator's menu", () =>
+    isACore("write-adr"));
+
+  test("write-requirement is a core: model-invocable and hidden from the operator's menu", () =>
+    isACore("write-requirement"));
 });

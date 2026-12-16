@@ -2,7 +2,7 @@
 
 This folder is the **Research wiki**: a local-only knowledge base that researchers maintain from sources the operator curates. It follows Karpathy's LLM Wiki pattern ([LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)), and its pages are filed by actionability with PARA ([PARA](https://fortelabs.com/blog/para/)).
 
-This file holds the wiki's rules that bind every session, and what lint, the hooks and Obsidian read. Git tracks it and the Obsidian dashboard, `dashboard.base`, and nothing else here ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). The capture, ingest and lint skills, and the core skills they call, hold the rules they apply. The query, review and promote skills read this file once their guard, `wiki-guard`, has found the wiki.
+This file holds the wiki's rules that bind every session, and what lint, the hooks and Obsidian read. Git tracks it and the Obsidian dashboard, `dashboard.base`, and nothing else here ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). The capture, ingest, lint and promote skills, and the core skills they call, hold the rules they apply. The query and review skills read this file once their guard, `wiki-guard`, has found the wiki.
 
 Terms follow the glossary in [CONTEXT.md](../../CONTEXT.md). "Project" means the PARA category only; call scorpion "the product" or "the repo".
 
@@ -123,7 +123,7 @@ An entry's body holds whichever of these bullets apply, each a list of relative 
 - **Pages**: the pages it created or changed, each followed by `(new)` or `(updated)`, or a page a rejected draft removed, named in code and followed by `(removed)`.
 - **Skipped**: material left out, with a reason. Name the source's path when the whole source was skipped.
 
-An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and whether the ingest was watched, as "Watched by the operator." or "Unwatched, so its pages are drafts.": the review reads it to find the ingests a rejection undoes. Earlier entries may say "Started by the human." or "Started by the model, so its pages are drafts." instead, and the review reads those the same way. A `source` entry for a URL waiting to be clipped is titled after the URL and opens its body with the line "Not captured: waiting for the operator to clip it with Web Clipper." (see [Capture](#capture)). A `review` entry opens its body with a line counting the drafts accepted and rejected, the disputes settled and the moves made, lists every page it changed under **Pages**, and names under **Skipped** each source a rejection or a settled dispute left on no page, the first with the reason "rejected in review" and the second with a reason that doesn't say "rejected". A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**. A `promote` entry opens its body with a line linking the committed doc and saying whether it is a new requirement, an updated requirement or a new ADR, then lists the page that records it under **Pages**.
+An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and whether the ingest was watched, as "Watched by the operator." or "Unwatched, so its pages are drafts.": the review reads it to find the ingests a rejection undoes. Earlier entries may say "Started by the human." or "Started by the model, so its pages are drafts." instead, and the review reads those the same way. A `source` entry for a URL waiting to be clipped is titled after the URL and opens its body with the line "Not captured: waiting for the operator to clip it with Web Clipper." (see [Capture](#capture)). A `review` entry opens its body with a line counting the drafts accepted and rejected, the disputes settled and the moves made, lists every page it changed under **Pages**, and names under **Skipped** each source a rejection or a settled dispute left on no page, the first with the reason "rejected in review" and the second with a reason that doesn't say "rejected". A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**.
 
 Never edit or remove an earlier entry, with two exceptions: a move repoints an entry's links to the page that moved, so the log keeps reaching it, and rejecting a draft replaces each link to a page it removes with that page's path in code, so the entry still names it.
 
@@ -183,12 +183,7 @@ Weekly, started only by the operator. `npm run wiki -- review` gathers what it s
 
 ### Promote
 
-Started only by the operator. Restates a finding as a committed requirement in `docs/requirements/` or a new ADR. An ADR must pass the three tests in [docs/architecture/AGENTS.md](../architecture/AGENTS.md) and starts as `proposed`.
-
-- Promote only a settled finding: not one on a draft or archived page, nor one under a Disputed or Superseded line.
-- Restate the finding with its primary source. The committed doc never links back into the wiki, so it stands alone in clones; lint reports a committed doc that does.
-- Record the committed doc in the page's `promoted-to`, and offer to archive a project whose objective is now met.
-- Append a `promote` log entry.
+The `wiki-promote` skill restates a settled finding as a committed requirement in `docs/requirements/` or a new ADR.
 
 ## Obsidian
 
