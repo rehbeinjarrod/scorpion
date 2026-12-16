@@ -14,6 +14,7 @@ const modelStartable = [
 ];
 const operatorOnly = ["wiki-promote", "wiki-review"];
 const guard = "wiki-guard";
+const cores = [guard, "wiki-markers"];
 
 function skillText(name: string): Promise<string> {
   return readFile(new URL(`${name}/SKILL.md`, skills), "utf8");
@@ -31,17 +32,24 @@ async function frontMatterOf(name: string): Promise<Record<string, unknown>> {
   return data as Record<string, unknown>;
 }
 
-test("every wiki skill is model-startable, operator-only or the guard core", async () => {
+test("every wiki skill is model-startable, operator-only or a core", async () => {
   const onDisk = (await readdir(skills))
     .filter((name) => name.startsWith("wiki-"))
     .sort();
-  assert.deepEqual(onDisk, [...modelStartable, ...operatorOnly, guard].sort());
+  assert.deepEqual(
+    onDisk,
+    [...modelStartable, ...operatorOnly, ...cores].sort(),
+  );
 });
 
-test("the guard core is model-invocable and hidden from the operator's menu", async () => {
-  const data = await frontMatterOf(guard);
-  assert.equal(data["user-invocable"], false);
-  assert.notEqual(data["disable-model-invocation"], true);
+describe("wiki core skills", () => {
+  for (const name of cores) {
+    test(`${name} is model-invocable and hidden from the operator's menu`, async () => {
+      const data = await frontMatterOf(name);
+      assert.equal(data["user-invocable"], false);
+      assert.notEqual(data["disable-model-invocation"], true);
+    });
+  }
 });
 
 describe("model-startable wiki skills", () => {

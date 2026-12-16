@@ -8,10 +8,8 @@ import { bullet, section } from "./helpers/markdown.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
-describe("the wiki-lint skill's judgement pass and the rules' Lint section", () => {
+describe("the wiki-lint skill's judgement pass", () => {
   const skill = () => read(".claude/skills/wiki-lint/SKILL.md");
-  const rules = () => read("docs/research/AGENTS.md");
-  const lint = () => section(rules(), "### Lint");
   const judgement = "## 3. Judgement pass";
   const settle = "## 4. Settle with the operator";
   const log = "## 5. Log";
@@ -69,7 +67,7 @@ describe("the wiki-lint skill's judgement pass and the rules' Lint section", () 
 
     assert.match(
       text,
-      /Act only on what the operator agrees to, by the rules, and run `npm run wiki -- lint` again when you changed anything\./,
+      /Act only on what the operator agrees to, and run `npm run wiki -- lint` again when you changed anything\./,
     );
     assert.match(
       text,
@@ -103,23 +101,6 @@ describe("the wiki-lint skill's judgement pass and the rules' Lint section", () 
     assert.match(
       section(skill(), "## 6. Check"),
       /Report what was fixed, what is open, and the research the gaps suggest\./,
-    );
-  });
-
-  test("the wiki rules call for judgement checks that change pages only as the operator agrees", () => {
-    const text = lint();
-
-    assert.match(
-      text,
-      /^2\. Judgement checks: contradictions between pages, findings that newer sources have overtaken, claims the cited sources don't make, concepts with no page, and gaps or questions worth researching next\./m,
-    );
-    assert.match(
-      text,
-      /These change pages only as the operator agrees: an overtaken or contradicted finding gets the markers in "Drafts and disputes", an unsupported claim is reworded to what its sources say, and a missing page or a gap stays open until a source fills it\./,
-    );
-    assert.match(
-      text,
-      /An agent-started lint runs both passes, fixes only what `--fix` fixes, and lists every other finding, judgement findings included, as open/,
     );
   });
 });

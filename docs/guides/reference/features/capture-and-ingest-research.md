@@ -39,7 +39,7 @@ Research you can find again. A report, a web page or pasted text becomes a sourc
 
 Each session opens with a summary of the wiki, from a `SessionStart` hook, so you can see what still needs ingesting. It also names the wiki's skills, to use for any work in it.
 
-Both skills check their work with `npm run wiki -- lint`, which belongs to [Keep the wiki sound](keep-the-wiki-sound.md). The [wiki's rules](../../../research/AGENTS.md) say what each step writes.
+Both skills check their work with `npm run wiki -- lint`, which belongs to [Keep the wiki sound](keep-the-wiki-sound.md). Capture's skill says what it writes, and the [wiki's rules](../../../research/AGENTS.md) what ingest writes.
 
 ## What you should see
 
