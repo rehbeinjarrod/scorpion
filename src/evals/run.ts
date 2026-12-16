@@ -287,6 +287,17 @@ function lowScore({ score, failedGraders }: Ran): string {
   return `it scored ${score}${failing}`;
 }
 
+type Regressed = { case: string; passes: number; runs: number };
+
+function annotations(regressed: Regressed[]): string {
+  return regressed
+    .map(
+      (r) =>
+        `::warning title=Eval regression::${r.case} passed ${r.passes} of ${r.runs} runs\n`,
+    )
+    .join("");
+}
+
 function today(): string {
   return new Date().toLocaleDateString("sv-SE");
 }
@@ -341,16 +352,17 @@ export async function runCases(
     .filter(matches(options.globs))
     .filter(({ evalCase }) => !options.stale || stale.has(evalCase.folder));
   const recorded: { case: string; score: number }[] = [];
+  const regressed: Regressed[] = [];
   const measured: { case: string; scores: number[]; mean: number }[] = [];
   const rerun: { case: string; reason: string }[] = [];
   const report = (exitCode: number): EvalsOutput => ({
     exitCode,
     stdout: `${JSON.stringify(
-      options.noRecord ? { measured, rerun } : { recorded, rerun },
+      options.noRecord ? { measured, rerun } : { recorded, regressed, rerun },
       null,
       2,
     )}\n`,
-    stderr: "",
+    stderr: env.GITHUB_ACTIONS === "true" ? annotations(regressed) : "",
   });
   if (picked.length === 0) return report(0);
   try {
@@ -392,6 +404,9 @@ export async function runCases(
     }
     ledger.cases[folder] = entryFor(hashed, outcome);
     recorded.push({ case: folder, score: outcome.score });
+    const { passes, runs } = outcome;
+    if (verdictOf(passes, runs) === "fail")
+      regressed.push({ case: folder, passes, runs });
     await writeLedger(root, ledger);
   };
   const passed: [HashedCase, Ran][] = [];
@@ -417,6 +432,5 @@ export async function runCases(
     }
     await settle(hashed, outcome);
   }
-  const failed = recorded.some((r) => ledger.cases[r.case]?.verdict === "fail");
-  return report(rerun.length > 0 || failed ? 1 : 0);
+  return report(rerun.length > 0 ? 1 : 0);
 }

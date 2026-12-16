@@ -1860,6 +1860,7 @@ describe("evals run", () => {
         { case: canary, score: 1 },
         { case: capture, score: 1 },
       ],
+      regressed: [],
       rerun: [],
     });
     assert.deepEqual(await stale(root).then((s) => s.map((c) => c.case)), [
@@ -2057,7 +2058,11 @@ describe("evals run", () => {
     const before = await readFile(join(root, "evals/ledger.json"), "utf8");
     const result = await run(root, ["--stale"]);
     assert.equal(result.exitCode, 0, result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout), { recorded: [], rerun: [] });
+    assert.deepEqual(JSON.parse(result.stdout), {
+      recorded: [],
+      regressed: [],
+      rerun: [],
+    });
     assert.deepEqual(await calls(root), []);
     assert.equal(
       await readFile(join(root, "evals/ledger.json"), "utf8"),
@@ -2151,7 +2156,7 @@ describe("evals run", () => {
     assert.ok("skills/wiki-query/SKILL.md" in plugin);
   });
 
-  test("records a case's passing runs and a verdict of fail below 3 of 3, beside the harness's score, and exits 1", async () => {
+  test("records a case's passing runs and a verdict of fail below 3 of 3, beside the harness's score, lists it as regressed and exits 0", async () => {
     const root = await makeRunRepo({
       [capture]: {
         score: 0.9,
@@ -2167,7 +2172,7 @@ describe("evals run", () => {
     });
     const captureHash = await hashOf(root, capture);
     const result = await run(root, ["--case", "wiki-capture/report"]);
-    assert.equal(result.exitCode, 1);
+    assert.equal(result.exitCode, 0, result.stderr);
     assert.equal(result.stderr, "");
     const cases = await ledgerCases(root);
     assert.deepEqual(cases[capture], {
@@ -2178,9 +2183,13 @@ describe("evals run", () => {
       costUsd: 0.5,
       date: localDate(),
     });
-    assert.deepEqual(JSON.parse(result.stdout).recorded[1], {
-      case: capture,
-      score: 0.9,
+    assert.deepEqual(JSON.parse(result.stdout), {
+      recorded: [
+        { case: canary, score: 1 },
+        { case: capture, score: 0.9 },
+      ],
+      regressed: [{ case: capture, passes: 2, runs: 3 }],
+      rerun: [],
     });
     assert.deepEqual((await check(root)).parsed.findings, []);
   });
@@ -2214,7 +2223,7 @@ describe("evals run", () => {
     );
   });
 
-  test("exits 1 on a verdict of fail even when the harness's score is 1", async () => {
+  test("records a verdict of fail even when the harness's score is 1, and exits 0", async () => {
     const root = await makeRunRepo({
       [capture]: {
         score: 1,
@@ -2222,12 +2231,62 @@ describe("evals run", () => {
       },
     });
     const result = await run(root, ["--case", "wiki-capture/report"]);
-    assert.equal(result.exitCode, 1);
+    assert.equal(result.exitCode, 0, result.stderr);
     const { passes, verdict } = (await ledgerCases(root))[capture] as Record<
       string,
       unknown
     >;
     assert.deepEqual({ passes, verdict }, { passes: 2, verdict: "fail" });
+  });
+
+  test("on GitHub Actions, prints a warning annotation for each regressed case, and none elsewhere", async () => {
+    const root = await makeRunRepo({
+      [capture]: failingRuns,
+      [answer]: {
+        graders: [
+          [{ name: "answered", passed: false }],
+          [{ name: "answered", passed: false }],
+          [],
+        ],
+      },
+      [trigger]: {},
+    });
+    const actions = await run(root, ["--all"], {
+      GITHUB_ACTIONS: "true",
+      GITHUB_SERVER_URL: "https://github.com",
+      GITHUB_REPOSITORY: "rehbeinjarrod/scorpion",
+      GITHUB_RUN_ID: "123",
+    });
+    assert.equal(actions.exitCode, 0, actions.stderr);
+    assert.equal(
+      actions.stderr,
+      `::warning title=Eval regression::${capture} passed 2 of 3 runs\n` +
+        `::warning title=Eval regression::${answer} passed 1 of 3 runs\n`,
+    );
+    assert.deepEqual(JSON.parse(actions.stdout).regressed, [
+      { case: capture, passes: 2, runs: 3 },
+      { case: answer, passes: 1, runs: 3 },
+    ]);
+    const local = await run(root, ["--all"]);
+    assert.equal(local.exitCode, 0, local.stderr);
+    assert.equal(local.stderr, "");
+    assert.equal(JSON.parse(local.stdout).regressed.length, 2);
+  });
+
+  test("exits 1 when a case is listed to rerun, beside a regressed case", async () => {
+    const root = await makeRunRepo({
+      [capture]: failingRuns,
+      [answer]: { partial: true },
+      [trigger]: {},
+    });
+    const result = await run(root, ["--all"]);
+    assert.equal(result.exitCode, 1);
+    const { regressed, rerun } = JSON.parse(result.stdout);
+    assert.deepEqual(regressed, [{ case: capture, passes: 2, runs: 3 }]);
+    assert.deepEqual(
+      rerun.map((r: { case: string }) => r.case),
+      [answer],
+    );
   });
 
   test("on a failed canary, runs nothing else, records nothing and exits 1", async () => {
@@ -2320,6 +2379,24 @@ describe("evals run", () => {
     assert.match(help, /repeat it to run every case any glob matches/);
   });
 
+  test("says in its help that a regressed case is only reported, and what fails a run", async () => {
+    const root = await makeTempFolder("evals-help");
+    const { stdout } = await run(root, ["--help"]);
+    const help = stdout.replace(/\s+/g, " ");
+    assert.match(
+      help,
+      /A regressed case, one with a verdict of fail, is listed under regressed and doesn't fail the run/,
+    );
+    assert.match(
+      help,
+      /Exits 1 only when the canary fails or a case is listed to rerun, whatever the verdicts/,
+    );
+    assert.match(
+      help,
+      /::warning title=Eval regression::<case> passed <passes> of <runs> runs/,
+    );
+  });
+
   test("keeps a case's result when its TMPDIR can't be removed", async () => {
     const root = await makeRunRepo({ [capture]: {} });
     await write(root, { "claude-results/wiki-capture__report.lock": "" });
@@ -2348,7 +2425,7 @@ describe("evals run", () => {
     const root = await makeRunRepo({ [capture]: failingRuns });
     const home = await makeTempFolder("evals-trace-home");
     const args = ["--case", "wiki-capture/report"];
-    assert.equal((await run(root, args, { HOME: home })).exitCode, 1);
+    assert.equal((await run(root, args, { HOME: home })).exitCode, 0);
     assert.equal(
       await traceOf(root, "canary/bash-works"),
       "trace of canary__bash-works\n",
@@ -2387,7 +2464,7 @@ describe("evals run", () => {
     const home = await makeTempFolder("evals-sealed-home");
     try {
       const args = ["--case", "wiki-capture/report"];
-      assert.equal((await run(root, args, { HOME: home })).exitCode, 1);
+      assert.equal((await run(root, args, { HOME: home })).exitCode, 0);
       assert.equal((await tempFoldersGiven(root)).length, 2);
       assert.deepEqual(await readdir(home), []);
       const traces = join(root, "evals/plugin/evals/results/traces");

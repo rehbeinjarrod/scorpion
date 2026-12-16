@@ -166,23 +166,14 @@
         {
           "file": "tests/evals.test.ts",
           "name": "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "records a case's passing runs and a verdict of fail below 3 of 3, beside the harness's score, and exits 1"
         }
       ],
-      "deletion": "`evals run` no longer leaving each case at the CLI's 3 runs, or no longer exiting 1 when a case passes fewer than 3 of its 3 runs",
+      "deletion": "`evals run` no longer leaving each case at the CLI's 3 runs",
       "mutation": [
         {
           "file": "src/evals/run.ts",
           "text": "    ...grants(evalCase),\n    \"--json\",",
           "replacement": "    ...grants(evalCase),\n    \"--runs\",\n    \"1\",\n    \"--json\","
-        },
-        {
-          "file": "src/evals/run.ts",
-          "text": "  const failed = recorded.some((r) => ledger.cases[r.case]?.verdict === \"fail\");",
-          "replacement": "  const failed = false;"
         }
       ],
       "evalCase": null
@@ -819,8 +810,8 @@
         },
         {
           "file": "src/evals/run.ts",
-          "text": "  return report(rerun.length > 0 || failed ? 1 : 0);",
-          "replacement": "  return report(failed ? 1 : 0);"
+          "text": "  return report(rerun.length > 0 ? 1 : 0);",
+          "replacement": "  return report(0);"
         }
       ],
       "evalCase": null
