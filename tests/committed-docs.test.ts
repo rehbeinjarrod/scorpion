@@ -4,7 +4,7 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { readFrontMatter } from "../src/markdown/front-matter.ts";
+import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
 import { feature } from "../src/schemas/feature.ts";
 import { bullet, section as markdownSection } from "./helpers/markdown.ts";
 
@@ -937,6 +937,81 @@ describe("committed docs", () => {
       assert.equal(
         building().split("**Enforcer**:\n")[1]?.split("\n")[1],
         "_Avoid_: guard, validator",
+      );
+    });
+
+    test("CONTEXT.md defines Passing run under Building the product", () =>
+      assertDefines(
+        "Passing run",
+        /^One run of an eval case in which every scored grader passed, deterministic and model-judged alike\.$/,
+      ));
+
+    test("CONTEXT.md defines Verdict under Building the product", () =>
+      assertDefines(
+        "Verdict",
+        /^An eval case's pass or fail, from how many of its runs were passing runs: it passes at 3 of 3, or at 4 or more of 5\. A case's score is a measurement and decides nothing\.$/,
+      ));
+
+    test("CONTEXT.md defines Regressed case under Building the product", () =>
+      assertDefines(
+        "Regressed case",
+        /^An eval case whose last verdict is fail\. An eval run reports it, and does not fail because of it\.$/,
+      ));
+  });
+
+  describe("REQ-0050, an eval run's verdicts", () => {
+    const path =
+      "docs/requirements/0050-an-eval-run-gives-each-case-a-verdict-and-fails-only-when-it-could-not-score.md";
+    const text = () => readFileSync(join(repoRoot, path), "utf8");
+    const criteria = () => markdownSection(text(), "## Acceptance criteria");
+
+    test("REQ-0050 is a draft requirement deriving from REQ-0023", () => {
+      const front = readFrontMatter(text());
+
+      assert.ok(front.ok, `${path}: ${front.ok || front.message}`);
+      assert.ok(isMapping(front.data), `${path}'s front matter isn't a map`);
+      assert.equal(front.data.id, "REQ-0050");
+      assert.equal(front.data.type, "requirement");
+      assert.equal(front.data.status, "draft");
+      assert.deepEqual(front.data["derives-from"], [
+        "0023-agent-judgement-is-evaluated-and-a-case-reruns-only-when-its-inputs-change.md",
+      ]);
+    });
+
+    test("REQ-0050 states its pass mark, that a regressed case is reported and doesn't fail the run, and that only a run that couldn't score fails", () => {
+      const lines = criteria().split("\n");
+      for (const says of [
+        /^- \[ \] Each eval case's verdict follows a pass mark stated where the eval command is documented\.$/,
+        /^- \[ \] A regressed case is reported by the eval run that found it\.$/,
+        /^- \[ \] A regressed case doesn't fail the eval run\.$/,
+        /^- \[ \] An eval run fails only when it couldn't score: the environment check failed, a case couldn't be scored, or the command refused\.$/,
+      ])
+        assert.ok(
+          lines.some((line) => says.test(line)),
+          `${path}'s acceptance criteria don't match ${says}`,
+        );
+    });
+  });
+
+  describe("the evals feature reference", () => {
+    const path = "docs/guides/reference/features/evaluate-the-skills.md";
+    const text = () =>
+      readFileSync(join(repoRoot, path), "utf8").replace(/\s+/g, " ");
+
+    test("the evals feature reference states the verdict rule", () =>
+      assert.match(
+        text(),
+        /its `verdict`, `pass` at 3 of 3 or at 4 or more of 5 and `fail` otherwise/,
+      ));
+
+    test("the evals feature reference says a regressed case doesn't fail a run, and what does", () => {
+      assert.match(
+        text(),
+        /A regressed case is reported and doesn't fail the run/,
+      );
+      assert.match(
+        text(),
+        /It exits 1 only when a case is listed to rerun or the canary failed, whatever the verdicts/,
       );
     });
   });

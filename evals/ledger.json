@@ -28,6 +28,7 @@
       "date": "2026-12-16",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49726888050"
     },
+    "evals/cases/spec-review/raises-a-baseline-finding": null,
     "evals/cases/wiki-capture/calls-the-guard": {
       "hash": "f234beaaef61e13fca3b20a40d05b588fc48b0843830b6206f0d7b9d3ca67a18",
       "model": "claude-sonnet-5-5",

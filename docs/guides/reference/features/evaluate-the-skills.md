@@ -103,6 +103,8 @@ tests:
   - file: tests/evals.test.ts
     name: "says in its help that a regressed case is only reported, and what fails a run"
   - file: tests/evals.test.ts
+    name: "says in its help that a case's verdict is pass at 3 of 3 or at 4 or more of 5"
+  - file: tests/evals.test.ts
     name: "keeps a case's earlier entry when its rerun fails on infrastructure"
   - file: tests/evals.test.ts
     name: "keeps what it recorded, and lists the rest to rerun, when the CLI can't start partway"

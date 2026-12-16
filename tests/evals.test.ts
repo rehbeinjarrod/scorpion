@@ -2588,6 +2588,13 @@ describe("evals run", () => {
     );
   });
 
+  test("says in its help that a case's verdict is pass at 3 of 3 or at 4 or more of 5", async () => {
+    const root = await makeTempFolder("evals-help");
+    const { stdout } = await run(root, ["--help"]);
+    const help = stdout.replace(/\s+/g, " ");
+    assert.match(help, /its verdict \(pass at 3 of 3 or at 4 or more of 5\)/);
+  });
+
   test("says in its help that a mixed case runs 2 more times, and how the entry covers all 5", async () => {
     const root = await makeTempFolder("evals-help");
     const { stdout } = await run(root, ["--help"]);
