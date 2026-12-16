@@ -13,7 +13,7 @@ import { homedir } from "node:os";
 import { dirname, join, matchesGlob, relative } from "node:path";
 import * as z from "zod";
 import type { EvalLedger } from "../schemas/eval-ledger.ts";
-import { casesFolder, type EvalCase } from "./cases.ts";
+import { canaryTag, casesFolder, type EvalCase } from "./cases.ts";
 import { evalState, writeLedger } from "./check.ts";
 import { reasonOf } from "./files.ts";
 import type { HashedCase } from "./hash.ts";
@@ -28,9 +28,13 @@ import {
   writeEvalPlugin,
 } from "./plugin.ts";
 import type { RepoFiles } from "./repo-files.ts";
-import { extraRuns, needsExtraRuns, verdictOf } from "./verdict.ts";
-
-export const canaryTag = "canary";
+import {
+  extraRuns,
+  givesVerdict,
+  needsExtraRuns,
+  verdictOf,
+  verdictRunsRule,
+} from "./verdict.ts";
 
 export const costCeilingUsd = 10;
 
@@ -481,6 +485,13 @@ export async function runCases(
     const outcome = await evaluateCase(hashed);
     if (!outcome.ok) {
       rerun.push({ case: hashed.evalCase.folder, reason: outcome.reason });
+      continue;
+    }
+    if (!options.noRecord && !givesVerdict(outcome.runs)) {
+      rerun.push({
+        case: hashed.evalCase.folder,
+        reason: `it ran ${outcome.runs} times, but ${verdictRunsRule}`,
+      });
       continue;
     }
     await settle(hashed, outcome);
