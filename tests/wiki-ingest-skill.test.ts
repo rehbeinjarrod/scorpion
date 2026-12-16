@@ -16,6 +16,7 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
   const filing = () => section(rules(), "## Filing and moves (PARA)");
   const markers = (heading: string) =>
     section(read(".claude/skills/wiki-markers/SKILL.md"), heading);
+  const filingCore = () => read(".claude/skills/wiki-filing/SKILL.md");
   const questions = (text: string) =>
     [...text.matchAll(/^\d\. \*\*(\w+)\*\*: /gm)].map(([, label]) => label);
   const step = (heading: string, label: string) =>
@@ -50,13 +51,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     assert.match(sort, /Unwatched, carry on without asking\./);
   });
 
-  test("the wiki rules say a watched ingest discusses the takeaways before writing", () => {
-    assert.match(
-      ingest(),
-      /When the ingest is watched, discuss the takeaways with the operator, and write nothing until they agree\./,
-    );
-  });
-
   test("an unwatched ingest marks every page it writes or changes as a draft", () => {
     const pick = section(skill(), "## 2. Pick the source");
     const watched = step("## 2. Pick the source", "Watched");
@@ -78,14 +72,10 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
   });
 
-  test("the wiki rules say an unwatched ingest, however started, writes drafts", () => {
+  test("an unwatched ingest, however started, writes drafts", () => {
     assert.match(
-      ingest(),
-      /Every other ingest, however it was started and by whom, is unwatched: it writes drafts/,
-    );
-    assert.match(
-      ingest(),
-      /An agent never asks to watch on its own behalf, and a scheduled or headless ingest is never watched\./,
+      section(skill(), "## 2. Pick the source"),
+      /An agent never asks to watch on its own behalf, and a scheduled or headless ingest is never watched, whatever its arguments say\./,
     );
     assert.match(
       drafts(),
@@ -102,8 +92,8 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
     assert.deepEqual(labels, ["no new material", "disputed", "update", "new"]);
     assert.match(
-      ingest(),
-      /Sort the source as \*\*new\*\*, an \*\*update\*\*, \*\*disputed\*\* or \*\*no new material\*\*\. A source with no new material is logged with its path under Skipped\./,
+      sort,
+      /- \*\*no new material\*\*: every finding is already on a page\. Skip to step 6 and log the source's path under Skipped\./,
     );
   });
 
@@ -120,11 +110,54 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     assert.match(ingest(), /File and write pages in PARA order\./);
   });
 
-  test("the ingest skill files a new page in PARA order: project, then area, then resource", () => {
-    const write = section(skill(), "## 4. Write pages");
+  test("the filing core files a new page in PARA order: project, then area, then resource", () => {
+    const order = section(filingCore(), "## Filing order");
 
-    assert.deepEqual(questions(write), ["Project", "Area", "Resource"]);
-    assert.match(write, /File each new page by the rules' filing order/);
+    assert.deepEqual(questions(order), ["Project", "Area", "Resource"]);
+    assert.match(
+      order,
+      /1\. \*\*Project\*\*: does it serve a live build objective\?/,
+    );
+    assert.match(
+      order,
+      /4\. Otherwise don't keep it, and say why, in the calling skill's record of what it left out\./,
+    );
+  });
+
+  test("the filing core writes a project's objective as one fixed link that never tracks progress", () => {
+    const objective = section(filingCore(), "## Objective");
+
+    assert.match(
+      objective,
+      /one fixed link to the build outcome it serves, and nothing else:/,
+    );
+    assert.match(objective, /a spec's GitHub issue URL/);
+    assert.match(
+      objective,
+      /a relative path from the page to a requirement, an ADR or a landed spec/,
+    );
+    assert.match(objective, /It never tracks progress towards the outcome/);
+  });
+
+  test("ingest calls the filing core to place each new page, and files no unwatched project without an objective", () => {
+    const sort = section(skill(), "## 3. Read and sort");
+
+    assert.match(
+      sort,
+      /Call the `wiki-filing` skill with the Skill tool to settle the folder of each new page you will write\./,
+    );
+    assert.match(
+      sort,
+      /Unwatched, file a new page in `projects\/` only when its objective already exists in the repo or on another project page\./,
+    );
+    assert.doesNotMatch(
+      skill(),
+      /the rules' filing order|the rules' "Objectives"/,
+    );
+  });
+
+  test("the ingest skill names no rules file", () => {
+    assert.doesNotMatch(skill(), /AGENTS\.md|CLAUDE\.md/);
   });
 
   test("ingest updates every related page with links in both directions", () => {

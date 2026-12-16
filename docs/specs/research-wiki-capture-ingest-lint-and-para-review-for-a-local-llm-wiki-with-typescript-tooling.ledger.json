@@ -319,22 +319,13 @@
         {
           "file": "tests/wiki-ingest-skill.test.ts",
           "name": "a watched ingest discusses the takeaways with the operator before writing"
-        },
-        {
-          "file": "tests/wiki-ingest-skill.test.ts",
-          "name": "the wiki rules say a watched ingest discusses the takeaways before writing"
         }
       ],
-      "deletion": "Deleting the ingest skill's or the wiki rules' step discussing takeaways with the operator before writing, when asked to watch",
+      "deletion": "Deleting the ingest skill's step discussing takeaways with the operator before writing, when asked to watch",
       "mutation": [
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
           "text": "Watched, discuss the takeaways with the operator now: the sort, the findings you would keep or skip, the pages you would write and change, and where each new page would be filed. Write nothing until they agree. ",
-          "replacement": ""
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": " When the ingest is watched, discuss the takeaways with the operator, and write nothing until they agree.",
           "replacement": ""
         }
       ],
@@ -396,10 +387,10 @@
         },
         {
           "file": "tests/wiki-ingest-skill.test.ts",
-          "name": "the wiki rules say an unwatched ingest, however started, writes drafts"
+          "name": "an unwatched ingest, however started, writes drafts"
         }
       ],
-      "deletion": "Deleting the wiki rules' or ingest skill's rule that an unwatched ingest marks every page it writes or changes as a draft",
+      "deletion": "Deleting the wiki rules' or ingest skill's rule that an unwatched ingest marks every page it writes or changes as a draft, or the ingest skill's rule that an ingest an agent, a schedule or a headless run starts is never watched",
       "mutation": [
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
@@ -412,9 +403,9 @@
           "replacement": "a watched"
         },
         {
-          "file": "docs/research/AGENTS.md",
-          "text": "is unwatched: it writes drafts, never waits",
-          "replacement": "is unwatched: it never waits"
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "An agent never asks to watch on its own behalf, and a scheduled or headless ingest is never watched, whatever its arguments say. ",
+          "replacement": ""
         }
       ],
       "evalCase": null
@@ -440,7 +431,7 @@
           "name": "ingest sorts each source as new, an update, disputed or no new material"
         }
       ],
-      "deletion": "Deleting or reordering the ingest skill's sort of each source as no new material, disputed, an update or new, or deleting the wiki rules' sort",
+      "deletion": "Deleting or reordering the ingest skill's sort of each source as no new material, disputed, an update or new",
       "mutation": [
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
@@ -451,11 +442,6 @@
           "file": ".claude/skills/wiki-ingest/SKILL.md",
           "text": "- **disputed**: contradicts a finding on a page;\n- **update**: confirms or extends pages;\n",
           "replacement": "- **update**: confirms or extends pages;\n- **disputed**: contradicts a finding on a page;\n"
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": "Sort the source as **new**, an **update**, **disputed** or **no new material**. ",
-          "replacement": ""
         }
       ],
       "evalCase": null
@@ -486,10 +472,14 @@
         },
         {
           "file": "tests/wiki-ingest-skill.test.ts",
-          "name": "the ingest skill files a new page in PARA order: project, then area, then resource"
+          "name": "the filing core files a new page in PARA order: project, then area, then resource"
+        },
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "ingest calls the filing core to place each new page, and files no unwatched project without an objective"
         }
       ],
-      "deletion": "Deleting or reordering the wiki rules' or the ingest skill's PARA filing order (project, then area, then resource), or the rules' Ingest step filing pages in PARA order",
+      "deletion": "Deleting or reordering the wiki rules' or the filing core's PARA filing order (project, then area, then resource), the ingest skill's call to the filing core for each new page, or the rules' Ingest step filing pages in PARA order",
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
@@ -502,14 +492,19 @@
           "replacement": "2. **Resource**: is it reference research worth keeping? Then `resources/`.\n3. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n"
         },
         {
-          "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": "1. **Project**: does it serve a live build objective? File it in `projects/` with that objective in `objective`, as one fixed link: the spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' \"Objectives\"). Never progress prose. Unwatched, file a page here only when an objective already exists in the repo or on another project page.\n2. **Area**: a standing domain of research with no end date? `areas/`.\n3. **Resource**: reference research worth keeping? `resources/`.\n",
+          "file": ".claude/skills/wiki-filing/SKILL.md",
+          "text": "1. **Project**: does it serve a live build objective? Then file it in `projects/`, with that objective in `objective`.\n2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n3. **Resource**: is it reference research worth keeping? Then `resources/`.\n",
           "replacement": ""
         },
         {
+          "file": ".claude/skills/wiki-filing/SKILL.md",
+          "text": "2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n3. **Resource**: is it reference research worth keeping? Then `resources/`.\n",
+          "replacement": "2. **Resource**: is it reference research worth keeping? Then `resources/`.\n3. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n"
+        },
+        {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": "2. **Area**: a standing domain of research with no end date? `areas/`.\n3. **Resource**: reference research worth keeping? `resources/`.\n",
-          "replacement": "2. **Resource**: reference research worth keeping? `resources/`.\n3. **Area**: a standing domain of research with no end date? `areas/`.\n"
+          "text": "Call the `wiki-filing` skill with the Skill tool to settle the folder of each new page you will write. ",
+          "replacement": ""
         },
         {
           "file": "docs/research/AGENTS.md",
@@ -865,7 +860,7 @@
         },
         {
           "file": "docs/research/AGENTS.md",
-          "text": "6. Run `npm run wiki -- lint` and fix what it finds on the pages this ingest touched.\n",
+          "text": "4. Run `npm run wiki -- lint` and fix what it finds on the pages this ingest touched.\n",
           "replacement": ""
         }
       ],
@@ -916,7 +911,7 @@
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
-          "text": " Run one ingest at a time, because the index and log are shared.",
+          "text": "Run one ingest at a time, because the index and log are shared. ",
           "replacement": ""
         },
         {

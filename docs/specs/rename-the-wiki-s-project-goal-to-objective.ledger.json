@@ -313,7 +313,7 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the wiki rules and the ingest, query, lint and review skills all define objective as one fixed link"
+          "name": "the wiki rules, the filing core and the query, lint and review skills all define objective as one fixed link"
         },
         {
           "file": "tests/committed-docs.test.ts",
@@ -385,19 +385,28 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the wiki rules and the ingest, query, lint and review skills all define objective as one fixed link"
+          "name": "the wiki rules, the filing core and the query, lint and review skills all define objective as one fixed link"
         },
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the promote skill defines objective as one fixed link and checks a project's objective before archiving it"
+        },
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "ingest calls the filing core to place each new page, and files no unwatched project without an objective"
         }
       ],
-      "deletion": "The ingest, query, lint, review or promote skill no longer defining objective as one fixed link, or the promote skill saying goal in place of objective",
+      "deletion": "The filing core the ingest skill calls, or the query, lint, review or promote skill, no longer defining objective as one fixed link, or the ingest or promote skill saying goal in place of objective",
       "mutation": [
         {
+          "file": ".claude/skills/wiki-filing/SKILL.md",
+          "text": "is one fixed link to the build outcome it serves",
+          "replacement": "is a link to the build outcome it serves"
+        },
+        {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": "with that objective in `objective`, as one fixed link",
-          "replacement": "with that goal in `goal`, as one fixed link"
+          "text": "only when its objective already exists",
+          "replacement": "only when its goal already exists"
         },
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
@@ -556,14 +565,14 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the wiki rules and the ingest, query, lint and review skills all define objective as one fixed link"
+          "name": "the wiki rules, the filing core and the query, lint and review skills all define objective as one fixed link"
         },
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the wiki's rules leave archiving a project whose objective is met or dropped to the operator's weekly review"
         }
       ],
-      "deletion": "The rules or the ingest, query, lint or review skill no longer defining objective as one fixed link, or the rules no longer leaving archiving a project whose objective is met or dropped to the weekly review",
+      "deletion": "The rules, the filing core the ingest skill calls, or the query, lint or review skill no longer defining objective as one fixed link, or the rules no longer leaving archiving a project whose objective is met or dropped to the weekly review",
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
@@ -571,9 +580,9 @@
           "replacement": "### Goals\n"
         },
         {
-          "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": "with that objective in `objective`, as one fixed link",
-          "replacement": "with that goal in `goal`, as one fixed link"
+          "file": ".claude/skills/wiki-filing/SKILL.md",
+          "text": "is one fixed link to the build outcome it serves",
+          "replacement": "is a link to the build outcome it serves"
         },
         {
           "file": ".claude/skills/wiki-query/SKILL.md",

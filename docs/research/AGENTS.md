@@ -2,7 +2,7 @@
 
 This folder is the **Research wiki**: a local-only knowledge base that researchers maintain from sources the operator curates. It follows Karpathy's LLM Wiki pattern ([LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)), and its pages are filed by actionability with PARA ([PARA](https://fortelabs.com/blog/para/)).
 
-This file holds the wiki's rules that bind every session, and what lint, the hooks and Obsidian read. Git tracks it and the Obsidian dashboard, `dashboard.base`, and nothing else here ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). The capture and lint skills, and the core skills they call, hold the rules they apply. The ingest, query, review and promote skills read this file once their guard, `wiki-guard`, has found the wiki.
+This file holds the wiki's rules that bind every session, and what lint, the hooks and Obsidian read. Git tracks it and the Obsidian dashboard, `dashboard.base`, and nothing else here ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). The capture, ingest and lint skills, and the core skills they call, hold the rules they apply. The query, review and promote skills read this file once their guard, `wiki-guard`, has found the wiki.
 
 Terms follow the glossary in [CONTEXT.md](../../CONTEXT.md). "Project" means the PARA category only; call scorpion "the product" or "the repo".
 
@@ -149,18 +149,16 @@ The `wiki-capture` skill registers a source.
 
 ### Ingest
 
-Compiles one captured source into pages. Run one ingest at a time, because the index and log are shared.
+Run one ingest at a time, because the index and log are shared. The `wiki-ingest` skill compiles one captured source into pages: it picks the source, settles whether the operator watches the ingest, and sorts the source, then:
 
-1. Read the source. When the ingest is watched, discuss the takeaways with the operator, and write nothing until they agree.
-2. Sort the source as **new**, an **update**, **disputed** or **no new material**. A source with no new material is logged with its path under Skipped.
-3. File and write pages in PARA order. Each finding keeps its primary-source link, and each page lists the source in `raw`.
-4. Update every related page the source confirms, contradicts or extends, with links in both directions. Mark contradictions; never overwrite a finding silently. Leave archived pages alone apart from a "See newer" line.
-5. Update the index and append an `ingest` log entry.
-6. Run `npm run wiki -- lint` and fix what it finds on the pages this ingest touched.
+1. File and write pages in PARA order. Each finding keeps its primary-source link, and each page lists the source in `raw`.
+2. Update every related page the source confirms, contradicts or extends, with links in both directions. Mark contradictions; never overwrite a finding silently. Leave archived pages alone apart from a "See newer" line.
+3. Update the index and append an `ingest` log entry.
+4. Run `npm run wiki -- lint` and fix what it finds on the pages this ingest touched.
 
 Done when every finding in the source is on a page or listed under Skipped, and lint is clean for the touched pages.
 
-An ingest is a **watched ingest** only when the operator asks to watch it: with a `watch` argument (`/wiki-ingest raw/x.md watch`), or in their own words to the agent that runs it. An agent never asks to watch on its own behalf, and a scheduled or headless ingest is never watched. A watched ingest writes `current` pages. Every other ingest, however it was started and by whom, is unwatched: it writes drafts, never waits for anyone, and the review can undo it (see "Drafts and disputes").
+An ingest is **watched** only when the operator asks to watch it. An agent never asks to watch on its own behalf, and a scheduled or headless ingest is never watched. Every other ingest is unwatched, and writes drafts.
 
 ### Query
 

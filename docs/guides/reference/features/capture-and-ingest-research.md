@@ -6,6 +6,7 @@ tags: [feature, research]
 entry-points:
   - .claude/skills/wiki-capture/SKILL.md
   - .claude/skills/wiki-ingest/SKILL.md
+  - .claude/skills/wiki-filing/SKILL.md
   - .claude/settings.json SessionStart node scripts/wiki.ts hook summary
 tests:
   - file: tests/wiki-capture-skill.test.ts
@@ -20,6 +21,8 @@ tests:
     name: "an unwatched ingest marks every page it writes or changes as a draft"
   - file: tests/wiki-ingest-skill.test.ts
     name: "ingest updates every related page with links in both directions"
+  - file: tests/wiki-ingest-skill.test.ts
+    name: "ingest calls the filing core to place each new page, and files no unwatched project without an objective"
   - file: tests/wiki-hook.test.ts
     name: "reports sources awaiting ingest, draft and disputed counts and the last five log headings"
   - file: tests/wiki-obsidian.test.ts
@@ -39,7 +42,7 @@ Research you can find again. A report, a web page or pasted text becomes a sourc
 
 Each session opens with a summary of the wiki, from a `SessionStart` hook, so you can see what still needs ingesting. It also names the wiki's skills, to use for any work in it.
 
-Both skills check their work with `npm run wiki -- lint`, which belongs to [Keep the wiki sound](keep-the-wiki-sound.md). Capture's skill says what it writes, and the [wiki's rules](../../../research/AGENTS.md) what ingest writes.
+Both skills check their work with `npm run wiki -- lint`, which belongs to [Keep the wiki sound](keep-the-wiki-sound.md). Each skill says what it writes. Ingest settles the folder of each new page by calling `wiki-filing`, a core skill hidden from the menu that holds the PARA filing order and the form of a project's `objective`.
 
 ## What you should see
 

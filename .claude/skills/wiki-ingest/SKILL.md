@@ -12,8 +12,6 @@ Compile one captured source into pages. Every finding in the source ends up on a
 
 Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.
 
-Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
-
 ## 2. Pick the source
 
 The arguments are `$ARGUMENTS`: the source, and `watch` when the operator asks to watch this ingest.
@@ -39,20 +37,15 @@ Sort the source as the first of these that applies:
 - **update**: confirms or extends pages;
 - **new**: covers only subjects no page covers yet.
 
+Then place each finding on a page you will change, or on a new page: a `source-summary` page for the source, plus a page of its own for each concept, entity or comparison the source adds to (extend an existing page rather than writing a second on one subject). Call the `wiki-filing` skill with the Skill tool to settle the folder of each new page you will write. Unwatched, file a new page in `projects/` only when its objective already exists in the repo or on another project page. The source-summary goes in the folder of the page it adds most to.
+
 Watched, discuss the takeaways with the operator now: the sort, the findings you would keep or skip, the pages you would write and change, and where each new page would be filed. Write nothing until they agree. Unwatched, carry on without asking.
 
 Done when every finding in the source is placed on a page you will write or change, or listed for Skipped with a reason.
 
 ## 4. Write pages
 
-Write a `source-summary` page for the source, plus a page of its own for each concept, entity or comparison the source adds to (extend an existing page rather than writing a second on one subject). The source-summary goes in the folder of the page it adds most to. Start each new page from `docs/templates/docs/wiki-page.md`, named in kebab-case after its title, with today in `date`.
-
-File each new page by the rules' filing order, asking in turn:
-
-1. **Project**: does it serve a live build objective? File it in `projects/` with that objective in `objective`, as one fixed link: the spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' "Objectives"). Never progress prose. Unwatched, file a page here only when an objective already exists in the repo or on another project page.
-2. **Area**: a standing domain of research with no end date? `areas/`.
-3. **Resource**: reference research worth keeping? `resources/`.
-4. Otherwise it is skipped, with a reason.
+Write the pages step 3 placed. Start each new page from `docs/templates/docs/wiki-page.md`, in the folder step 3 settled, named in kebab-case after its title, with today in `date`, and a project's `objective` as the `wiki-filing` skill says.
 
 On every page this ingest writes or changes, apart from archived pages:
 

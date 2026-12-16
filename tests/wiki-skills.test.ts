@@ -14,7 +14,7 @@ const modelStartable = [
 ];
 const operatorOnly = ["wiki-promote", "wiki-review"];
 const guard = "wiki-guard";
-const cores = [guard, "wiki-markers"];
+const cores = [guard, "wiki-filing", "wiki-markers"];
 
 function skillText(name: string): Promise<string> {
   return readFile(new URL(`${name}/SKILL.md`, skills), "utf8");
