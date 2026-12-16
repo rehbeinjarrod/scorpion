@@ -5,6 +5,7 @@ date: 2026-12-08
 tags: [feature, specs]
 entry-points:
   - .claude/skills/spec-review/SKILL.md
+  - .claude/skills/review-ledger/SKILL.md
   - npm run specs -- check
   - npm run specs -- pinned
   - npm run specs -- closure
@@ -47,6 +48,8 @@ Proof that a built spec does what it asked and that tests pin its stories, then 
 ## How to use it
 
 On a clean, up-to-date `main`, run `/spec-review <issue number>`. Only the operator can start it. Fix or waive what it finds and run it again, until it opens a closure PR for you to merge. The [specs rules](../../../specs/AGENTS.md) define the review and its outcomes.
+
+On a closed spec, `/spec-review <issue number>` reviews its landed ledger again instead, against everything since the ledger last changed. It calls `review-ledger`, a core skill hidden from the menu, which rewrites the rows the change moves, class changes included, each with its reason, runs `specs check` and `specs pinned` on the ledger, and opens each row it leaves unpinned as a `ready-for-agent` issue. It leaves the ledger uncommitted for you. After an implement, agents call `review-ledger` the same way on each ledger `npm run specs -- touched` lists.
 
 The checks behind it also run alone:
 
