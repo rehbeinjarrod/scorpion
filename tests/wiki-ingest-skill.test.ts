@@ -8,7 +8,7 @@ import { bullet, section } from "./helpers/markdown.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
-describe("the wiki-ingest skill and the rules' Ingest section", () => {
+describe("the wiki-ingest skill, its cores and the rules' Ingest section", () => {
   const skill = () => read(".claude/skills/wiki-ingest/SKILL.md");
   const rules = () => read("docs/research/AGENTS.md");
   const ingest = () => section(rules(), "### Ingest");
@@ -107,7 +107,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
       filing(),
       /4\. Otherwise don't keep it: list the material under Skipped\./,
     );
-    assert.match(ingest(), /File and write pages in PARA order\./);
   });
 
   test("the filing core files a new page in PARA order: project, then area, then resource", () => {
@@ -168,10 +167,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
       /\*\*Links in both directions\.\*\* Each page this ingest writes links, under Related, every page the source confirms, contradicts or extends, and each of those links back, apart from archived pages\./,
     );
     assert.match(link, /Done when every related page links back/);
-    assert.match(
-      ingest(),
-      /Update every related page the source confirms, contradicts or extends, with links in both directions\./,
-    );
   });
 
   test("a contradicted finding gets a dated Disputed line naming the newer source", () => {
@@ -185,9 +180,22 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
     assert.match(
       section(skill(), "## 5. Link and mark"),
-      /neither plainly wins: `> Disputed YYYY-MM-DD: \[newer source\]\(https:\/\/…\) says …`/,
+      /Disputed when neither plainly wins\./,
     );
-    assert.match(ingest(), /never overwrite a finding silently/);
+    assert.match(
+      section(skill(), "## 5. Link and mark"),
+      /Never overwrite a finding silently\./,
+    );
+  });
+
+  test("ingest calls the markers core to mark each contradicted finding, and writes no marker line itself", () => {
+    const link = section(skill(), "## 5. Link and mark");
+
+    assert.match(
+      link,
+      /For each finding the source contradicts, call the `wiki-markers` skill with the Skill tool and mark the finding as it says:/,
+    );
+    assert.doesNotMatch(skill(), /> Disputed YYYY-MM-DD|> Superseded by \[/);
   });
 
   test("a finding a newer source plainly replaces gets a Superseded by line", () => {
@@ -201,7 +209,7 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
     assert.match(
       section(skill(), "## 5. Link and mark"),
-      /the newer source plainly replaces it, .*: `> Superseded by \[newer source\]\(https:\/\/…\) on YYYY-MM-DD: …`/,
+      /Superseded when the newer source plainly replaces it, because it says the old finding is out of date or is a later version from the same author;/,
     );
   });
 
@@ -213,10 +221,6 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     assert.match(
       filing(),
       /Archived pages are point-in-time records\. Nothing changes them except a "See newer" line linking the page that replaces them/,
-    );
-    assert.match(
-      ingest(),
-      /Leave archived pages alone apart from a "See newer" line\./,
     );
   });
 
@@ -230,11 +234,48 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
       /Fix every finding that names a file this ingest wrote or changed, the index and log included, and run it again\./,
     );
     assert.match(check, /Done when lint reports nothing on those files\./);
+  });
+
+  test("ingest gives each new page one of the six kinds it writes", () => {
+    const write = section(skill(), "## 4. Write pages");
+    const kinds = [...write.matchAll(/^- `([a-z-]+)`: /gm)].map(
+      ([, kind]) => kind,
+    );
+
+    assert.deepEqual(kinds, [
+      "source-summary",
+      "concept",
+      "entity",
+      "comparison",
+      "overview",
+      "synthesis",
+    ]);
+    assert.match(
+      write,
+      /- `synthesis`: a conclusion drawn across several sources\./,
+    );
+  });
+
+  test("ingest lists each source in raw as a plain path and links it from the Sources section", () => {
+    assert.match(
+      section(skill(), "## 4. Write pages"),
+      /`raw` lists this source as a plain path relative to the page \(`\.\.\/raw\/…`\), not a link, alongside the sources already there, and the Sources section links each source in `raw`, so they are clickable\./,
+    );
+  });
+
+  test("the rules' Ingest section names the skill and keeps none of its steps", () => {
     assert.match(
       ingest(),
-      /Run `npm run wiki -- lint` and fix what it finds on the pages this ingest touched\./,
+      /The `wiki-ingest` skill compiles one captured source into pages\./,
     );
-    assert.match(ingest(), /lint is clean for the touched pages/);
+    assert.doesNotMatch(
+      ingest(),
+      /File and write pages|links in both directions|Mark contradictions|append an `ingest` log entry|Done when/,
+    );
+    assert.doesNotMatch(
+      rules(),
+      /Ingest takes a source's line out of the queue|Page kinds:|Keep `raw` as plain paths/,
+    );
   });
 
   test("ingests run one at a time, and background research agents only capture", () => {

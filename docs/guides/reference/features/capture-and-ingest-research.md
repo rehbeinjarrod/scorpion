@@ -42,7 +42,7 @@ Research you can find again. A report, a web page or pasted text becomes a sourc
 
 Each session opens with a summary of the wiki, from a `SessionStart` hook, so you can see what still needs ingesting. It also names the wiki's skills, to use for any work in it.
 
-Both skills check their work with `npm run wiki -- lint`, which belongs to [Keep the wiki sound](keep-the-wiki-sound.md). Each skill says what it writes. Ingest settles the folder of each new page by calling `wiki-filing`, a core skill hidden from the menu that holds the PARA filing order and the form of a project's `objective`.
+Both skills check their work with `npm run wiki -- lint`, which belongs to [Keep the wiki sound](keep-the-wiki-sound.md). Each skill says what it writes. Ingest settles the folder of each new page by calling `wiki-filing`, a core skill hidden from the menu that holds the PARA filing order and the form of a project's `objective`. It marks a finding a newer source contradicts by calling `wiki-markers`, the core that holds the Disputed and Superseded lines.
 
 ## What you should see
 

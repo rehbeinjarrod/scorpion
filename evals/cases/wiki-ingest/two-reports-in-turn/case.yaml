@@ -19,9 +19,5 @@ execution:
   timeout_seconds: 1800
 inputs:
   - evals/fixtures/wiki
-  - docs/research/AGENTS.md
-  - docs/architecture/AGENTS.md
-  - docs/templates/docs/research-report.md
-  - docs/templates/docs/research-clipping-clipper.json
   - docs/templates/docs/wiki-page.md
-cores: [wiki-guard, wiki-filing]
+cores: [wiki-guard, wiki-filing, wiki-markers]

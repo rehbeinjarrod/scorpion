@@ -49,7 +49,7 @@ Start every page from [the wiki page template](../templates/docs/wiki-page.md). 
 | Property | Holds |
 |---|---|
 | `type` | Always `wiki` |
-| `kind` | What sort of page it is (below) |
+| `kind` | What sort of page it is: `source-summary`, `concept`, `entity`, `comparison`, `overview` or `synthesis`, which ingest writes, or `answer`, a query answer filed back into the wiki (see [Query](#query)) |
 | `status` | `draft`, `current`, `disputed` or `superseded` (see "Drafts and disputes" below) |
 | `date`, `updated` | When the page was first written and when it last changed |
 | `sources` | The primary-source URLs behind its findings |
@@ -58,18 +58,6 @@ Start every page from [the wiki page template](../templates/docs/wiki-page.md). 
 | `promoted-to` | The committed docs its findings became |
 | `archived` | Archives only, and required there: the date it moved to the archive |
 | `tags` | Free-form tags |
-
-Page kinds:
-
-- `source-summary`: what one source says.
-- `concept`: one idea, across every source that bears on it.
-- `entity`: one named thing, such as a tool, standard, product or organisation.
-- `comparison`: options set side by side.
-- `overview`: a map of a subject that links the pages on it.
-- `synthesis`: a conclusion drawn across several sources.
-- `answer`: a query answer filed back into the wiki (see [Query](#query)).
-
-Every finding keeps its primary-source link. Keep `raw` as plain paths, and link the same sources from the page's Sources section so they are clickable.
 
 ### Objectives
 
@@ -125,7 +113,7 @@ Committed docs outside the wiki (the Markdown files git tracks or would track) n
 
 ## Index
 
-`index.md` has one section per PARA folder, then "Sources awaiting ingest". One line per page: its link, a one-sentence summary and its kind. One line per source awaiting ingest: its link. Ingest takes a source's line out of the queue.
+`index.md` has one section per PARA folder, then "Sources awaiting ingest". One line per page: its link, a one-sentence summary and its kind. One line per source awaiting ingest: its link.
 
 ## Log
 
@@ -149,14 +137,7 @@ The `wiki-capture` skill registers a source.
 
 ### Ingest
 
-Run one ingest at a time, because the index and log are shared. The `wiki-ingest` skill compiles one captured source into pages: it picks the source, settles whether the operator watches the ingest, and sorts the source, then:
-
-1. File and write pages in PARA order. Each finding keeps its primary-source link, and each page lists the source in `raw`.
-2. Update every related page the source confirms, contradicts or extends, with links in both directions. Mark contradictions; never overwrite a finding silently. Leave archived pages alone apart from a "See newer" line.
-3. Update the index and append an `ingest` log entry.
-4. Run `npm run wiki -- lint` and fix what it finds on the pages this ingest touched.
-
-Done when every finding in the source is on a page or listed under Skipped, and lint is clean for the touched pages.
+Run one ingest at a time, because the index and log are shared. The `wiki-ingest` skill compiles one captured source into pages.
 
 An ingest is **watched** only when the operator asks to watch it. An agent never asks to watch on its own behalf, and a scheduled or headless ingest is never watched. Every other ingest is unwatched, and writes drafts.
 
