@@ -479,7 +479,7 @@
           "name": "ingest calls the filing core to place each new page, and files no unwatched project without an objective"
         }
       ],
-      "deletion": "Deleting or reordering the wiki rules' or the filing core's PARA filing order (project, then area, then resource), the ingest skill's call to the filing core for each new page, or the rules' Ingest step filing pages in PARA order",
+      "deletion": "Deleting or reordering the wiki rules' or the filing core's PARA filing order (project, then area, then resource), or the ingest skill's call to the filing core for each new page",
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
@@ -504,11 +504,6 @@
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
           "text": "Call the `wiki-filing` skill with the Skill tool to settle the folder of each new page you will write. ",
-          "replacement": ""
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": "File and write pages in PARA order. ",
           "replacement": ""
         }
       ],
@@ -558,16 +553,11 @@
           "name": "ingest updates every related page with links in both directions"
         }
       ],
-      "deletion": "Deleting the ingest skill's or the wiki rules' step updating related pages with links in both directions",
+      "deletion": "Deleting the ingest skill's step updating related pages with links in both directions",
       "mutation": [
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
           "text": "**Links in both directions.** Each page this ingest writes links, under Related, every page the source confirms, contradicts or extends, and each of those links back, apart from archived pages. ",
-          "replacement": ""
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": "Update every related page the source confirms, contradicts or extends, with links in both directions. ",
           "replacement": ""
         }
       ],
@@ -632,9 +622,13 @@
         {
           "file": "tests/wiki-ingest-skill.test.ts",
           "name": "a contradicted finding gets a dated Disputed line naming the newer source"
+        },
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "ingest calls the markers core to mark each contradicted finding, and writes no marker line itself"
         }
       ],
-      "deletion": "Deleting the markers skill's or the ingest skill's disputed marker, a dated line naming the newer source, or the rules' Ingest step never overwriting a finding silently",
+      "deletion": "Deleting the markers skill's disputed marker, a dated line naming the newer source, or its rule never to overwrite a finding silently, or the ingest skill's call to the markers skill for each contradicted finding",
       "mutation": [
         {
           "file": ".claude/skills/wiki-markers/SKILL.md",
@@ -642,13 +636,13 @@
           "replacement": ", and set the page to `disputed`.\n"
         },
         {
-          "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": "- neither plainly wins: `> Disputed YYYY-MM-DD: [newer source](https://…) says …`, and the page's status becomes `disputed` (`draft` when unwatched).\n",
+          "file": ".claude/skills/wiki-markers/SKILL.md",
+          "text": " Never overwrite a finding silently: the old finding stays, and its marker says what bears on it.",
           "replacement": ""
         },
         {
-          "file": "docs/research/AGENTS.md",
-          "text": "; never overwrite a finding silently",
+          "file": ".claude/skills/wiki-ingest/SKILL.md",
+          "text": "**Contradictions.** For each finding the source contradicts, call the `wiki-markers` skill with the Skill tool and mark the finding as it says.\n",
           "replacement": ""
         }
       ],
@@ -673,18 +667,22 @@
         {
           "file": "tests/wiki-ingest-skill.test.ts",
           "name": "a finding a newer source plainly replaces gets a Superseded by line"
+        },
+        {
+          "file": "tests/wiki-ingest-skill.test.ts",
+          "name": "ingest calls the markers core to mark each contradicted finding, and writes no marker line itself"
         }
       ],
-      "deletion": "Deleting the markers skill's or the ingest skill's \"Superseded by …\" marker",
+      "deletion": "Deleting the markers skill's \"Superseded by …\" marker, or the ingest skill's call to the markers skill for each contradicted finding",
       "mutation": [
         {
           "file": ".claude/skills/wiki-markers/SKILL.md",
-          "text": "When a newer source plainly replaces a finding, keep it and add a dated line beneath it:\n\n```markdown\n> Superseded by [newer source](https://…) on YYYY-MM-DD: …\n```\n",
+          "text": "When a newer source plainly replaces a finding, because it says the finding is out of date or is a later version from the same author, keep it and add a dated line beneath it:\n\n```markdown\n> Superseded by [newer source](https://…) on YYYY-MM-DD: …\n```\n",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
-          "text": "- the newer source plainly replaces it, because it says the old finding is out of date or is a later version from the same author: `> Superseded by [newer source](https://…) on YYYY-MM-DD: …`;\n",
+          "text": "**Contradictions.** For each finding the source contradicts, call the `wiki-markers` skill with the Skill tool and mark the finding as it says.\n",
           "replacement": ""
         }
       ],
@@ -721,11 +719,6 @@
         {
           "file": "docs/research/AGENTS.md",
           "text": "Archived pages are point-in-time records. Nothing changes them except a \"See newer\" line linking the page that replaces them, and a move repointing a link to the page that moved.\n\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": " Leave archived pages alone apart from a \"See newer\" line.",
           "replacement": ""
         }
       ],
@@ -851,16 +844,11 @@
           "name": "ingest lints the pages it touched before finishing"
         }
       ],
-      "deletion": "Deleting the ingest skill's or the wiki rules' step linting the pages it touched before finishing",
+      "deletion": "Deleting the ingest skill's step linting the pages it touched before finishing",
       "mutation": [
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
           "text": "Run `npm run wiki -- lint`. Fix every finding that names a file this ingest wrote or changed, the index and log included, and run it again. ",
-          "replacement": ""
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": "4. Run `npm run wiki -- lint` and fix what it finds on the pages this ingest touched.\n",
           "replacement": ""
         }
       ],

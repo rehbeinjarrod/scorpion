@@ -18,7 +18,7 @@ When a newer source contradicts a finding and neither plainly wins, keep the fin
 
 ## Superseded finding
 
-When a newer source plainly replaces a finding, keep it and add a dated line beneath it:
+When a newer source plainly replaces a finding, because it says the finding is out of date or is a later version from the same author, keep it and add a dated line beneath it:
 
 ```markdown
 > Superseded by [newer source](https://…) on YYYY-MM-DD: …

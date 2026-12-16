@@ -45,12 +45,19 @@ Done when every finding in the source is placed on a page you will write or chan
 
 ## 4. Write pages
 
-Write the pages step 3 placed. Start each new page from `docs/templates/docs/wiki-page.md`, in the folder step 3 settled, named in kebab-case after its title, with today in `date`, and a project's `objective` as the `wiki-filing` skill says.
+Write the pages step 3 placed. Start each new page from `docs/templates/docs/wiki-page.md`, in the folder step 3 settled, named in kebab-case after its title, with today in `date`, and a project's `objective` as the `wiki-filing` skill says. Set its `kind` to what it is:
+
+- `source-summary`: what one source says.
+- `concept`: one idea, across every source that bears on it.
+- `entity`: one named thing, such as a tool, standard, product or organisation.
+- `comparison`: options set side by side.
+- `overview`: a map of a subject that links the pages on it.
+- `synthesis`: a conclusion drawn across several sources.
 
 On every page this ingest writes or changes, apart from archived pages:
 
 - Each finding links its **primary source**, the URL the finding comes from (for a report, the URL the report cites, not the report): `… ([source](https://…))`.
-- `sources` lists those URLs, `raw` lists this source by its path relative to the page (`../raw/…`) alongside the sources already there, and the Sources section links each source in `raw`.
+- `sources` lists those URLs. `raw` lists this source as a plain path relative to the page (`../raw/…`), not a link, alongside the sources already there, and the Sources section links each source in `raw`, so they are clickable.
 - Every number, date and quotation anywhere in the page's prose, the lead and Related included, appears word for word in a source the page lists in `raw`, because lint checks each one. Name a figure from a source the page doesn't cite in words instead.
 - `updated` is today, and `status` is `current` or `draft` as step 2 settled, or `disputed` where step 5 marks a contradiction. Unwatched, `draft` wins even over `disputed`; the Disputed line in the body tells the review to accept the page as `disputed`, not `current`. A page that was already a `draft` stays one, so an earlier unwatched ingest still gets its review.
 
@@ -60,12 +67,7 @@ Done when every finding from step 3 is on a page with its primary source.
 
 **Links in both directions.** Each page this ingest writes links, under Related, every page the source confirms, contradicts or extends, and each of those links back, apart from archived pages. Links are relative to the page holding them.
 
-**Contradictions.** Keep the contradicted finding exactly as it is and add a line beneath it, dated today, whose link names the newer primary source:
-
-- the newer source plainly replaces it, because it says the old finding is out of date or is a later version from the same author: `> Superseded by [newer source](https://…) on YYYY-MM-DD: …`;
-- neither plainly wins: `> Disputed YYYY-MM-DD: [newer source](https://…) says …`, and the page's status becomes `disputed` (`draft` when unwatched).
-
-Add this source to the page's `raw` and the newer URL to its `sources`, so lint can check the line.
+**Contradictions.** For each finding the source contradicts, call the `wiki-markers` skill with the Skill tool and mark the finding as it says.
 
 **Archived pages** the source overtakes stay as they are apart from one line beneath their title, linking the live page that now carries their subject: `See newer: [Title](../folder/page.md)`. Their front matter, status and findings stay untouched.
 
