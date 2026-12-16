@@ -162,21 +162,14 @@
       "story": 10,
       "class": "test",
       "clause": 2,
-      "tests": [
-        {
-          "file": "tests/evals.test.ts",
-          "name": "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
-        }
-      ],
+      "tests": [],
       "deletion": "`evals run` no longer leaving each case at the CLI's 3 runs",
-      "mutation": [
-        {
-          "file": "src/evals/run.ts",
-          "text": "    ...grants(evalCase),\n    \"--json\",",
-          "replacement": "    ...grants(evalCase),\n    \"--runs\",\n    \"1\",\n    \"--json\","
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/505",
+        "story": 3
+      }
     },
     {
       "story": 11,

@@ -6,6 +6,7 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
 import { feature } from "../src/schemas/feature.ts";
+import { storyLedger } from "../src/schemas/ledger.ts";
 import { bullet, section as markdownSection } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -1013,6 +1014,20 @@ describe("committed docs", () => {
         text(),
         /It exits 1 only when a case is listed to rerun or the canary failed, whatever the verdicts/,
       );
+    });
+  });
+
+  test("the Eval layer ledger's story 10 row names #505 story 3 as its successor", () => {
+    const path = "docs/specs/eval-layer.ledger.json";
+    const { rows } = storyLedger.parse(
+      JSON.parse(readFileSync(join(repoRoot, path), "utf8")),
+    );
+    const row = rows.find((r) => r.story === 10);
+
+    assert.ok(row, `${path} has no story 10 row`);
+    assert.deepEqual(row.supersededBy, {
+      issue: "https://github.com/rehbeinjarrod/scorpion/issues/505",
+      story: 3,
     });
   });
 
