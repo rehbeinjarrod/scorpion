@@ -166,7 +166,14 @@ Commands:
           rerun. Every other case's entry gets its hash, the models, the CLI
           version, its runs, its passes (runs in which every scored grader
           passed), its verdict (pass at 3 of 3 or at 4 or more of 5), score
-          and costUsd, today's date, and where it ran: the Actions run URL on GitHub Actions, or local. Prints JSON
+          and costUsd, today's date, and where it ran: the Actions run URL on GitHub Actions, or local.
+          Each case but the canary runs 3 times, the CLI's default; when 1
+          or 2 of the 3 are passing runs, it runs claude again with the same
+          flags and --runs 2, and the entry covers all 5: its runs and passes
+          count both calls, its costUsd is their sum and its score the mean
+          of all 5 runs' scores. When those 2 extra runs fail as above, the
+          case keeps its entry unchanged and is listed to rerun. With
+          --no-record it never adds runs. Prints JSON
           recorded, each with its case and score, regressed, each with its
           case, passes and runs, and rerun, each with its case and reason.
           A regressed case, one with a verdict of fail, is listed under

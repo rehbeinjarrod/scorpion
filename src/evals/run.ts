@@ -28,7 +28,7 @@ import {
   writeEvalPlugin,
 } from "./plugin.ts";
 import type { RepoFiles } from "./repo-files.ts";
-import { verdictOf } from "./verdict.ts";
+import { extraRuns, needsExtraRuns, verdictOf } from "./verdict.ts";
 
 export const canaryTag = "canary";
 
@@ -95,7 +95,27 @@ type Ran = {
   costUsd: number;
 };
 
-type Outcome = Ran | { ok: false; reason: string };
+type Failed = { ok: false; reason: string };
+
+type Outcome = Ran | Failed;
+
+type Counted = Omit<Ran, "failedGraders">;
+
+function meanOf(scores: number[]): number {
+  return scores.reduce((sum, score) => sum + score, 0) / scores.length;
+}
+
+function merged(first: Ran, extra: Ran): Counted {
+  const scores = [...first.scores, ...extra.scores];
+  return {
+    ok: true,
+    score: meanOf(scores),
+    scores,
+    runs: first.runs + extra.runs,
+    passes: first.passes + extra.passes,
+    costUsd: first.costUsd + extra.costUsd,
+  };
+}
 
 function readOutcome(stdout: string): Outcome {
   let parsed: z.infer<typeof evalResult>;
@@ -230,6 +250,7 @@ async function runCase(
   ledger: EvalLedger,
   options: RunOptions,
   runs: number | undefined,
+  maxCostUsd: number,
   env: NodeJS.ProcessEnv,
   plugin: { hooks: EvalPluginHooks; files: RepoFiles },
 ): Promise<Outcome> {
@@ -240,7 +261,6 @@ async function runCase(
     caseName(evalCase.folder),
     evalCase.file,
   );
-  const maxCostUsd = costCeilingUsd * (runs ?? 1);
   const args = [
     "plugin",
     "eval",
@@ -377,10 +397,42 @@ export async function runCases(
     );
   await rm(join(root, evalPluginFolder), { recursive: true, force: true });
   const plugin = { hooks: inputs.pluginHooks, files };
-  const evaluate = (hashed: HashedCase, runs: number | undefined) =>
-    runCase(root, hashed.evalCase, ledger, options, runs, claudeEnv, plugin);
+  const evaluate = (
+    hashed: HashedCase,
+    runs: number | undefined,
+    maxCostUsd: number,
+  ) =>
+    runCase(
+      root,
+      hashed.evalCase,
+      ledger,
+      options,
+      runs,
+      maxCostUsd,
+      claudeEnv,
+      plugin,
+    );
+  const evaluateCase = async (
+    hashed: HashedCase,
+  ): Promise<Counted | Failed> => {
+    const maxCostUsd = costCeilingUsd * (options.runs ?? 1);
+    const first = await evaluate(hashed, options.runs, maxCostUsd);
+    if (
+      !first.ok ||
+      options.noRecord ||
+      !needsExtraRuns(first.passes, first.runs)
+    )
+      return first;
+    const extra = await evaluate(hashed, extraRuns, maxCostUsd);
+    if (!extra.ok)
+      return {
+        ok: false,
+        reason: `in its ${extraRuns} extra runs: ${extra.reason}`,
+      };
+    return merged(first, extra);
+  };
 
-  const entryFor = (hashed: HashedCase, outcome: Ran) => ({
+  const entryFor = (hashed: HashedCase, outcome: Counted) => ({
     hash: hashed.hash,
     model: ledger.model,
     judgeModel: ledger.judgeModel,
@@ -393,13 +445,14 @@ export async function runCases(
     date: today(),
     ranOn: ranOn(env),
   });
-  const settle = async (hashed: HashedCase, outcome: Ran): Promise<void> => {
+  const settle = async (
+    hashed: HashedCase,
+    outcome: Counted,
+  ): Promise<void> => {
     const folder = hashed.evalCase.folder;
     if (options.noRecord) {
       const { scores } = outcome;
-      const mean =
-        scores.reduce((sum, score) => sum + score, 0) / scores.length;
-      measured.push({ case: folder, scores, mean });
+      measured.push({ case: folder, scores, mean: meanOf(scores) });
       return;
     }
     ledger.cases[folder] = entryFor(hashed, outcome);
@@ -411,7 +464,7 @@ export async function runCases(
   };
   const passed: [HashedCase, Ran][] = [];
   for (const hashed of canaries) {
-    const outcome = await evaluate(hashed, undefined);
+    const outcome = await evaluate(hashed, undefined, costCeilingUsd);
     if (!outcome.ok || outcome.score < 1)
       return {
         exitCode: 1,
@@ -425,7 +478,7 @@ export async function runCases(
   for (const [hashed, outcome] of passed) await settle(hashed, outcome);
   for (const hashed of picked) {
     if (canaries.includes(hashed)) continue;
-    const outcome = await evaluate(hashed, options.runs);
+    const outcome = await evaluateCase(hashed);
     if (!outcome.ok) {
       rerun.push({ case: hashed.evalCase.folder, reason: outcome.reason });
       continue;
