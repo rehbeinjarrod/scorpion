@@ -1650,6 +1650,7 @@ type Canned = {
   withoutError?: string;
   graders?: { name: string; passed: boolean; scored?: boolean }[][];
   withoutGraders?: { name: string; passed: boolean }[];
+  second?: Canned;
 };
 
 function canned(name: string, result: Canned = {}): string {
@@ -1689,6 +1690,9 @@ const fakeClaude = `#!/bin/sh
 here=$(cd "$(dirname "$0")/../.." && pwd)
 case_dir=$(dirname "$3")
 name="$(basename "$(dirname "$case_dir")")__$(basename "$case_dir")"
+result="$here/claude-results/$name.json"
+previous=$(tail -n 1 "$here/claude-calls.log" 2>/dev/null | cut -d ' ' -f 3)
+if [ "$previous" = "$3" ] && [ -e "$here/claude-results/$name.second.json" ]; then result="$here/claude-results/$name.second.json"; fi
 printf '%s\\n' "$*" >> "$here/claude-calls.log"
 printf '%s\\n' "$CHILD_ENV_MARK" >> "$here/claude-env.log"
 printf '%s\\n' "$TMPDIR" >> "$here/claude-temp-folders.log"
@@ -1701,7 +1705,7 @@ if [ -e "$here/claude-results/$name.stderr" ]; then cat "$here/claude-results/$n
 if [ -e "$here/claude-results/$name.seal" ]; then mkdir "$TMPDIR/claude-eval-1/sealed" && chmod 000 "$TMPDIR/claude-eval-1/sealed" && chmod 500 "$TMPDIR/claude-eval-1"; fi
 if [ -e "$here/claude-results/$name.lock" ]; then chmod 555 "$(dirname "$TMPDIR")"; fi
 if [ -e "$here/claude-results/$name.uninstall" ]; then rm "$0"; fi
-cat "$here/claude-results/$name.json"
+cat "$result"
 `;
 
 const globalClaude = `#!/bin/sh
@@ -1711,9 +1715,11 @@ exit 1
 
 const runCases = [canary, capture, trigger, answer].sort();
 
+const failedRun = [{ name: "wrote-the-page", passed: false }];
+
 const failingRuns: Canned = {
   score: 0.5,
-  graders: [[{ name: "wrote-the-page", passed: false }], [], []],
+  graders: [failedRun, failedRun, failedRun],
 };
 
 async function makeRunRepo(
@@ -1730,13 +1736,20 @@ async function makeRunRepo(
   });
   await write(root, { "node_modules/.bin/claude": fakeClaude });
   await chmod(join(root, "node_modules/.bin/claude"), 0o755);
-  const all = { [canary]: {}, ...results };
+  const all: Record<string, Canned | string> = { [canary]: {}, ...results };
   for (const [evalCase, result] of Object.entries(all)) {
     const [, , skillName, name] = evalCase.split("/");
     await write(root, {
       [`claude-results/${skillName}__${name}.json`]:
         typeof result === "string" ? result : canned(name ?? "", result),
     });
+    if (typeof result !== "string" && result.second)
+      await write(root, {
+        [`claude-results/${skillName}__${name}.second.json`]: canned(
+          name ?? "",
+          { runs: 2, ...result.second },
+        ),
+      });
   }
   return root;
 }
@@ -2156,18 +2169,15 @@ describe("evals run", () => {
     assert.ok("skills/wiki-query/SKILL.md" in plugin);
   });
 
-  test("records a case's passing runs and a verdict of fail below 3 of 3, beside the harness's score, lists it as regressed and exits 0", async () => {
+  test("records a case's passing runs and a verdict of fail at 0 of 3, beside the harness's score, lists it as regressed and exits 0", async () => {
+    const judgedFailed = [
+      { name: "wrote-the-page", passed: true },
+      { name: "judged-the-summary", passed: false },
+    ];
     const root = await makeRunRepo({
       [capture]: {
         score: 0.9,
-        graders: [
-          [{ name: "wrote-the-page", passed: true }],
-          [
-            { name: "wrote-the-page", passed: true },
-            { name: "judged-the-summary", passed: false },
-          ],
-          [{ name: "wrote-the-page", passed: true }],
-        ],
+        graders: [judgedFailed, judgedFailed, judgedFailed],
       },
     });
     const captureHash = await hashOf(root, capture);
@@ -2177,7 +2187,7 @@ describe("evals run", () => {
     const cases = await ledgerCases(root);
     assert.deepEqual(cases[capture], {
       ...entry(captureHash),
-      passes: 2,
+      passes: 0,
       verdict: "fail",
       score: 0.9,
       costUsd: 0.5,
@@ -2188,10 +2198,11 @@ describe("evals run", () => {
         { case: canary, score: 1 },
         { case: capture, score: 0.9 },
       ],
-      regressed: [{ case: capture, passes: 2, runs: 3 }],
+      regressed: [{ case: capture, passes: 0, runs: 3 }],
       rerun: [],
     });
     assert.deepEqual((await check(root)).parsed.findings, []);
+    assert.equal((await calls(root)).length, 2);
   });
 
   test("counts a run whose only failed grader isn't scored as a passing run", async () => {
@@ -2225,10 +2236,7 @@ describe("evals run", () => {
 
   test("records a verdict of fail even when the harness's score is 1, and exits 0", async () => {
     const root = await makeRunRepo({
-      [capture]: {
-        score: 1,
-        graders: [[{ name: "wrote-the-page", passed: false }], [], []],
-      },
+      [capture]: { ...failingRuns, score: 1 },
     });
     const result = await run(root, ["--case", "wiki-capture/report"]);
     assert.equal(result.exitCode, 0, result.stderr);
@@ -2236,18 +2244,201 @@ describe("evals run", () => {
       string,
       unknown
     >;
-    assert.deepEqual({ passes, verdict }, { passes: 2, verdict: "fail" });
+    assert.deepEqual({ passes, verdict }, { passes: 0, verdict: "fail" });
+  });
+
+  test("runs a case with 3 or 0 passing runs of 3 once, recording pass and fail", async () => {
+    const root = await makeRunRepo({
+      [capture]: {},
+      [answer]: failingRuns,
+      [trigger]: {},
+    });
+    const result = await run(root, ["--all"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(
+      (await calls(root)).map(ranTarget).map(dirname),
+      [canary, capture, answer, trigger].map((c) =>
+        join(root, c.replace("evals/cases/", "evals/plugin/evals/")),
+      ),
+    );
+    const cases = (await ledgerCases(root)) as Record<
+      string,
+      { runs: number; passes: number; verdict: string }
+    >;
+    const { runs, passes, verdict } = cases[answer] ?? {};
+    assert.deepEqual(
+      { runs, passes, verdict },
+      {
+        runs: 3,
+        passes: 0,
+        verdict: "fail",
+      },
+    );
+    assert.equal(cases[capture]?.verdict, "pass");
+  });
+
+  test("runs a mixed case 2 more times with --runs 2 and the same flags, and records both calls, passing at 4 of 5 and failing at 2 of 5", async () => {
+    const root = await makeRunRepo({
+      [capture]: {
+        scores: [1, 0.5, 1],
+        score: 0.8,
+        costUsd: 0.75,
+        graders: [[], failedRun, []],
+        second: { scores: [1, 1], score: 1, costUsd: 0.25 },
+      },
+      [answer]: {
+        scores: [0, 1, 0],
+        graders: [failedRun, [], failedRun],
+        second: { scores: [0, 1], graders: [failedRun, []] },
+      },
+    });
+    const captureHash = await hashOf(root, capture);
+    const answerHash = await hashOf(root, answer);
+    const result = await run(root, [
+      "--case",
+      "wiki-capture/report",
+      "--case",
+      "wiki-query/answer",
+    ]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const [, captureFirst, captureSecond, answerFirst, answerSecond, ...rest] =
+      await calls(root);
+    assert.deepEqual(rest, []);
+    for (const [first, second] of [
+      [captureFirst, captureSecond],
+      [answerFirst, answerSecond],
+    ]) {
+      assert.doesNotMatch(first ?? "", /--runs/);
+      assert.equal(
+        second,
+        first?.replace(" --keep-temp ", " --keep-temp --runs 2 "),
+      );
+    }
+    assert.match(captureFirst ?? "", /wiki-capture\/report/);
+    assert.match(answerFirst ?? "", /wiki-query\/answer/);
+    const cases = await ledgerCases(root);
+    assert.deepEqual(cases[capture], {
+      ...entry(captureHash),
+      runs: 5,
+      passes: 4,
+      verdict: "pass",
+      score: 0.9,
+      costUsd: 1,
+      date: localDate(),
+    });
+    assert.deepEqual(cases[answer], {
+      ...entry(answerHash),
+      runs: 5,
+      passes: 2,
+      verdict: "fail",
+      score: 0.4,
+      costUsd: 1,
+      date: localDate(),
+    });
+    assert.deepEqual(JSON.parse(result.stdout), {
+      recorded: [
+        { case: canary, score: 1 },
+        { case: capture, score: 0.9 },
+        { case: answer, score: 0.4 },
+      ],
+      regressed: [{ case: answer, passes: 2, runs: 5 }],
+      rerun: [],
+    });
+    assert.deepEqual((await check(root)).parsed.findings, []);
+  });
+
+  test("runs a case no more when its first call didn't make 3 runs, whatever its passing runs", async () => {
+    const root = await makeRunRepo({
+      [capture]: { runs: 2, graders: [failedRun, []], second: {} },
+    });
+    const result = await run(root, ["--case", "wiki-capture/report"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal((await calls(root)).length, 2);
+    assert.deepEqual(JSON.parse(result.stdout).regressed, [
+      { case: capture, passes: 1, runs: 2 },
+    ]);
+  });
+
+  test("lists a mixed case to rerun, its entry unchanged, when its 2 extra runs end partial, on an error, with skipped paid graders, with no score or unreadable", async () => {
+    const mixed = { graders: [failedRun, [], []] };
+    const second: Canned[] = [
+      { partial: true },
+      { error: "usage limit" },
+      { skippedPaidGraders: true },
+    ];
+    for (const extra of [...second, "no score", "not json"] as const) {
+      const root = await makeRunRepo({
+        [capture]: {
+          ...mixed,
+          second: typeof extra === "string" ? {} : extra,
+        },
+      });
+      if (typeof extra === "string")
+        await write(root, {
+          "claude-results/wiki-capture__report.second.json":
+            extra === "not json"
+              ? extra
+              : canned("report", { runs: 2 }).replace(
+                  '"score":1,',
+                  '"score":null,',
+                ),
+        });
+      const old = { ...entry("a".repeat(64)), score: 0.5 };
+      await write(root, {
+        "evals/ledger.json": ledger({
+          ...Object.fromEntries(runCases.map((path) => [path, null])),
+          [capture]: old,
+        }),
+      });
+      const result = await run(root, ["--case", "wiki-capture/report"]);
+      assert.equal(result.exitCode, 1, JSON.stringify(extra));
+      assert.equal((await calls(root)).length, 3);
+      assert.deepEqual((await ledgerCases(root))[capture], old);
+      const { recorded, rerun } = JSON.parse(result.stdout);
+      assert.deepEqual(
+        recorded.map((r: { case: string }) => r.case),
+        [canary],
+      );
+      assert.deepEqual(
+        rerun.map((r: { case: string }) => r.case),
+        [capture],
+      );
+      assert.match(rerun[0].reason, /^in its 2 extra runs: /);
+    }
+  });
+
+  test("with --no-record, never runs a mixed case again", async () => {
+    const root = await makeRunRepo({
+      [capture]: {
+        scores: [1, 0, 1],
+        graders: [[], failedRun, []],
+        second: {},
+      },
+    });
+    for (const runs of [[], ["--runs", "3"]]) {
+      await rm(join(root, "claude-calls.log"), { force: true });
+      const result = await run(root, [
+        "--case",
+        "wiki-capture/report",
+        "--no-record",
+        ...runs,
+      ]);
+      assert.equal(result.exitCode, 0, result.stderr);
+      assert.equal((await calls(root)).length, 2);
+      assert.deepEqual(JSON.parse(result.stdout).measured[1], {
+        case: capture,
+        scores: [1, 0, 1],
+        mean: 2 / 3,
+      });
+    }
   });
 
   test("on GitHub Actions, prints a warning annotation for each regressed case, and none elsewhere", async () => {
     const root = await makeRunRepo({
       [capture]: failingRuns,
       [answer]: {
-        graders: [
-          [{ name: "answered", passed: false }],
-          [{ name: "answered", passed: false }],
-          [],
-        ],
+        graders: [failedRun, failedRun, []],
+        second: { graders: [failedRun, []] },
       },
       [trigger]: {},
     });
@@ -2260,12 +2451,12 @@ describe("evals run", () => {
     assert.equal(actions.exitCode, 0, actions.stderr);
     assert.equal(
       actions.stderr,
-      `::warning title=Eval regression::${capture} passed 2 of 3 runs\n` +
-        `::warning title=Eval regression::${answer} passed 1 of 3 runs\n`,
+      `::warning title=Eval regression::${capture} passed 0 of 3 runs\n` +
+        `::warning title=Eval regression::${answer} passed 2 of 5 runs\n`,
     );
     assert.deepEqual(JSON.parse(actions.stdout).regressed, [
-      { case: capture, passes: 2, runs: 3 },
-      { case: answer, passes: 1, runs: 3 },
+      { case: capture, passes: 0, runs: 3 },
+      { case: answer, passes: 2, runs: 5 },
     ]);
     const local = await run(root, ["--all"]);
     assert.equal(local.exitCode, 0, local.stderr);
@@ -2282,7 +2473,7 @@ describe("evals run", () => {
     const result = await run(root, ["--all"]);
     assert.equal(result.exitCode, 1);
     const { regressed, rerun } = JSON.parse(result.stdout);
-    assert.deepEqual(regressed, [{ case: capture, passes: 2, runs: 3 }]);
+    assert.deepEqual(regressed, [{ case: capture, passes: 0, runs: 3 }]);
     assert.deepEqual(
       rerun.map((r: { case: string }) => r.case),
       [answer],
@@ -2395,6 +2586,21 @@ describe("evals run", () => {
       help,
       /::warning title=Eval regression::<case> passed <passes> of <runs> runs/,
     );
+  });
+
+  test("says in its help that a mixed case runs 2 more times, and how the entry covers all 5", async () => {
+    const root = await makeTempFolder("evals-help");
+    const { stdout } = await run(root, ["--help"]);
+    const help = stdout.replace(/\s+/g, " ");
+    assert.match(
+      help,
+      /when 1 or 2 of the 3 are passing runs, it runs claude again with the same flags and --runs 2/,
+    );
+    assert.match(
+      help,
+      /its costUsd is their sum and its score the mean of all 5 runs' scores/,
+    );
+    assert.match(help, /With --no-record it never adds runs/);
   });
 
   test("keeps a case's result when its TMPDIR can't be removed", async () => {
