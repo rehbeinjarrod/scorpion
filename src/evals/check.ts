@@ -10,7 +10,13 @@ import {
 import { type EvalLedger, evalLedger } from "../schemas/eval-ledger.ts";
 import { CaseFileError, type EvalCase, readCases } from "./cases.ts";
 import { type RepoSkill, readSkills } from "./cores.ts";
-import { type Finding, isMissing, readIfPresent, readJson } from "./files.ts";
+import {
+  type Finding,
+  isMissing,
+  readIfPresent,
+  readJson,
+  reasonOf,
+} from "./files.ts";
 import { caseHashes, type HashedCase, type SharedInputs } from "./hash.ts";
 import {
   routingTag,
@@ -232,12 +238,15 @@ function skillCalls(core: string): string[] {
   ]);
 }
 
-function gradedCores(
+function routingFindings(
+  evalCase: EvalCase,
   graders: readonly Grader[],
-  cores: Iterable<string>,
-): string[] {
+  callers: ReadonlyMap<string, string[]>,
+): Finding[] {
+  if (!evalCase.tags.includes(routingTag)) return [];
+  const findings: Finding[] = [];
   const patterns: RegExp[] = [];
-  for (const { frontMatter } of graders) {
+  for (const { path, frontMatter } of graders) {
     const data = frontMatter.ok ? frontMatter.data : null;
     if (
       !isMapping(data) ||
@@ -248,27 +257,24 @@ function gradedCores(
       continue;
     try {
       patterns.push(new RegExp(data.input_match));
-    } catch {
-      // A Python pattern JavaScript can't compile names no core it can see.
+    } catch (error) {
+      findings.push({
+        path,
+        message: `has an input_match that can't be read as a regular expression, so the core it grades can't be checked: ${reasonOf(error)}`,
+      });
     }
   }
-  return [...cores].filter((core) =>
+  const graded = [...callers.keys()].filter((core) =>
     skillCalls(core).some((call) => patterns.some((p) => p.test(call))),
   );
-}
-
-function routingFindings(
-  evalCase: EvalCase,
-  graders: readonly Grader[],
-  callers: ReadonlyMap<string, string[]>,
-): Finding[] {
-  if (!evalCase.tags.includes(routingTag)) return [];
-  return gradedCores(graders, callers.keys())
-    .filter((core) => !evalCase.cores.includes(core))
-    .map((core) => ({
-      path: evalCase.folder,
-      message: `is a routing case grading a call to the core ${core}, but doesn't declare it in cores:`,
-    }));
+  return findings.concat(
+    graded
+      .filter((core) => !evalCase.cores.includes(core))
+      .map((core) => ({
+        path: evalCase.folder,
+        message: `is a routing case grading a call to the core ${core}, but doesn't declare it in cores:`,
+      })),
+  );
 }
 
 function coreFindings(

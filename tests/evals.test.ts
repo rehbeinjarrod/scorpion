@@ -858,7 +858,7 @@ describe("evals check", () => {
     assert.deepEqual(unblocked.parsed.findings, []);
   });
 
-  test("fails, naming the case, on a routing case that grades a call to a core it doesn't declare", async () => {
+  test("fails, naming the case, on a routing case that grades a call to a core it doesn't declare, or whose Skill grader's input_match can't be read", async () => {
     const grader = (pattern: string) =>
       `---\ntype: tool_used\ntool: Skill\ninput_match: '${pattern}'\n---\n`;
     const calls = skill(
@@ -896,6 +896,11 @@ describe("evals check", () => {
     );
     assert.equal(exitCode, 1);
     assert.deepEqual(parsed.findings, [
+      {
+        path: `${undeclared}/graders/unreadable.md`,
+        message:
+          "has an input_match that can't be read as a regular expression, so the core it grades can't be checked: Invalid regular expression: /(guard/: Unterminated group",
+      },
       {
         path: undeclared,
         message:

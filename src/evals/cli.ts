@@ -75,7 +75,8 @@ Commands:
           in part, a declared core that is no skill, a core that sets
           disable-model-invocation: true, and a case tagged ${routingTag}
           with a tool_used grader on Skill whose input_match matches a
-          call to a core it doesn't declare. Lists stale
+          call to a core it doesn't declare, or an input_match that
+          can't be read as a regular expression. Lists stale
           cases without failing. Prints JSON findings and stale cases, and
           exits 1 when there are any findings. A step of check.
   stale   List the stale cases, each with its current hash, as JSON. Exits
