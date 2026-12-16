@@ -5,7 +5,7 @@ description: Research wiki capture, registering a report, a clipping, pasted tex
 
 # Capture
 
-Capture is the only way into the wiki's sources folder. It ends with a source that counts as captured under the wiki's rules, its body exactly as it arrived.
+Capture is the only way into the wiki's sources folder. It registers a source: it gets source front matter, a line under "Sources awaiting ingest" in the index, and a `source` log entry. It ends with a source that counts as captured, its body exactly as it arrived. Capture never changes a source once it counts as captured, and before that changes only its front matter and file name.
 
 Besides the Edit and Write tools, only the `mv` moves step 2 names change sources, the index and the log.
 
@@ -13,14 +13,12 @@ Besides the Edit and Write tools, only the `mv` moves step 2 names change source
 
 Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.
 
-Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
-
 ## 2. Put the source in raw/
 
 A new source is named `docs/research/raw/YYYY-MM-DD-kebab-title.md`, dated today. Its title is its first heading, else its old `title` property, else the words of its name or URL. Its front matter fits the source schema (`src/schemas/wiki-source.ts`), with `captured` set to the date in its file name. The body stays exactly as it arrived: capture adds front matter and nothing else. Take the branch that fits:
 
 - **Report**, a research agent's output: `type: report`, with `agent` naming the agent that wrote it; ask whoever handed it over when nobody has said. A report already in a file outside `raw/` moves in with `mv` before it gets front matter, so the repo keeps one copy.
-- **URL**: fetch the page in a way that returns its text unprocessed and write it as `type: clipping` with `url` set to the address; `published` is the publication date, not a later update. When the fetch you have returns only a summary or an extract, the page needs the operator to clip it with Obsidian Web Clipper's research clipping template. When the operator is here and clips it now, complete that file as an uncaptured source. Otherwise, as when an agent researcher captures alone, put nothing in `raw/`: skip step 3, and in step 4 log the URL as waiting to be clipped.
+- **URL**: a clipping holds a page's own text, never a summary of it. Fetch the page in a way that returns its text unprocessed and write it as `type: clipping` with `url` set to the address; `published` is the publication date, not a later update. When the fetch you have returns only a summary or an extract, the page needs the operator to clip it with Obsidian Web Clipper's research clipping template. When the operator is here and clips it now, complete that file as an uncaptured source. Otherwise, as when an agent researcher captures alone, put nothing in `raw/`: skip step 3, and in step 4 log the URL as waiting to be clipped.
 - **Pasted text**: written as given. Ask where it came from when the conversation doesn't say: text from the web is a clipping with its `url`, and a research agent's output is a report.
 - **Uncaptured source**, a file already in `raw/`, usually from Web Clipper: run `npm run wiki -- lint` and complete only what its `uncaptured-source` finding says it lacks, in this order:
   1. A misnamed file that no index line or log entry links yet is renamed with `mv`, dated today. A misnamed file something already links keeps its name.
@@ -58,4 +56,4 @@ Skip it when such an entry already names the URL. Once the operator clips it, ca
 
 Run `npm run wiki -- lint`. Done when the only finding naming the source is `uningested-source`, and no finding names the index or log lines you wrote. Fix the rest.
 
-Report the source's path and type, or, for a URL waiting to be clipped, that it waits for the operator. Ingest comes next, under the rules' Ingest section.
+Report the source's path and type, or, for a URL waiting to be clipped, that it waits for the operator. Ingest comes next, with the `wiki-ingest` skill.

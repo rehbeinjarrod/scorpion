@@ -137,13 +137,9 @@
         {
           "file": "tests/wiki-capture-skill.test.ts",
           "name": "pasted text is written as given, asking where it came from when nobody said"
-        },
-        {
-          "file": "tests/wiki-capture-skill.test.ts",
-          "name": "the wiki rules leave a URL whose full text can't be fetched as a gap for the operator to clip"
         }
       ],
-      "deletion": "Deleting the capture skill's steps for pasted text and URLs, the wiki rules' clipping holding a page's own text, or the skill's or the wiki rules' step leaving an unfetchable URL as a gap to clip",
+      "deletion": "Deleting the capture skill's steps for pasted text and URLs, its rule that a clipping holds a page's own text, or its step leaving an unfetchable URL as a gap to clip",
       "mutation": [
         {
           "file": ".claude/skills/wiki-capture/SKILL.md",
@@ -152,7 +148,7 @@
         },
         {
           "file": ".claude/skills/wiki-capture/SKILL.md",
-          "text": "fetch the page in a way that returns its text unprocessed and write it as `type: clipping` with `url` set to the address; `published` is the publication date, not a later update. ",
+          "text": "Fetch the page in a way that returns its text unprocessed and write it as `type: clipping` with `url` set to the address; `published` is the publication date, not a later update. ",
           "replacement": ""
         },
         {
@@ -161,13 +157,13 @@
           "replacement": ""
         },
         {
-          "file": "docs/research/AGENTS.md",
-          "text": " When nobody can clip it now, as when an agent researcher captures alone, capture writes nothing to `raw/` and appends a `source` log entry titled after the URL, whose body is the one line \"Not captured: waiting for the operator to clip it with Web Clipper.\".",
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": "A URL waiting to be clipped gets its own `source` entry instead, titled after the URL, whose body is this one fixed line:\n\n```markdown\n## [YYYY-MM-DD] source | https://example.com/page\n\nNot captured: waiting for the operator to clip it with Web Clipper.\n```\n\n",
           "replacement": ""
         },
         {
-          "file": "docs/research/AGENTS.md",
-          "text": "A clipping holds a page's own text, never a summary of it. ",
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": "a clipping holds a page's own text, never a summary of it. ",
           "replacement": ""
         }
       ],
@@ -215,13 +211,9 @@
         {
           "file": "tests/wiki-capture-skill.test.ts",
           "name": "capture appends a source entry linking the source to the log"
-        },
-        {
-          "file": "tests/wiki-capture-skill.test.ts",
-          "name": "the wiki rules say capture appends a source log entry"
         }
       ],
-      "deletion": "Deleting the capture skill's or the wiki rules' step appending a `source` log entry",
+      "deletion": "Deleting the capture skill's step appending a `source` log entry, or its saying that capture registers a source with one",
       "mutation": [
         {
           "file": ".claude/skills/wiki-capture/SKILL.md",
@@ -229,9 +221,9 @@
           "replacement": ""
         },
         {
-          "file": "docs/research/AGENTS.md",
-          "text": ", a line under \"Sources awaiting ingest\" in the index, and a `source` log entry. Capture",
-          "replacement": " and a line under \"Sources awaiting ingest\" in the index. Capture"
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": ", a line under \"Sources awaiting ingest\" in the index, and a `source` log entry. It ends",
+          "replacement": " and a line under \"Sources awaiting ingest\" in the index. It ends"
         }
       ],
       "evalCase": null
@@ -647,12 +639,12 @@
           "name": "a contradicted finding gets a dated Disputed line naming the newer source"
         }
       ],
-      "deletion": "Deleting the wiki rules' or the ingest skill's disputed marker, a dated line naming the newer source, or the rules' Ingest step never overwriting a finding silently",
+      "deletion": "Deleting the markers skill's or the ingest skill's disputed marker, a dated line naming the newer source, or the rules' Ingest step never overwriting a finding silently",
       "mutation": [
         {
-          "file": "docs/research/AGENTS.md",
-          "text": ", add a dated line beneath it naming the newer source, and set the page to `disputed`:\n\n  ```markdown\n  > Disputed YYYY-MM-DD: [newer source](https://…) says …\n  ```\n\n",
-          "replacement": ", and set the page to `disputed`.\n\n"
+          "file": ".claude/skills/wiki-markers/SKILL.md",
+          "text": ", add a dated line beneath it naming the newer source, and set the page to `disputed`:\n\n```markdown\n> Disputed YYYY-MM-DD: [newer source](https://…) says …\n```\n",
+          "replacement": ", and set the page to `disputed`.\n"
         },
         {
           "file": ".claude/skills/wiki-ingest/SKILL.md",
@@ -688,11 +680,11 @@
           "name": "a finding a newer source plainly replaces gets a Superseded by line"
         }
       ],
-      "deletion": "Deleting the wiki rules' or the ingest skill's \"Superseded by …\" marker",
+      "deletion": "Deleting the markers skill's or the ingest skill's \"Superseded by …\" marker",
       "mutation": [
         {
-          "file": "docs/research/AGENTS.md",
-          "text": "- **Superseded finding**: when a newer source plainly replaces a finding, keep it and add a dated line beneath it:\n\n  ```markdown\n  > Superseded by [newer source](https://…) on YYYY-MM-DD: …\n  ```\n\n",
+          "file": ".claude/skills/wiki-markers/SKILL.md",
+          "text": "When a newer source plainly replaces a finding, keep it and add a dated line beneath it:\n\n```markdown\n> Superseded by [newer source](https://…) on YYYY-MM-DD: …\n```\n",
           "replacement": ""
         },
         {
@@ -1481,23 +1473,19 @@
         {
           "file": "tests/wiki-lint-skill.test.ts",
           "name": "judgement findings left unsettled are logged as open"
-        },
-        {
-          "file": "tests/wiki-lint-skill.test.ts",
-          "name": "the wiki rules call for judgement checks that change pages only as the operator agrees"
         }
       ],
-      "deletion": "Deleting the lint skill's or the wiki rules' judgement pass, or their rule changing pages only as the operator agrees and logging the rest as open",
+      "deletion": "Deleting the lint skill's judgement pass, or its rule changing pages only as the operator agrees and logging the rest as open",
       "mutation": [
         {
           "file": ".claude/skills/wiki-lint/SKILL.md",
-          "text": "## 3. Judgement pass\n\nRead `docs/research/index.md`, then every page it lists and every page the script reported as missing from the index. Read the sources a page lists in `raw` wherever a check below needs them. Look for:\n\n- **Contradictions**: two pages state findings that can't both be true, or a page states something the rules contradict. Name both pages and both findings.\n- **Unsupported claims**: a finding the sources its page lists don't say. Grounding checks only numbers, dates and quotations, so prose claims get past the script.\n- **Superseded claims**: a finding a newer source has overtaken, where the page carries no Superseded or Disputed line beneath it. Compare the dates of the sources a page cites with the dates of the sources other pages cite on the same subject. Name the page, the finding and the newer source.\n- **Missing pages**: a concept or entity that findings on two or more pages rest on, with no page of its own. A name mentioned in passing doesn't count. Name it and the pages that rest on it.\n- **Gaps**: data a page needs but no source gives, open questions the pages raise, and gaps logged by earlier `query` entries that no page has filled since. Phrase each as a question worth researching next.\n\nPages that are `draft` count like any other; say a finding involves a draft. Archived pages count only as evidence: they are not expected to keep up.\n\nDone when every page has been read and every judgement finding names the pages it rests on.\n\n",
+          "text": "## 3. Judgement pass\n\nRead `docs/research/index.md`, then every page it lists and every page the script reported as missing from the index. Read the sources a page lists in `raw` wherever a check below needs them. Look for:\n\n- **Contradictions**: two pages state findings that can't both be true. Name both pages and both findings.\n- **Unsupported claims**: a finding the sources its page lists don't say. Grounding checks only numbers, dates and quotations, so prose claims get past the script.\n- **Superseded claims**: a finding a newer source has overtaken, where the page carries no Superseded or Disputed line beneath it. Compare the dates of the sources a page cites with the dates of the sources other pages cite on the same subject. Name the page, the finding and the newer source.\n- **Missing pages**: a concept or entity that findings on two or more pages rest on, with no page of its own. A name mentioned in passing doesn't count. Name it and the pages that rest on it.\n- **Gaps**: data a page needs but no source gives, open questions the pages raise, and gaps logged by earlier `query` entries that no page has filled since. Phrase each as a question worth researching next.\n\nPages that are `draft` count like any other; say a finding involves a draft. Archived pages count only as evidence: they are not expected to keep up.\n\nDone when every page has been read and every judgement finding names the pages it rests on.\n\n",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-lint/SKILL.md",
-          "text": "Act only on what the operator agrees to, by the rules, and run",
-          "replacement": "Act by the rules, and run"
+          "text": "Act only on what the operator agrees to, and run",
+          "replacement": "Act on every finding, and run"
         },
         {
           "file": ".claude/skills/wiki-lint/SKILL.md",
@@ -1505,18 +1493,8 @@
           "replacement": ""
         },
         {
-          "file": "docs/research/AGENTS.md",
-          "text": "2. Judgement checks: contradictions between pages, findings that newer sources have overtaken, claims the cited sources don't make, concepts with no page, and gaps or questions worth researching next. These change pages only as the operator agrees: an overtaken or contradicted finding gets the markers in \"Drafts and disputes\", an unsupported claim is reworded to what its sources say, and a missing page or a gap stays open until a source fills it.\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": "These change pages only as the operator agrees: an",
-          "replacement": "These change pages: an"
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": ", and lists every other finding, judgement findings included, as open",
+          "file": ".claude/skills/wiki-lint/SKILL.md",
+          "text": ", and log every other finding, judgement findings included, under Open",
           "replacement": ""
         }
       ],

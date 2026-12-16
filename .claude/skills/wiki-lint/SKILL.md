@@ -15,8 +15,6 @@ Besides the Edit and Write tools, only `npm run wiki -- lint --fix` changes page
 
 Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.
 
-Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
-
 ## 2. Script pass
 
 Run `npm run wiki -- lint --fix`. It applies the safe fixes (missing index lines, broken links with exactly one match) and prints JSON with `fixed` and `findings`.
@@ -27,7 +25,7 @@ When `findings` is empty, say so and carry on.
 
 Otherwise show the operator the remaining findings, grouped by rule, and say how you would fix each one by hand (agent-started, skip to step 3 and leave them all open):
 
-- A missing `objective`, or a `front-matter` finding on one: one fixed link to the build outcome the project serves, a spec's GitHub issue URL or a relative path to a requirement, an ADR or a landed spec (the rules' "Objectives"). Replace prose with the link it names, such as the issue it mentions; never describe progress. A missing `archived`: the date the page moved to the archive, from its `move` log entry.
+- A missing `objective`, or a `front-matter` finding on one: one fixed link to the build outcome the project serves, a spec's GitHub issue URL or a relative path from the page to a requirement, an ADR or a landed spec. Replace prose with the link it names, such as the issue it mentions; never describe progress. A missing `archived`: the date the page moved to the archive, from its `move` log entry.
 - A `grounding` finding: rewrite the figure or quotation to what the cited source says, word for word, or name it in words when no cited source holds it.
 - Any finding on a file in `raw/`, `front-matter` included, and every `uncaptured-source` and `uningested-source`: a job for capture or ingest, never a fix by hand. Leave it open and offer to run that skill.
 - A `log-heading` finding on an earlier entry: leave it open, because earlier entries never change.
@@ -40,7 +38,7 @@ Done when the operator has settled every finding, or, agent-started, `--fix` has
 
 Read `docs/research/index.md`, then every page it lists and every page the script reported as missing from the index. Read the sources a page lists in `raw` wherever a check below needs them. Look for:
 
-- **Contradictions**: two pages state findings that can't both be true, or a page states something the rules contradict. Name both pages and both findings.
+- **Contradictions**: two pages state findings that can't both be true. Name both pages and both findings.
 - **Unsupported claims**: a finding the sources its page lists don't say. Grounding checks only numbers, dates and quotations, so prose claims get past the script.
 - **Superseded claims**: a finding a newer source has overtaken, where the page carries no Superseded or Disputed line beneath it. Compare the dates of the sources a page cites with the dates of the sources other pages cite on the same subject. Name the page, the finding and the newer source.
 - **Missing pages**: a concept or entity that findings on two or more pages rest on, with no page of its own. A name mentioned in passing doesn't count. Name it and the pages that rest on it.
@@ -56,11 +54,11 @@ Agent-started, skip this step: every judgement finding stays open for step 5.
 
 Show the judgement findings to the operator, one group at a time. For each, say what you would do:
 
-- **Contradiction or superseded claim, both sides backed by sources**: mark the older finding by the rules' "Drafts and disputes", with the Superseded or Disputed line dated today (and a `disputed` status where neither plainly wins), adding the newer source to the page's `raw` and `sources` so lint can check the line, and setting `updated` to today.
+- **Contradiction or superseded claim, both sides backed by sources**: call the `wiki-markers` skill with the Skill tool, and mark the older finding by it: a Superseded line where the newer source plainly replaces it, a Disputed line where neither plainly wins.
 - **Unsupported claim, or a contradiction where one side has no source behind it**: reword the finding to what its sources say, or take it out.
 - **Missing page or gap**: leave it open for a future research and ingest.
 
-Act only on what the operator agrees to, by the rules, and run `npm run wiki -- lint` again when you changed anything.
+Act only on what the operator agrees to, and run `npm run wiki -- lint` again when you changed anything.
 
 A lint never writes a new page from memory. Every new finding comes in through a source, so a missing page or a gap stays open until research fills it; offer to start that research.
 
@@ -68,7 +66,7 @@ Done when every judgement finding is settled or left open.
 
 ## 5. Log
 
-Append a `lint` log entry to `docs/research/log.md`, titled `Whole wiki`, in the rules' Log form:
+Append a `lint` log entry to `docs/research/log.md`, titled `Whole wiki`:
 
 ```markdown
 ## [YYYY-MM-DD] lint | Whole wiki

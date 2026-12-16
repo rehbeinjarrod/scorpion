@@ -14,6 +14,8 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
   const ingest = () => section(rules(), "### Ingest");
   const drafts = () => section(rules(), "## Drafts and disputes");
   const filing = () => section(rules(), "## Filing and moves (PARA)");
+  const markers = (heading: string) =>
+    section(read(".claude/skills/wiki-markers/SKILL.md"), heading);
   const questions = (text: string) =>
     [...text.matchAll(/^\d\. \*\*(\w+)\*\*: /gm)].map(([, label]) => label);
   const step = (heading: string, label: string) =>
@@ -141,11 +143,11 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
 
   test("a contradicted finding gets a dated Disputed line naming the newer source", () => {
     assert.match(
-      drafts(),
+      markers("## Disputed finding"),
       /keep the finding, add a dated line beneath it naming the newer source, and set the page to `disputed`/,
     );
     assert.match(
-      drafts(),
+      markers("## Disputed finding"),
       /> Disputed YYYY-MM-DD: \[newer source\]\(https:\/\/…\) says …/,
     );
     assert.match(
@@ -157,11 +159,11 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
 
   test("a finding a newer source plainly replaces gets a Superseded by line", () => {
     assert.match(
-      drafts(),
-      /when a newer source plainly replaces a finding, keep it and add a dated line beneath it/,
+      markers("## Superseded finding"),
+      /when a newer source plainly replaces a finding, keep it and add a dated line beneath it/i,
     );
     assert.match(
-      drafts(),
+      markers("## Superseded finding"),
       /> Superseded by \[newer source\]\(https:\/\/…\) on YYYY-MM-DD: …/,
     );
     assert.match(

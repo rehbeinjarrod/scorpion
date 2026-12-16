@@ -8,9 +8,8 @@ import { bullet, section } from "./helpers/markdown.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
-describe("the wiki-capture skill and the rules' Capture section", () => {
+describe("the wiki-capture skill", () => {
   const skill = () => read(".claude/skills/wiki-capture/SKILL.md");
-  const rules = () => read("docs/research/AGENTS.md");
   const sourceBullet = (label: string) =>
     bullet(skill(), "## 2. Put the source in raw/", label);
 
@@ -18,6 +17,10 @@ describe("the wiki-capture skill and the rules' Capture section", () => {
     const url = sourceBullet("URL");
 
     assert.ok(url, "the capture skill has no URL branch");
+    assert.match(
+      url,
+      /a clipping holds a page's own text, never a summary of it\./,
+    );
     assert.match(
       url,
       /fetch the page in a way that returns its text unprocessed/i,
@@ -42,23 +45,6 @@ describe("the wiki-capture skill and the rules' Capture section", () => {
     );
   });
 
-  test("the wiki rules leave a URL whose full text can't be fetched as a gap for the operator to clip", () => {
-    const capture = section(rules(), "### Capture");
-
-    assert.match(
-      capture,
-      /A clipping holds a page's own text, never a summary of it\./,
-    );
-    assert.match(
-      capture,
-      /capture writes nothing to `raw\/` and appends a `source` log entry titled after the URL/,
-    );
-    assert.match(
-      capture,
-      /"Not captured: waiting for the operator to clip it with Web Clipper\."/,
-    );
-  });
-
   test("pasted text is written as given, asking where it came from when nobody said", () => {
     const pasted = sourceBullet("Pasted text");
 
@@ -72,21 +58,15 @@ describe("the wiki-capture skill and the rules' Capture section", () => {
     const log = section(skill(), "## 4. Log it, last");
 
     assert.ok(log, "the capture skill has no log step");
+    assert.match(
+      skill(),
+      /It registers a source: it gets source front matter, a line under "Sources awaiting ingest" in the index, and a `source` log entry\./,
+    );
     assert.match(log, /Append a `source` entry to `docs\/research\/log\.md`/);
     assert.match(log, /## \[YYYY-MM-DD\] source \| Title/);
     assert.match(
       log,
       /- \*\*Source\*\*: \[Title\]\(raw\/YYYY-MM-DD-kebab-title\.md\)/,
-    );
-  });
-
-  test("the wiki rules say capture appends a source log entry", () => {
-    const capture = section(rules(), "### Capture");
-
-    assert.ok(capture, "the wiki rules have no Capture section");
-    assert.match(
-      capture,
-      /Registers a source: it gets source front matter, a line under "Sources awaiting ingest" in the index, and a `source` log entry\./,
     );
   });
 });

@@ -2094,7 +2094,7 @@
         },
         {
           "file": ".claude/skills/wiki-lint/SKILL.md",
-          "text": "one fixed link to the build outcome the project serves, a spec's GitHub issue URL or a relative path to a requirement, an ADR or a landed spec (the rules' \"Objectives\"). Replace prose with the link it names, such as the issue it mentions; never describe progress.",
+          "text": "one fixed link to the build outcome the project serves, a spec's GitHub issue URL or a relative path from the page to a requirement, an ADR or a landed spec. Replace prose with the link it names, such as the issue it mentions; never describe progress.",
           "replacement": "the build outcome the project serves, described in prose."
         },
         {
