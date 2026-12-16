@@ -402,9 +402,20 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "is committed, tagged canary with no story or spec tag, and grades Bash running the wiki's lint and writing a file"
+        }
+      ],
       "deletion": "The canary case no longer making one run: `runs: 1` gone from evals/cases/canary/bash-works/case.yaml",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "evals/cases/canary/bash-works/case.yaml",
+          "text": "runs: 1\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
