@@ -33,6 +33,7 @@ Fetch, for spec issue `N`:
 
 - **Its slug**: the spec's title in kebab-case: lowercase it, turn each run of characters other than `a`–`z` and `0`–`9` into one hyphen, and trim hyphens from both ends. The landed spec will be `docs/specs/<slug>.md`, and its story ledger is `docs/specs/<slug>.ledger.json`.
 - **Its ledger**: `docs/specs/<slug>.ledger.json` on `main`, if there is one. With none, this run writes the ledger's first version.
+- **Its baseline**: `node -e 'for (const [c, r] of Object.entries(JSON.parse(require("fs").readFileSync("evals/ledger.json", "utf8")).cases)) if (r === null) console.log(c)'`. Each case it prints is a baseline finding.
 
 Sort the sub-issues into three sets:
 
@@ -40,7 +41,7 @@ Sort the sub-issues into three sets:
 - **Open**: still open. Note what each asks for.
 - **Done**: closed as `completed`, with their merged PRs. These are the reviewers' pointers.
 
-A sub-issue may carry several findings, listed in its body. Tell the operator the spec's title, the commit, whether it has a ledger on `main`, and how many sub-issues are done, open and waived.
+A sub-issue may carry several findings, listed in its body. Tell the operator the spec's title, the commit, whether it has a ledger on `main`, how many sub-issues are done, open and waived, and how many eval cases have no result.
 
 Done when every sub-issue is in exactly one set.
 
@@ -85,7 +86,7 @@ Done when the ledger is written, the specs check reports no finding for it, and 
 
 ## 5. Sift
 
-Set each finding, from both reports, including those step 4 added, against the tracker:
+Set each finding, from both reports, including those step 4 added, and from the baseline, against the tracker:
 
 - **Waived**: a waived sub-issue already raised the same gap (same story or decision, same missing behaviour or test). Skip it, and note the sub-issue it matches.
 - **Open**: an open sub-issue already carries the same work. Skip it, and note the sub-issue.
@@ -103,7 +104,9 @@ Present the two reports under `## Conformance` and `## Coverage` headings, verba
 
 Each axis stands alone, in its reviewer's order, so one can't mask the other: a change can pass one and fail the other.
 
-End with a one-line summary: the new findings per axis, how many step 5 skipped, and the worst new finding within each axis, if any.
+Under a `## Baseline` heading, list each eval case with no result. Mark each one step 5 skipped the same way.
+
+End with a one-line summary: the new findings per axis and in the baseline, how many step 5 skipped, and the worst new finding within each axis, if any.
 
 ## 7. Outcome
 
@@ -116,6 +119,7 @@ When step 5 left any new finding, group the new findings into sub-issues: one su
 - A finding's subsection is the `###` heading its spec line sits under, or its `##` heading when there is none, such as Implementation Decisions.
 - Conformance and coverage findings never share a sub-issue, even within one subsection, so one axis can't mask the other.
 - When a group is too big for one agent session to finish, split it into sub-issues that each fit one, such as by story range.
+- Baseline findings go in one sub-issue of their own, labelled `ready-for-human` in place of `ready-for-agent`, since only the operator starts a recording eval run. Title it as recording those eval cases, and write its body in the shape below with `baseline` as its axis, the eval ledger in place of the spec subsection, and no `Spec:` line. List each case as a finding, and give it one criterion: each listed case has a result in `evals/ledger.json`, from a recording run of `npm run evals -- run --stale`.
 
 Open each sub-issue as its own issue, then link it as a sub-issue of the spec:
 

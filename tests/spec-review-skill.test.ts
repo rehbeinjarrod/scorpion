@@ -362,6 +362,34 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
     );
   });
 
+  test("the skill and the specs rules raise a baseline finding for each eval ledger entry with no result, in a sub-issue for the operator", () => {
+    assert.match(
+      markdownSection(rules(), "## Spec review and closure"),
+      /\*\*Baseline\*\*: each entry in `evals\/ledger\.json` with no result is a finding, so a spec can't close before every eval case is recorded\./,
+    );
+
+    assert.match(
+      section("## 2. Gather the spec"),
+      /- \*\*Its baseline\*\*: `node -e .*evals\/ledger\.json.*=== null.*`\. Each case it prints is a baseline finding\./,
+    );
+    assert.match(
+      section("## 5. Sift"),
+      /^Set each finding, from both reports, including those step 4 added, and from the baseline, /m,
+    );
+    assert.match(
+      section("## 6. Aggregate"),
+      /Under a `## Baseline` heading, list each eval case with no result\./,
+    );
+    assert.match(
+      section("### Findings"),
+      /Baseline findings go in one sub-issue of their own, labelled `ready-for-human`.*with `baseline` as its axis, the eval ledger in place of the spec subsection, and no `Spec:` line\./,
+    );
+    assert.match(
+      markdownSection(rules(), "## Spec review and closure"),
+      /labelled `ready-for-human`, with no axis or spec line, in place of the grouping and label the Findings outcome below gives the two axes\./,
+    );
+  });
+
   test("the skill and the specs rules say the review runs again once its findings are fixed or waived", () => {
     assert.match(
       section("### Findings"),

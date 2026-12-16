@@ -35,6 +35,10 @@ A spec review checks the whole spec, from its issue, against the code on `main`,
 - **Conformance**: does the code do what each story and decision asks? It reports missing or partial behaviour, scope creep and behaviour built wrong, quoting the spec line.
 - **Coverage**: for each story, which deterministic test would fail if the behaviour were removed? A story with no such test is a finding, even when the code works. An `eval-only` story with no eval case is a finding for a spec that lands after [Eval layer](https://github.com/rehbeinjarrod/scorpion/issues/346). For Eval layer and the specs that landed before it, such stories are listed, not raised.
 
+Beside the two axes, the review checks one thing itself:
+
+- **Baseline**: each entry in `evals/ledger.json` with no result is a finding, so a spec can't close before every eval case is recorded. Only the operator starts a recording eval run, so these findings share one sub-issue of their own, labelled `ready-for-human`, with no axis or spec line, in place of the grouping and label the Findings outcome below gives the two axes.
+
 A survivor that `npm run mutate` lists is never a finding, on either axis: it is a question about the tests, answered while its ticket is built, and each review could raise new ones without end.
 
 Each run ends in exactly one outcome, never both:
