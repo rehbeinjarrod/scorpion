@@ -32,8 +32,10 @@ export async function readSkills(
   const skills: RepoSkill[] = [];
   const callers = new Map<string, string[]>();
   for (const name of names) {
-    const text =
-      (await readIfPresent(join(root, skillsFolder, name, "SKILL.md"))) ?? "";
+    const text = await readIfPresent(
+      join(root, skillsFolder, name, "SKILL.md"),
+    );
+    if (text === undefined) continue;
     const read = readFrontMatter(text);
     skills.push({ name, frontMatter: read.ok ? read.data : null });
     const body = read.ok ? read.body : text;

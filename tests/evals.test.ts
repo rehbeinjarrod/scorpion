@@ -820,7 +820,7 @@ describe("evals check", () => {
         ".claude/skills/wiki-query/SKILL.md": skill(
           "wiki-query",
           "Answer it.",
-          "It calls the\n`guard` skill with the Skill tool before anything else.\n",
+          "It calls the\n`scorpion-evals:guard`\n  skill with the Skill tool before anything else.\n",
         ),
         ".claude/skills/guard/SKILL.md": blocked(
           "guard",
