@@ -120,7 +120,7 @@ describe("the wiki-ingest skill and the rules' Ingest section", () => {
     );
     assert.match(
       order,
-      /4\. Otherwise don't keep it: list the material under Skipped, with a reason\./,
+      /4\. Otherwise don't keep it, and say why, in the calling skill's record of what it left out\./,
     );
   });
 

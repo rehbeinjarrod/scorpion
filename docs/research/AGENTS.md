@@ -158,6 +158,8 @@ Run one ingest at a time, because the index and log are shared. The `wiki-ingest
 
 Done when every finding in the source is on a page or listed under Skipped, and lint is clean for the touched pages.
 
+An ingest is **watched** only when the operator asks to watch it. An agent never asks to watch on its own behalf, and a scheduled or headless ingest is never watched. Every other ingest is unwatched, and writes drafts.
+
 ### Query
 
 1. Read `index.md`.
