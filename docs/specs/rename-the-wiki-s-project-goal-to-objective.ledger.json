@@ -680,8 +680,8 @@
       "mutation": [
         {
           "file": "evals/ledger.json",
-          "text": "\"evals/cases/wiki-review/asks-about-each-objective\": {",
-          "replacement": "\"evals/cases/wiki-review/asks-about-each-goal\": {"
+          "text": "\"evals/cases/wiki-review/asks-about-each-objective\":",
+          "replacement": "\"evals/cases/wiki-review/asks-about-each-goal\":"
         },
         {
           "file": "docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.ledger.json",

@@ -59,6 +59,18 @@ _Avoid_: outdated case, failing case
 The eval case run first in every eval run, to show the run's environment works. When it fails, nothing from the run is recorded.
 _Avoid_: smoke test, health check
 
+**Passing run**:
+One run of an eval case in which every scored grader passed, deterministic and model-judged alike.
+_Avoid_: clean run, green run
+
+**Verdict**:
+An eval case's pass or fail, from how many of its runs were passing runs: it passes at 3 of 3, or at 4 or more of 5. A case's score is a measurement and decides nothing.
+_Avoid_: passed (of a score), threshold
+
+**Regressed case**:
+An eval case whose last verdict is fail. An eval run reports it, and does not fail because of it.
+_Avoid_: failing case, broken case
+
 **Core skill**:
 A model-invoked skill that owns rules more than one skill applies, which other skills call for those rules.
 _Avoid_: leaf skill, sub-skill, shared skill

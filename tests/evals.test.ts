@@ -191,6 +191,8 @@ function entry(hash: string) {
     judgeModel: "claude-haiku-5-5",
     cliVersion: "2.1.337",
     runs: 3,
+    passes: 3,
+    verdict: "pass",
     score: 1,
     costUsd: 0.42,
     date: "2026-12-11",
@@ -950,6 +952,69 @@ describe("evals check", () => {
     }
   });
 
+  test("fails, naming the entry, on a verdict that disagrees with its passing runs and runs, or more passing runs than runs", async () => {
+    const root = await makeRecordedRepo();
+    const recorded = await ledgerCases(root);
+    const at = (evalCase: string, change: Record<string, unknown>) => ({
+      ...(recorded[evalCase] as Record<string, unknown>),
+      ...change,
+    });
+    await write(root, {
+      "evals/ledger.json": ledger({
+        ...recorded,
+        [canary]: at(canary, { runs: 1, passes: 1 }),
+        [capture]: at(capture, { passes: 2 }),
+        [answer]: at(answer, { passes: 0, verdict: "fail" }),
+        [trigger]: at(trigger, { runs: 5, passes: 4 }),
+        [routing]: at(routing, { runs: 5, passes: 3, verdict: "pass" }),
+        [guards]: at(guards, { passes: 4 }),
+      }),
+    });
+    const { exitCode, parsed } = await check(root);
+    assert.equal(exitCode, 1);
+    assert.deepEqual(parsed.findings, [
+      {
+        path: guards,
+        message:
+          "has 4 passing runs in evals/ledger.json, more than its 3 runs",
+      },
+      {
+        path: capture,
+        message:
+          "has a verdict of pass in evals/ledger.json, but 2 passing runs of 3 is fail",
+      },
+      {
+        path: routing,
+        message:
+          "has a verdict of pass in evals/ledger.json, but 3 passing runs of 5 is fail",
+      },
+    ]);
+  });
+
+  test("fails, naming the entry, when an entry has no passing runs or no verdict", async () => {
+    const { passes: _passes, ...noPasses } = entry("a".repeat(64));
+    const { verdict: _verdict, ...noVerdict } = entry("b".repeat(64));
+    const { exitCode, parsed } = await check(
+      await makeRepo({
+        "evals/ledger.json": ledger({
+          [canary]: noPasses,
+          [capture]: noVerdict,
+          [answer]: { ...entry("c".repeat(64)), verdict: "flaky" },
+        }),
+      }),
+    );
+    assert.equal(exitCode, 1);
+    assert.equal(parsed.findings.length, 1);
+    assert.equal(parsed.findings[0]?.path, "evals/ledger.json");
+    const message = parsed.findings[0]?.message ?? "";
+    assert.match(message, /cases\.evals\/cases\/canary\/bash-works\.passes: /);
+    assert.match(
+      message,
+      /cases\.evals\/cases\/wiki-capture\/report\.verdict: /,
+    );
+    assert.match(message, /cases\.evals\/cases\/wiki-query\/answer\.verdict: /);
+  });
+
   test("fails, naming the ledger, when it is missing or breaks its schema", async () => {
     for (const [text, message] of [
       [null, /^is missing$/],
@@ -1646,6 +1711,11 @@ exit 1
 
 const runCases = [canary, capture, trigger, answer].sort();
 
+const failingRuns: Canned = {
+  score: 0.5,
+  graders: [[{ name: "wrote-the-page", passed: false }], [], []],
+};
+
 async function makeRunRepo(
   results: Record<string, Canned | string>,
   files: Record<string, string | null> = {},
@@ -2081,16 +2151,83 @@ describe("evals run", () => {
     assert.ok("skills/wiki-query/SKILL.md" in plugin);
   });
 
-  test("records a failing case's score and exits 1", async () => {
-    const root = await makeRunRepo({ [capture]: { score: 2 / 3 } });
+  test("records a case's passing runs and a verdict of fail below 3 of 3, beside the harness's score, and exits 1", async () => {
+    const root = await makeRunRepo({
+      [capture]: {
+        score: 0.9,
+        graders: [
+          [{ name: "wrote-the-page", passed: true }],
+          [
+            { name: "wrote-the-page", passed: true },
+            { name: "judged-the-summary", passed: false },
+          ],
+          [{ name: "wrote-the-page", passed: true }],
+        ],
+      },
+    });
+    const captureHash = await hashOf(root, capture);
     const result = await run(root, ["--case", "wiki-capture/report"]);
     assert.equal(result.exitCode, 1);
+    assert.equal(result.stderr, "");
     const cases = await ledgerCases(root);
-    assert.equal((cases[capture] as { score: number }).score, 2 / 3);
+    assert.deepEqual(cases[capture], {
+      ...entry(captureHash),
+      passes: 2,
+      verdict: "fail",
+      score: 0.9,
+      costUsd: 0.5,
+      date: localDate(),
+    });
     assert.deepEqual(JSON.parse(result.stdout).recorded[1], {
       case: capture,
-      score: 2 / 3,
+      score: 0.9,
     });
+    assert.deepEqual((await check(root)).parsed.findings, []);
+  });
+
+  test("counts a run whose only failed grader isn't scored as a passing run", async () => {
+    const root = await makeRunRepo({
+      [capture]: {
+        score: 1,
+        graders: [
+          [{ name: "wrote-the-page", passed: true }],
+          [
+            { name: "wrote-the-page", passed: true },
+            { name: "called-the-skill", passed: false, scored: false },
+          ],
+          [],
+        ],
+      },
+    });
+    const result = await run(root, ["--case", "wiki-capture/report"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const { runs, passes, verdict } = (await ledgerCases(root))[
+      capture
+    ] as Record<string, unknown>;
+    assert.deepEqual(
+      { runs, passes, verdict },
+      {
+        runs: 3,
+        passes: 3,
+        verdict: "pass",
+      },
+    );
+  });
+
+  test("exits 1 on a verdict of fail even when the harness's score is 1", async () => {
+    const root = await makeRunRepo({
+      [capture]: {
+        score: 1,
+        graders: [[{ name: "wrote-the-page", passed: false }], [], []],
+      },
+    });
+    const result = await run(root, ["--case", "wiki-capture/report"]);
+    assert.equal(result.exitCode, 1);
+    const { passes, verdict } = (await ledgerCases(root))[capture] as Record<
+      string,
+      unknown
+    >;
+    assert.deepEqual({ passes, verdict }, { passes: 2, verdict: "fail" });
   });
 
   test("on a failed canary, runs nothing else, records nothing and exits 1", async () => {
@@ -2208,7 +2345,7 @@ describe("evals run", () => {
         ),
         "utf8",
       );
-    const root = await makeRunRepo({ [capture]: { score: 0.5 } });
+    const root = await makeRunRepo({ [capture]: failingRuns });
     const home = await makeTempFolder("evals-trace-home");
     const args = ["--case", "wiki-capture/report"];
     assert.equal((await run(root, args, { HOME: home })).exitCode, 1);
@@ -2242,7 +2379,7 @@ describe("evals run", () => {
   });
 
   test("keeps the traces and removes the run folders claude sealed with --keep-temp", async () => {
-    const root = await makeRunRepo({ [capture]: { score: 0.5 } });
+    const root = await makeRunRepo({ [capture]: failingRuns });
     await write(root, {
       "claude-results/canary__bash-works.seal": "",
       "claude-results/wiki-capture__report.seal": "",

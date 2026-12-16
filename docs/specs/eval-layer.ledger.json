@@ -169,10 +169,10 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "records a failing case's score and exits 1"
+          "name": "records a case's passing runs and a verdict of fail below 3 of 3, beside the harness's score, and exits 1"
         }
       ],
-      "deletion": "`evals run` no longer leaving each case at the CLI's 3 runs, or no longer exiting 1 when a case scores below 1",
+      "deletion": "`evals run` no longer leaving each case at the CLI's 3 runs, or no longer exiting 1 when a case passes fewer than 3 of its 3 runs",
       "mutation": [
         {
           "file": "src/evals/run.ts",
@@ -181,8 +181,8 @@
         },
         {
           "file": "src/evals/run.ts",
-          "text": "const failed = recorded.some((r) => r.score < 1);",
-          "replacement": "const failed = false;"
+          "text": "  const failed = recorded.some((r) => ledger.cases[r.case]?.verdict === \"fail\");",
+          "replacement": "  const failed = false;"
         }
       ],
       "evalCase": null
