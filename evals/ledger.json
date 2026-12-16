@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0712238,
+      "costUsd": 0.0719321,
       "date": "2026-12-16",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49726888050"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49751874817"
     },
     "evals/cases/spec-review/lists-a-partly-delivered-requirement": {
       "hash": "11673adb57abf1e6d78e213f26b3b06e30f08c153d16e9837195727724d24d21",
@@ -28,7 +28,19 @@
       "date": "2026-12-16",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49726888050"
     },
-    "evals/cases/spec-review/raises-a-baseline-finding": null,
+    "evals/cases/spec-review/raises-a-baseline-finding": {
+      "hash": "40cfdbbccdedcc78b3952a5e10766b854bed80d9c1ec32ff8824eadd4e3d3a71",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 5,
+      "passes": 2,
+      "verdict": "fail",
+      "score": 0.76,
+      "costUsd": 0.5423747,
+      "date": "2026-12-16",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49751874817"
+    },
     "evals/cases/wiki-capture/calls-the-guard": {
       "hash": "f234beaaef61e13fca3b20a40d05b588fc48b0843830b6206f0d7b9d3ca67a18",
       "model": "claude-sonnet-5-5",
