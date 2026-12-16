@@ -76,7 +76,9 @@ Commands:
           disable-model-invocation: true, and a case tagged ${routingTag}
           with a tool_used grader on Skill whose input_match matches a
           call to a core it doesn't declare, or an input_match that
-          can't be read as a regular expression. Lists stale
+          can't be read as a regular expression, and on an entry with
+          more passes than runs or a verdict that disagrees with its
+          passes and runs. Lists stale
           cases without failing. Prints JSON findings and stale cases, and
           exits 1 when there are any findings. A step of check.
   stale   List the stale cases, each with its current hash, as JSON. Exits
@@ -162,11 +164,12 @@ Commands:
           that ended on an error (a usage or rate limit included), or prints
           no readable result keeps its entry unchanged and is listed to
           rerun. Every other case's entry gets its hash, the models, the CLI
-          version, its runs, score and costUsd, today's date, and where it
-          ran: the Actions run URL on GitHub Actions, or local. Prints JSON
+          version, its runs, its passes (runs in which every scored grader
+          passed), its verdict (pass at 3 of 3 or at 4 or more of 5), score
+          and costUsd, today's date, and where it ran: the Actions run URL on GitHub Actions, or local. Prints JSON
           recorded, each with its case and score, and rerun, each with its
           case and reason. Exits 1 when any case is listed to rerun or
-          scored below 1. Exits 2, saying why, when evals check finds
+          has a verdict of fail. Exits 2, saying why, when evals check finds
           anything, there is no canary case, a --case glob matches no case,
           the pinned CLI isn't installed, there is no token, or git fails. A case the CLI can't
           start for is listed to rerun, and what ran before it stays

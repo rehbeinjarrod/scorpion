@@ -1,6 +1,10 @@
 import * as z from "zod";
 import { isoDate } from "./common.ts";
 
+export const verdict = z.enum(["pass", "fail"]);
+
+export type Verdict = z.infer<typeof verdict>;
+
 const caseResult = z
   .strictObject({
     hash: z
@@ -17,6 +21,14 @@ const caseResult = z
       .min(1)
       .meta({ description: "The claude CLI version that ran it" }),
     runs: z.int().positive().meta({ description: "How many runs it made" }),
+    passes: z.int().nonnegative().meta({
+      description:
+        "How many of those runs were passing runs, in which every scored grader passed",
+    }),
+    verdict: verdict.meta({
+      description:
+        "Its pass or fail from its passing runs: it passes at 3 of 3, or at 4 or more of 5",
+    }),
     score: z
       .number()
       .min(0)

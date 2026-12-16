@@ -30,6 +30,7 @@ import {
   readEvalPluginHooks,
 } from "./plugin.ts";
 import { RepoFiles } from "./repo-files.ts";
+import { verdictOf } from "./verdict.ts";
 
 export const ledgerPath = "evals/ledger.json";
 
@@ -296,6 +297,29 @@ function coreFindings(
   });
 }
 
+function verdictFindings(ledger: EvalLedger): Finding[] {
+  return Object.entries(ledger.cases).flatMap(([path, result]) => {
+    if (result === null) return [];
+    const { passes, runs, verdict } = result;
+    if (passes > runs)
+      return [
+        {
+          path,
+          message: `has ${passes} passing runs in ${ledgerPath}, more than its ${runs} runs`,
+        },
+      ];
+    const expected = verdictOf(passes, runs);
+    return verdict === expected
+      ? []
+      : [
+          {
+            path,
+            message: `has a verdict of ${verdict} in ${ledgerPath}, but ${passes} passing runs of ${runs} is ${expected}`,
+          },
+        ];
+  });
+}
+
 export async function evalState(
   root: string,
   env: NodeJS.ProcessEnv,
@@ -336,6 +360,7 @@ export async function evalState(
         message: `has an entry in ${ledgerPath}, but is no eval case`,
       });
   }
+  findings.push(...verdictFindings(ledger));
   findings.push(...coreFindings(skills, callers));
   return {
     readable: true,

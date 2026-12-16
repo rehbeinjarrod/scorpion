@@ -28,6 +28,7 @@ import {
   writeEvalPlugin,
 } from "./plugin.ts";
 import type { RepoFiles } from "./repo-files.ts";
+import { verdictOf } from "./verdict.ts";
 
 export const canaryTag = "canary";
 
@@ -90,6 +91,7 @@ type Ran = {
   scores: number[];
   failedGraders: string[];
   runs: number;
+  passes: number;
   costUsd: number;
 };
 
@@ -117,16 +119,18 @@ function readOutcome(stdout: string): Outcome {
   );
   if (scores.length < result.arms.with.length)
     return { ok: false, reason: "a run has no score" };
-  const failedGraders = result.arms.with
-    .flatMap((run) => run.graders)
-    .filter((grader) => !grader.passed && grader.scored !== false)
-    .map((grader) => grader.name);
+  const failedIn = (run: z.infer<typeof runResult>) =>
+    run.graders
+      .filter((grader) => !grader.passed && grader.scored !== false)
+      .map((grader) => grader.name);
+  const failedGraders = result.arms.with.flatMap(failedIn);
   return {
     ok: true,
     score: result.aggregates.score,
     scores,
     failedGraders: [...new Set(failedGraders)],
     runs: result.arms.with.length,
+    passes: result.arms.with.filter((run) => failedIn(run).length === 0).length,
     costUsd: parsed.costUsd,
   };
 }
@@ -370,6 +374,8 @@ export async function runCases(
     judgeModel: ledger.judgeModel,
     cliVersion: inputs.pins.cliVersion,
     runs: outcome.runs,
+    passes: outcome.passes,
+    verdict: verdictOf(outcome.passes, outcome.runs),
     score: outcome.score,
     costUsd: outcome.costUsd,
     date: today(),
@@ -411,6 +417,6 @@ export async function runCases(
     }
     await settle(hashed, outcome);
   }
-  const failed = recorded.some((r) => r.score < 1);
+  const failed = recorded.some((r) => ledger.cases[r.case]?.verdict === "fail");
   return report(rerun.length > 0 || failed ? 1 : 0);
 }
