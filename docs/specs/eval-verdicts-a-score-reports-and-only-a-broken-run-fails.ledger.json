@@ -249,9 +249,21 @@
         {
           "file": "tests/evals.test.ts",
           "name": "runs a mixed case 2 more times with --runs 2 and the same flags, and records both calls, passing at 4 of 5 and failing at 2 of 5"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming the entry, on a case but the canary whose runs is neither 3 nor 5"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs a case no more when its first call didn't make 3 runs, whatever its passing runs"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "refuses --runs without --no-record, even --runs 1, so a recorded case always runs 3 or 5 times"
         }
       ],
-      "deletion": "A case that ran 5 times recording only its first call's runs or cost",
+      "deletion": "A case that ran 5 times recording only its first call's runs or cost, or a ledger entry for a case but the canary recording runs other than 3 or 5: `evals check` passing it, `evals run` recording it, or `evals run` accepting --runs without --no-record",
       "mutation": [
         {
           "file": "src/evals/run.ts",
@@ -262,6 +274,21 @@
           "file": "src/evals/run.ts",
           "text": "    costUsd: first.costUsd + extra.costUsd,",
           "replacement": "    costUsd: first.costUsd,"
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": "  findings.push(...runsFindings(ledger, cases));\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    if (!options.noRecord && !givesVerdict(outcome.runs)) {",
+          "replacement": "    if (false) {"
+        },
+        {
+          "file": "src/evals/cli.ts",
+          "text": "  if (runs !== undefined && !noRecord) return undefined;\n",
+          "replacement": ""
         }
       ],
       "evalCase": null
@@ -633,7 +660,7 @@
       "class": "done",
       "clause": 0,
       "tests": [],
-      "deletion": "Evals Actions run 49726888050, whose ledger PR #516 (#511, bcd6fea) recorded all 82 eval cases with passes and a verdict, none left null",
+      "deletion": "Evals Actions run 49726888050, whose ledger PR #516 (#511, bcd6fea) recorded the 82 eval cases then committed, and Actions run 49751874817, whose ledger PR #525 (#524, 71e9251) recorded evals/cases/spec-review/raises-a-baseline-finding: all 83 entries hold passes and a verdict, none null",
       "mutation": null,
       "evalCase": null
     },
