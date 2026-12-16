@@ -660,7 +660,7 @@
       "class": "done",
       "clause": 0,
       "tests": [],
-      "deletion": "Evals Actions run 49726888050, whose ledger PR #516 (#511, bcd6fea) recorded the 82 eval cases then committed, and Actions run 49751874817, whose ledger PR #525 (#524, 71e9251) recorded evals/cases/spec-review/raises-a-baseline-finding: all 83 entries hold passes and a verdict, none null",
+      "deletion": "Evals Actions run 49726888050, whose ledger PR #516 (#511, bcd6fea) recorded the 82 eval cases then committed, and Actions run 49775526924, whose ledger PR #528 (#526, 5f61e40) re-recorded evals/cases/spec-review/raises-a-baseline-finding at 3 of 3, verdict pass, after #527 changed the case, and the canary: all 83 entries hold passes and a verdict, none null",
       "mutation": null,
       "evalCase": null
     },
