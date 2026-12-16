@@ -179,12 +179,8 @@ describe("the wiki-ingest skill, its cores and the rules' Ingest section", () =>
       /> Disputed YYYY-MM-DD: \[newer source\]\(https:\/\/…\) says …/,
     );
     assert.match(
-      section(skill(), "## 5. Link and mark"),
-      /Disputed when neither plainly wins\./,
-    );
-    assert.match(
-      section(skill(), "## 5. Link and mark"),
-      /Never overwrite a finding silently\./,
+      read(".claude/skills/wiki-markers/SKILL.md"),
+      /Never overwrite a finding silently/,
     );
   });
 
@@ -193,7 +189,7 @@ describe("the wiki-ingest skill, its cores and the rules' Ingest section", () =>
 
     assert.match(
       link,
-      /For each finding the source contradicts, call the `wiki-markers` skill with the Skill tool and mark the finding as it says:/,
+      /For each finding the source contradicts, call the `wiki-markers` skill with the Skill tool and mark the finding as it says\./,
     );
     assert.doesNotMatch(skill(), /> Disputed YYYY-MM-DD|> Superseded by \[/);
   });
@@ -201,15 +197,11 @@ describe("the wiki-ingest skill, its cores and the rules' Ingest section", () =>
   test("a finding a newer source plainly replaces gets a Superseded by line", () => {
     assert.match(
       markers("## Superseded finding"),
-      /when a newer source plainly replaces a finding, keep it and add a dated line beneath it/i,
+      /when a newer source plainly replaces a finding, because it says the finding is out of date or is a later version from the same author, keep it and add a dated line beneath it/i,
     );
     assert.match(
       markers("## Superseded finding"),
       /> Superseded by \[newer source\]\(https:\/\/…\) on YYYY-MM-DD: …/,
-    );
-    assert.match(
-      section(skill(), "## 5. Link and mark"),
-      /Superseded when the newer source plainly replaces it, because it says the old finding is out of date or is a later version from the same author;/,
     );
   });
 
@@ -250,10 +242,6 @@ describe("the wiki-ingest skill, its cores and the rules' Ingest section", () =>
       "overview",
       "synthesis",
     ]);
-    assert.match(
-      write,
-      /- `synthesis`: a conclusion drawn across several sources\./,
-    );
   });
 
   test("ingest lists each source in raw as a plain path and links it from the Sources section", () => {

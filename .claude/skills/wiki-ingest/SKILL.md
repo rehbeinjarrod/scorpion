@@ -67,7 +67,7 @@ Done when every finding from step 3 is on a page with its primary source.
 
 **Links in both directions.** Each page this ingest writes links, under Related, every page the source confirms, contradicts or extends, and each of those links back, apart from archived pages. Links are relative to the page holding them.
 
-**Contradictions.** Never overwrite a finding silently. For each finding the source contradicts, call the `wiki-markers` skill with the Skill tool and mark the finding as it says: Superseded when the newer source plainly replaces it, because it says the old finding is out of date or is a later version from the same author; Disputed when neither plainly wins. Unwatched, a page it marks Disputed stays `draft`, as step 4 says.
+**Contradictions.** For each finding the source contradicts, call the `wiki-markers` skill with the Skill tool and mark the finding as it says.
 
 **Archived pages** the source overtakes stay as they are apart from one line beneath their title, linking the live page that now carries their subject: `See newer: [Title](../folder/page.md)`. Their front matter, status and findings stay untouched.
 

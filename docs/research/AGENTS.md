@@ -49,7 +49,7 @@ Start every page from [the wiki page template](../templates/docs/wiki-page.md). 
 | Property | Holds |
 |---|---|
 | `type` | Always `wiki` |
-| `kind` | What sort of page it is: `source-summary`, `concept`, `entity`, `comparison`, `overview` or `synthesis`, which ingest writes, or `answer`, a query answer filed back into the wiki (see [Query](#query)) |
+| `kind` | What sort of page it is: `source-summary`, `concept`, `entity`, `comparison`, `overview`, `synthesis`, or `answer` for a query answer filed back into the wiki (see [Query](#query)) |
 | `status` | `draft`, `current`, `disputed` or `superseded` (see "Drafts and disputes" below) |
 | `date`, `updated` | When the page was first written and when it last changed |
 | `sources` | The primary-source URLs behind its findings |
