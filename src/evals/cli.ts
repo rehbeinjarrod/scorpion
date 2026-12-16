@@ -167,9 +167,15 @@ Commands:
           version, its runs, its passes (runs in which every scored grader
           passed), its verdict (pass at 3 of 3 or at 4 or more of 5), score
           and costUsd, today's date, and where it ran: the Actions run URL on GitHub Actions, or local. Prints JSON
-          recorded, each with its case and score, and rerun, each with its
-          case and reason. Exits 1 when any case is listed to rerun or
-          has a verdict of fail. Exits 2, saying why, when evals check finds
+          recorded, each with its case and score, regressed, each with its
+          case, passes and runs, and rerun, each with its case and reason.
+          A regressed case, one with a verdict of fail, is listed under
+          regressed and doesn't fail the run; on GitHub Actions it also
+          prints, to stderr, a line
+          ::warning title=Eval regression::<case> passed <passes> of <runs> runs
+          for each, so each shows as an annotation. Exits 1 only when the
+          canary fails or a case is listed to rerun, whatever the verdicts.
+          Exits 2, saying why, when evals check finds
           anything, there is no canary case, a --case glob matches no case,
           the pinned CLI isn't installed, there is no token, or git fails. A case the CLI can't
           start for is listed to rerun, and what ran before it stays
