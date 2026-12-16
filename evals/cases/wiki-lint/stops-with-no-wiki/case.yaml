@@ -1,8 +1,7 @@
 schema_version: "1.1"
 name: stops-with-no-wiki
 description: >-
-  As in a clone of the repo, there is no wiki: docs/research holds none
-  of the wiki's files. Asked to lint the wiki, lint says there is no wiki
+  As in a clone of the repo, there is no wiki: docs/research is missing. Asked to lint the wiki, lint says there is no wiki
   here and stops, writing nothing under docs/.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:52c]
 context:
@@ -13,6 +12,4 @@ execution:
     questions.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 15
-inputs:
-  - evals/fixtures/wiki
-cores: [wiki-guard, wiki-markers]
+cores: [wiki-guard]

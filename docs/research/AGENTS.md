@@ -50,7 +50,7 @@ Start every page from [the wiki page template](../templates/docs/wiki-page.md). 
 |---|---|
 | `type` | Always `wiki` |
 | `kind` | What sort of page it is (below) |
-| `status` | `draft`, `current`, `disputed` or `superseded` (see "Drafts and disputes" below, and the `wiki-markers` skill) |
+| `status` | `draft`, `current`, `disputed` or `superseded` (see "Drafts and disputes" below) |
 | `date`, `updated` | When the page was first written and when it last changed |
 | `sources` | The primary-source URLs behind its findings |
 | `raw` | Relative paths to the sources it was compiled from, such as `../raw/2026-12-04-para.md`. At least one, unless `kind` is `answer`. |
@@ -154,7 +154,7 @@ Compiles one captured source into pages. Run one ingest at a time, because the i
 1. Read the source. When the ingest is watched, discuss the takeaways with the operator, and write nothing until they agree.
 2. Sort the source as **new**, an **update**, **disputed** or **no new material**. A source with no new material is logged with its path under Skipped.
 3. File and write pages in PARA order. Each finding keeps its primary-source link, and each page lists the source in `raw`.
-4. Update every related page the source confirms, contradicts or extends, with links in both directions. Mark contradictions as the `wiki-markers` skill says; never overwrite a finding silently. Leave archived pages alone apart from a "See newer" line.
+4. Update every related page the source confirms, contradicts or extends, with links in both directions. Mark contradictions; never overwrite a finding silently. Leave archived pages alone apart from a "See newer" line.
 5. Update the index and append an `ingest` log entry.
 6. Run `npm run wiki -- lint` and fix what it finds on the pages this ingest touched.
 
@@ -222,3 +222,4 @@ The wiki is viewed in the `docs` vault ([how to set it up](../guides/how-to/set-
 
 - **Draft**: an unwatched ingest sets `status: draft` on every page it writes or changes. A watched ingest writes `current`. The operator accepts a draft by setting it to `current`, or to `disputed` when its body carries a Disputed line, in review or in Obsidian's properties panel; either counts. Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped: a page the ingest created is removed, with its index line and the links to it, and a page it changed loses what it added (its findings, Disputed and Superseded lines, links, and the source in `raw`) and gets back its earlier status. A watched ingest is never undone this way.
 - **Disputed**: a page carrying a Disputed line, written as the `wiki-markers` skill says, is `disputed`. The review settles it with the operator: when the newer source wins, the line becomes a Superseded line; when the older finding stands, the line goes, and so does the newer source from `raw` unless the page still uses it. The page returns to `current` once no Disputed line remains.
+- **Superseded page**: when another page replaces a whole page, set it to `superseded` and link the page that replaces it.

@@ -1,12 +1,12 @@
 ---
 name: wiki-markers
-description: Research wiki markers, the rules a research wiki skill calls on to mark a finding that a newer source disputes or supersedes, or a page that another page replaces.
+description: Research wiki markers, the rules a research wiki skill calls on to mark a finding that a newer source disputes or supersedes.
 user-invocable: false
 ---
 
 # Markers
 
-A research wiki skill calls this skill before it marks a finding that a newer source bears on, or a page that another page replaces. Mark by the rules below, then go back to that skill. Never overwrite a finding silently: the old finding stays, and its marker says what bears on it.
+A research wiki skill calls this skill before it marks a finding that a newer source bears on. Mark by the rules below, then go back to that skill. Never overwrite a finding silently: the old finding stays, and its marker says what bears on it.
 
 ## Disputed finding
 
@@ -23,10 +23,6 @@ When a newer source plainly replaces a finding, keep it and add a dated line ben
 ```markdown
 > Superseded by [newer source](https://…) on YYYY-MM-DD: …
 ```
-
-## Superseded page
-
-When another page replaces a whole page, set it to `superseded` and link the page that replaces it.
 
 ## Every Disputed or Superseded line
 
