@@ -991,6 +991,52 @@ describe("evals check", () => {
     ]);
   });
 
+  test("fails, naming the entry, on a case but the canary whose runs is neither 3 nor 5", async () => {
+    const root = await makeRecordedRepo();
+    const recorded = await ledgerCases(root);
+    const ran = (evalCase: string, runs: number, passes: number) => ({
+      ...(recorded[evalCase] as Record<string, unknown>),
+      runs,
+      passes,
+      verdict: passes * 5 >= runs * 4 ? "pass" : "fail",
+    });
+    await write(root, {
+      "evals/ledger.json": ledger({
+        ...recorded,
+        [canary]: ran(canary, 1, 1),
+        [capture]: ran(capture, 1, 1),
+        [answer]: ran(answer, 4, 4),
+        [trigger]: ran(trigger, 5, 4),
+        [routing]: ran(routing, 2, 0),
+        [guards]: ran(guards, 6, 6),
+      }),
+    });
+    const { exitCode, parsed } = await check(root);
+    assert.equal(exitCode, 1);
+    assert.deepEqual(parsed.findings, [
+      {
+        path: guards,
+        message:
+          "has 6 runs in evals/ledger.json, but a verdict comes only from 3 or 5 runs",
+      },
+      {
+        path: capture,
+        message:
+          "has 1 runs in evals/ledger.json, but a verdict comes only from 3 or 5 runs",
+      },
+      {
+        path: answer,
+        message:
+          "has 4 runs in evals/ledger.json, but a verdict comes only from 3 or 5 runs",
+      },
+      {
+        path: routing,
+        message:
+          "has 2 runs in evals/ledger.json, but a verdict comes only from 3 or 5 runs",
+      },
+    ]);
+  });
+
   test("fails, naming the entry, when an entry has no passing runs or no verdict", async () => {
     const { passes: _passes, ...noPasses } = entry("a".repeat(64));
     const { verdict: _verdict, ...noVerdict } = entry("b".repeat(64));
@@ -2029,11 +2075,9 @@ describe("evals run", () => {
     );
   });
 
-  test("prints its usage and exits 2 on --runs above 1 without --no-record, or a --runs that isn't a whole number above 0", async () => {
+  test("prints its usage and exits 2 on a --runs that isn't a whole number above 0", async () => {
     const root = await makeRunRepo({});
     for (const args of [
-      ["--all", "--runs", "2"],
-      ["--case", "wiki-*/*", "--runs", "10"],
       ["--all", "--runs", "0", "--no-record"],
       ["--all", "--runs", "1.5", "--no-record"],
       ["--all", "--runs", "two", "--no-record"],
@@ -2047,16 +2091,22 @@ describe("evals run", () => {
     assert.deepEqual(await calls(root), []);
   });
 
-  test("--runs 1 records as usual, passing --runs 1 to each case but the canary", async () => {
+  test("refuses --runs without --no-record, even --runs 1, so a recorded case always runs 3 or 5 times", async () => {
     const root = await makeRunRepo({ [capture]: { runs: 1 } });
-    const result = await run(root, ["--case", "wiki-capture/*", "--runs", "1"]);
-    assert.equal(result.exitCode, 0, result.stderr);
-    const made = await calls(root);
-    assert.doesNotMatch(made[0] ?? "", /--runs/);
-    assert.match(made[1] ?? "", / --runs 1 /);
+    const before = await readFile(join(root, "evals/ledger.json"), "utf8");
+    for (const args of [
+      ["--case", "wiki-capture/*", "--runs", "1"],
+      ["--all", "--runs", "3"],
+      ["--stale", "--runs", "5"],
+    ]) {
+      const result = await run(root, args);
+      assert.equal(result.exitCode, 2, args.join(" "));
+      assert.match(result.stderr, /^Usage: evals/, args.join(" "));
+    }
+    assert.deepEqual(await calls(root), []);
     assert.equal(
-      ((await ledgerCases(root))[capture] as { runs: number }).runs,
-      1,
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      before,
     );
   });
 
@@ -2352,10 +2402,20 @@ describe("evals run", () => {
       [capture]: { runs: 2, graders: [failedRun, []], second: {} },
     });
     const result = await run(root, ["--case", "wiki-capture/report"]);
-    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(result.exitCode, 1, result.stderr);
     assert.equal((await calls(root)).length, 2);
-    assert.deepEqual(JSON.parse(result.stdout).regressed, [
-      { case: capture, passes: 1, runs: 2 },
+    assert.equal((await ledgerCases(root))[capture], null);
+    const { recorded, regressed, rerun } = JSON.parse(result.stdout);
+    assert.deepEqual(
+      recorded.map((r: { case: string }) => r.case),
+      [canary],
+    );
+    assert.deepEqual(regressed, []);
+    assert.deepEqual(rerun, [
+      {
+        case: capture,
+        reason: "it ran 2 times, but a verdict comes only from 3 or 5 runs",
+      },
     ]);
   });
 

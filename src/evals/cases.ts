@@ -3,6 +3,8 @@ import { parse } from "yaml";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { readIfPresent, reasonOf, subfolders } from "./files.ts";
 
+export const canaryTag = "canary";
+
 export const casesFolder = "evals/cases";
 
 export type EvalCase = {

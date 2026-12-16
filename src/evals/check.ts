@@ -8,7 +8,7 @@ import {
   readFrontMatter,
 } from "../markdown/front-matter.ts";
 import { type EvalLedger, evalLedger } from "../schemas/eval-ledger.ts";
-import { CaseFileError, type EvalCase, readCases } from "./cases.ts";
+import { CaseFileError, canaryTag, type EvalCase, readCases } from "./cases.ts";
 import { type RepoSkill, readSkills } from "./cores.ts";
 import {
   type Finding,
@@ -30,7 +30,7 @@ import {
   readEvalPluginHooks,
 } from "./plugin.ts";
 import { RepoFiles } from "./repo-files.ts";
-import { verdictOf } from "./verdict.ts";
+import { givesVerdict, verdictOf, verdictRunsRule } from "./verdict.ts";
 
 export const ledgerPath = "evals/ledger.json";
 
@@ -297,6 +297,23 @@ function coreFindings(
   });
 }
 
+function runsFindings(
+  ledger: EvalLedger,
+  cases: readonly EvalCase[],
+): Finding[] {
+  return cases.flatMap(({ folder, tags }) => {
+    const runs = ledger.cases[folder]?.runs;
+    return runs === undefined || tags.includes(canaryTag) || givesVerdict(runs)
+      ? []
+      : [
+          {
+            path: folder,
+            message: `has ${runs} runs in ${ledgerPath}, but ${verdictRunsRule}`,
+          },
+        ];
+  });
+}
+
 function verdictFindings(ledger: EvalLedger): Finding[] {
   return Object.entries(ledger.cases).flatMap(([path, result]) => {
     if (result === null) return [];
@@ -360,6 +377,7 @@ export async function evalState(
         message: `has an entry in ${ledgerPath}, but is no eval case`,
       });
   }
+  findings.push(...runsFindings(ledger, cases));
   findings.push(...verdictFindings(ledger));
   findings.push(...coreFindings(skills, callers));
   return {

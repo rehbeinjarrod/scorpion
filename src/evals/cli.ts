@@ -2,7 +2,7 @@ import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { GitError } from "../git/run.ts";
-import { CaseFileError, casesFolder, readCase } from "./cases.ts";
+import { CaseFileError, canaryTag, casesFolder, readCase } from "./cases.ts";
 import { evalState, ledgerPath } from "./check.ts";
 import { stubBody } from "./cores.ts";
 import { type CaseHashes, previousCaseHashes } from "./hash.ts";
@@ -18,7 +18,6 @@ import { evalPluginFolder } from "./plugin.ts";
 import { rehash } from "./rehash.ts";
 import { RepoFiles } from "./repo-files.ts";
 import {
-  canaryTag,
   costCeilingUsd,
   gatedTools,
   type RunOptions,
@@ -77,9 +76,9 @@ Commands:
           with a tool_used grader on Skill whose input_match matches a
           call to a core it doesn't declare, or an input_match that
           can't be read as a regular expression, and on an entry with
-          more passes than runs or a verdict that disagrees with its
-          passes and runs. Lists stale
-          cases without failing. Prints JSON findings and stale cases, and
+          more passes than runs, a verdict that disagrees with its
+          passes and runs, or, for a case but the canary, runs neither 3
+          nor 5. Lists stale cases without failing. Prints JSON findings and stale cases, and
           exits 1 when there are any findings. A step of check.
   stale   List the stale cases, each with its current hash, as JSON. Exits
           0; exits 2 when the inputs can't be read, saying why.
@@ -120,8 +119,9 @@ Commands:
           plugin only, since a second arm leaves its Skill graders unscored.
           With --runs <n>, a whole number above 0, each case but the canary
           runs n times, passed to claude as --runs <n>, with its
-          --max-cost-usd multiplied by n; above 1 it needs
-          --no-record, and without it prints this and exits 2. With
+          --max-cost-usd multiplied by n; it needs --no-record, and
+          without it prints this and exits 2, so a recorded verdict always
+          comes from 3 or 5 runs. With
           --no-record it records nothing and leaves ${ledgerPath}
           untouched: it prints JSON measured, each with its case, scores,
           one a run, and their mean, and rerun as below, and exits 1 only
@@ -162,9 +162,9 @@ Commands:
           ${resultsFolder}/, which the next run removes.
           A case whose run ends partial, skips its paid graders, has a run
           that ended on an error (a usage or rate limit included), or prints
-          no readable result keeps its entry unchanged and is listed to
-          rerun. Every other case's entry gets its hash, the models, the CLI
-          version, its runs, its passes (runs in which every scored grader
+          no readable result, or that ran neither 3 nor 5 times in all,
+          keeps its entry unchanged and is listed to rerun. Every other
+          case's entry gets its hash, the models, the CLI version, its runs, its passes (runs in which every scored grader
           passed), its verdict (pass at 3 of 3 or at 4 or more of 5), score
           and costUsd, today's date, and where it ran: the Actions run URL on GitHub Actions, or local.
           Each case but the canary runs 3 times, the CLI's default; when 1
@@ -254,7 +254,7 @@ function runOptions(args: readonly string[]): RunOptions | undefined {
   if (values.runs !== undefined && !/^[1-9]\d*$/.test(values.runs))
     return undefined;
   const runs = values.runs === undefined ? undefined : Number(values.runs);
-  if ((runs ?? 1) > 1 && !noRecord) return undefined;
+  if (runs !== undefined && !noRecord) return undefined;
   const noSkillArm = values["no-skill-arm"] ?? false;
   const howToRun = { noSkillArm, runs, noRecord };
   if (values.all)
