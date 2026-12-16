@@ -66,7 +66,7 @@
       "class": "eval-only",
       "clause": 4,
       "tests": [],
-      "deletion": "An agent writing requirements linking one to itself, with only the rule in docs/requirements/RULES.md to stop it",
+      "deletion": "An agent writing requirements linking one to itself, with only the rule in docs/requirements/writing-requirements.md to stop it",
       "mutation": null,
       "evalCase": null
     }
