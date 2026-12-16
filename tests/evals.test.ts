@@ -812,6 +812,103 @@ describe("evals check", () => {
     ]);
   });
 
+  test("fails, naming its SKILL.md, on a core that sets disable-model-invocation: true, and counts a skill as a core only when another skill's body tells it to call that skill", async () => {
+    const blocked = (name: string, description: string, body?: string) =>
+      skill(name, `${description}\ndisable-model-invocation: true`, body);
+    const { exitCode, parsed } = await check(
+      await makeRepo({
+        ".claude/skills/wiki-query/SKILL.md": skill(
+          "wiki-query",
+          "Answer it.",
+          "Call the `guard` skill with the Skill tool before anything else.\n",
+        ),
+        ".claude/skills/guard/SKILL.md": blocked(
+          "guard",
+          "Guard the wiki.",
+          "Call the `guard` skill again.\n",
+        ),
+        ".claude/skills/wiki-capture/SKILL.md": blocked(
+          "wiki-capture",
+          "Capture a source.",
+          "The `wiki-query` skill answers; don't call it.\n",
+        ),
+      }),
+    );
+    assert.equal(exitCode, 1);
+    assert.deepEqual(parsed.findings, [
+      {
+        path: ".claude/skills/guard/SKILL.md",
+        message:
+          "is a core skill, called by wiki-query, but sets disable-model-invocation: true, which blocks that call",
+      },
+    ]);
+    const unblocked = await check(
+      await makeRepo({
+        ".claude/skills/wiki-query/SKILL.md": skill(
+          "wiki-query",
+          "Answer it.",
+          "Call the `scorpion-evals:guard` skill first.\n",
+        ),
+        ".claude/skills/guard/SKILL.md": skill(
+          "guard",
+          "Guard the wiki.\ndisable-model-invocation: false",
+        ),
+      }),
+    );
+    assert.deepEqual(unblocked.parsed.findings, []);
+  });
+
+  test("fails, naming the case, on a routing case that grades a call to a core it doesn't declare", async () => {
+    const grader = (pattern: string) =>
+      `---\ntype: tool_used\ntool: Skill\ninput_match: '${pattern}'\n---\n`;
+    const calls = skill(
+      "wiki-query",
+      "Answer it.",
+      "Call the `guard` skill, then call the `wiki-capture` skill.\n",
+    );
+    const undeclared = "evals/cases/wiki-query/calls-capture";
+    const { exitCode, parsed } = await check(
+      await makeRepo({
+        ".claude/skills/wiki-query/SKILL.md": calls,
+        [`${routing}/case.yaml`]:
+          'schema_version: "1.1"\ntags: [routing]\ncores: [wiki-capture]\n',
+        [`${routing}/graders/calls-the-guard.md`]: grader(
+          '"skill"\\s*:\\s*"(?:[\\w-]+:)?guard"',
+        ),
+        [`${routing}/graders/calls-capture.md`]: grader(
+          '"skill"\\s*:\\s*"(?:[\\w-]+:)?wiki-capture"',
+        ),
+        [`${undeclared}/case.yaml`]: 'schema_version: "1.1"\ntags: [routing]\n',
+        [`${undeclared}/graders/namespaced.md`]: grader(
+          '"skill": "scorpion-evals:wiki-capture"',
+        ),
+        [`${undeclared}/graders/any-skill.md`]:
+          "---\ntype: tool_used\ntool: Skill\n---\n",
+        [`${undeclared}/graders/not-a-core.md`]: grader("wiki-query"),
+        [`${undeclared}/graders/unreadable.md`]: grader("(guard"),
+        [`${guards}/graders/calls-the-guard.md`]: grader("guard"),
+        "evals/ledger.json": ledger(
+          Object.fromEntries(
+            [...allCases, undeclared].map((path) => [path, null]),
+          ),
+        ),
+      }),
+    );
+    assert.equal(exitCode, 1);
+    assert.deepEqual(parsed.findings, [
+      {
+        path: undeclared,
+        message:
+          "is a routing case grading a call to the core wiki-capture, but doesn't declare it in cores:",
+      },
+      {
+        path: routing,
+        message:
+          "is a routing case grading a call to the core guard, but doesn't declare it in cores:",
+      },
+    ]);
+  });
+
   test("fails, naming the file, on inputs or cores that aren't a list of strings, or declared in a prompt.md's front matter", async () => {
     for (const [path, text, message] of [
       [
@@ -1331,15 +1428,18 @@ describe("the eval plugin", () => {
       ],
       [answer, ["wiki-query"], {}],
       [trigger, ["wiki-capture", "wiki-query"], {}],
-      [routing, ["guard", "wiki-query"], {}],
+      [routing, ["wiki-query"], {}],
     ] as const) {
       const {
         ".claude-plugin/plugin.json": manifest,
         "hooks/hooks.json": hooksJson,
         ...rest
       } = await writePlugin(root, evalCase);
+      const stubs = evalCase === routing ? ["skills/guard/SKILL.md"] : [];
       assert.deepEqual(
-        rest,
+        Object.fromEntries(
+          Object.entries(rest).filter(([file]) => !stubs.includes(file)),
+        ),
         pluginFiles(repo, [...skills], evalCase),
         evalCase,
       );
@@ -1352,6 +1452,33 @@ describe("the eval plugin", () => {
       );
       assert.equal(validate.status, 0, `${validate.stdout}${validate.stderr}`);
     }
+  });
+
+  test("gives a routing case a stub of each core it declares: the core's own front matter, and a body saying Reply `core called` and stop", async () => {
+    const frontMatter =
+      "---\nname: guard\ndescription: Guard the wiki.\nuser-invocable: false\n---\n";
+    const root = await makeRepo({
+      ".claude/skills/guard/SKILL.md": `${frontMatter}\n# Guard\n\nStop when there is no wiki.\n`,
+      ".claude/skills/guard/references/rules.md": "# Rules\n",
+    });
+    const plugin = await writePlugin(root, routing);
+    assert.deepEqual(
+      Object.entries(plugin).filter(([file]) =>
+        file.startsWith("skills/guard/"),
+      ),
+      [
+        [
+          "skills/guard/SKILL.md",
+          `${frontMatter}\nReply \`core called\` and stop.\n`,
+        ],
+      ],
+    );
+    const full = await writePlugin(root, capture);
+    assert.equal(
+      full["skills/guard/SKILL.md"],
+      `${frontMatter}\n# Guard\n\nStop when there is no wiki.\n`,
+    );
+    assert.equal(full["skills/guard/references/rules.md"], "# Rules\n");
   });
 
   test("holds every skill for a case tagged trigger", async () => {
