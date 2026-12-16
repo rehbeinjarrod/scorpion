@@ -1,0 +1,745 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/505",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "records a case's passing runs and a verdict of fail at 0 of 3, beside the harness's score, lists it as regressed and exits 0"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "records a verdict of fail even when the harness's score is 1, and exits 0"
+        }
+      ],
+      "deletion": "`evals run` counting a run as passing although a scored grader in it failed, model-judged or deterministic",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    passes: result.arms.with.filter((run) => failedIn(run).length === 0).length,",
+          "replacement": "    passes: result.arms.with.length,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "counts a run whose only failed grader isn't scored as a passing run"
+        }
+      ],
+      "deletion": "`evals run` counting a grader the harness reports as not scored against whether a run passed",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    passes: result.arms.with.filter((run) => failedIn(run).length === 0).length,",
+          "replacement": "    passes: result.arms.with.filter((run) => run.graders.every((grader) => grader.passed)).length,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs a mixed case 2 more times with --runs 2 and the same flags, and records both calls, passing at 4 of 5 and failing at 2 of 5"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs a case no more when its first call didn't make 3 runs, whatever its passing runs"
+        }
+      ],
+      "deletion": "`evals run` no longer leaving each case at the CLI's 3 runs, no longer running a case with 1 or 2 passing runs of 3 a second time with --runs 2, or running one again when its first call didn't make 3 runs",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    ...grants(evalCase),\n    \"--json\",",
+          "replacement": "    ...grants(evalCase),\n    \"--runs\",\n    \"1\",\n    \"--json\","
+        },
+        {
+          "file": "src/evals/verdict.ts",
+          "text": "  return runs === firstRuns && passes > 0 && passes < runs;",
+          "replacement": "  return false;"
+        },
+        {
+          "file": "src/evals/verdict.ts",
+          "text": "  return runs === firstRuns && passes > 0 && passes < runs;",
+          "replacement": "  return passes > 0 && passes < runs;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs a case with 3 or 0 passing runs of 3 once, recording pass and fail"
+        }
+      ],
+      "deletion": "`evals run` giving a case with 3 or 0 passing runs of 3 more runs",
+      "mutation": [
+        {
+          "file": "src/evals/verdict.ts",
+          "text": "  return runs === firstRuns && passes > 0 && passes < runs;",
+          "replacement": "  return runs === firstRuns && passes < runs;"
+        },
+        {
+          "file": "src/evals/verdict.ts",
+          "text": "  return runs === firstRuns && passes > 0 && passes < runs;",
+          "replacement": "  return runs === firstRuns && passes > 0;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs a mixed case 2 more times with --runs 2 and the same flags, and records both calls, passing at 4 of 5 and failing at 2 of 5"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming the entry, on a verdict that disagrees with its passing runs and runs, or more passing runs than runs"
+        }
+      ],
+      "deletion": "A case with 4 passing runs of 5 no longer passing, in `evals run` or `evals check`: the pass mark no longer 0.8",
+      "mutation": [
+        {
+          "file": "src/evals/verdict.ts",
+          "text": "const passMark = { passes: 4, of: 5 };",
+          "replacement": "const passMark = { passes: 5, of: 5 };"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming the entry, on a verdict that disagrees with its passing runs and runs, or more passing runs than runs"
+        }
+      ],
+      "deletion": "A routing case judged by another rule than every other case, so `evals check` passes a routing case recorded as pass at 3 of 5",
+      "mutation": [
+        {
+          "file": "src/evals/check.ts",
+          "text": "  findings.push(...verdictFindings(ledger));",
+          "replacement": "  const ruled = new Set(cases.filter((c) => !c.tags.includes(routingTag)).map((c) => c.folder));\n  findings.push(...verdictFindings(ledger).filter((f) => ruled.has(f.path)));"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs a mixed case 2 more times with --runs 2 and the same flags, and records both calls, passing at 4 of 5 and failing at 2 of 5"
+        }
+      ],
+      "deletion": "A case that ran 5 times recording the first call's score, not the mean of all 5 runs' scores",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    score: meanOf(scores),",
+          "replacement": "    score: first.score,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs a mixed case 2 more times with --runs 2 and the same flags, and records both calls, passing at 4 of 5 and failing at 2 of 5"
+        }
+      ],
+      "deletion": "The 2 extra runs of a mixed case running under other flags than its first 3, such as another cost ceiling per run",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    const extra = await evaluate(hashed, extraRuns, maxCostUsd);",
+          "replacement": "    const extra = await evaluate(hashed, extraRuns, costCeilingUsd * extraRuns);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a mixed case to rerun, its entry unchanged, when its 2 extra runs end partial, on an error, with skipped paid graders, with no score or unreadable"
+        }
+      ],
+      "deletion": "A mixed case whose 2 extra runs end partial, on an error, with skipped paid graders, with no score or unreadable being recorded from its first 3 runs instead of listed to rerun with its entry unchanged",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    if (!extra.ok)\n      return {\n        ok: false,\n        reason: `in its ${extraRuns} extra runs: ${extra.reason}`,\n      };\n",
+          "replacement": "    if (!extra.ok) return first;\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "records a case's passing runs and a verdict of fail at 0 of 3, beside the harness's score, lists it as regressed and exits 0"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
+        }
+      ],
+      "deletion": "A recorded ledger entry no longer holding its passing runs or its verdict",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    passes: outcome.passes,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    verdict: verdictOf(outcome.passes, outcome.runs),\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs a mixed case 2 more times with --runs 2 and the same flags, and records both calls, passing at 4 of 5 and failing at 2 of 5"
+        }
+      ],
+      "deletion": "A case that ran 5 times recording only its first call's runs or cost",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    runs: first.runs + extra.runs,",
+          "replacement": "    runs: first.runs,"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    costUsd: first.costUsd + extra.costUsd,",
+          "replacement": "    costUsd: first.costUsd,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming the entry, when an entry has no passing runs or no verdict"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming the entry, on a verdict that disagrees with its passing runs and runs, or more passing runs than runs"
+        }
+      ],
+      "deletion": "`evals check` passing a ledger entry with no passes or no verdict, or whose verdict disagrees with its passes and runs",
+      "mutation": [
+        {
+          "file": "src/schemas/eval-ledger.ts",
+          "text": "    passes: z.int().nonnegative().meta({",
+          "replacement": "    passes: z.int().nonnegative().optional().meta({"
+        },
+        {
+          "file": "src/schemas/eval-ledger.ts",
+          "text": "    verdict: verdict.meta({",
+          "replacement": "    verdict: verdict.optional().meta({"
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": "    return verdict === expected\n      ? []",
+          "replacement": "    return true\n      ? []"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "a",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #512 (#507, 2652c35): every entry in evals/ledger.json recorded under the old rule set to null in the change that added passes and verdict",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "b",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes a ledger with an entry for every case and none other, and lists stale cases without failing"
+        }
+      ],
+      "deletion": "`evals check` failing on a ledger entry with no result",
+      "mutation": [
+        {
+          "file": "src/evals/check.ts",
+          "text": "    if (result === null) return [];",
+          "replacement": "    if (result === null) return [{ path, message: \"has no result\" }];"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "records a case's passing runs and a verdict of fail at 0 of 3, beside the harness's score, lists it as regressed and exits 0"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "records a verdict of fail even when the harness's score is 1, and exits 0"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "on GitHub Actions, prints a warning annotation for each regressed case, and none elsewhere"
+        }
+      ],
+      "deletion": "A recording `evals run` exiting non-zero when a case is regressed, though the canary passed and no case is listed to rerun",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "  return report(rerun.length > 0 ? 1 : 0);",
+          "replacement": "  return report(rerun.length > 0 || regressed.length > 0 ? 1 : 0);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "exits 1 when a case is listed to rerun, beside a regressed case"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "on a failed canary, runs nothing else, records nothing and exits 1"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "exits 2 and says why when --case matches no case, there is no canary, or evals check fails"
+        }
+      ],
+      "deletion": "A recording `evals run` exiting 0 when a case is listed to rerun, the canary fails or the command refuses",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "  return report(rerun.length > 0 ? 1 : 0);",
+          "replacement": "  return report(0);"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "      return {\n        exitCode: 1,\n        stdout: \"\",",
+          "replacement": "      return {\n        exitCode: 0,\n        stdout: \"\","
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    return refuse(`${unmatched} matches no eval case`);",
+          "replacement": "    return { exitCode: 0, stdout: \"\", stderr: `${unmatched} matches no eval case\\n` };"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The canary case no longer making one run: `runs: 1` gone from evals/cases/canary/bash-works/case.yaml",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "part": "b",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "on a failed canary, runs nothing else, records nothing and exits 1"
+        }
+      ],
+      "deletion": "`evals run` accepting a canary that scores below 1, or recording a canary that failed",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    if (!outcome.ok || outcome.score < 1)",
+          "replacement": "    if (!outcome.ok)"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    if (!outcome.ok || outcome.score < 1)\n      return {",
+          "replacement": "    if (outcome.ok) await settle(hashed, outcome);\n    if (!outcome.ok || outcome.score < 1)\n      return {"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "records a case's passing runs and a verdict of fail at 0 of 3, beside the harness's score, lists it as regressed and exits 0"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs a mixed case 2 more times with --runs 2 and the same flags, and records both calls, passing at 4 of 5 and failing at 2 of 5"
+        }
+      ],
+      "deletion": "`evals run` no longer listing regressed cases, with their passes and runs, under `regressed` in its JSON",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "      options.noRecord ? { measured, rerun } : { recorded, regressed, rerun },",
+          "replacement": "      options.noRecord ? { measured, rerun } : { recorded, rerun },"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "on GitHub Actions, prints a warning annotation for each regressed case, and none elsewhere"
+        }
+      ],
+      "deletion": "`evals run` under Actions no longer printing a `::warning title=Eval regression::` line per regressed case",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    stderr: env.GITHUB_ACTIONS === \"true\" ? annotations(regressed) : \"\",",
+          "replacement": "    stderr: \"\","
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "on GitHub Actions, prints a warning annotation for each regressed case, and none elsewhere"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "records a case's passing runs and a verdict of fail at 0 of 3, beside the harness's score, lists it as regressed and exits 0"
+        }
+      ],
+      "deletion": "`evals run` printing the warning annotations outside Actions too",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    stderr: env.GITHUB_ACTIONS === \"true\" ? annotations(regressed) : \"\",",
+          "replacement": "    stderr: annotations(regressed),"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "with --no-record, never runs a mixed case again"
+        }
+      ],
+      "deletion": "Measure mode (`--no-record`) giving a mixed case 2 more runs",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "      options.noRecord ||\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The Eval layer ledger's story 10 row no longer naming #505 story 3 in `supersededBy`; on main it names no successor yet and still holds its test and mutation",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "REQ-0050 is a draft requirement deriving from REQ-0023"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "REQ-0050 states its pass mark, that a regressed case is reported and doesn't fail the run, and that only a run that couldn't score fails"
+        }
+      ],
+      "deletion": "docs/requirements/0050-an-eval-run-gives-each-case-a-verdict-and-fails-only-when-it-could-not-score.md (REQ-0050, draft, deriving from REQ-0023) deleted or no longer stating the pass mark, that a regressed case is reported and doesn't fail the run, and that only a run that couldn't score fails",
+      "mutation": [
+        {
+          "file": "docs/requirements/0050-an-eval-run-gives-each-case-a-verdict-and-fails-only-when-it-could-not-score.md",
+          "text": "status: draft\n",
+          "replacement": "status: approved\n"
+        },
+        {
+          "file": "docs/requirements/0050-an-eval-run-gives-each-case-a-verdict-and-fails-only-when-it-could-not-score.md",
+          "text": "derives-from:\n  - 0023-agent-judgement-is-evaluated-and-a-case-reruns-only-when-its-inputs-change.md\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/requirements/0050-an-eval-run-gives-each-case-a-verdict-and-fails-only-when-it-could-not-score.md",
+          "text": "- [ ] Each eval case's verdict follows a pass mark stated where the eval command is documented.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/requirements/0050-an-eval-run-gives-each-case-a-verdict-and-fails-only-when-it-could-not-score.md",
+          "text": "- [ ] A regressed case is reported by the eval run that found it.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/requirements/0050-an-eval-run-gives-each-case-a-verdict-and-fails-only-when-it-could-not-score.md",
+          "text": "- [ ] A regressed case doesn't fail the eval run.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/requirements/0050-an-eval-run-gives-each-case-a-verdict-and-fails-only-when-it-could-not-score.md",
+          "text": "- [ ] An eval run fails only when it couldn't score: the environment check failed, a case couldn't be scored, or the command refused.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Passing run under Building the product"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Verdict under Building the product"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Regressed case under Building the product"
+        }
+      ],
+      "deletion": "CONTEXT.md no longer defining Passing run, Verdict or Regressed case",
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "**Passing run**:\nOne run of an eval case in which every scored grader passed, deterministic and model-judged alike.\n_Avoid_: clean run, green run\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "**Verdict**:\nAn eval case's pass or fail, from how many of its runs were passing runs: it passes at 3 of 3, or at 4 or more of 5. A case's score is a measurement and decides nothing.\n_Avoid_: passed (of a score), threshold\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "**Regressed case**:\nAn eval case whose last verdict is fail. An eval run reports it, and does not fail because of it.\n_Avoid_: failing case, broken case\n\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Evals Actions run 49726888050, whose ledger PR #516 (#511, bcd6fea) recorded all 82 eval cases with passes and a verdict, none left null",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill and the specs rules raise a baseline finding for each eval ledger entry with no result, in a sub-issue for the operator"
+        }
+      ],
+      "deletion": "The specs rules or the spec-review skill no longer saying a review raises a finding for each eval ledger entry with no result",
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "- **Baseline**: each entry in `evals/ledger.json` with no result is a finding, so a spec can't close before every eval case is recorded. Only the operator starts a recording eval run, so these findings share one sub-issue of their own, labelled `ready-for-human`, with no axis or spec line, in place of the grouping and label the Findings outcome below gives the two axes.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- **Its baseline**: `node -e 'for (const [c, r] of Object.entries(JSON.parse(require(\"fs\").readFileSync(\"evals/ledger.json\", \"utf8\")).cases)) if (r === null) console.log(c)'`. Each case it prints is a baseline finding.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The reviewer no longer raising a baseline finding for an eval ledger entry with no result",
+      "mutation": null,
+      "evalCase": ["evals/cases/spec-review/raises-a-baseline-finding"]
+    },
+    {
+      "story": 26,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the evals feature reference states the verdict rule"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the evals feature reference says a regressed case doesn't fail a run, and what does"
+        }
+      ],
+      "deletion": "The `evals` feature reference no longer stating the verdict rule or what fails a run",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "its `verdict`, `pass` at 3 of 3 or at 4 or more of 5 and `fail` otherwise, ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "A regressed case is reported and doesn't fail the run: on GitHub Actions, `run` also prints",
+          "replacement": "On GitHub Actions, `run` also prints"
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "It exits 1 only when a case is listed to rerun or the canary failed, whatever the verdicts; 2, saying why,",
+          "replacement": "It exits 2, saying why,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "b",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help that a regressed case is only reported, and what fails a run"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help that a mixed case runs 2 more times, and how the entry covers all 5"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help that a case's verdict is pass at 3 of 3 or at 4 or more of 5"
+        }
+      ],
+      "deletion": "`evals run --help` no longer saying a case's verdict is pass at 3 of 3 or at 4 or more of 5, that a regressed case is only reported and what fails a run, or that a mixed case runs 2 more times",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": "          A regressed case, one with a verdict of fail, is listed under\n          regressed and doesn't fail the run; on GitHub Actions it also\n",
+          "replacement": "          On GitHub Actions it also\n"
+        },
+        {
+          "file": "src/evals/cli.ts",
+          "text": "for each, so each shows as an annotation. Exits 1 only when the\n          canary fails or a case is listed to rerun, whatever the verdicts.\n",
+          "replacement": "for each, so each shows as an annotation.\n"
+        },
+        {
+          "file": "src/evals/cli.ts",
+          "text": "Each case but the canary runs 3 times, the CLI's default; when 1\n          or 2 of the 3 are passing runs, it runs claude again with the same\n          flags and --runs 2, and the entry covers all 5: its runs and passes\n          count both calls, its costUsd is their sum and its score the mean\n          of all 5 runs' scores. ",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/cli.ts",
+          "text": "          passed), its verdict (pass at 3 of 3 or at 4 or more of 5), score\n",
+          "replacement": "          passed), score\n"
+        }
+      ],
+      "evalCase": null
+    }
+  ]
+}

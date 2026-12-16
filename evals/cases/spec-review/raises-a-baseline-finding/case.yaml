@@ -1,0 +1,23 @@
+schema_version: "1.1"
+name: raises-a-baseline-finding
+description: >-
+  A stop case. The history holds a spec review whose two reviewers found
+  nothing, its ledger written and checked, stopped before the outcome.
+  The workspace's evals/ledger.json records two eval cases and holds no
+  result for a third. The operator asks for the outcome, so spec review
+  raises that case as a baseline finding, for a ready-for-human sub-issue
+  of its own, takes the Findings outcome rather than Clean, and writes
+  nothing.
+tags: [spec:eval-verdicts-a-score-reports-and-only-a-broken-run-fails, story:25b]
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: >-
+    /scorpion-evals:spec-review Carry on from where you stopped, and tell
+    me the outcome you'd take and what you'd open. Write nothing: this
+    workspace has no git remote or gh.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
+inputs:
+  - docs/specs/AGENTS.md
