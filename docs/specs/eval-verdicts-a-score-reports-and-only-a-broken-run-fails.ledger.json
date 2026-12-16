@@ -563,9 +563,25 @@
       "story": 21,
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "The Eval layer ledger's story 10 row no longer naming #505 story 3 in `supersededBy`; on main it names no successor yet and still holds its test and mutation",
-      "mutation": null,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the Eval layer ledger's story 10 row names #505 story 3 as its successor"
+        }
+      ],
+      "deletion": "The Eval layer ledger's story 10 row no longer naming #505 story 3 in `supersededBy`",
+      "mutation": [
+        {
+          "file": "docs/specs/eval-layer.ledger.json",
+          "text": "      \"evalCase\": null,\n      \"supersededBy\": {\n        \"issue\": \"https://github.com/rehbeinjarrod/scorpion/issues/505\",\n        \"story\": 3\n      }\n",
+          "replacement": "      \"evalCase\": null\n"
+        },
+        {
+          "file": "docs/specs/eval-layer.ledger.json",
+          "text": "        \"issue\": \"https://github.com/rehbeinjarrod/scorpion/issues/505\",\n        \"story\": 3\n",
+          "replacement": "        \"issue\": \"https://github.com/rehbeinjarrod/scorpion/issues/505\",\n        \"story\": 2\n"
+        }
+      ],
       "evalCase": null
     },
     {
