@@ -342,7 +342,7 @@
       "tests": [
         {
           "file": "tests/wiki-ingest-skill.test.ts",
-          "name": "the wiki rules file a new page in PARA order: project, then area, then resource"
+          "name": "the filing core files a new page in PARA order: project, then area, then resource"
         },
         {
           "file": "tests/committed-docs.test.ts",
@@ -350,15 +350,15 @@
         },
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the wiki rules' refiling table and weekly review say objective"
+          "name": "the wiki rules' refiling table and the review skill's moves say objective"
         }
       ],
-      "deletion": "The rules' filing order, refiling table, weekly review, or its sentence leaving archiving a project whose objective is met or dropped to the weekly review, saying goal",
+      "deletion": "The filing order (now in the filing core the rules defer to), the rules' refiling table, the review skill's project check, or the rules' sentence leaving archiving a project whose objective is met or dropped to the weekly review, saying goal",
       "mutation": [
         {
-          "file": "docs/research/AGENTS.md",
-          "text": "does it serve a live build objective? Then file it in `projects/` and link the objective in `objective`",
-          "replacement": "does it serve a live build goal? Then file it in `projects/` and link the goal in `goal`"
+          "file": ".claude/skills/wiki-filing/SKILL.md",
+          "text": "does it serve a live build objective? Then file it in `projects/`, with that objective in `objective`",
+          "replacement": "does it serve a live build goal? Then file it in `projects/`, with that goal in `goal`"
         },
         {
           "file": "docs/research/AGENTS.md",
@@ -371,9 +371,9 @@
           "replacement": "| Project | Archive | Its goal is met, its findings are promoted, or the goal is dropped. |"
         },
         {
-          "file": "docs/research/AGENTS.md",
-          "text": "- Check that every project still serves a live objective;",
-          "replacement": "- Check that every project still serves a live goal;"
+          "file": ".claude/skills/wiki-review/SKILL.md",
+          "text": "For each project, check that its objective is still live",
+          "replacement": "For each project, check that its goal is still live"
         }
       ],
       "evalCase": null

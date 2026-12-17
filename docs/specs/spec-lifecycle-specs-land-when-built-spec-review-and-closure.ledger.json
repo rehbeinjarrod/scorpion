@@ -2094,7 +2094,7 @@
         },
         {
           "file": ".claude/skills/wiki-review/SKILL.md",
-          "text": "each project and its `objective`, one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' \"Objectives\").",
+          "text": "each project and its `objective`, one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec.",
           "replacement": "each project and its `objective`, described in prose."
         }
       ],

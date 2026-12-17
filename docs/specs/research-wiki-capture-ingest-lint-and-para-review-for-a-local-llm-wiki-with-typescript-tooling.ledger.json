@@ -468,10 +468,6 @@
       "tests": [
         {
           "file": "tests/wiki-ingest-skill.test.ts",
-          "name": "the wiki rules file a new page in PARA order: project, then area, then resource"
-        },
-        {
-          "file": "tests/wiki-ingest-skill.test.ts",
           "name": "the filing core files a new page in PARA order: project, then area, then resource"
         },
         {
@@ -479,18 +475,8 @@
           "name": "ingest calls the filing core to place each new page, and files no unwatched project without an objective"
         }
       ],
-      "deletion": "Deleting or reordering the wiki rules' or the filing core's PARA filing order (project, then area, then resource), or the ingest skill's call to the filing core for each new page",
+      "deletion": "Deleting or reordering the filing core's PARA filing order (project, then area, then resource), or the ingest skill's call to the filing core for each new page",
       "mutation": [
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": "1. **Project**: does it serve a live build objective? Then file it in `projects/` and link the objective in `objective` (see \"Objectives\").\n2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n3. **Resource**: is it reference research worth keeping? Then `resources/`.\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": "2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n3. **Resource**: is it reference research worth keeping? Then `resources/`.\n",
-          "replacement": "2. **Resource**: is it reference research worth keeping? Then `resources/`.\n3. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n"
-        },
         {
           "file": ".claude/skills/wiki-filing/SKILL.md",
           "text": "1. **Project**: does it serve a live build objective? Then file it in `projects/`, with that objective in `objective`.\n2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.\n3. **Resource**: is it reference research worth keeping? Then `resources/`.\n",
@@ -1566,17 +1552,13 @@
         {
           "file": "tests/wiki-review-skill.test.ts",
           "name": "the review's log entry names a rejected source under Skipped"
-        },
-        {
-          "file": "tests/wiki-review-skill.test.ts",
-          "name": "the wiki rules say rejecting a draft restores its pages from the log and logs the source as skipped"
         }
       ],
-      "deletion": "Deleting the review skill's or the wiki rules' steps restoring a rejected draft from the log and logging the source as skipped",
+      "deletion": "Deleting the review skill's steps restoring a rejected draft from the log and logging the source as skipped",
       "mutation": [
         {
           "file": ".claude/skills/wiki-review/SKILL.md",
-          "text": "  Undo each chosen ingest by the rules' \"Drafts and disputes\", working from its log entry:\n\n  - Read the source the entry names, and every page it lists.\n",
+          "text": "  Undo each chosen ingest, working from its log entry:\n\n  - Read the source the entry names, and every page it lists.\n",
           "replacement": ""
         },
         {
@@ -1592,11 +1574,6 @@
         {
           "file": ".claude/skills/wiki-review/SKILL.md",
           "text": " each source whose ingest a rejection undid, with the reason `rejected in review`, and",
-          "replacement": ""
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": " Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped: a page the ingest created is removed, with its index line and the links to it, and a page it changed loses what it added (its findings, Disputed and Superseded lines, links, and the source in `raw`) and gets back its earlier status.",
           "replacement": ""
         }
       ],
