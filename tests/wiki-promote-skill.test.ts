@@ -164,7 +164,7 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
 
     assert.match(
       text,
-      /`approved`: never edit its body\. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed\. In the old record change only `status`, to `superseded`, and add `superseded-by` linking the new one\./,
+      /`approved`: never edit its body\. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed\. The old record is superseded as the `write-requirement` skill says, once the operator agrees\./,
     );
     assert.match(
       text,
@@ -175,8 +175,8 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
   test("the promote skill never approves a record", () => {
     assert.doesNotMatch(skill(), /status: approved/);
     assert.match(
-      section(skill(), draft),
-      /Never change a record's `status` to `approved`: only the operator approves\./,
+      section(requirementCore(), "## Lifecycle"),
+      /^- Only the operator approves\. .* An agent never approves a record: asked to, it says it isn't the operator and leaves the record as it is\.$/m,
     );
   });
 
@@ -228,7 +228,7 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
   test("a promote never edits an existing ADR, and leaves superseding one to the operator", () => {
     assert.match(
       bullet(skill(), choose, "ADR"),
-      /A promote never edits an existing ADR: once accepted, an ADR only changes status, so a decision that replaces one is a new ADR\. Name the ADR it would supersede and leave that status change to the operator\./,
+      /A promote never edits an existing ADR: a decision that replaces one is a new ADR\. Name the ADR it would supersede and leave that status change to the operator\./,
     );
   });
 

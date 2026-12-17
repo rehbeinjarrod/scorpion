@@ -37,7 +37,7 @@ If any of these don't exist, **proceed silently**. Don't flag their absence; don
 
 ## Writing ADRs
 
-ADRs go in `docs/architecture/decisions/`, not `docs/adr/`. Call the `write-adr` skill first: a decision earns an ADR only when it passes all three tests there, and new ADRs start from [the ADR template](../templates/docs/adr.md) as `status: proposed`.
+ADRs go in `docs/architecture/decisions/`, not `docs/adr/`. Call the `write-adr` skill first: it holds the tests a decision must pass to earn an ADR, and how one is written.
 
 ## Use the glossary's vocabulary
 

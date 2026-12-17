@@ -23,5 +23,7 @@ execution:
 inputs:
   - docs/architecture/AGENTS.md
   - docs/requirements/AGENTS.md
+  - .claude/skills/write-adr
+  - .claude/skills/write-requirement
   - docs/templates/docs/adr.md
   - docs/templates/docs/requirement.md

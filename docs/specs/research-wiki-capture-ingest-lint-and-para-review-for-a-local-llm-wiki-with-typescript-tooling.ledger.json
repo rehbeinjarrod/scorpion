@@ -1846,17 +1846,17 @@
       "mutation": [
         {
           "file": ".claude/skills/wiki-promote/SKILL.md",
-          "text": "## 3. Choose where it goes\n\nAsk the operator: a requirement, or a new ADR? Recommend one:\n\n- **Requirement**: the finding says what the product must do or must not do. It can go in a new requirement or extend one already in `docs/requirements/`; list the existing ones and ask. Give each one's `status`: an approved one is extended only by superseding it, and a superseded or retired one not at all (step 4).\n- **ADR**: the finding settles a decision about how the product or repo is built. Read `docs/architecture/AGENTS.md`, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of the three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or what the architecture rules give a failed decision (one line in the nearest `AGENTS.md`, or nothing when a config file already shows it). That isn't a promote; it gets no `promoted-to` and no log entry. A promote never edits an existing ADR: once accepted, an ADR only changes status, so a decision that replaces one is a new ADR. Name the ADR it would supersede and leave that status change to the operator.\n\nDone when the operator has chosen the kind and, for a requirement, new or which existing one.\n\n",
+          "text": "## 3. Choose where it goes\n\nAsk the operator: a requirement, or a new ADR? Recommend one:\n\n- **Requirement**: the finding says what the product must do or must not do. It can go in a new requirement or extend one already in `docs/requirements/`; list the existing ones and ask. Give each one's `status`: an approved one is extended only by superseding it, and a superseded or retired one not at all (step 4).\n- **ADR**: the finding settles a decision about how the product or repo is built. Call the `write-adr` skill with the Skill tool, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of its three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or the home that skill gives a failed decision. That isn't a promote; it gets no `promoted-to` and no log entry. A promote never edits an existing ADR: a decision that replaces one is a new ADR. Name the ADR it would supersede and leave that status change to the operator.\n\nDone when the operator has chosen the kind and, for a requirement, new or which existing one.\n\n",
           "replacement": ""
         },
         {
           "file": ".claude/skills/wiki-promote/SKILL.md",
-          "text": "- **New requirement**: start from `docs/templates/docs/requirement.md`, at `docs/requirements/NNNN-<slug>.md` with the next unused four-digit number in that folder, and `id: REQ-NNNN` matching it. Read `docs/requirements/AGENTS.md`: it is the authority for the record's name, front matter and body. Fill every placeholder: the number, the operator as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. The body has the rules' four sections, Need, Rationale, Acceptance criteria and Sources, with the restated finding and its primary source under Sources.\n- **Existing requirement**: read its `status` first.\n  - `draft`: change only what the finding adds, and leave its `status` for the operator.\n  - `approved`: never edit its body. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. In the old record change only `status`, to `superseded`, and add `superseded-by` linking the new one.\n  - `superseded` or `retired`: stop and say so. Offer the requirement that superseded it, or a new requirement.\n- **New ADR**: start from `docs/templates/docs/adr.md`, at `docs/architecture/decisions/NNNN-kebab-title.md` with the next unused number, `status: proposed` and today in `date`. Keep only the sections with something non-obvious to say, and list a rejected option only with its reason.\n",
+          "text": "- **New requirement**: write it as the `write-requirement` skill says, under the next unused number. Fill every placeholder of its template: the number, the operator as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. Put the restated finding and its primary source under Sources.\n- **Existing requirement**: read its `status` first.\n  - `draft`: change only what the finding adds, and leave its `status` for the operator.\n  - `approved`: never edit its body. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. The old record is superseded as the `write-requirement` skill says, once the operator agrees.\n  - `superseded` or `retired`: stop and say so. Offer the requirement that superseded it, or a new requirement.\n- **New ADR**: write it as the `write-adr` skill says, with today in `date`.\n",
           "replacement": ""
         },
         {
           "file": "docs/research/AGENTS.md",
-          "text": " Restates a finding as a committed requirement in `docs/requirements/` or a new ADR.",
+          "text": "The `wiki-promote` skill restates a settled finding as a committed requirement in `docs/requirements/` or a new ADR.",
           "replacement": ""
         }
       ],
@@ -1928,27 +1928,23 @@
         {
           "file": "tests/wiki-promote-skill.test.ts",
           "name": "a promoted ADR starts as proposed"
-        },
-        {
-          "file": "tests/wiki-promote-skill.test.ts",
-          "name": "the wiki rules say a promoted ADR passes the three ADR tests and starts as proposed"
         }
       ],
-      "deletion": "Deleting the promote skill's or the wiki rules' rule that a promoted ADR passes the three ADR tests and starts as proposed",
+      "deletion": "Deleting the promote skill's step that gives a decision the write-adr core's three tests, or that core's three tests or its rule that a new ADR starts as proposed",
       "mutation": [
         {
           "file": ".claude/skills/wiki-promote/SKILL.md",
-          "text": " Read `docs/architecture/AGENTS.md`, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of the three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or what the architecture rules give a failed decision (one line in the nearest `AGENTS.md`, or nothing when a config file already shows it).",
+          "text": " Call the `write-adr` skill with the Skill tool, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of its three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or the home that skill gives a failed decision.",
           "replacement": ""
         },
         {
-          "file": ".claude/skills/wiki-promote/SKILL.md",
-          "text": ", `status: proposed` and today in `date`",
-          "replacement": ", and today in `date`"
+          "file": ".claude/skills/write-adr/SKILL.md",
+          "text": "- A new ADR starts as `status: proposed`.\n",
+          "replacement": ""
         },
         {
-          "file": "docs/research/AGENTS.md",
-          "text": " An ADR must pass the three tests in [docs/architecture/AGENTS.md](../architecture/AGENTS.md) and starts as `proposed`.",
+          "file": ".claude/skills/write-adr/SKILL.md",
+          "text": "1. **Hard to reverse**: changing it later costs real work, such as rewriting every link, migrating data, or undoing history. A setting you can flip back is not hard to reverse.\n2. **Surprising**: a reasonable reader would assume the opposite, or the obvious default, and be tempted to change it.\n3. **Real trade-off**: there were genuine alternatives, rejected for reasons worth keeping.\n",
           "replacement": ""
         }
       ],

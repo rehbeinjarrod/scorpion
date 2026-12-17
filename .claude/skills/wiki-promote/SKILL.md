@@ -33,7 +33,7 @@ Done when you can state the finding in one sentence and name the URL behind it.
 Ask the operator: a requirement, or a new ADR? Recommend one:
 
 - **Requirement**: the finding says what the product must do or must not do. It can go in a new requirement or extend one already in `docs/requirements/`; list the existing ones and ask. Give each one's `status`: an approved one is extended only by superseding it, and a superseded or retired one not at all (step 4).
-- **ADR**: the finding settles a decision about how the product or repo is built. Call the `write-adr` skill with the Skill tool, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of its three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or the home that skill gives a failed decision. That isn't a promote; it gets no `promoted-to` and no log entry. A promote never edits an existing ADR: once accepted, an ADR only changes status, so a decision that replaces one is a new ADR. Name the ADR it would supersede and leave that status change to the operator.
+- **ADR**: the finding settles a decision about how the product or repo is built. Call the `write-adr` skill with the Skill tool, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of its three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or the home that skill gives a failed decision. That isn't a promote; it gets no `promoted-to` and no log entry. A promote never edits an existing ADR: a decision that replaces one is a new ADR. Name the ADR it would supersede and leave that status change to the operator.
 
 Done when the operator has chosen the kind and, for a requirement, new or which existing one.
 
@@ -44,7 +44,7 @@ For a requirement, new or existing, call the `write-requirement` skill with the 
 - **New requirement**: write it as the `write-requirement` skill says, under the next unused number. Fill every placeholder of its template: the number, the operator as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. Put the restated finding and its primary source under Sources.
 - **Existing requirement**: read its `status` first.
   - `draft`: change only what the finding adds, and leave its `status` for the operator.
-  - `approved`: never edit its body. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. In the old record change only `status`, to `superseded`, and add `superseded-by` linking the new one.
+  - `approved`: never edit its body. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. The old record is superseded as the `write-requirement` skill says, once the operator agrees.
   - `superseded` or `retired`: stop and say so. Offer the requirement that superseded it, or a new requirement.
 - **New ADR**: write it as the `write-adr` skill says, with today in `date`.
 
@@ -67,9 +67,7 @@ Never set a classification silently. Under the draft of a new requirement, list 
 - `status: draft`: only the operator approves
 - `quality`: only when `category` is `non-functional`
 
-When the finding clearly calls for another value, propose it in the same list, marked as proposed: a limit imposed on the product is a `constraint`, which then names its ADR in `derives-from` or its business rule in `rules`. The operator confirms or changes each value before the file is written; agreeing to the draft confirms the whole list.
-
-Never change a record's `status` to `approved`: only the operator approves.
+When the finding clearly calls for another value, propose it in the same list, marked as proposed: a limit imposed on the product is a `constraint`. The operator confirms or changes each value before the file is written; agreeing to the draft confirms the whole list.
 
 Write the file only when the operator agrees to the draft. A supersede writes its change to the old record at the same time. Done when the doc is written.
 

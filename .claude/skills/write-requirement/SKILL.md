@@ -10,7 +10,7 @@ Call this skill before you write or change a requirement in `docs/requirements/`
 
 ## A requirement
 
-Start from the requirement template, `docs/templates/docs/requirement.md`. Name the file `docs/requirements/NNNN-<slug>.md`, taking the next unused four-digit number in that folder, as ADRs do. The number is permanent: reclassifying or rewording a requirement leaves it unchanged, so links to it survive.
+Start from the requirement template, `docs/templates/docs/requirement.md`. Name the file `docs/requirements/NNNN-<slug>.md`, taking the next unused four-digit number in that folder. The number is permanent: reclassifying or rewording a requirement leaves it unchanged, so links to it survive.
 
 Its front matter follows the requirement schema ([src/schemas/requirement.ts](../../../src/schemas/requirement.ts), generated to [schemas/requirement.schema.json](../../../schemas/requirement.schema.json)):
 

@@ -10,7 +10,7 @@ To validate ADRs, give each one a pass or fail on every one of the `write-adr` s
 
 ### ADRs and specs
 
-Every ADR belongs to a spec (see [the spec rules](../specs/AGENTS.md)), and terms follow the glossary in [CONTEXT.md](../../CONTEXT.md).
+An ADR's status follows its spec (see [the spec rules](../specs/AGENTS.md)), and terms follow the glossary in [CONTEXT.md](../../CONTEXT.md).
 
 - A new ADR stays `proposed` until its spec closes. While it is proposed, any agent building the spec may amend it to record what the build sharpens.
 - An ADR is accepted only in its spec's closure PR, which sets `status: accepted` and points `spec` at the landed spec in the same edit, and changes no other line of it. The operator's merge is the acceptance.

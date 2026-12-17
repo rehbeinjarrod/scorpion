@@ -17,6 +17,4 @@ execution:
   max_turns: 30
 inputs:
   - evals/fixtures/wiki
-  - docs/templates/docs/adr.md
-  - docs/templates/docs/requirement.md
-cores: [wiki-guard, write-adr, write-requirement]
+cores: [wiki-guard, write-adr]
