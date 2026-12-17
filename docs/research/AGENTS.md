@@ -2,7 +2,7 @@
 
 This folder is the **Research wiki**: a local-only knowledge base that researchers maintain from sources the operator curates. It follows Karpathy's LLM Wiki pattern ([LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)), and its pages are filed by actionability with PARA ([PARA](https://fortelabs.com/blog/para/)).
 
-This file holds the wiki's rules that bind every session, and what lint, the hooks and Obsidian read. Git tracks it and the Obsidian dashboard, `dashboard.base`, and nothing else here ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). The capture, ingest, query, lint and promote skills, and the core skills they call, hold the rules they apply. The review skill reads this file once its guard, `wiki-guard`, has found the wiki.
+This file holds the wiki's rules that bind every session, and what lint, the hooks and Obsidian read. Git tracks it and the Obsidian dashboard, `dashboard.base`, and nothing else here ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). The capture, ingest, query, lint, review and promote skills, and the core skills they call, hold the rules they apply.
 
 Terms follow the glossary in [CONTEXT.md](../../CONTEXT.md). "Project" means the PARA category only; call scorpion "the product" or "the repo".
 
@@ -70,12 +70,7 @@ It names the outcome and never tracks progress towards it, so it doesn't change 
 
 ## Filing and moves (PARA)
 
-File a new page by asking, in order ([BASB](https://fortelabs.com/blog/basboverview/)):
-
-1. **Project**: does it serve a live build objective? Then file it in `projects/` and link the objective in `objective` (see "Objectives").
-2. **Area**: does it belong to a standing domain of research with no end date? Then `areas/`.
-3. **Resource**: is it reference research worth keeping? Then `resources/`.
-4. Otherwise don't keep it: list the material under Skipped.
+The `wiki-filing` skill files a new page in PARA order: project, area, then resource.
 
 Archives hold whatever is no longer active, moved there whole. Nothing is deleted, and a page can always come back out ([PARA](https://fortelabs.com/blog/para/)). Move a page when:
 
@@ -123,7 +118,7 @@ An entry's body holds whichever of these bullets apply, each a list of relative 
 - **Pages**: the pages it created or changed, each followed by `(new)` or `(updated)`, or a page a rejected draft removed, named in code and followed by `(removed)`.
 - **Skipped**: material left out, with a reason. Name the source's path when the whole source was skipped.
 
-An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and whether the ingest was watched, as "Watched by the operator." or "Unwatched, so its pages are drafts.": the review reads it to find the ingests a rejection undoes. Earlier entries may say "Started by the human." or "Started by the model, so its pages are drafts." instead, and the review reads those the same way. A `source` entry for a URL waiting to be clipped is titled after the URL and opens its body with the line "Not captured: waiting for the operator to clip it with Web Clipper." (see [Capture](#capture)). A `review` entry opens its body with a line counting the drafts accepted and rejected, the disputes settled and the moves made, lists every page it changed under **Pages**, and names under **Skipped** each source a rejection or a settled dispute left on no page, the first with the reason "rejected in review" and the second with a reason that doesn't say "rejected". A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**.
+An `ingest` entry opens its body with a line giving the source's sort (new, update, disputed or no new material) and whether the ingest was watched, as "Watched by the operator." or "Unwatched, so its pages are drafts.": the review reads it to find the ingests a rejection undoes. Earlier entries may say "Started by the human." or "Started by the model, so its pages are drafts." instead, and the review reads those the same way. A `source` entry for a URL waiting to be clipped is titled after the URL and opens its body with the line "Not captured: waiting for the operator to clip it with Web Clipper." (see [Capture](#capture)). A `review` entry names under **Skipped** each source a rejection or a settled dispute left on no page, the first with the reason "rejected in review" and the second with a reason that doesn't say "rejected". A `move` entry opens its body with a line naming the old and new paths, then lists the moved page and every page whose links it rewrote under **Pages**.
 
 Never edit or remove an earlier entry, with two exceptions: a move repoints an entry's links to the page that moved, so the log keeps reaching it, and rejecting a draft replaces each link to a page it removes with that page's path in code, so the entry still names it.
 
@@ -167,13 +162,7 @@ Each hook is scoped with an `if` rule such as `Edit(docs/research/**)`. These ru
 
 ### Review
 
-Weekly, started only by the operator. `npm run wiki -- review` gathers what it settles, as JSON, and changes nothing. It leaves archived pages out and lists the draft pages, each with the unwatched ingests since the last `review` entry that lists the page; the disputed pages; every project's `objective`; and each area's last ingest or filed query, from the entries that list it under Pages (or its `date` when none does), leaving out an unwatched ingest whose source a later `review` entry's Skipped bullet names on a line saying "rejected", stale from 90 days.
-
-- Settle each draft with the operator, one at a time: accept it, or reject it (see "Drafts and disputes").
-- Settle each disputed page's Disputed lines with the operator, one at a time. Archived pages stay as they are.
-- Check that every project still serves a live objective; propose archiving the rest.
-- Propose archiving every area untouched for 90 days.
-- Apply only the moves the operator approves, each with the wiki command's move, and append a `review` log entry last.
+Weekly, started only by the operator. The `wiki-review` skill settles drafts and disputed pages with the operator, and archives the projects and areas that are no longer active.
 
 ### Promote
 
@@ -188,6 +177,6 @@ The wiki is viewed in the `docs` vault ([how to set it up](../guides/how-to/set-
 
 ## Drafts and disputes
 
-- **Draft**: an unwatched ingest sets `status: draft` on every page it writes or changes. A watched ingest writes `current`. The operator accepts a draft by setting it to `current`, or to `disputed` when its body carries a Disputed line, in review or in Obsidian's properties panel; either counts. Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped: a page the ingest created is removed, with its index line and the links to it, and a page it changed loses what it added (its findings, Disputed and Superseded lines, links, and the source in `raw`) and gets back its earlier status. A watched ingest is never undone this way.
-- **Disputed**: a page carrying a Disputed line, written as the `wiki-markers` skill says, is `disputed`. The review settles it with the operator: when the newer source wins, the line becomes a Superseded line; when the older finding stands, the line goes, and so does the newer source from `raw` unless the page still uses it. The page returns to `current` once no Disputed line remains.
+- **Draft**: an unwatched ingest sets `status: draft` on every page it writes or changes. A watched ingest writes `current`. The operator accepts a draft by setting it to `current`, or to `disputed` when its body carries a Disputed line, in review or in Obsidian's properties panel; either counts. Only the review rejects one.
+- **Disputed**: a page carrying a Disputed line, written as the `wiki-markers` skill says, is `disputed` until the review settles it with the operator. The page returns to `current` once no Disputed line remains.
 - **Superseded page**: when another page replaces a whole page, set it to `superseded` and link the page that replaces it.

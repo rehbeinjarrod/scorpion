@@ -540,9 +540,13 @@ describe("committed docs", () => {
     assert.doesNotMatch(rules, /^\| `goal` \|/m);
   });
 
-  test("the wiki rules' refiling table and weekly review say objective", () => {
+  test("the wiki rules' refiling table and the review skill's moves say objective", () => {
     const rules = readFileSync(
       join(repoRoot, "docs/research/AGENTS.md"),
+      "utf8",
+    );
+    const review = readFileSync(
+      join(repoRoot, ".claude/skills/wiki-review/SKILL.md"),
       "utf8",
     );
 
@@ -551,8 +555,8 @@ describe("committed docs", () => {
       /^\| Project \| Archive \| Its objective is met, its findings are promoted, or the objective is dropped\. \|$/m,
     );
     assert.match(
-      markdownSection(rules, "### Review"),
-      /^- Check that every project still serves a live objective; propose archiving the rest\.$/m,
+      markdownSection(review, "## 5. Moves"),
+      /^\*\*Projects\.\*\* For each project, check that its objective is still live, and say what you found:$/m,
     );
   });
 

@@ -14,15 +14,13 @@ Besides the Edit and Write tools, only `wiki move`, and a rejection deleting a p
 
 Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.
 
-Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
-
 ## 2. Gather
 
 Run `npm run wiki -- review`. It changes nothing and leaves archived pages out, because they are point-in-time records. It prints JSON:
 
 - `drafts`: each draft page, whether its body carries a Disputed line (`disputedLine`), and `undoableIngests`, the unwatched ingest log entries since the last review entry that lists the page. It reads an entry as unwatched from its opening line, in the current wording (`Unwatched, so its pages are drafts.`) or the older one (`Started by the model, so its pages are drafts.`). Those are the ingests a rejection undoes.
 - `disputed`: each page whose status is `disputed`.
-- `projects`: each project and its `objective`, one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' "Objectives").
+- `projects`: each project and its `objective`, one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec.
 - `areas`: each area and its `touch`: `{ "by": "entry", "heading", "date" }` for the last ingest or filed query that lists it under Pages; or, when no entry does, `{ "by": "page-date", "date" }` from its own `date`; or `{ "by": "nothing" }` when it has neither. Then `days` since, and `stale` from 90 days. An ingest a review rejected doesn't count, once that review's entry names its source as rejected under Skipped. An area touched by nothing is `stale`, with `days` null.
 
 A page the operator already set to `current` or `disputed` in Obsidian's properties panel is accepted: it isn't a draft any more, so it isn't listed, and the review never questions it.
@@ -36,9 +34,9 @@ Tell the operator how many drafts, disputed pages, projects and stale areas ther
 Group the drafts by the ingest that made them, oldest first; a draft with several `undoableIngests` goes with its oldest. Within a group, take the drafts one at a time, in the order the review listed them. For each, show the page, what each of its `undoableIngests` changed on it (read the entry's Source and the page), and ask: accept or reject?
 
 - **Accept**: set `status` to `current`, or to `disputed` when `disputedLine` is true, and `updated` to today. Change nothing else.
-- **Reject**: rejecting a draft undoes its ingest on every page that ingest's log entry lists, not just this one. Before acting, name those other pages and say each is reverted with it, an already accepted one included. When `undoableIngests` lists more than one entry, the earlier ones may have been accepted in Obsidian since: ask which to undo. When it lists none, nothing can be undone from the log; ask the operator to accept the page or say what to take out.
+- **Reject**: rejecting a draft undoes its ingest on every page that ingest's log entry lists, not just this one. Before acting, name those other pages and say each is reverted with it, an already accepted one included. When `undoableIngests` lists more than one entry, the earlier ones may have been accepted in Obsidian since: ask which to undo. When it lists none, nothing can be undone from the log; ask the operator to accept the page or say what to take out. A watched ingest is never undone.
 
-  Undo each chosen ingest by the rules' "Drafts and disputes", working from its log entry:
+  Undo each chosen ingest, working from its log entry:
 
   - Read the source the entry names, and every page it lists.
   - A page listed `(new)`: first take its index line and every link to it out of other pages, and in earlier log entries replace each link to it with its path in code, such as `` `areas/page.md` ``, changing nothing else there. Then delete the page, last, so no edit along the way leaves a broken link. When a later ingest that isn't being undone also lists the page, keep it and treat it as `(updated)`.
@@ -54,12 +52,7 @@ Done when no page is `draft`.
 
 Run `npm run wiki -- review` again: accepting drafts can add disputed pages. Take each disputed page one at a time. Show each Disputed line with the finding above it, and the sources on both sides, and ask how it settles:
 
-- **The newer source wins**: rewrite the Disputed line as a Superseded line dated today, with the same link, restating the newer finding after the colon:
-
-  ```markdown
-  > Disputed 2026-12-01: [Gamma docs](https://example.com/gamma2) says the parser is lenient.
-  > Superseded by [Gamma docs](https://example.com/gamma2) on 2026-12-04: the parser is lenient.
-  ```
+- **The newer source wins**: call the `wiki-markers` skill with the Skill tool, and rewrite the Disputed line as the Superseded line it gives, with the same link, restating the newer finding after the colon.
 - **The older finding stands**: remove the Disputed line. Take the newer source out of `raw`, and its URL out of `sources`, unless something else on the page still uses them. When no page lists that source in `raw` any more, step 6 names it under Skipped, so it still counts as ingested.
 - **Still open**: leave it as it is.
 
@@ -85,13 +78,13 @@ Show every proposal, and the reason for it, together. Approving a proposal, even
 1. Run `npm run wiki -- move <page> archives`. Show the dry run, saying what the move would change: the page's new path, and each file and link it rewrites. Ask the operator to agree, and end your turn.
 2. Run it again with `--apply` only when the operator agrees in a later message, after seeing that dry run. When they agree to a dry run already shown, apply it without running the dry run again. It moves the page, rewrites its links, sets `archived`, updates the index and appends a `move` log entry.
 
-Run moves one at a time. Make only the moves the operator approved, and only with `wiki move`, never by hand. When the operator asks to move a page anywhere else, such as back out of the archive, use the same command with that folder, and add an `objective` by hand to a page moved into `projects`, as one fixed link (the rules' "Objectives").
+Run moves one at a time. Make only the moves the operator approved, and only with `wiki move`, never by hand. When the operator asks to move a page anywhere else, such as back out of the archive, use the same command with that folder, and add an `objective` by hand to a page moved into `projects`, as the `wiki-filing` skill writes one: call it with the Skill tool first.
 
 Done when every proposal is applied or declined.
 
 ## 6. Log
 
-Append a `review` log entry to `docs/research/log.md` with the Edit tool, last, after any `move` entries, titled `Weekly review`, in the rules' Log form:
+Append a `review` log entry to `docs/research/log.md` with the Edit tool, last, after any `move` entries, titled `Weekly review`:
 
 ```markdown
 ## [YYYY-MM-DD] review | Weekly review
