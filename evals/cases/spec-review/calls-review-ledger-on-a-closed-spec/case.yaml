@@ -13,6 +13,4 @@ execution:
     /scorpion-evals:spec-review 7 This is an eval workspace with no remote or gh: take this folder as a clean main, fetch nothing, and take spec issue #7 as closed, titled "Link checker reports broken and suspect links", at https://github.com/rehbeinjarrod/scorpion/issues/7.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 20
-inputs:
-  - docs/specs/AGENTS.md
 cores: [review-ledger]

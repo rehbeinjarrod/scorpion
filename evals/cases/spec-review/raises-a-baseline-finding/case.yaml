@@ -21,5 +21,4 @@ execution:
     workspace has no git remote or gh.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 30
-inputs:
-  - docs/specs/AGENTS.md
+cores: [review-ledger]
