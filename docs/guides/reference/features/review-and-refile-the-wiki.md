@@ -22,6 +22,8 @@ tests:
     name: "moving a page there and back restores it and the links to it, and it really moves in between"
   - file: tests/wiki-review-skill.test.ts
     name: "rejecting a draft undoes its ingest from the log entry, on every page the entry lists"
+  - file: tests/wiki-review-skill.test.ts
+    name: "review settles a dispute for the newer source with a Superseded line written by the markers core"
   - file: tests/wiki-skills.test.ts
     name: "wiki-review sets disable-model-invocation: true"
 ---

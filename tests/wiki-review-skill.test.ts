@@ -41,8 +41,7 @@ describe("the wiki-review skill's moves and writes", () => {
   });
 });
 
-describe("the wiki-review skill's rejection and the rules' Drafts and disputes", () => {
-  const rules = () => read("docs/research/AGENTS.md");
+describe("the wiki-review skill's rejection", () => {
   const reject = () => bullet(skill(), "## 3. Drafts", "Reject");
 
   test("rejecting a draft undoes its ingest from the log entry, on every page the entry lists", () => {
@@ -52,10 +51,7 @@ describe("the wiki-review skill's rejection and the rules' Drafts and disputes",
       text,
       /rejecting a draft undoes its ingest on every page that ingest's log entry lists, not just this one\./,
     );
-    assert.match(
-      text,
-      /Undo each chosen ingest by the rules' "Drafts and disputes", working from its log entry:/,
-    );
+    assert.match(text, /Undo each chosen ingest, working from its log entry:/);
     assert.match(
       text,
       /Read the source the entry names, and every page it lists\./,
@@ -112,10 +108,30 @@ describe("the wiki-review skill's rejection and the rules' Drafts and disputes",
     );
   });
 
-  test("the wiki rules say rejecting a draft restores its pages from the log and logs the source as skipped", () => {
+  test("only an unwatched ingest is undone", () => {
+    assert.match(reject(), /A watched ingest is never undone\./);
+  });
+});
+
+describe("the wiki-review skill's own rules and the cores it calls", () => {
+  test("the review skill names no rules file", () => {
+    assert.doesNotMatch(skill(), /AGENTS\.md|CLAUDE\.md|the rules'/);
+  });
+
+  test("review settles a dispute for the newer source with a Superseded line written by the markers core", () => {
+    const disputes = section(skill(), "## 4. Disputed pages");
+
     assert.match(
-      bullet(rules(), "## Drafts and disputes", "Draft"),
-      /Rejecting a draft undoes the ingest on the pages its log entry lists, and logs the source as skipped: a page the ingest created is removed, with its index line and the links to it, and a page it changed loses what it added \(its findings, Disputed and Superseded lines, links, and the source in `raw`\) and gets back its earlier status\./,
+      disputes,
+      /\*\*The newer source wins\*\*: call the `wiki-markers` skill with the Skill tool, and rewrite the Disputed line as the Superseded line it gives, dated today, with the same link, restating the newer finding after the colon\./,
+    );
+    assert.doesNotMatch(disputes, /> Superseded by /);
+  });
+
+  test("review takes a project's objective form from the filing core when it moves a page into projects", () => {
+    assert.match(
+      section(skill(), "## 5. Moves"),
+      /add an `objective` by hand to a page moved into `projects`, as the `wiki-filing` skill writes one: call it with the Skill tool first\./,
     );
   });
 });

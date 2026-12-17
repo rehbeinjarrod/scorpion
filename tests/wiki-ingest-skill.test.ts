@@ -97,18 +97,6 @@ describe("the wiki-ingest skill, its cores and the rules' Ingest section", () =>
     );
   });
 
-  test("the wiki rules file a new page in PARA order: project, then area, then resource", () => {
-    assert.deepEqual(questions(filing()), ["Project", "Area", "Resource"]);
-    assert.match(
-      filing(),
-      /1\. \*\*Project\*\*: does it serve a live build objective\?/,
-    );
-    assert.match(
-      filing(),
-      /4\. Otherwise don't keep it: list the material under Skipped\./,
-    );
-  });
-
   test("the filing core files a new page in PARA order: project, then area, then resource", () => {
     const order = section(filingCore(), "## Filing order");
 
