@@ -633,6 +633,12 @@ describe("committed docs", () => {
         /An `eval-only` row's `evalCase` lists the eval case folders under `evals\/cases\/` that carry the tags `spec:<spec-slug>` and `story:<n><part>` in their `case\.yaml` or `prompt\.md` front matter, or is null when no case covers it\. Every other row's `evalCase` is null\./,
       ));
 
+    test("every eval-only row of a spec that lands after Eval layer names an eval case", () =>
+      assert.match(
+        ledger(),
+        /For a spec that lands after \[Eval layer\]\(https:\/\/github\.com\/rehbeinjarrod\/scorpion\/issues\/346\), every `eval-only` row names a case\./,
+      ));
+
     test("a superseded row names the story that took over in `supersededBy`, names no tests, and is skipped by `specs pinned`", () =>
       assert.match(
         ledger(),
@@ -789,7 +795,7 @@ describe("committed docs", () => {
       );
       assert.match(
         loop(),
-        /A review with findings opens them as sub-issues of the spec, labelled `ready-for-agent`; a clean one opens one closure PR, which lands the spec here with its ledger beside it, accepts the spec's ADRs and closes its issue\./,
+        /A clean review opens one closure PR, which lands the spec here with its ledger beside it, accepts the spec's ADRs and closes its issue\./,
       );
       assert.match(
         loop(),

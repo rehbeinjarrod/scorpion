@@ -30,7 +30,7 @@ Open it with this front matter:
 
 ## Spec review and closure
 
-The operator reviews a spec with the [`spec-review` skill](../../.claude/skills/spec-review/SKILL.md), which holds the review's rules, and runs it again until it is clean. A review with findings opens them as sub-issues of the spec, labelled `ready-for-agent`; a clean one opens one closure PR, which lands the spec here with its ledger beside it, accepts the spec's ADRs and closes its issue.
+The operator reviews a spec with the [`spec-review` skill](../../.claude/skills/spec-review/SKILL.md), which holds the review's rules, and runs it again until it is clean. A clean review opens one closure PR, which lands the spec here with its ledger beside it, accepts the spec's ADRs and closes its issue.
 
 - The operator waives a finding by closing its sub-issue as "not planned" with a reason, and later reviews skip it.
 - A closure PR touches nothing but its spec, its ledger and its ADRs: no requirement and nothing in the research wiki. CI enforces it on a `close-spec-` branch with `npm run specs -- closure --base origin/main`, which fails on any changed file outside `docs/specs/` and `docs/architecture/decisions/`.
@@ -42,7 +42,7 @@ Every spec has a **story ledger** at `docs/specs/<spec-slug>.ledger.json`, where
 
 A row that names tests also holds **mutations**, at least one: runnable versions of its `deletion`, each with a `file`, the exact `text` to change, which appears once in that file, and its `replacement`. `npm run specs -- pinned <ledger>`, or `--all` for every ledger, proves the row with them: its named tests must catch every mutation between them, and each test at least one. A test catches a mutation only by running and failing, so one that stops the test file loading, makes it hang or only fails a hook isn't caught. A row that names no tests has `mutation` null, and is skipped.
 
-An `eval-only` row's `evalCase` lists the eval case folders under `evals/cases/` that carry the tags `spec:<spec-slug>` and `story:<n><part>` in their `case.yaml` or `prompt.md` front matter, or is null when no case covers it. Every other row's `evalCase` is null.
+An `eval-only` row's `evalCase` lists the eval case folders under `evals/cases/` that carry the tags `spec:<spec-slug>` and `story:<n><part>` in their `case.yaml` or `prompt.md` front matter, or is null when no case covers it. Every other row's `evalCase` is null. For a spec that lands after [Eval layer](https://github.com/rehbeinjarrod/scorpion/issues/346), every `eval-only` row names a case.
 
 A story that a later spec superseded keeps its row, with `supersededBy` naming the story that took over, as an ADR or a requirement records its successor: its `issue`, the superseding spec's GitHub issue URL, its `story`, and for a split story its `part`. `npm run specs -- check` reports a `supersededBy` whose spec has no landed ledger, or whose story or part that ledger has no row for. A superseded row names no tests, and its `mutation` and `evalCase` are null, so `specs pinned` skips it.
 

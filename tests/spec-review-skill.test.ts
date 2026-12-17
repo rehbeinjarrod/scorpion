@@ -63,7 +63,10 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
       brief,
       /For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed/,
     );
-    assert.match(brief, /each row names its tests by file and innermost/);
+    assert.match(
+      brief,
+      /Return ledger rows as one JSON array, each in the shape of `schemas\/ledger\.schema\.json` and holding what \*A row\* in the ledger's rules says, its fair mutations included\./,
+    );
   });
 
   test("the review report, the first findings sub-issue and the closure PR keep each changed row's reason", () => {
@@ -87,10 +90,6 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
       /the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer \(#346\), and for Eval layer and the specs that landed before it such rows are listed, not raised/,
     );
     assert.match(
-      coverageBrief(),
-      /has `evalCase` null, except an `eval-only` row, whose `evalCase` lists the folders under `evals\/cases\/` tagged with its spec and story/,
-    );
-    assert.match(
       section("## 6. Aggregate"),
       /the coverage report's eval-only rows listed, and counted as findings only where the brief raised them/,
     );
@@ -102,20 +101,6 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     assert.ok(ledger, "the skill has no Ledger step");
     assert.match(ledger, /npm run specs -- check/);
     assert.match(ledger, /never hand on a ledger the check rejects/i);
-  });
-
-  test("the coverage brief asks for the mutations with each row that names tests", () => {
-    const brief = coverageBrief();
-
-    assert.match(
-      brief,
-      /Write the mutations with each row that names tests: in `mutation`, one or more runnable versions of its `deletion`/,
-    );
-    assert.match(
-      brief,
-      /A mutation removes what `deletion` describes and no more\./,
-    );
-    assert.match(brief, /A row that names no tests has `mutation` null\./);
   });
 
   test("the skill runs specs pinned on the ledger before it sorts the run as findings or clean", () => {
@@ -133,7 +118,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
   test("the skill and the specs rules say a mutation removes what deletion describes and no more, and one that doesn't is corrected", () => {
     assert.match(
       section("## 4. Ledger"),
-      /a fair one removes what `deletion` describes and no more\. Correct one that doesn't, whether or not the tests catch it/,
+      /First read each new or changed mutation against its row, and correct one that isn't fair by the ledger's rules, whether or not the tests catch it\./,
     );
     assert.match(
       ledgerRule(),
