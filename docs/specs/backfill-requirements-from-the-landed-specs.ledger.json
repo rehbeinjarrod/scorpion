@@ -88,9 +88,9 @@
       "deletion": "The requirements rules no longer naming a requirement's file NNNN-<slug>.md, or docs check passing a requirement whose file has no four-digit number",
       "mutation": [
         {
-          "file": "docs/requirements/AGENTS.md",
-          "text": "Name the file `NNNN-<slug>.md`, taking the next unused four-digit number in this folder",
-          "replacement": "Name the file `<slug>.md`, in this folder"
+          "file": ".claude/skills/write-requirement/SKILL.md",
+          "text": "Name the file `docs/requirements/NNNN-<slug>.md`, taking the next unused four-digit number in that folder",
+          "replacement": "Name the file `docs/requirements/<slug>.md`, in that folder"
         },
         {
           "file": "src/docs/front-matter.ts",
@@ -146,7 +146,7 @@
           "replacement": "    tags: tags.optional(),\n  })\n  .superRefine((record, ctx) => {"
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "| `id` | `REQ-NNNN`, the file's number |\n",
           "replacement": ""
         }
@@ -175,7 +175,7 @@
           "replacement": ".string()"
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "`business`, `stakeholder`, `solution` or `transition`, the BABOK levels",
           "replacement": "the requirement's level"
         }
@@ -204,7 +204,7 @@
           "replacement": "record.category !== undefined,"
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "At `solution` and `transition` level only: ",
           "replacement": ""
         }
@@ -233,7 +233,7 @@
           "replacement": "record.quality !== undefined,"
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": ", the ISO/IEC 25010:2023 qualities less functional suitability",
           "replacement": ""
         }
@@ -262,7 +262,7 @@
           "replacement": ".string()"
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "`must`, `should`, `could` or `wont` (MoSCoW)",
           "replacement": "How much it matters"
         }
@@ -334,7 +334,7 @@
           "replacement": ""
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "| `depends-on` | Optional: the requirements it depends on |\n",
           "replacement": ""
         }
@@ -358,7 +358,7 @@
       "deletion": "The rules no longer saying a constraint names its source, or docs check passing a constraint with neither a business rule nor an ADR",
       "mutation": [
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "**A constraint names its source**: a business rule in `rules`, or an ADR in `derives-from`. ",
           "replacement": ""
         },
@@ -387,7 +387,7 @@
       "deletion": "The requirements rules or the requirement template losing the Rationale section or no longer saying every requirement has one, or losing the Need, Acceptance criteria or Sources section",
       "mutation": [
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "- **Rationale**: why it matters. Every requirement has one.\n",
           "replacement": ""
         },
@@ -402,7 +402,7 @@
           "replacement": ""
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": " Every requirement has one.",
           "replacement": ""
         }
@@ -423,7 +423,7 @@
       "deletion": "The requirements rules no longer saying each acceptance criterion is an observable end state that a journey, doc, measure or test could show",
       "mutation": [
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "- **Acceptance criteria**: each an observable end state that a journey, doc, measure or test could show.",
           "replacement": "- **Acceptance criteria**: what it must do."
         }
@@ -453,7 +453,7 @@
       "deletion": "The requirements rules no longer saying reclassifying or rewording a requirement leaves its number unchanged",
       "mutation": [
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": " The number is permanent: reclassifying or rewording a requirement leaves it unchanged, so links to it survive.",
           "replacement": ""
         }
@@ -477,7 +477,7 @@
       "deletion": "The rules no longer saying a requirement never names a spec, or docs check passing a requirement that links to one",
       "mutation": [
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "A requirement never names a spec, landed or in its issue: not in any front-matter field, its Sources or anywhere else in its body. ",
           "replacement": ""
         },
@@ -524,9 +524,9 @@
           "replacement": "id: recordId(\"REQ\").meta({"
         },
         {
-          "file": "docs/requirements/AGENTS.md",
-          "text": "Name the file `business-rules/NNNN-<slug>.md`, taking the next unused four-digit number in that folder: business rules are numbered in a sequence of their own.",
-          "replacement": "Name the file `business-rules/<slug>.md`."
+          "file": ".claude/skills/write-requirement/SKILL.md",
+          "text": "Name the file `docs/requirements/business-rules/NNNN-<slug>.md`, taking the next unused four-digit number in that folder: business rules are numbered in a sequence of their own.",
+          "replacement": "Name the file `docs/requirements/business-rules/<slug>.md`."
         },
         {
           "file": "docs/templates/docs/business-rule.md",
@@ -558,7 +558,7 @@
           "replacement": "source: z.url({ protocol: /^https?$/ }).meta({"
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "any link, such as an issue, an ADR or an external URL",
           "replacement": "an issue URL"
         }
@@ -592,7 +592,7 @@
           "replacement": "    { from: \"retired\", to: \"retired\", mayChange: recordLinkTargets },\n    { from: \"retired\", to: \"draft\", mayChange: \"anything\" },\n"
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": " `superseded` and `retired` are final.",
           "replacement": ""
         }
@@ -782,12 +782,16 @@
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the requirements rules say only the operator approves, by a PR changing only status"
+        },
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "the promote skill never approves a record"
         }
       ],
       "deletion": "The requirements rules no longer saying only the operator approves, by a PR changing only status",
       "mutation": [
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "- Only the operator approves. The approval is a PR changing only `status`, so it can't hide a wording change.",
           "replacement": "- The approval is a PR."
         }
@@ -1337,34 +1341,43 @@
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the requirements rules say only the operator approves, by a PR changing only status"
+        },
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "the ADR and requirement rules files send every session to the cores"
         }
       ],
-      "deletion": "docs/requirements/AGENTS.md losing the record form, the classification rules, the line between a requirement and an implementation choice, the business-rule form or the lifecycle",
+      "deletion": "docs/requirements/AGENTS.md no longer sending you to the write-requirement skill, or that skill losing the record form, the classification rules, the line between a requirement and an implementation choice, the business-rule form or the lifecycle",
       "mutation": [
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "- **Need**: who needs what, stated as an end state the product reaches.\n",
           "replacement": ""
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "| `priority` | `must`, `should`, `could` or `wont` (MoSCoW) |\n",
           "replacement": ""
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "Tool picks, thresholds, file layout, skill names and one-off events are implementation choices, so they belong in a spec, an ADR or the nearest rules file. ",
           "replacement": ""
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "| `source` | Where the rule was stated or decided: any link, such as an issue, an ADR or an external URL |\n",
           "replacement": ""
         },
         {
-          "file": "docs/requirements/AGENTS.md",
+          "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "Requirements and business rules move `draft` → `approved` → `superseded` or `retired`.",
           "replacement": "Requirements and business rules have a lifecycle."
+        },
+        {
+          "file": "docs/requirements/AGENTS.md",
+          "text": "Call the `write-requirement` skill before you write or change a requirement or a business rule, approving, superseding and retiring included. It holds each record's name, front matter, body, classification and lifecycle.\n",
+          "replacement": ""
         }
       ],
       "evalCase": null

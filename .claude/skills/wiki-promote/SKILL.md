@@ -14,8 +14,6 @@ Besides the Edit and Write tools, only `wiki move` changes pages, the index and 
 
 Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.
 
-Read `docs/research/AGENTS.md` in full. It is the authority for every step below; where this skill and the rules disagree, the rules win.
-
 ## 2. Pin down the finding
 
 The operator names the finding, or the page it is on. When they name only a page, show its findings and ask which. Read the page, every source in its `raw`, and the primary-source URLs in its `sources` that back the finding.
@@ -25,7 +23,7 @@ Promote only a settled finding. Stop and say what has to happen first when:
 - the page is `draft`: accept it in review first;
 - a Disputed line sits beneath the finding: settle it in review first;
 - a Superseded line sits beneath it: promote the newer finding the line restates instead;
-- the page is in `archives/`: archived pages don't change, so offer to move it back out with `npm run wiki -- move <page> <folder>`, then promote. A page moved into `projects/` needs an `objective` added by hand, as one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec (the rules' "Objectives");
+- the page is in `archives/`: archived pages don't change, so offer to move it back out with `npm run wiki -- move <page> <folder>`, then promote. A page moved into `projects/` needs an `objective` added by hand, as one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec;
 - no primary-source URL backs the finding, only a report: it can't stand alone yet. Offer research that finds a primary source.
 
 Done when you can state the finding in one sentence and name the URL behind it.
@@ -35,20 +33,20 @@ Done when you can state the finding in one sentence and name the URL behind it.
 Ask the operator: a requirement, or a new ADR? Recommend one:
 
 - **Requirement**: the finding says what the product must do or must not do. It can go in a new requirement or extend one already in `docs/requirements/`; list the existing ones and ask. Give each one's `status`: an approved one is extended only by superseding it, and a superseded or retired one not at all (step 4).
-- **ADR**: the finding settles a decision about how the product or repo is built. Read `docs/architecture/AGENTS.md`, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of the three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or what the architecture rules give a failed decision (one line in the nearest `AGENTS.md`, or nothing when a config file already shows it). That isn't a promote; it gets no `promoted-to` and no log entry. A promote never edits an existing ADR: once accepted, an ADR only changes status, so a decision that replaces one is a new ADR. Name the ADR it would supersede and leave that status change to the operator.
+- **ADR**: the finding settles a decision about how the product or repo is built. Call the `write-adr` skill with the Skill tool, list the ADRs in `docs/architecture/decisions/`, then give the decision a pass or fail on each of its three tests, with a one-line reason each. Any fail means no ADR: say so, and offer a requirement instead, or the home that skill gives a failed decision. That isn't a promote; it gets no `promoted-to` and no log entry. A promote never edits an existing ADR: a decision that replaces one is a new ADR. Name the ADR it would supersede and leave that status change to the operator.
 
 Done when the operator has chosen the kind and, for a requirement, new or which existing one.
 
 ## 4. Draft the committed doc
 
-Write the doc in the conversation first, and show it:
+For a requirement, new or existing, call the `write-requirement` skill with the Skill tool first: it holds the record's name, front matter, body and lifecycle. Write the doc in the conversation first, and show it:
 
-- **New requirement**: start from `docs/templates/docs/requirement.md`, at `docs/requirements/NNNN-<slug>.md` with the next unused four-digit number in that folder, and `id: REQ-NNNN` matching it. Read `docs/requirements/AGENTS.md`: it is the authority for the record's name, front matter and body. Fill every placeholder: the number, the operator as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. The body has the rules' four sections, Need, Rationale, Acceptance criteria and Sources, with the restated finding and its primary source under Sources.
+- **New requirement**: write it as the `write-requirement` skill says, under the next unused number. Fill every placeholder of its template: the number, the operator as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. Put the restated finding and its primary source under Sources.
 - **Existing requirement**: read its `status` first.
   - `draft`: change only what the finding adds, and leave its `status` for the operator.
-  - `approved`: never edit its body. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. In the old record change only `status`, to `superseded`, and add `superseded-by` linking the new one.
+  - `approved`: never edit its body. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. The old record is superseded as the `write-requirement` skill says, once the operator agrees.
   - `superseded` or `retired`: stop and say so. Offer the requirement that superseded it, or a new requirement.
-- **New ADR**: start from `docs/templates/docs/adr.md`, at `docs/architecture/decisions/NNNN-kebab-title.md` with the next unused number, `status: proposed` and today in `date`. Keep only the sections with something non-obvious to say, and list a rejected option only with its reason.
+- **New ADR**: write it as the `write-adr` skill says, with today in `date`.
 
 In every case:
 
@@ -69,9 +67,7 @@ Never set a classification silently. Under the draft of a new requirement, list 
 - `status: draft`: only the operator approves
 - `quality`: only when `category` is `non-functional`
 
-When the finding clearly calls for another value, propose it in the same list, marked as proposed: a limit imposed on the product is a `constraint`, which then names its ADR in `derives-from` or its business rule in `rules`. The operator confirms or changes each value before the file is written; agreeing to the draft confirms the whole list.
-
-Never change a record's `status` to `approved`: only the operator approves.
+When the finding clearly calls for another value, propose it in the same list, marked as proposed: a limit imposed on the product is a `constraint`. The operator confirms or changes each value before the file is written; agreeing to the draft confirms the whole list.
 
 Write the file only when the operator agrees to the draft. A supersede writes its change to the old record at the same time. Done when the doc is written.
 
@@ -81,7 +77,7 @@ Add the committed doc's path, relative to the page, to the page's `promoted-to`,
 
 ## 6. Log
 
-Append a `promote` log entry to `docs/research/log.md`, titled after the committed doc, in the rules' Log form:
+Append a `promote` log entry to `docs/research/log.md`, titled after the committed doc:
 
 ```markdown
 ## [YYYY-MM-DD] promote | Heading links work in Obsidian
