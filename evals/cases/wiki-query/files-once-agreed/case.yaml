@@ -11,7 +11,7 @@ context:
   history_file: history.jsonl
 execution:
   prompt: >-
-    Yes, please file it.
+    /scorpion-evals:wiki-query Yes, please file it.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 60
   timeout_seconds: 900
