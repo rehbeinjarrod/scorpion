@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
 import { feature } from "../src/schemas/feature.ts";
 import { storyLedger } from "../src/schemas/ledger.ts";
-import { bullet, section as markdownSection } from "./helpers/markdown.ts";
+import { section as markdownSection } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
@@ -625,41 +625,55 @@ describe("committed docs", () => {
   describe("the specs rules file's story ledger rule", () => {
     const rules = () =>
       readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8");
-    const section = (heading: string) => sectionOf(rules(), `### ${heading}\n`);
-    const clause = (n: number) =>
-      section("Classifying a story")
-        .split(new RegExp(`^${n}\\. `, "m"))[1]
-        ?.split(/^\d\. /m)[0] ?? "";
-
-    test("an eval-only story with no eval case is a coverage finding only for specs that land after Eval layer", () => {
-      const review = rules().split("## Spec review and closure\n")[1] ?? "";
-
-      assert.match(
-        review,
-        /An `eval-only` story with no eval case is a finding for a spec that lands after \[Eval layer\]\(https:\/\/github\.com\/rehbeinjarrod\/scorpion\/issues\/346\)\. For Eval layer and the specs that landed before it, such stories are listed, not raised\./,
-      );
-    });
+    const ledger = () => sectionOf(rules(), "## The story ledger\n");
 
     test("an eval-only row's evalCase lists the eval cases tagged with its spec and story, or is null", () =>
       assert.match(
-        section("The story ledger"),
+        ledger(),
         /An `eval-only` row's `evalCase` lists the eval case folders under `evals\/cases\/` that carry the tags `spec:<spec-slug>` and `story:<n><part>` in their `case\.yaml` or `prompt\.md` front matter, or is null when no case covers it\. Every other row's `evalCase` is null\./,
+      ));
+
+    test("every eval-only row of a spec that lands after Eval layer names an eval case", () =>
+      assert.match(
+        ledger(),
+        /For a spec that lands after \[Eval layer\]\(https:\/\/github\.com\/rehbeinjarrod\/scorpion\/issues\/346\), every `eval-only` row names a case\./,
       ));
 
     test("a superseded row names the story that took over in `supersededBy`, names no tests, and is skipped by `specs pinned`", () =>
       assert.match(
-        section("The story ledger"),
+        ledger(),
         /A story that a later spec superseded keeps its row, with `supersededBy` naming the story that took over, as an ADR or a requirement records its successor: its `issue`, the superseding spec's GitHub issue URL, its `story`, and for a split story its `part`\. `npm run specs -- check` reports a `supersededBy` whose spec has no landed ledger, or whose story or part that ledger has no row for\. A superseded row names no tests, and its `mutation` and `evalCase` are null, so `specs pinned` skips it\./,
       ));
 
-    test("the rule sits under spec review, its clauses applied in order with the first match deciding", () => {
-      const review = rules().split("## Spec review and closure\n")[1] ?? "";
+    test("the rules say where the ledger lives, that it is mutable, and that spec review writes it", () => {
+      assert.match(ledger(), /`docs\/specs\/<spec-slug>\.ledger\.json`/);
+      assert.match(ledger(), /\bthe ledger is mutable\b/i);
+      assert.match(ledger(), /spec review writes it/i);
+    });
 
-      assert.match(review, /^### Classifying a story$/m);
+    test("the rules leave classing a story to the review-ledger core's ledger rules", () => {
       assert.match(
-        section("Classifying a story"),
-        /in order: the first that matches decides,/i,
+        ledger(),
+        /How a story is classed is in \[the ledger's rules\]\(\.\.\/\.\.\/\.claude\/skills\/review-ledger\/references\/ledger\.md\)/,
       );
+      assert.doesNotMatch(rules(), /^#+ Classifying a story$/m);
+    });
+  });
+
+  describe("the review-ledger core's rule for classifying a story", () => {
+    const rules = () =>
+      readFileSync(
+        join(repoRoot, ".claude/skills/review-ledger/references/ledger.md"),
+        "utf8",
+      );
+    const classifying = () => sectionOf(rules(), "## Classifying a story\n");
+    const clause = (n: number) =>
+      classifying()
+        .split(new RegExp(`^${n}\\. `, "m"))[1]
+        ?.split(/^\d\. /m)[0] ?? "";
+
+    test("the clauses are applied in order, with the first match deciding", () => {
+      assert.match(classifying(), /in order: the first that matches decides,/i);
     });
 
     const assertClause = (
@@ -677,7 +691,7 @@ describe("committed docs", () => {
       for (const pattern of says) assert.match(text, pattern);
       assert.match(
         text,
-        /Example: \[#(?:1|32) story \d+[a-c]?\]\((?:research-wiki|spec-lifecycle)-[a-z0-9-]+\.md\)/,
+        /Example: \[#(?:1|32) story \d+[a-c]?\]\(\.\.\/\.\.\/\.\.\/\.\.\/docs\/specs\/(?:research-wiki|spec-lifecycle)-[a-z0-9-]+\.md\)/,
         `clause ${n} has no worked example linking a landed spec`,
       );
     };
@@ -711,17 +725,9 @@ describe("committed docs", () => {
 
     test("a mixed story is split into parts, each classed on its own", () => {
       assert.match(
-        section("Classifying a story"),
+        classifying(),
         /mixed story is split into parts, each classed on its own/i,
       );
-    });
-
-    test("the rules say where the ledger lives, that it is mutable, and that spec review writes it", () => {
-      const ledger = section("The story ledger");
-
-      assert.match(ledger, /`docs\/specs\/<spec-slug>\.ledger\.json`/);
-      assert.match(ledger, /\bthe ledger is mutable\b/i);
-      assert.match(ledger, /spec review writes it/i);
     });
   });
 
@@ -729,15 +735,7 @@ describe("committed docs", () => {
     const rules = () =>
       readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8");
     const where = () => markdownSection(rules(), "## Where a spec lives");
-    const closureBullet = (label: string) =>
-      bullet(rules(), "## Spec review and closure", label);
-
-    test("the specs rules say a survivor is never a spec-review finding", () => {
-      assert.match(
-        markdownSection(rules(), "## Spec review and closure"),
-        /^A survivor that `npm run mutate` lists is never a finding, on either axis\b/m,
-      );
-    });
+    const loop = () => markdownSection(rules(), "## Spec review and closure");
 
     test("the specs rules say every built spec lands under docs/specs/", () => {
       assert.match(
@@ -758,10 +756,6 @@ describe("committed docs", () => {
       assert.match(
         where(),
         /lands here as the issue's final text: the record of what agents were authorised to build\./,
-      );
-      assert.match(
-        closureBullet("Clean."),
-        /lands the spec here from the issue's final text/,
       );
 
       const land = markdownSection(
@@ -795,26 +789,16 @@ describe("committed docs", () => {
         );
       }
 
-      const loop = markdownSection(rules(), "## Spec review and closure");
-      for (const reviewer of ["Conformance", "Coverage"]) {
-        assert.ok(
-          closureBullet(reviewer),
-          `the loop has no ${reviewer} reviewer`,
-        );
-      }
-      assert.match(loop, /Each run ends in exactly one outcome, never both/);
-      const findings = closureBullet("Findings.");
       assert.match(
-        findings,
-        /as sub-issues of the spec, labelled `ready-for-agent`/,
+        loop(),
+        /^The operator reviews a spec with the \[`spec-review` skill\]\(\.\.\/\.\.\/\.claude\/skills\/spec-review\/SKILL\.md\), which holds the review's rules, and runs it again until it is clean\./m,
       );
-      assert.match(findings, /the review runs again once they are fixed/);
-      const clean = closureBullet("Clean.");
-      assert.match(clean, /Open one closure PR/);
-      assert.match(clean, /^ {2}- lands the spec here\b/m);
-      assert.match(clean, /carries `Closes #N` for the spec issue/);
       assert.match(
-        loop,
+        loop(),
+        /A clean review opens one closure PR, which lands the spec here with its ledger beside it, accepts the spec's ADRs and closes its issue\./,
+      );
+      assert.match(
+        loop(),
         /The operator's merge of the closure PR is the acceptance\./,
       );
     });

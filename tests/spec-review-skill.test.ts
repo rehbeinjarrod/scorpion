@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { bullet, section as markdownSection } from "./helpers/markdown.ts";
+import { section as markdownSection } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const skill = () =>
@@ -19,14 +19,21 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
   const ledgerRule = () =>
     markdownSection(
       readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8"),
-      "### The story ledger",
+      "## The story ledger",
     );
 
-  test("the coverage brief classifies by the rule in the specs rules file, without restating it", () => {
+  test("the coverage brief classifies by the ledger's rules from the review-ledger core, pasted into its prompt, without restating them", () => {
     const brief = coverageBrief();
 
     assert.ok(brief, "the skill has no coverage brief");
-    assert.match(brief, /\*Classifying a story\* in `docs\/specs\/AGENTS\.md`/);
+    assert.match(
+      section("## 3. Review"),
+      /^- for the coverage reviewer only, \[the ledger's rules\]\(\.\.\/review-ledger\/references\/ledger\.md\) from the `review-ledger` skill, verbatim;$/m,
+    );
+    assert.match(
+      brief,
+      /by the clauses under \*Classifying a story\* in the ledger's rules/,
+    );
     for (const clause of [
       /one-off event/i,
       /\bartifact\b.*(?:→|\bis) `test`/i,
@@ -56,7 +63,10 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
       brief,
       /For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed/,
     );
-    assert.match(brief, /each row names its tests by file and innermost/);
+    assert.match(
+      brief,
+      /Return ledger rows as one JSON array, each in the shape of `schemas\/ledger\.schema\.json` and holding what \*A row\* in the ledger's rules says, its fair mutations included\./,
+    );
   });
 
   test("the review report, the first findings sub-issue and the closure PR keep each changed row's reason", () => {
@@ -77,11 +87,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
   test("eval-only rows are listed in the coverage report, and only a later spec's row with no eval case is raised as a finding", () => {
     assert.match(
       coverageBrief(),
-      /the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer, as `docs\/specs\/AGENTS\.md` says, and the rest aren't findings/,
-    );
-    assert.match(
-      coverageBrief(),
-      /has `evalCase` null, except an `eval-only` row, whose `evalCase` lists the folders under `evals\/cases\/` tagged with its spec and story/,
+      /the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer \(#346\), and for Eval layer and the specs that landed before it such rows are listed, not raised/,
     );
     assert.match(
       section("## 6. Aggregate"),
@@ -95,20 +101,6 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     assert.ok(ledger, "the skill has no Ledger step");
     assert.match(ledger, /npm run specs -- check/);
     assert.match(ledger, /never hand on a ledger the check rejects/i);
-  });
-
-  test("the coverage brief asks for the mutations with each row that names tests", () => {
-    const brief = coverageBrief();
-
-    assert.match(
-      brief,
-      /Write the mutations with each row that names tests: in `mutation`, one or more runnable versions of its `deletion`/,
-    );
-    assert.match(
-      brief,
-      /A mutation removes what `deletion` describes and no more\./,
-    );
-    assert.match(brief, /A row that names no tests has `mutation` null\./);
   });
 
   test("the skill runs specs pinned on the ledger before it sorts the run as findings or clean", () => {
@@ -126,7 +118,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
   test("the skill and the specs rules say a mutation removes what deletion describes and no more, and one that doesn't is corrected", () => {
     assert.match(
       section("## 4. Ledger"),
-      /a fair one removes what `deletion` describes and no more\. Correct one that doesn't, whether or not the tests catch it/,
+      /First read each new or changed mutation against its row, and correct one that isn't fair by the ledger's rules, whether or not the tests catch it\./,
     );
     assert.match(
       ledgerRule(),
@@ -145,7 +137,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     );
   });
 
-  test("the skill and the specs rules drop a mutation from the ledger once its finding is waived, and only then", () => {
+  test("the skill drops a mutation from the ledger once its finding is waived, and only then", () => {
     assert.match(
       section("## 4. Ledger"),
       /Only a waiver drops one, in step 5\./,
@@ -153,17 +145,6 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     assert.match(
       section("## 5. Sift"),
       /When a waived finding is a fair mutation the named tests miss, drop that mutation from its row, and each test that then catches nothing\./,
-    );
-    assert.match(
-      ledgerRule(),
-      /When the operator waives that finding, the review drops the mutation from the ledger/,
-    );
-  });
-
-  test("the specs rules say the coverage reviewer writes the mutations and the review runs specs pinned", () => {
-    assert.match(
-      ledgerRule(),
-      /The coverage reviewer writes the mutations with each row, and the review runs `specs pinned` on the ledger before it ends as findings or clean\./,
     );
   });
 
@@ -253,8 +234,10 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
 describe("the spec-review skill's reviewers, sift and outcomes", () => {
   const rules = () =>
     readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8");
-  const findingsRule = () =>
-    bullet(rules(), "## Spec review and closure", "Findings.");
+
+  test("the skill names no rules file", () => {
+    assert.doesNotMatch(skill(), /AGENTS\.md|CLAUDE\.md|the rules\b/);
+  });
 
   test("the skill takes a spec issue number as its argument", () => {
     assert.match(skill(), /^argument-hint: <spec issue number>$/m);
@@ -322,12 +305,6 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
       /gh api --method POST repos\/\{owner\}\/\{repo\}\/issues\/N\/sub_issues/,
     );
     assert.match(findings, /and any closure PR you closed, and stop\./);
-
-    assert.match(
-      findingsRule(),
-      /Open the findings as sub-issues of the spec, labelled `ready-for-agent`/,
-    );
-    assert.match(findingsRule(), /\bThen stop\./);
   });
 
   test("the skill skips findings whose sub-issue was closed as not planned", () => {
@@ -341,12 +318,19 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
     );
 
     assert.match(
-      findingsRule(),
-      /The operator waives a finding by closing its sub-issue as "not planned" with a reason, and later reviews skip it\./,
+      markdownSection(rules(), "## Spec review and closure"),
+      /^- The operator waives a finding by closing its sub-issue as "not planned" with a reason, and later reviews skip it\.$/m,
     );
   });
 
-  test("the skill and the specs rules end each run in exactly one outcome, findings or a closure PR", () => {
+  test("the skill never raises a survivor that mutate lists as a finding", () => {
+    assert.match(
+      section("## 3. Review"),
+      /^- that a survivor `npm run mutate` lists is never a finding, on either axis: /m,
+    );
+  });
+
+  test("the skill ends each run in exactly one outcome, findings or a closure PR", () => {
     const outcome = section("## 7. Outcome");
     assert.match(outcome, /^Take exactly one\./m);
     assert.match(outcome, /^### Findings$/m);
@@ -355,22 +339,12 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
       section("### Clean"),
       /When step 5 left no new finding, open the closure PR/,
     );
-
-    assert.match(
-      markdownSection(rules(), "## Spec review and closure"),
-      /Each run ends in exactly one outcome, never both:/,
-    );
   });
 
-  test("the skill and the specs rules raise a baseline finding for each eval ledger entry with no result, in a sub-issue for the operator", () => {
-    assert.match(
-      markdownSection(rules(), "## Spec review and closure"),
-      /\*\*Baseline\*\*: each entry in `evals\/ledger\.json` with no result is a finding, so a spec can't close before every eval case is recorded\./,
-    );
-
+  test("the skill raises a baseline finding for each eval ledger entry with no result, in a sub-issue for the operator", () => {
     assert.match(
       section("## 2. Gather the spec"),
-      /- \*\*Its baseline\*\*: `node -e .*evals\/ledger\.json.*=== null.*`\. Each case it prints is a baseline finding\./,
+      /- \*\*Its baseline\*\*: `node -e .*evals\/ledger\.json.*=== null.*`\. Each case it prints is a baseline finding, so a spec can't close before every eval case is recorded\./,
     );
     assert.match(
       section("## 5. Sift"),
@@ -384,33 +358,18 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
       section("### Findings"),
       /Baseline findings go in one sub-issue of their own, labelled `ready-for-human`.*with `baseline` as its axis, the eval ledger in place of the spec subsection, and no `Spec:` line\./,
     );
-    assert.match(
-      markdownSection(rules(), "## Spec review and closure"),
-      /labelled `ready-for-human`, with no axis or spec line, in place of the grouping and label the Findings outcome below gives the two axes\./,
-    );
   });
 
-  test("the skill and the specs rules say the review runs again once its findings are fixed or waived", () => {
+  test("the skill says the review runs again once its findings are fixed or waived", () => {
     assert.match(
       section("### Findings"),
       /The operator runs the review again once they are fixed or waived\./,
-    );
-
-    assert.match(
-      findingsRule(),
-      /the review runs again once they are fixed\. The operator waives a finding/,
     );
   });
 });
 
 describe("the spec-review skill's closure ADRs, issue closing and rejection", () => {
   const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
-  const cleanRule = () =>
-    bullet(
-      read("docs/specs/AGENTS.md"),
-      "## Spec review and closure",
-      "Clean.",
-    );
 
   test("the closure accepts each proposed ADR naming the spec and points its spec at the landed spec", () => {
     const pick = section("#### Pick the ADRs");
@@ -433,19 +392,12 @@ describe("the spec-review skill's closure ADRs, issue closing and rejection", ()
       accept,
       /^- the `spec` line, quoted or not, becomes `spec: \.\.\/\.\.\/specs\/<slug>\.md`\.$/m,
     );
-
-    assert.match(
-      cleanRule(),
-      /moves each ADR whose `spec` names the issue to `accepted`, and in the same edit sets its `spec` to the landed spec's path/,
-    );
   });
 
   test("the closure PR body carries Closes #N for the spec issue", () => {
     const openPr = section("#### Open the PR");
     assert.match(openPr, /^```markdown\nCloses #N\n/m);
     assert.match(openPr, /gh pr create [^\n]*--body "<body>"/);
-
-    assert.match(cleanRule(), /carries `Closes #N` for the spec issue/);
   });
 
   test("the skill and the rules leave an ADR rejected in a closure PR review comment out of the next closure run", () => {

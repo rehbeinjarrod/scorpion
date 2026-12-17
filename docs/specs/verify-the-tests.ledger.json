@@ -348,23 +348,19 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "the coverage brief asks for the mutations with each row that names tests"
+          "name": "the coverage brief asks for the deterministic tests that would fail if a story's behaviour were removed, named in its row"
         },
         {
           "file": "tests/spec-review-skill.test.ts",
           "name": "the skill runs specs pinned on the ledger before it sorts the run as findings or clean"
-        },
-        {
-          "file": "tests/spec-review-skill.test.ts",
-          "name": "the specs rules say the coverage reviewer writes the mutations and the review runs specs pinned"
         }
       ],
-      "deletion": "The coverage brief or the specs rules no longer having the coverage reviewer write the mutations with each row, or the skill or the rules no longer running `specs pinned` on the ledger before the run ends as findings or clean",
+      "deletion": "The coverage brief no longer having the coverage reviewer return each row with its fair mutations, or the skill no longer running `specs pinned` on the ledger before the run ends as findings or clean",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "Write the mutations with each row that names tests: in `mutation`, one or more runnable versions of its `deletion`, as *The story ledger* in `docs/specs/AGENTS.md` describes them, so that its tests catch every mutation between them and each test at least one. ",
-          "replacement": ""
+          "text": ", its fair mutations included.",
+          "replacement": "."
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
@@ -375,11 +371,6 @@
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": "from both reports, including those step 4 added,",
           "replacement": "from both reports,"
-        },
-        {
-          "file": "docs/specs/AGENTS.md",
-          "text": " The coverage reviewer writes the mutations with each row, and the review runs `specs pinned` on the ledger before it ends as findings or clean.",
-          "replacement": ""
         }
       ],
       "evalCase": null
@@ -403,28 +394,14 @@
         {
           "file": "tests/spec-review-skill.test.ts",
           "name": "the skill and the specs rules say a mutation removes what deletion describes and no more, and one that doesn't is corrected"
-        },
-        {
-          "file": "tests/spec-review-skill.test.ts",
-          "name": "the coverage brief asks for the mutations with each row that names tests"
         }
       ],
-      "deletion": "The specs rules or the spec-review skill no longer saying that a mutation removes what `deletion` describes and no more, or that one that doesn't is corrected",
+      "deletion": "The specs rules no longer saying that a mutation removes what `deletion` describes and no more, or the specs rules or the spec-review skill no longer saying that one that isn't fair is corrected",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": ": a fair one removes what `deletion` describes and no more.",
+          "text": ", and correct one that isn't fair by the ledger's rules, whether or not the tests catch it.",
           "replacement": "."
-        },
-        {
-          "file": ".claude/skills/spec-review/SKILL.md",
-          "text": " Correct one that doesn't, whether or not the tests catch it, so that no row passes by breaking something else, such as the file's syntax.",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/spec-review/SKILL.md",
-          "text": " A mutation removes what `deletion` describes and no more.",
-          "replacement": ""
         },
         {
           "file": "docs/specs/AGENTS.md",
@@ -469,7 +446,7 @@
         },
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "A fair mutation that the named tests miss is a coverage finding: fix the test, not the mutation. ",
+          "text": " A fair mutation that the named tests miss is a coverage finding: fix the test, not the mutation.",
           "replacement": ""
         }
       ],
@@ -956,15 +933,15 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the specs rules say a survivor is never a spec-review finding"
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill never raises a survivor that mutate lists as a finding"
         }
       ],
-      "deletion": "The specs rules no longer saying that a survivor is never a spec-review finding",
+      "deletion": "The spec-review skill no longer telling its reviewers that a survivor `npm run mutate` lists is never a finding",
       "mutation": [
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": "A survivor that `npm run mutate` lists is never a finding, on either axis: it is a question about the tests, answered while its ticket is built, and each review could raise new ones without end.\n\n",
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- that a survivor `npm run mutate` lists is never a finding, on either axis: it is a question about the tests, answered while its ticket is built, and each review could raise new ones without end;\n",
           "replacement": ""
         }
       ],

@@ -8,14 +8,14 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the rule sits under spec review, its clauses applied in order with the first match deciding"
+          "name": "the clauses are applied in order, with the first match deciding"
         }
       ],
-      "deletion": "The specs rules file losing its Classifying a story rule under spec review",
+      "deletion": "The ledger's rules losing their Classifying a story rule",
       "mutation": [
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": "### Classifying a story\n\nClass each story by these clauses, applied in order: the first that matches decides, so every story lands in exactly one class.\n\n0. **One-off event** → `done`. A backfill, a first run or a local-only change. `tests` is empty, and `deletion` holds the evidence: a PR, issue or commit. Example: [#32 story 49](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.\n1. **Artifact** → `test`. The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted. Wording pins count: a test pinning exact wording is brittle, but brittleness is a cost, not a reason to call the story eval-only. Example: [#32 story 4](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.\n2. **Code behaviour** → `test`. The story names a command's output, exit code or the files it writes; the test drives the command's entry function. Example: [#1 story 5](research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.\n3. **Must hold every time, and code could check it** → `enforcer`. The rule moves into a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test. Example: [#32 story 8](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`, pinned by driving `runHistory` with `check` on a branch that edits one.\n4. **Judgement** → `eval-only`. What remains: what an agent chooses after reading a doc, rules file or skill. Only an eval case can cover it, and `tests` is empty. Example: [#32 story 12b](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.\n\nA mixed story is split into parts, each classed on its own and labelled `a`, `b`, …. The rules or skill text saying it is clause 1, and the agent doing it usually clause 4. For example, [#1 story 19](research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md) splits into 19a, the rules saying ingest leaves archived pages unchanged (`test`, clause 1), and 19b, a hook blocking archive edits other than a \"see newer\" link (`enforcer`, clause 3).\n",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": "## Classifying a story\n\nClass each story by these clauses, applied in order: the first that matches decides, so every story lands in exactly one class. The lower the clause, the lower the layer of the pyramid that holds the story.\n\n0. **One-off event** → `done`. A backfill, a first run or a local-only change. `tests` is empty, and `deletion` holds the evidence. Example: [#32 story 49](../../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.\n1. **Artifact** → `test`. The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted. Wording pins count: brittleness is a cost, not a reason to call the story eval-only. Example: [#32 story 4](../../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.\n2. **Code behaviour** → `test`. The story names a command's output, exit code or the files it writes; the test drives the command's entry function. Example: [#1 story 5](../../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.\n3. **Must hold every time, and code could check it** → `enforcer`. The rule lives in a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test. Example: [#32 story 8](../../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`, pinned by driving `runHistory` with `check` on a branch that edits one.\n4. **Judgement** → `eval-only`. What remains: what an agent chooses after reading a doc, rules file or skill. Only an eval case can cover it, and `tests` is empty. Example: [#32 story 12b](../../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.\n\nA mixed story is split into parts, each classed on its own. The text saying it is usually clause 1, and the agent doing it clause 4. For example, [#1 story 19](../../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md) splits into 19a, the rules saying ingest leaves archived pages unchanged (`test`, clause 1), and 19b, a hook blocking archive edits other than a \"see newer\" link (`enforcer`, clause 3).\n",
           "replacement": ""
         }
       ],
@@ -28,18 +28,18 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the rule sits under spec review, its clauses applied in order with the first match deciding"
+          "name": "the clauses are applied in order, with the first match deciding"
         }
       ],
       "deletion": "The rule no longer saying its clauses apply in order, the first match deciding",
       "mutation": [
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": "applied in order: the first",
           "replacement": "applied in any order: the first"
         },
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": "the first that matches decides, so every story lands in exactly one class.",
           "replacement": "every one that matches applies."
         }
@@ -59,19 +59,19 @@
       "deletion": "Clause 0 no longer classing a one-off event as done with its evidence",
       "mutation": [
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": "**One-off event** → `done`",
           "replacement": "**One-off event** → `test`"
         },
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": " A backfill, a first run or a local-only change.",
           "replacement": ""
         },
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": ", and `deletion` holds the evidence: a PR, issue or commit",
-          "replacement": ""
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": ", and `deletion` holds the evidence.",
+          "replacement": "."
         }
       ],
       "evalCase": null
@@ -89,12 +89,12 @@
       "deletion": "Clause 1 no longer classing a named artifact and its content as test",
       "mutation": [
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": "**Artifact** → `test`",
           "replacement": "**Artifact** → `eval-only`"
         },
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": " The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted.",
           "replacement": ""
         }
@@ -114,8 +114,8 @@
       "deletion": "Clause 1 no longer saying wording pins count",
       "mutation": [
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": " Wording pins count: a test pinning exact wording is brittle, but brittleness is a cost, not a reason to call the story eval-only.",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": " Wording pins count: brittleness is a cost, not a reason to call the story eval-only.",
           "replacement": ""
         }
       ],
@@ -134,17 +134,17 @@
       "deletion": "Clause 2 no longer classing a command's output, exit code or files as test, driven through its entry function",
       "mutation": [
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": "**Code behaviour** → `test`",
           "replacement": "**Code behaviour** → `eval-only`"
         },
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": "The story names a command's output, exit code or the files it writes; the test",
           "replacement": "The test"
         },
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": "; the test drives the command's entry function",
           "replacement": ""
         }
@@ -164,23 +164,23 @@
       "deletion": "Clause 3 no longer classing a must-hold-every-time, code-checkable rule as enforcer",
       "mutation": [
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": "code could check it** → `enforcer`",
           "replacement": "code could check it** → `eval-only`"
         },
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": "**Must hold every time, and code could check it**",
           "replacement": "**Code could check it**"
         },
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": "**Must hold every time, and code could check it**",
           "replacement": "**Must hold every time**"
         },
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": " The rule moves into a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test.",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": " The rule lives in a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test.",
           "replacement": ""
         }
       ],
@@ -199,12 +199,12 @@
       "deletion": "Clause 4 no longer classing what remains, an agent's judgement, as eval-only",
       "mutation": [
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": "**Judgement** → `eval-only`",
           "replacement": "**Judgement** → `test`"
         },
         {
-          "file": "docs/specs/AGENTS.md",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": " What remains: what an agent chooses after reading a doc, rules file or skill.",
           "replacement": ""
         }
@@ -224,14 +224,14 @@
       "deletion": "The rule no longer saying a mixed story is split into parts, each classed on its own",
       "mutation": [
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": "A mixed story is split into parts, each classed on its own and labelled `a`, `b`, …. ",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": "A mixed story is split into parts, each classed on its own. ",
           "replacement": ""
         },
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": "each classed on its own and labelled",
-          "replacement": "all in one class and labelled"
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": "each classed on its own. The text",
+          "replacement": "all in one class. The text"
         }
       ],
       "evalCase": null
@@ -243,7 +243,11 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the rule sits under spec review, its clauses applied in order with the first match deciding"
+          "name": "the rules leave classing a story to the review-ledger core's ledger rules"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the clauses are applied in order, with the first match deciding"
         },
         {
           "file": "tests/committed-docs.test.ts",
@@ -266,36 +270,41 @@
           "name": "clause 4, Judgement, classes a story `eval-only` with a worked example from a landed spec"
         }
       ],
-      "deletion": "The specs rules file no longer holding the rule, or a clause losing its worked example",
+      "deletion": "The specs rules file no longer pointing to the ledger's rules for classing a story, the rule leaving the ledger's rules, or a clause losing its worked example",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "### Classifying a story\n\nClass each story by these clauses, applied in order: the first that matches decides, so every story lands in exactly one class.\n\n0. **One-off event** → `done`. A backfill, a first run or a local-only change. `tests` is empty, and `deletion` holds the evidence: a PR, issue or commit. Example: [#32 story 49](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.\n1. **Artifact** → `test`. The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted. Wording pins count: a test pinning exact wording is brittle, but brittleness is a cost, not a reason to call the story eval-only. Example: [#32 story 4](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.\n2. **Code behaviour** → `test`. The story names a command's output, exit code or the files it writes; the test drives the command's entry function. Example: [#1 story 5](research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.\n3. **Must hold every time, and code could check it** → `enforcer`. The rule moves into a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test. Example: [#32 story 8](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`, pinned by driving `runHistory` with `check` on a branch that edits one.\n4. **Judgement** → `eval-only`. What remains: what an agent chooses after reading a doc, rules file or skill. Only an eval case can cover it, and `tests` is empty. Example: [#32 story 12b](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.\n\nA mixed story is split into parts, each classed on its own and labelled `a`, `b`, …. The rules or skill text saying it is clause 1, and the agent doing it usually clause 4. For example, [#1 story 19](research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md) splits into 19a, the rules saying ingest leaves archived pages unchanged (`test`, clause 1), and 19b, a hook blocking archive edits other than a \"see newer\" link (`enforcer`, clause 3).\n",
+          "text": " How a story is classed is in [the ledger's rules](../../.claude/skills/review-ledger/references/ledger.md), which spec review and the `review-ledger` skill apply.",
           "replacement": ""
         },
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": " Example: [#32 story 49](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": "## Classifying a story\n\nClass each story by these clauses, applied in order: the first that matches decides, so every story lands in exactly one class. The lower the clause, the lower the layer of the pyramid that holds the story.\n\n0. **One-off event** → `done`. A backfill, a first run or a local-only change. `tests` is empty, and `deletion` holds the evidence. Example: [#32 story 49](../../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.\n1. **Artifact** → `test`. The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted. Wording pins count: brittleness is a cost, not a reason to call the story eval-only. Example: [#32 story 4](../../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.\n2. **Code behaviour** → `test`. The story names a command's output, exit code or the files it writes; the test drives the command's entry function. Example: [#1 story 5](../../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.\n3. **Must hold every time, and code could check it** → `enforcer`. The rule lives in a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test. Example: [#32 story 8](../../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`, pinned by driving `runHistory` with `check` on a branch that edits one.\n4. **Judgement** → `eval-only`. What remains: what an agent chooses after reading a doc, rules file or skill. Only an eval case can cover it, and `tests` is empty. Example: [#32 story 12b](../../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.\n\nA mixed story is split into parts, each classed on its own. The text saying it is usually clause 1, and the agent doing it clause 4. For example, [#1 story 19](../../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md) splits into 19a, the rules saying ingest leaves archived pages unchanged (`test`, clause 1), and 19b, a hook blocking archive edits other than a \"see newer\" link (`enforcer`, clause 3).\n",
           "replacement": ""
         },
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": " Example: [#32 story 4](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": " Example: [#32 story 49](../../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.",
           "replacement": ""
         },
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": " Example: [#1 story 5](research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": " Example: [#32 story 4](../../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.",
           "replacement": ""
         },
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": " Example: [#32 story 8](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`, pinned by driving `runHistory` with `check` on a branch that edits one.",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": " Example: [#1 story 5](../../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.",
           "replacement": ""
         },
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": " Example: [#32 story 12b](spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.",
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": " Example: [#32 story 8](../../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`, pinned by driving `runHistory` with `check` on a branch that edits one.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": " Example: [#32 story 12b](../../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.",
           "replacement": ""
         }
       ],
@@ -633,7 +642,7 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer, as `docs/specs/AGENTS.md` says, and the rest aren't findings.",
+          "text": "listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised.",
           "replacement": "listed by story with their eval cases: these are all findings."
         },
         {
@@ -991,35 +1000,40 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "the coverage brief classifies by the rule in the specs rules file, without restating it"
+          "name": "the coverage brief classifies by the ledger's rules from the review-ledger core, pasted into its prompt, without restating them"
         }
       ],
-      "deletion": "The coverage brief no longer pointing at the specs rules file's rule, or restating it",
+      "deletion": "The coverage brief no longer classing by the ledger's rules pasted into its prompt, or restating them",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "by the rule under *Classifying a story* in `docs/specs/AGENTS.md`: read it there and apply it as written, splitting",
+          "text": "by the clauses under *Classifying a story* in the ledger's rules given above, applied as written, splitting",
           "replacement": "by your own judgement, splitting"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "read it there and apply it as written, splitting",
-          "replacement": "a one-off event is `done`, and wording pins count as `test`, splitting"
+          "text": "- for the coverage reviewer only, [the ledger's rules](../review-ledger/references/ledger.md) from the `review-ledger` skill, verbatim;\n",
+          "replacement": ""
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "read it there and apply it as written, splitting",
-          "replacement": "a story naming an artifact is `test`, splitting"
+          "text": "in the ledger's rules given above, applied as written, splitting",
+          "replacement": "in the ledger's rules: a one-off event is `done`, and wording pins count as `test`, splitting"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "read it there and apply it as written, splitting",
-          "replacement": "code behaviour is `test`, splitting"
+          "text": "in the ledger's rules given above, applied as written, splitting",
+          "replacement": "in the ledger's rules: a story naming an artifact is `test`, splitting"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "read it there and apply it as written, splitting",
-          "replacement": "a rule that must hold every time is `enforcer`, and judgement is `eval-only`, splitting"
+          "text": "in the ledger's rules given above, applied as written, splitting",
+          "replacement": "in the ledger's rules: code behaviour is `test`, splitting"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "in the ledger's rules given above, applied as written, splitting",
+          "replacement": "in the ledger's rules: a rule that must hold every time is `enforcer`, and judgement is `eval-only`, splitting"
         }
       ],
       "evalCase": null
@@ -1468,12 +1482,12 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer, as `docs/specs/AGENTS.md` says, and the rest aren't findings.",
+          "text": "listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised.",
           "replacement": "listed by story with their eval cases: these are all findings."
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "; (b) the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer, as `docs/specs/AGENTS.md` says, and the rest aren't findings",
+          "text": "; (b) the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised",
           "replacement": ""
         },
         {

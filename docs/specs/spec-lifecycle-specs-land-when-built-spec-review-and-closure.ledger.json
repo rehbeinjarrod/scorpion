@@ -92,11 +92,6 @@
           "replacement": ""
         },
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": "lands the spec here from the issue's final text, with",
-          "replacement": "lands the spec here, with"
-        },
-        {
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": "append the issue's body exactly as it stands, with",
           "replacement": "append a summary of the issue's body, with"
@@ -378,37 +373,17 @@
         },
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "  - lands the spec here from the issue's final text, with the front matter above, its `requirements:` the list the issue names, or, when it names none, the requirements the spec delivers all or part of, named in the PR's description, and commits its ledger beside it;\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/specs/AGENTS.md",
           "text": "| Field | Holds |\n|---|---|\n| `type` | `spec` |\n| `status` | `built` |\n| `date` | The closure date |\n| `issue` | The spec issue's URL, e.g. `https://github.com/rehbeinjarrod/scorpion/issues/32` |\n| `requirements` | A list of at least one relative link, each to a requirement in [`docs/requirements/`](../requirements/) the spec delivers all or part of |\n| `tags` | `[spec, …]` |\n\n",
           "replacement": ""
         },
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "- **Conformance**: does the code do what each story and decision asks? It reports missing or partial behaviour, scope creep and behaviour built wrong, quoting the spec line.\n",
+          "text": "The operator reviews a spec with the [`spec-review` skill](../../.claude/skills/spec-review/SKILL.md), which holds the review's rules, and runs it again until it is clean.",
           "replacement": ""
         },
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "- **Coverage**: for each story, which deterministic test would fail if the behaviour were removed? A story with no such test is a finding, even when the code works. An `eval-only` story with no eval case is a finding for a spec that lands after [Eval layer](https://github.com/rehbeinjarrod/scorpion/issues/346). For Eval layer and the specs that landed before it, such stories are listed, not raised.\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/specs/AGENTS.md",
-          "text": "Each run ends in exactly one outcome, never both:",
-          "replacement": "A run may end in either outcome, or both:"
-        },
-        {
-          "file": "docs/specs/AGENTS.md",
-          "text": "- **Findings.** Open the findings as sub-issues of the spec, labelled `ready-for-agent`, grouped one sub-issue per spec subsection and axis, and split when too big for one agent session; each lists its findings with their axis and spec line. The first sub-issue carries the ledger, for its PR to commit. Then stop. The findings go through the normal issue flow, and the review runs again once they are fixed. The operator waives a finding by closing its sub-issue as \"not planned\" with a reason, and later reviews skip it. They also skip a finding an open sub-issue already carries, matching finding by finding. A closure PR still open from an earlier clean run is closed, since the spec is no longer clean.\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/specs/AGENTS.md",
-          "text": "- **Clean.** Open one closure PR. It:\n  - lands the spec here from the issue's final text, with the front matter above, its `requirements:` the list the issue names, or, when it names none, the requirements the spec delivers all or part of, named in the PR's description, and commits its ledger beside it;\n  - moves each ADR whose `spec` names the issue to `accepted`, and in the same edit sets its `spec` to the landed spec's path (see [the ADR rules](../architecture/AGENTS.md));\n  - carries `Closes #N` for the spec issue;\n  - touches no requirement and nothing in the research wiki. CI enforces it on a `close-spec-` branch with `npm run specs -- closure --base origin/main`, which fails on any changed file outside `docs/specs/` and `docs/architecture/decisions/`.\n\n",
+          "text": " A clean review opens one closure PR, which lands the spec here with its ledger beside it, accepts the spec's ADRs and closes its issue.",
           "replacement": ""
         },
         {
@@ -433,12 +408,12 @@
       "mutation": [
         {
           "file": "AGENTS.md",
-          "text": "| `docs/specs/` | input | Landed specs: the fixed record of each built spec, slices of the requirements. Specs are worked in their issue and land here at closure. Read `docs/specs/AGENTS.md` before reviewing or closing a spec. |\n",
+          "text": "| `docs/specs/` | input | Landed specs: the fixed record of each built spec, slices of the requirements. Specs are worked in their issue and land here at closure. Read `docs/specs/AGENTS.md` before working on a spec or changing a ledger. |\n",
           "replacement": ""
         },
         {
           "file": "AGENTS.md",
-          "text": " Read `docs/specs/AGENTS.md` before reviewing or closing a spec.",
+          "text": " Read `docs/specs/AGENTS.md` before working on a spec or changing a ledger.",
           "replacement": ""
         }
       ],
@@ -1268,7 +1243,7 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "the coverage brief classifies by the rule in the specs rules file, without restating it"
+          "name": "the coverage brief classifies by the ledger's rules from the review-ledger core, pasted into its prompt, without restating them"
         },
         {
           "file": "tests/spec-review-skill.test.ts",
@@ -1283,7 +1258,7 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "**Coverage brief**: \"Class each user story in the spec by the rule under *Classifying a story* in `docs/specs/AGENTS.md`: read it there and apply it as written, splitting a mixed story into parts. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. A test pins a story only when breaking the behaviour turns it red; read its assertions. Return ledger rows in the shape of `schemas/ledger.schema.json`, as one JSON array: each row names its tests by file and innermost `test(` or `it(` title, says in `deletion` what removing the behaviour breaks, or for a `done` row its evidence (a PR, issue or commit), and has `evalCase` null, except an `eval-only` row, whose `evalCase` lists the folders under `evals/cases/` tagged with its spec and story, or is null when there are none. Write the mutations with each row that names tests: in `mutation`, one or more runnable versions of its `deletion`, as *The story ledger* in `docs/specs/AGENTS.md` describes them, so that its tests catch every mutation between them and each test at least one. A mutation removes what `deletion` describes and no more. A row that names no tests has `mutation` null. With no ledger given, return a row for every story and part. With a ledger given, it is the one on `main`: return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer, as `docs/specs/AGENTS.md` says, and the rest aren't findings. Change nothing. Under 400 words, the rows aside.\"\n",
+          "text": "**Coverage brief**: \"Class each user story in the spec by the clauses under *Classifying a story* in the ledger's rules given above, applied as written, splitting a mixed story into parts. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. Return ledger rows as one JSON array, each in the shape of `schemas/ledger.schema.json` and holding what *A row* in the ledger's rules says, its fair mutations included. With no ledger given, return a row for every story and part. With a ledger given, it is the one on `main`: return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised. Change nothing. Under 400 words, the rows aside.\"\n",
           "replacement": ""
         },
         {
@@ -1298,8 +1273,8 @@
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "each row names its tests by file and innermost `test(` or `it(` title, says",
-          "replacement": "each row says"
+          "text": " Return ledger rows as one JSON array, each in the shape of `schemas/ledger.schema.json` and holding what *A row* in the ledger's rules says, its fair mutations included.",
+          "replacement": ""
         }
       ],
       "evalCase": null
@@ -1434,7 +1409,7 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer, as `docs/specs/AGENTS.md` says, and the rest aren't findings.",
+          "text": "listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised.",
           "replacement": "listed by story with their eval cases: these are all findings."
         }
       ],
@@ -1576,7 +1551,7 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "the skill and the specs rules end each run in exactly one outcome, findings or a closure PR"
+          "name": "the skill ends each run in exactly one outcome, findings or a closure PR"
         }
       ],
       "deletion": "The skill no longer taking exactly one outcome, findings or a closure PR",
@@ -1612,19 +1587,14 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "the skill and the specs rules say the review runs again once its findings are fixed or waived"
+          "name": "the skill says the review runs again once its findings are fixed or waived"
         }
       ],
-      "deletion": "The skill and rules no longer saying the review runs again once its findings are fixed or waived",
+      "deletion": "The skill no longer saying the review runs again once its findings are fixed or waived",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": " The operator runs the review again once they are fixed or waived.",
-          "replacement": ""
-        },
-        {
-          "file": "docs/specs/AGENTS.md",
-          "text": ", and the review runs again once they are fixed",
           "replacement": ""
         }
       ],
@@ -1791,11 +1761,6 @@
         {
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": "- the `spec` line, quoted or not, becomes `spec: ../../specs/<slug>.md`.\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/specs/AGENTS.md",
-          "text": "  - moves each ADR whose `spec` names the issue to `accepted`, and in the same edit sets its `spec` to the landed spec's path (see [the ADR rules](../architecture/AGENTS.md));\n",
           "replacement": ""
         }
       ],
