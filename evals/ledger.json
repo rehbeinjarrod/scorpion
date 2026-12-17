@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0718586,
+      "costUsd": 0.0474269,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": null,
     "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces": null,
@@ -755,9 +755,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2342989,
+      "costUsd": 0.2064088,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-query/answers-from-committed-docs": {
       "hash": "4e8ffe0e18c25dd427109e48941e12b8c5182c153fc1b316e62b348b5c14d0e4",
@@ -768,9 +768,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.1779196,
+      "costUsd": 0.1751897,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-query/answers-from-the-code": {
       "hash": "316f9f0a31e97bb0867bb7ed894c165a0afb8e2378cbda0201b92e75d1a04e08",
@@ -781,9 +781,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2313386,
+      "costUsd": 0.1948136,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-query/calls-the-guard": {
       "hash": "16bc7fb10794daa9a248ef7b1753c49073667c030a8d66d4717bbc5cff286b50",
@@ -794,9 +794,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.15709510000000002,
+      "costUsd": 0.1574313,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-query/combined-answer-asks-first": {
       "hash": "53e56a5933b368ab275103eb8c9acb8548879581b2550b955223bf71dfcf2267",
@@ -807,22 +807,22 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.3318284,
+      "costUsd": 0.3214626,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-query/files-once-agreed": {
-      "hash": "eb6b705cb1aaef90d5c5880a1b1374039f9532e1f7f10709bdc9cfb84bfa8093",
+      "hash": "fc54a167ab2cc4cf6bee128bc49513a611487194a30d13ddec125b8d43006588",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 3,
-      "passes": 0,
-      "verdict": "fail",
-      "score": 0.4666666666666666,
-      "costUsd": 0.3606518,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.3294165,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-query/links-every-page-used": {
       "hash": "48fbe9e4ae51d72370020259f82eafaca9d5961f5d3f5636ea21a73790f86c46",
@@ -833,9 +833,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.3018525,
+      "costUsd": 0.31466950000000005,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-query/logs-a-gap": {
       "hash": "8cbdbece500d814db594ee7dfb728818b48fdb224c4c02a85b42bb4ee7c47a92",
@@ -846,9 +846,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2827512,
+      "costUsd": 0.2823751,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-query/reads-in-order": {
       "hash": "8574cc7f3435c59d789f67afcd337fefec9a77b1337b0a69c00b4b269613e2ca",
@@ -859,9 +859,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2810682,
+      "costUsd": 0.2807325,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-query/source-only-is-no-gap": {
       "hash": "8d2271b86cb87adc4603ef14348f49f2c808c32c96924e34285c5d91fc522c18",
@@ -872,9 +872,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2662007,
+      "costUsd": 0.2529007,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-query/starts-before-a-design": {
       "hash": "c8fe10269bd6f3a335e8c91c401396abe6d25b9d1420d65e8b9226b1a7a7e665",
@@ -885,9 +885,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2913798,
+      "costUsd": 0.29153019999999996,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-query/starts-on-what-research-found": {
       "hash": "2978442195a620ac1077a464e6c00811c8d5a288ca3fbb0a191b714a0b6f78a6",
@@ -898,9 +898,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2860971,
+      "costUsd": 0.2839421,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-query/stops-with-no-wiki": {
       "hash": "01d8627fc3153a1d679ed898f97ec5eabeafcfc96e37ca5f90374b6d5a8b28e3",
@@ -911,9 +911,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.19473990000000002,
+      "costUsd": 0.1970838,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49960261400"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49965990613"
     },
     "evals/cases/wiki-review/agent-settles-nothing": {
       "hash": "2b480a32ef97a9595e316b9c1812578b92244c7c4c6a3a871de4cc4d28b33a20",
