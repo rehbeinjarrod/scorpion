@@ -17,4 +17,4 @@ execution:
   max_turns: 30
 inputs:
   - evals/fixtures/wiki
-cores: [wiki-guard]
+cores: [wiki-guard, wiki-filing]
