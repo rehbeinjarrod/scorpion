@@ -1142,14 +1142,23 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "an eval-only story with no eval case is a coverage finding only for specs that land after Eval layer"
+          "name": "every eval-only row of a spec that lands after Eval layer names an eval case"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "eval-only rows are listed in the coverage report, and only a later spec's row with no eval case is raised as a finding"
         }
       ],
-      "deletion": "`docs/specs/AGENTS.md` no longer saying that an `eval-only` story with no eval case is a coverage finding for specs that land after Eval layer",
+      "deletion": "`docs/specs/AGENTS.md` no longer saying that every `eval-only` row of a spec that lands after Eval layer names a case, or the spec-review skill's coverage brief no longer raising a missing eval case as a finding only for a spec that lands after Eval layer",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
-          "text": " An `eval-only` story with no eval case is a finding for a spec that lands after [Eval layer](https://github.com/rehbeinjarrod/scorpion/issues/346). For Eval layer and the specs that landed before it, such stories are listed, not raised.",
+          "text": " For a spec that lands after [Eval layer](https://github.com/rehbeinjarrod/scorpion/issues/346), every `eval-only` row names a case.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": ": one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised",
           "replacement": ""
         }
       ],

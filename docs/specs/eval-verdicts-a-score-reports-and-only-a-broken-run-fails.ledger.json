@@ -688,19 +688,14 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "the skill and the specs rules raise a baseline finding for each eval ledger entry with no result, in a sub-issue for the operator"
+          "name": "the skill raises a baseline finding for each eval ledger entry with no result, in a sub-issue for the operator"
         }
       ],
-      "deletion": "The specs rules or the spec-review skill no longer saying a review raises a finding for each eval ledger entry with no result",
+      "deletion": "The spec-review skill no longer saying a review raises a finding for each eval ledger entry with no result",
       "mutation": [
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": "- **Baseline**: each entry in `evals/ledger.json` with no result is a finding, so a spec can't close before every eval case is recorded. Only the operator starts a recording eval run, so these findings share one sub-issue of their own, labelled `ready-for-human`, with no axis or spec line, in place of the grouping and label the Findings outcome below gives the two axes.\n",
-          "replacement": ""
-        },
-        {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "- **Its baseline**: `node -e 'for (const [c, r] of Object.entries(JSON.parse(require(\"fs\").readFileSync(\"evals/ledger.json\", \"utf8\")).cases)) if (r === null) console.log(c)'`. Each case it prints is a baseline finding.\n",
+          "text": "- **Its baseline**: `node -e 'for (const [c, r] of Object.entries(JSON.parse(require(\"fs\").readFileSync(\"evals/ledger.json\", \"utf8\")).cases)) if (r === null) console.log(c)'`. Each case it prints is a baseline finding, so a spec can't close before every eval case is recorded.\n",
           "replacement": ""
         }
       ],
