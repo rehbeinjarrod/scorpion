@@ -108,6 +108,10 @@ describe("the wiki-query skill and the rules' Query section", () => {
       offer,
       /`- \[Title\]\(folder\/page\.md\): One-sentence summary\. \(answer\)`/,
     );
+    assert.match(
+      offer,
+      /in `projects\/` give it the `objective` the `wiki-filing` skill says/,
+    );
     assert.match(offer, /## \[YYYY-MM-DD\] query \| Answer title/);
     assert.doesNotMatch(
       skill(),
