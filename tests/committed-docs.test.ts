@@ -486,7 +486,7 @@ describe("committed docs", () => {
         ".claude/skills/wiki-filing/SKILL.md",
         (text) => sectionOf(text, "## Objective"),
       ],
-      ...["wiki-query", "wiki-lint", "wiki-review"].map(
+      ...["wiki-lint", "wiki-review"].map(
         (skill): [string, (text: string) => string] => [
           `.claude/skills/${skill}/SKILL.md`,
           (text) =>
@@ -496,7 +496,7 @@ describe("committed docs", () => {
         ],
       ),
     ];
-  test("the wiki rules, the filing core and the query, lint and review skills all define objective as one fixed link", () => {
+  test("the wiki rules, the filing core and the lint and review skills all define objective as one fixed link", () => {
     for (const [path, find] of objectiveDefinitions) {
       const definition = find(readFileSync(join(repoRoot, path), "utf8"));
 

@@ -37,7 +37,7 @@ describe("the wiki-query skill and the rules' Query section", () => {
     );
     assert.match(
       section(skill(), "## 3. Search"),
-      /Search the wiki with its path named explicitly, as the rules' Query section shows/,
+      /Search the wiki with its path named explicitly, as in `grep -rn term docs\/research`, for each key term of the question/,
     );
     assert.match(
       section(skill(), "## 3. Search"),
@@ -49,15 +49,23 @@ describe("the wiki-query skill and the rules' Query section", () => {
     );
   });
 
-  test("the wiki rules say a query reads the index, searches the named folder, then reads pages", () => {
-    const text = query();
-    const steps = [
-      /^1\. Read `index\.md`\.$/m,
-      /^2\. Search the wiki with its path named explicitly, as in `grep -rn term docs\/research`\./m,
-      /^3\. Read the pages, then answer/m,
-    ];
+  test("the query skill names no rules file", () => {
+    assert.doesNotMatch(skill(), /AGENTS\.md|CLAUDE\.md/);
+  });
 
-    for (const step of steps) assert.match(text, step);
+  test("the wiki rules leave a query's steps to the query skill and keep what binds every session", () => {
+    const text = query();
+
+    assert.match(
+      text,
+      /^The `wiki-query` skill answers a question from the wiki's pages, with a link to every page used\.$/m,
+    );
+    assert.match(
+      text,
+      /A question is worth researching only when reading published sources can answer it\./,
+    );
+    assert.doesNotMatch(text, /^\d\. /m);
+    assert.doesNotMatch(text, /offer to file it|Log a query/);
   });
 
   test("every answer links the pages it used", () => {
@@ -72,7 +80,6 @@ describe("the wiki-query skill and the rules' Query section", () => {
       answer,
       /Done when every claim in the answer traces to a linked page\./,
     );
-    assert.match(query(), /answer with links to every page used\./);
   });
 
   test("a combining answer is filed as an answer page only with the operator's agreement", () => {
@@ -90,10 +97,21 @@ describe("the wiki-query skill and the rules' Query section", () => {
     assert.match(offer, /Every other answer stays in the conversation\./);
   });
 
-  test("the wiki rules say a combining answer is filed only if the operator agrees", () => {
+  test("query calls the filing core to place an answer page, and states the index and log forms itself", () => {
+    const offer = section(skill(), "## 5. Offer to file it");
+
     assert.match(
-      query(),
-      /When an answer combines or compares two or more pages, offer to file it as an `answer` page in the PARA folder of the work it serves\. File it only if the operator agrees; otherwise the answer stays in the conversation\./,
+      offer,
+      /call the `wiki-filing` skill with the Skill tool to settle its folder/,
+    );
+    assert.match(
+      offer,
+      /`- \[Title\]\(folder\/page\.md\): One-sentence summary\. \(answer\)`/,
+    );
+    assert.match(offer, /## \[YYYY-MM-DD\] query \| Answer title/);
+    assert.doesNotMatch(
+      skill(),
+      /the rules' (?:filing order|"Objectives"|Index form|Query section)/,
     );
   });
 
@@ -102,20 +120,13 @@ describe("the wiki-query skill and the rules' Query section", () => {
 
     assert.match(
       section(skill(), "## 5. Offer to file it"),
-      /Append a `query` log entry titled after the answer/,
+      /Append a `query` log entry to `docs\/research\/log\.md`, last, titled after the answer/,
     );
     assert.match(
       gap,
-      /When neither the index nor the search found anything that bears on the question, append a `query` log entry titled after the question/,
+      /When neither the index nor the search found anything that bears on the question, append a `query` log entry to `docs\/research\/log\.md` titled after the question/,
     );
     assert.match(gap, /Otherwise a query that filed nothing logs nothing\./);
-  });
-
-  test("the wiki rules say a query is logged only when it files a page or both lookups came up empty", () => {
-    assert.match(
-      query(),
-      /Log a query only when it files a page, or when the index and the search both came up empty\./,
-    );
   });
 });
 

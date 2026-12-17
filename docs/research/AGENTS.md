@@ -2,7 +2,7 @@
 
 This folder is the **Research wiki**: a local-only knowledge base that researchers maintain from sources the operator curates. It follows Karpathy's LLM Wiki pattern ([LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)), and its pages are filed by actionability with PARA ([PARA](https://fortelabs.com/blog/para/)).
 
-This file holds the wiki's rules that bind every session, and what lint, the hooks and Obsidian read. Git tracks it and the Obsidian dashboard, `dashboard.base`, and nothing else here ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). The capture, ingest, lint and promote skills, and the core skills they call, hold the rules they apply. The query and review skills read this file once their guard, `wiki-guard`, has found the wiki.
+This file holds the wiki's rules that bind every session, and what lint, the hooks and Obsidian read. Git tracks it and the Obsidian dashboard, `dashboard.base`, and nothing else here ([ADR 0002](../architecture/decisions/0002-local-only-research-wiki.md)). The capture, ingest, query, lint and promote skills, and the core skills they call, hold the rules they apply. The review skill reads this file once its guard, `wiki-guard`, has found the wiki.
 
 Terms follow the glossary in [CONTEXT.md](../../CONTEXT.md). "Project" means the PARA category only; call scorpion "the product" or "the repo".
 
@@ -143,13 +143,7 @@ An ingest is **watched** only when the operator asks to watch it. An agent never
 
 ### Query
 
-1. Read `index.md`.
-2. Search the wiki with its path named explicitly, as in `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders; Claude Code's Grep tool honours the root `.ignore` re-include.
-3. Read the pages, then answer with links to every page used.
-
-When an answer combines or compares two or more pages, offer to file it as an `answer` page in the PARA folder of the work it serves. File it only if the operator agrees; otherwise the answer stays in the conversation.
-
-Log a query only when it files a page, or when the index and the search both came up empty. The second kind records a gap worth researching.
+The `wiki-query` skill answers a question from the wiki's pages, with a link to every page used.
 
 A question is worth researching only when reading published sources can answer it. One that takes running something to answer, such as a spike, a benchmark, a test or an eval run, is build work for the issue tracker: never list or rank it as research.
 

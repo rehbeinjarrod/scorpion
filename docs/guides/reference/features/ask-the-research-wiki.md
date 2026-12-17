@@ -14,6 +14,8 @@ tests:
     name: "a combining answer is filed as an answer page only with the operator's agreement"
   - file: tests/wiki-query-skill.test.ts
     name: "a query logs only when it files a page or finds nothing"
+  - file: tests/wiki-query-skill.test.ts
+    name: "query calls the filing core to place an answer page, and states the index and log forms itself"
 ---
 
 # Ask the research wiki
