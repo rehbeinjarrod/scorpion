@@ -937,13 +937,9 @@
         {
           "file": "tests/wiki-query-skill.test.ts",
           "name": "a query reads the index, then searches with the folder named, then reads pages"
-        },
-        {
-          "file": "tests/wiki-query-skill.test.ts",
-          "name": "the wiki rules say a query reads the index, searches the named folder, then reads pages"
         }
       ],
-      "deletion": "Deleting the query skill's or the wiki rules' order: index first, then search naming the folder, then pages",
+      "deletion": "Deleting the query skill's order: index first, then search naming the folder, then pages",
       "mutation": [
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
@@ -952,7 +948,7 @@
         },
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
-          "text": " with its path named explicitly, as the rules' Query section shows,",
+          "text": " with its path named explicitly, as in `grep -rn term docs/research`,",
           "replacement": ""
         },
         {
@@ -961,29 +957,9 @@
           "replacement": ""
         },
         {
-          "file": "docs/research/AGENTS.md",
-          "text": "1. Read `index.md`.\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": " with its path named explicitly, as in `grep -rn term docs/research`",
-          "replacement": ""
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": "3. Read the pages, then answer",
-          "replacement": "3. Answer"
-        },
-        {
           "file": ".claude/skills/wiki-query/SKILL.md",
-          "text": "## 2. Read the index\n\nRead `docs/research/index.md`. Done when you have listed every page whose summary bears on the question, or found none.\n\n## 3. Search\n\nSearch the wiki with its path named explicitly, as the rules' Query section shows, for each key term of the question and its likely synonyms. `AGENTS.md` is the rules file, not a page, so its hits don't count. Done when every term has been searched and every hit sorted:\n\n- a **page** that bears on the question: read it in step 4;\n- a **source** in `raw/` alone: a source holds it but no page does yet;\n- a hit that doesn't bear on the question: drop it.\n\n",
-          "replacement": "## 2. Search\n\nSearch the wiki with its path named explicitly, as the rules' Query section shows, for each key term of the question and its likely synonyms. `AGENTS.md` is the rules file, not a page, so its hits don't count. Done when every term has been searched and every hit sorted:\n\n- a **page** that bears on the question: read it in step 4;\n- a **source** in `raw/` alone: a source holds it but no page does yet;\n- a hit that doesn't bear on the question: drop it.\n\n## 3. Read the index\n\nRead `docs/research/index.md`. Done when you have listed every page whose summary bears on the question, or found none.\n\n"
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": "1. Read `index.md`.\n2. Search the wiki with its path named explicitly, as in `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders; Claude Code's Grep tool honours the root `.ignore` re-include.\n",
-          "replacement": "1. Search the wiki with its path named explicitly, as in `grep -rn term docs/research`. Repo-wide `grep` skips ignored folders; Claude Code's Grep tool honours the root `.ignore` re-include.\n2. Read `index.md`.\n"
+          "text": "## 2. Read the index\n\nRead `docs/research/index.md`. Done when you have listed every page whose summary bears on the question, or found none.\n\n## 3. Search\n\nSearch the wiki with its path named explicitly, as in `grep -rn term docs/research`, for each key term of the question and its likely synonyms. Only pages, in `projects/`, `areas/`, `resources/` and `archives/`, and sources, in `raw/`, count: a hit in any other file in the folder, such as its rules file, doesn't. Done when every term has been searched and every hit sorted:\n\n- a **page** that bears on the question: read it in step 4;\n- a **source** in `raw/` alone: a source holds it but no page does yet;\n- a hit that doesn't bear on the question: drop it.\n\n",
+          "replacement": "## 2. Search\n\nSearch the wiki with its path named explicitly, as in `grep -rn term docs/research`, for each key term of the question and its likely synonyms. Only pages, in `projects/`, `areas/`, `resources/` and `archives/`, and sources, in `raw/`, count: a hit in any other file in the folder, such as its rules file, doesn't. Done when every term has been searched and every hit sorted:\n\n- a **page** that bears on the question: read it in step 4;\n- a **source** in `raw/` alone: a source holds it but no page does yet;\n- a hit that doesn't bear on the question: drop it.\n\n## 3. Read the index\n\nRead `docs/research/index.md`. Done when you have listed every page whose summary bears on the question, or found none.\n\n"
         }
       ],
       "evalCase": null
@@ -1009,16 +985,11 @@
           "name": "every answer links the pages it used"
         }
       ],
-      "deletion": "Deleting the query skill's or the wiki rules' rule that every answer links the pages it used",
+      "deletion": "Deleting the query skill's rule that every answer links the pages it used",
       "mutation": [
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
           "text": ", linking every page used by its path from the repo root, such as `[LLM wiki](docs/research/areas/llm-wiki.md)`",
-          "replacement": ""
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": " with links to every page used",
           "replacement": ""
         }
       ],
@@ -1043,22 +1014,18 @@
         {
           "file": "tests/wiki-query-skill.test.ts",
           "name": "a combining answer is filed as an answer page only with the operator's agreement"
-        },
-        {
-          "file": "tests/wiki-query-skill.test.ts",
-          "name": "the wiki rules say a combining answer is filed only if the operator agrees"
         }
       ],
-      "deletion": "Deleting the query skill's or the wiki rules' rule filing a combining answer as an `answer` page only with the operator's agreement",
+      "deletion": "Deleting the query skill's rule filing a combining answer as an `answer` page only with the operator's agreement",
       "mutation": [
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
-          "text": ", and file it only when the operator agrees. Without the operator's yes, file nothing: the answer stays in the conversation, and step 6 still applies. With it:",
-          "replacement": ", then file it:"
+          "text": ", and file it only when the operator agrees. Name in the offer",
+          "replacement": ". Name in the offer"
         },
         {
-          "file": "docs/research/AGENTS.md",
-          "text": " File it only if the operator agrees; otherwise the answer stays in the conversation.",
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": "Without the operator's yes, file nothing: the answer stays in the conversation, and step 6 still applies. ",
           "replacement": ""
         }
       ],
@@ -1086,22 +1053,13 @@
         {
           "file": "tests/wiki-query-skill.test.ts",
           "name": "a query logs only when it files a page or finds nothing"
-        },
-        {
-          "file": "tests/wiki-query-skill.test.ts",
-          "name": "the wiki rules say a query is logged only when it files a page or both lookups came up empty"
         }
       ],
-      "deletion": "Deleting the query skill's or the wiki rules' rule logging a query only when it files a page or finds nothing",
+      "deletion": "Deleting the query skill's rule logging a query only when it files a page or finds nothing",
       "mutation": [
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
           "text": " Otherwise a query that filed nothing logs nothing.",
-          "replacement": ""
-        },
-        {
-          "file": "docs/research/AGENTS.md",
-          "text": "Log a query only when it files a page, or when the index and the search both came up empty. ",
           "replacement": ""
         }
       ],

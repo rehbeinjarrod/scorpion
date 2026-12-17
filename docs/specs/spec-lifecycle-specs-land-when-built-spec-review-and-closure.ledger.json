@@ -2072,10 +2072,10 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the wiki rules, the filing core and the query, lint and review skills all define objective as one fixed link"
+          "name": "the wiki rules, the filing core and the lint and review skills all define objective as one fixed link"
         }
       ],
-      "deletion": "The wiki rules, the filing core the ingest skill files by, or the query, lint or review skill describing `objective` other than as one fixed link",
+      "deletion": "The wiki rules, the filing core the ingest and query skills file by, or the lint or review skill describing `objective` other than as one fixed link",
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
@@ -2086,11 +2086,6 @@
           "file": ".claude/skills/wiki-filing/SKILL.md",
           "text": "A project's `objective` is one fixed link to the build outcome it serves, and nothing else:",
           "replacement": "A project's `objective` describes the build outcome it serves and its progress, such as:"
-        },
-        {
-          "file": ".claude/skills/wiki-query/SKILL.md",
-          "text": "In `projects/` it links its `objective`: one fixed link, a spec's GitHub issue URL or a relative path to a requirement, an ADR or a landed spec (the rules' \"Objectives\").",
-          "replacement": "In `projects/` it describes its `objective` in prose."
         },
         {
           "file": ".claude/skills/wiki-lint/SKILL.md",

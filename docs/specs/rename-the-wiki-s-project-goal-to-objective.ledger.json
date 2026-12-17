@@ -313,7 +313,7 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the wiki rules, the filing core and the query, lint and review skills all define objective as one fixed link"
+          "name": "the wiki rules, the filing core and the lint and review skills all define objective as one fixed link"
         },
         {
           "file": "tests/committed-docs.test.ts",
@@ -385,7 +385,7 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the wiki rules, the filing core and the query, lint and review skills all define objective as one fixed link"
+          "name": "the wiki rules, the filing core and the lint and review skills all define objective as one fixed link"
         },
         {
           "file": "tests/committed-docs.test.ts",
@@ -394,9 +394,13 @@
         {
           "file": "tests/wiki-ingest-skill.test.ts",
           "name": "ingest calls the filing core to place each new page, and files no unwatched project without an objective"
+        },
+        {
+          "file": "tests/wiki-query-skill.test.ts",
+          "name": "query calls the filing core to place an answer page, and states the index and log forms itself"
         }
       ],
-      "deletion": "The filing core the ingest skill calls, or the query, lint, review or promote skill, no longer defining objective as one fixed link, or the ingest or promote skill saying goal in place of objective",
+      "deletion": "The filing core the ingest and query skills call, or the lint, review or promote skill, no longer defining objective as one fixed link, the query skill no longer calling the filing core, or the ingest, query or promote skill saying goal in place of objective",
       "mutation": [
         {
           "file": ".claude/skills/wiki-filing/SKILL.md",
@@ -410,8 +414,13 @@
         },
         {
           "file": ".claude/skills/wiki-query/SKILL.md",
-          "text": "it links its `objective`: one fixed link",
-          "replacement": "it links its `goal`: one fixed link"
+          "text": "call the `wiki-filing` skill with the Skill tool to settle its folder, ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-query/SKILL.md",
+          "text": "give it the `objective` the `wiki-filing` skill says",
+          "replacement": "give it the `goal` the `wiki-filing` skill says"
         },
         {
           "file": ".claude/skills/wiki-lint/SKILL.md",
@@ -565,14 +574,14 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the wiki rules, the filing core and the query, lint and review skills all define objective as one fixed link"
+          "name": "the wiki rules, the filing core and the lint and review skills all define objective as one fixed link"
         },
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the wiki's rules leave archiving a project whose objective is met or dropped to the operator's weekly review"
         }
       ],
-      "deletion": "The rules, the filing core the ingest skill calls, or the query, lint or review skill no longer defining objective as one fixed link, or the rules no longer leaving archiving a project whose objective is met or dropped to the weekly review",
+      "deletion": "The rules, the filing core the ingest and query skills call, or the lint or review skill no longer defining objective as one fixed link, or the rules no longer leaving archiving a project whose objective is met or dropped to the weekly review",
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
@@ -583,11 +592,6 @@
           "file": ".claude/skills/wiki-filing/SKILL.md",
           "text": "is one fixed link to the build outcome it serves",
           "replacement": "is a link to the build outcome it serves"
-        },
-        {
-          "file": ".claude/skills/wiki-query/SKILL.md",
-          "text": "it links its `objective`: one fixed link",
-          "replacement": "it links its `goal`: one fixed link"
         },
         {
           "file": ".claude/skills/wiki-lint/SKILL.md",
