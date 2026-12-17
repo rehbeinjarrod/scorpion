@@ -11,15 +11,14 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.07195209999999999,
+      "costUsd": 0.0718032,
       "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49975164532"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50044432742"
     },
     "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": null,
     "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces": null,
-    "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec": null,
-    "evals/cases/spec-review/lists-a-partly-delivered-requirement": {
-      "hash": "11673adb57abf1e6d78e213f26b3b06e30f08c153d16e9837195727724d24d21",
+    "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec": {
+      "hash": "d94d8c998645684abea17d73c161d7355ea54be6d539aaab1ea9b50a59d8e647",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -27,22 +26,35 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.3345045,
-      "date": "2026-12-16",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49726888050"
+      "costUsd": 0.26485390000000003,
+      "date": "2026-12-17",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50044432742"
+    },
+    "evals/cases/spec-review/lists-a-partly-delivered-requirement": {
+      "hash": "26f74a4e711fb2e6f98582a77808114df978b1d6f80c8e58f1fc4d396d29562b",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.3243607,
+      "date": "2026-12-17",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50044432742"
     },
     "evals/cases/spec-review/raises-a-baseline-finding": {
-      "hash": "ea7f4cc03bd916e9ecdd7d0c17c527d1ff64007dd339571b73a4fd046355141c",
+      "hash": "df6eb54b16584b438700f917e28271b30ace1b005b3939ec786111f9befe6da3",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 3,
+      "runs": 5,
       "passes": 3,
-      "verdict": "pass",
-      "score": 1,
-      "costUsd": 0.35285700000000003,
-      "date": "2026-12-16",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49775526924"
+      "verdict": "fail",
+      "score": 0.9199999999999999,
+      "costUsd": 0.6405380999999999,
+      "date": "2026-12-17",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50044432742"
     },
     "evals/cases/wiki-capture/calls-the-guard": {
       "hash": "29722ecfc7654e42b51e336f88c833708c74cca9bc9c985bca86396318b9fb22",
