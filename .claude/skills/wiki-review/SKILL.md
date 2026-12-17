@@ -52,7 +52,7 @@ Done when no page is `draft`.
 
 Run `npm run wiki -- review` again: accepting drafts can add disputed pages. Take each disputed page one at a time. Show each Disputed line with the finding above it, and the sources on both sides, and ask how it settles:
 
-- **The newer source wins**: call the `wiki-markers` skill with the Skill tool, and rewrite the Disputed line as the Superseded line it gives, dated today, with the same link, restating the newer finding after the colon.
+- **The newer source wins**: call the `wiki-markers` skill with the Skill tool, and rewrite the Disputed line as the Superseded line it gives, with the same link, restating the newer finding after the colon.
 - **The older finding stands**: remove the Disputed line. Take the newer source out of `raw`, and its URL out of `sources`, unless something else on the page still uses them. When no page lists that source in `raw` any more, step 6 names it under Skipped, so it still counts as ingested.
 - **Still open**: leave it as it is.
 

@@ -123,7 +123,7 @@ describe("the wiki-review skill's own rules and the cores it calls", () => {
 
     assert.match(
       disputes,
-      /\*\*The newer source wins\*\*: call the `wiki-markers` skill with the Skill tool, and rewrite the Disputed line as the Superseded line it gives, dated today, with the same link, restating the newer finding after the colon\./,
+      /\*\*The newer source wins\*\*: call the `wiki-markers` skill with the Skill tool, and rewrite the Disputed line as the Superseded line it gives, with the same link, restating the newer finding after the colon\./,
     );
     assert.doesNotMatch(disputes, /> Superseded by /);
   });
