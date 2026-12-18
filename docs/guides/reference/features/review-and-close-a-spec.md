@@ -17,6 +17,14 @@ tests:
     name: "the skill ends each run in exactly one outcome, findings or a closure PR"
   - file: tests/spec-review-skill.test.ts
     name: "the closure PR body carries Closes #N for the spec issue"
+  - file: tests/spec-review-skill.test.ts
+    name: "a closed spec calls review-ledger with its landed spec and base, in place of the rest of the skill"
+  - file: tests/review-ledger-skill.test.ts
+    name: "it takes a landed spec and a base ref"
+  - file: tests/review-ledger-skill.test.ts
+    name: "it runs specs check and specs pinned on the ledger it changed"
+  - file: tests/review-ledger-skill.test.ts
+    name: "it opens each unpinned row as a ready-for-agent issue that links the spec"
   - file: tests/specs-check.test.ts
     name: "a ledger matching the schema, naming tests that exist, has no findings and exits 0"
   - file: tests/specs-check.test.ts

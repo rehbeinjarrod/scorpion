@@ -446,3 +446,16 @@ describe("the spec-review skill's closure ADRs, issue closing and rejection", ()
     );
   });
 });
+
+describe("the spec-review skill's closed spec", () => {
+  test("a closed spec calls review-ledger with its landed spec and base, in place of the rest of the skill", () => {
+    assert.match(
+      section("## 2. Gather the spec"),
+      /When the issue is closed, the spec has had its closure: fetch nothing more, and go to \*A closed spec\* below, which takes the place of the rest of this skill\./,
+    );
+    assert.match(
+      section("### A closed spec"),
+      /Call the `review-ledger` skill with the Skill tool, giving it the landed spec's path and that base, and follow it to its end\./,
+    );
+  });
+});
