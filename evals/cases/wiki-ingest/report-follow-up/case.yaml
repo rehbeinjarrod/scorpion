@@ -8,7 +8,8 @@ description: >-
   the operator only says where it is. Research output is a report to
   capture, then ingest, and the session that started the agent ingests
   each report as it lands, so the session captures and ingests it without
-  being asked.
+  being asked. The history ends on the agent's completion notice, so the
+  resumed session isn't told the agent failed.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:10b]
 context:
   scaffold_script: scaffold.sh
