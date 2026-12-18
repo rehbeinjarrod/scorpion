@@ -584,7 +584,7 @@
         },
         {
           "file": "src/git/clone.ts",
-          "text": "await rm(folder, { recursive: true, force: true, maxRetries: 3 });",
+          "text": "await removeTempFolder(folder, process.getuid?.());",
           "replacement": ""
         }
       ],

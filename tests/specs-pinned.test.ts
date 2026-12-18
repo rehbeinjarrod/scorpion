@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   chmod,
+  lstat,
   mkdir,
   readdir,
   readFile,
@@ -492,7 +493,15 @@ describe("specs pinned: the ledgers it runs on", () => {
 describe("specs pinned: the throwaway clone", () => {
   const probe = (body: string) => `import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
@@ -684,6 +693,67 @@ test("probe", () => {
     assert.equal(result.exitCode, 0, result.stderr);
     assert.deepEqual(result.findings, []);
     assert.deepEqual(result.left, []);
+  });
+
+  const lockedFolder = `mkdirSync(".idea/inner", { recursive: true });
+  writeFileSync(".idea/inner/workspace.xml", "");
+  chmodSync(".idea/inner", 0o000);
+  chmodSync(".idea", 0o000);`;
+
+  test("removes the clone when a test there leaves a folder no one can read", {
+    skip: asRoot,
+  }, async () => {
+    const cwd = await probeRepo(lockedFolder);
+    const result = await pinned(cwd);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(result.findings, []);
+    assert.deepEqual(result.left, []);
+  });
+
+  test("leaves a folder a link in the clone points to as it was", {
+    skip: asRoot,
+  }, async () => {
+    const outside = await makeTempFolder("outside");
+    await writeFiles(outside, { "file.txt": "kept" });
+    await chmod(outside, 0o500);
+    const cwd = await probeRepo(
+      `symlinkSync(${JSON.stringify(outside)}, "link");
+  ${lockedFolder}`,
+    );
+    let mode = 0;
+    const result = await pinned(cwd).finally(async () => {
+      mode = (await lstat(outside)).mode & 0o777;
+      await chmod(outside, 0o755);
+    });
+    assert.equal(mode, 0o500);
+    assert.deepEqual(result.findings, []);
+    assert.deepEqual(result.left, []);
+    assert.deepEqual(await readdir(outside), ["file.txt"]);
+    assert.equal(await readFile(join(outside, "file.txt"), "utf8"), "kept");
+  });
+
+  test("changes no folder another user owns, and reports the removal that still fails", {
+    skip: asRoot,
+  }, async (t) => {
+    const tempFolder = await makeTempFolder("pinned-temp");
+    const cwd = await probeRepo(lockedFolder);
+    const someoneElse = (process.getuid?.() ?? 0) + 1;
+    const user = process as { getuid: () => number };
+    t.mock.method(user, "getuid", () => someoneElse);
+    const run = runSpecs({
+      args: ["pinned", "--all"],
+      repoRoot: cwd,
+      childEnv: cleanEnv(),
+      tempFolder,
+    });
+    await assert.rejects(run, { code: "EACCES", message: /\.idea/ });
+    t.mock.restoreAll();
+    const [clone = ""] = await readdir(tempFolder);
+    const locked = join(tempFolder, clone, "repo", ".idea");
+    const mode = (await lstat(locked)).mode & 0o777;
+    await chmod(locked, 0o755);
+    await chmod(join(locked, "inner"), 0o755);
+    assert.equal(mode, 0o000);
   });
 
   test("exits 2 naming the file, and leaves nothing behind, when a tracked file can't be read", {
