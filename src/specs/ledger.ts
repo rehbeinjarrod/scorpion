@@ -7,6 +7,10 @@ import {
 } from "../schemas/ledger.ts";
 import type { Finding } from "./check.ts";
 
+export function ledgerBeside(specFile: string): string {
+  return `${specFile.slice(0, -".md".length)}${ledgerSuffix}`;
+}
+
 export async function ledgerNames(specsDir: string): Promise<string[]> {
   return (await readdir(specsDir))
     .filter((name) => name.endsWith(ledgerSuffix))

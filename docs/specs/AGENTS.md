@@ -26,19 +26,19 @@ Open it with this front matter:
 
 - A spec is a slice of the requirements in [`docs/requirements/`](../requirements/). A spec that covers less than a requirement, or words it differently, is a slice, not a miss or a duplicate.
 - Every spec names at least one requirement in its `requirements:` list, including each requirement it delivers only part of. `npm run docs -- check` reports a landed spec with no list, or a link in it that isn't to a requirement.
-- Requirements never track the specs that slice them, and closure never touches a requirement.
+- Requirements never track the specs that slice them.
 
 ## Spec review and closure
 
 The operator reviews a spec with the [`spec-review` skill](../../.claude/skills/spec-review/SKILL.md), which holds the review's rules, and runs it again until it is clean. A clean review opens one closure PR, which lands the spec here with its ledger beside it, accepts the spec's ADRs and closes its issue.
 
 - The operator waives a finding by closing its sub-issue as "not planned" with a reason, and later reviews skip it.
-- A closure PR touches nothing but its spec, its ledger and its ADRs: no requirement and nothing in the research wiki. CI enforces it on a `close-spec-` branch with `npm run specs -- closure --base origin/main`, which fails on any changed file outside `docs/specs/` and `docs/architecture/decisions/`.
+- What a closure PR may change is stated once, in the skill's [closure step](../../.claude/skills/spec-review/SKILL.md#clean). CI enforces it on a `close-spec-` branch with `npm run specs -- closure --base origin/main`.
 - The operator's merge of the closure PR is the acceptance. To reject an ADR, the operator leaves a review comment on the closure PR, and the next run redoes closure without accepting it; the operator moves that ADR to `rejected`.
 
 ## Superseding a story
 
-A spec that replaces a story of an earlier landed spec says so under an optional `## Supersedes` heading after `User Stories`, one bullet per story: `- [<spec title>](<issue URL>) story 10[, part a]: by story 3[, part b]`. Closure copies each line onto the old row as its `supersededBy`. `npm run specs -- check` holds both sides: each line must name a story or part of a landed ledger, by a story or part of the spec's own, with that row's `supersededBy` naming it back, and each `supersededBy` must be listed in the `Supersedes` section of the spec it names.
+A spec that replaces a story of an earlier landed spec says so under an optional `## Supersedes` heading after `User Stories`, one bullet per story: `- [<spec title>](<issue URL>) story 10[, part a]: by story 3[, part b]`. Spec review's closure step copies each line onto the old row as its `supersededBy`. `npm run specs -- check` holds both sides: each line must name a story or part of a landed ledger, by a story or part of the spec's own, with that row's `supersededBy` naming it back, and each `supersededBy` must be listed in the `Supersedes` section of the spec it names.
 
 ## The story ledger
 
