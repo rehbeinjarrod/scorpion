@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { lstat, mkdir, readdir, writeFile } from "node:fs/promises";
+import { chmod, lstat, mkdir, readdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -416,6 +416,20 @@ describe("mutate when it can't run", () => {
 
     assert.equal(result.exitCode, 2);
     assert.match(result.stderr, /stryker\.config\.json.*thresholds\.break/s);
+    assert.deepEqual(result.left, []);
+  });
+
+  test("exits 2 naming the file, and leaves nothing behind, when a tracked file can't be read", {
+    skip: process.getuid?.() === 0 && "root can read anything",
+  }, async () => {
+    const cwd = await makeRepo();
+    await chmod(join(cwd, "src/thing.ts"), 0o000);
+
+    const result = await mutate(cwd, "--all");
+
+    assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /src\/thing\.ts/);
     assert.deepEqual(result.left, []);
   });
 

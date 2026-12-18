@@ -1,4 +1,6 @@
+import { constants } from "node:fs";
 import {
+  access,
   appendFile,
   copyFile,
   lstat,
@@ -11,9 +13,11 @@ import {
   symlink,
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { listGitPaths, runGit } from "./run.ts";
+import { GitError, listGitPaths, runGit } from "./run.ts";
 
 export const sweptFolderPrefix = "scorpion-";
+
+export class CloneError extends Error {}
 
 export type ThrowawayClone = {
   realRoot: string;
@@ -35,7 +39,20 @@ export async function withClone<T>(
     const temp = join(folder, "temp");
     await mkdir(temp);
     const cloneEnv = { ...withoutCaller(env), TMPDIR: temp };
-    await makeClone(checkout, realRoot, cloneEnv);
+    try {
+      await makeClone(checkout, realRoot, cloneEnv);
+    } catch (error) {
+      if (
+        error instanceof GitError ||
+        !(error instanceof Error) ||
+        errorCode(error) === undefined
+      )
+        throw error;
+      throw new CloneError(
+        `Couldn't make a throwaway clone of ${checkout}: ${error.message}`,
+        { cause: error },
+      );
+    }
     return await use({ realRoot, temp, env: cloneEnv });
   } finally {
     await rm(folder, { recursive: true, force: true, maxRetries: 3 });
@@ -111,21 +128,33 @@ async function copyFilesNotIgnored(
   root: string,
   env: NodeJS.ProcessEnv,
 ): Promise<void> {
-  const paths = await listGitPaths(
+  const tracked = await listGitPaths(checkout, env, "ls-files", "-z");
+  const untracked = await listGitPaths(
     checkout,
     env,
     "ls-files",
     "-z",
-    "--cached",
     "--others",
     "--exclude-standard",
   );
-  for (const path of new Set(paths)) {
-    // Listed when the checkout's is itself a link.
-    if (path === "node_modules") continue;
+  for (const path of new Set(tracked)) {
+    if (isLinkedModules(path)) continue;
     // A tracked file deleted from the checkout is still listed.
     await ifExists(() => copyEntry(join(checkout, path), join(root, path)));
   }
+  for (const path of untracked) {
+    if (isLinkedModules(path)) continue;
+    const from = join(checkout, path);
+    await ifExists(async () => {
+      // A sandbox can leave files in the checkout that it won't let us read.
+      if (await isReadable(from)) await copyEntry(from, join(root, path));
+    });
+  }
+}
+
+/** Listed when the checkout's node_modules is itself a link. */
+function isLinkedModules(path: string): boolean {
+  return path === "node_modules";
 }
 
 async function linkNodeModules(checkout: string, root: string): Promise<void> {
@@ -151,9 +180,25 @@ async function ifExists<T>(read: () => Promise<T>): Promise<T | undefined> {
   try {
     return await read();
   } catch (error) {
-    const code =
-      error instanceof Error && "code" in error ? error.code : undefined;
+    const code = errorCode(error);
     if (code === "ENOENT" || code === "ENOTDIR") return undefined;
     throw error;
   }
+}
+
+async function isReadable(path: string): Promise<boolean> {
+  try {
+    // A link is copied as a link, so its target need not be readable.
+    if (!(await lstat(path)).isSymbolicLink())
+      await access(path, constants.R_OK);
+    return true;
+  } catch (error) {
+    const code = errorCode(error);
+    if (code === "EACCES" || code === "EPERM") return false;
+    throw error;
+  }
+}
+
+function errorCode(error: unknown): unknown {
+  return error instanceof Error && "code" in error ? error.code : undefined;
 }

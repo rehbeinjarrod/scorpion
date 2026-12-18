@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  chmod,
   mkdir,
   readdir,
   readFile,
@@ -77,6 +78,8 @@ function ledger(rows: Row[]): string {
 }
 
 const ledgerPath = "docs/specs/thing.ledger.json";
+
+const asRoot = process.getuid?.() === 0 && "root can read anything";
 
 async function makeRepo(
   rows: Row[],
@@ -652,6 +655,45 @@ test("probe", () => {
       ["mutation-file", ledgerPath, "rows.0.mutation.0.file"],
       ["mutation-file", ledgerPath, "rows.0.mutation.1.file"],
     ]);
+  });
+
+  test("leaves out an untracked file it can't read, as if it were absent", {
+    skip: asRoot,
+  }, async () => {
+    const cwd = await probeRepo(
+      `assert.ok(!existsSync(".bashrc"));
+  assert.ok(!existsSync(".claude/settings.json"));
+  assert.ok(!existsSync(".idea/workspace.xml"));
+  assert.ok(existsSync("untracked.txt"));`,
+    );
+    await writeFiles(cwd, {
+      ".bashrc": "",
+      ".claude/settings.json": "{}",
+      ".idea/workspace.xml": "",
+      "untracked.txt": "",
+    });
+    await chmod(join(cwd, ".bashrc"), 0o000);
+    await chmod(join(cwd, ".claude/settings.json"), 0o000);
+    await chmod(join(cwd, ".idea"), 0o000);
+    // Restored before the temp folder's removal, which must read it.
+    const result = await pinned(cwd).finally(() =>
+      chmod(join(cwd, ".idea"), 0o755),
+    );
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(result.findings, []);
+    assert.deepEqual(result.left, []);
+  });
+
+  test("exits 2 naming the file, and leaves nothing behind, when a tracked file can't be read", {
+    skip: asRoot,
+  }, async () => {
+    const cwd = await probeRepo("", { "locked.txt": "tracked" });
+    await chmod(join(cwd, "locked.txt"), 0o000);
+    const result = await pinned(cwd);
+    assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /locked\.txt/);
+    assert.deepEqual(result.left, []);
   });
 
   test("a clone a killed run leaves is one temp sweep removes", async () => {

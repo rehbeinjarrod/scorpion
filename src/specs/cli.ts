@@ -3,6 +3,7 @@ import { stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { CloneError } from "../git/clone.ts";
 import { GitError } from "../git/run.ts";
 import { checkSpecs, type Finding } from "./check.ts";
 import { checkClosure, closureFolders } from "./closure.ts";
@@ -160,7 +161,7 @@ async function pinned(args: string[], input: SpecsInput): Promise<SpecsOutput> {
     });
     return report(findings);
   } catch (error) {
-    return gitFailure(error);
+    return runFailure(error);
   }
 }
 
@@ -175,7 +176,7 @@ async function closure(
     const findings = await checkClosure(repoRoot, base, childEnv);
     return report(findings);
   } catch (error) {
-    return gitFailure(error);
+    return runFailure(error);
   }
 }
 
@@ -202,7 +203,7 @@ async function touched(
       stderr: "",
     };
   } catch (error) {
-    return gitFailure(error);
+    return runFailure(error);
   }
 }
 
@@ -232,8 +233,8 @@ function usageError(reason: string): SpecsOutput {
   return { exitCode: 2, stdout: "", stderr: `${reason}\n\n${usage}` };
 }
 
-function gitFailure(error: unknown): SpecsOutput {
-  if (!(error instanceof GitError)) throw error;
+function runFailure(error: unknown): SpecsOutput {
+  if (!(error instanceof GitError || error instanceof CloneError)) throw error;
   return { exitCode: 2, stdout: "", stderr: `${error.message}\n` };
 }
 

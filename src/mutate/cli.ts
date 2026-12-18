@@ -1,7 +1,7 @@
 import { tmpdir } from "node:os";
 import { parseArgs } from "node:util";
 import { mergeBaseOf } from "../git/changes.ts";
-import { withClone } from "../git/clone.ts";
+import { CloneError, withClone } from "../git/clone.ts";
 import { GitError } from "../git/run.ts";
 import { mutateChanged } from "./changed.ts";
 import { changedInScope, scopeName, wholeScope } from "./scope.ts";
@@ -86,7 +86,11 @@ export async function runMutate(input: MutateInput): Promise<MutateOutput> {
       return output({ survivors: listSurvivors(report) }, 0);
     });
   } catch (error) {
-    if (error instanceof GitError || error instanceof StrykerError)
+    if (
+      error instanceof GitError ||
+      error instanceof CloneError ||
+      error instanceof StrykerError
+    )
       return failure(`${error.message}\n`);
     throw error;
   }
