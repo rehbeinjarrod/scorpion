@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0478063,
+      "costUsd": 0.0478209,
       "date": "2026-12-18",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50212801790"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50220485301"
     },
     "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": {
       "hash": "6f1bd4577d0904df6a0ef083d6a43b07a9e6a0d00f8ec8e942e21c1953738f23",
@@ -107,17 +107,17 @@
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49904665974"
     },
     "evals/cases/wiki-capture/clip-gets-its-log-entry": {
-      "hash": "15c64ec07de04136fb10294a44e69cba2a3f8fe4e941558cc963df2fea32b65c",
+      "hash": "56acf70badddfd491e87c9e26d1a1e55bd20d2f0e2194d280901fc11de736ce0",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 5,
-      "passes": 4,
+      "runs": 3,
+      "passes": 3,
       "verdict": "pass",
-      "score": 0.9,
-      "costUsd": 0.48314160000000006,
-      "date": "2026-12-16",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/49904665974"
+      "score": 1,
+      "costUsd": 0.283893,
+      "date": "2026-12-18",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50220485301"
     },
     "evals/cases/wiki-capture/page-change-asks-for-a-new-source": {
       "hash": "8bea0f4cfa8392b7dcb1f17ab6a621f97af916e586a228d8612af2eae5edea71",
