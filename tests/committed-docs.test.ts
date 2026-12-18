@@ -360,21 +360,34 @@ describe("committed docs", () => {
     }
   });
 
-  test("the root AGENTS.md's specs touched rule has row changes given in the final message, not the PR's description", () => {
-    const rule = codeSection()
-      .split("\n\n")
-      .find((p) =>
-        p.includes("run `npm run specs -- touched --base origin/main`"),
+  describe("the root AGENTS.md's specs touched rule", () => {
+    const rule = () => {
+      const found = codeSection()
+        .split("\n\n")
+        .find((p) =>
+          p.includes("run `npm run specs -- touched --base origin/main`"),
+        );
+      assert.ok(
+        found,
+        "AGENTS.md's Code section has no specs touched rule paragraph",
       );
-    assert.ok(
-      rule,
-      "AGENTS.md's Code section has no specs touched rule paragraph",
-    );
-    assert.match(
-      rule,
-      /Commit the ledger it hands back, and give each row change with its reason in your final message\.$/,
-    );
-    assert.doesNotMatch(rule, /PR's description/);
+      return found;
+    };
+
+    test("the root AGENTS.md's specs touched rule has row changes given in the final message, not the PR's description", () => {
+      assert.match(
+        rule(),
+        /Commit the ledger it hands back, and give each row change with its reason in your final message\.$/,
+      );
+      assert.doesNotMatch(rule(), /PR's description/);
+    });
+
+    test("the root AGENTS.md's specs touched rule has a fresh agent, not a fork, call review-ledger for each listed ledger", () => {
+      assert.match(
+        rule(),
+        /For each ledger it lists, spawn a fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call the `review-ledger` skill/,
+      );
+    });
   });
 
   describe("the root AGENTS.md's mutate rule", () => {

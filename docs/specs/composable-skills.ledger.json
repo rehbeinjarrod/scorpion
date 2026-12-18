@@ -904,6 +904,10 @@
         {
           "file": "tests/pr-skill.test.ts",
           "name": "the PR body gives each ledger row change with its reason, from the thread's review-ledger runs"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it changes a row's class when the diff lets a lower layer of the pyramid hold it"
         }
       ],
       "deletion": "review-ledger no longer saying a row changes class when the diff lets a lower layer hold it, or pr's PR body no longer giving each row change with its reason",
@@ -1036,9 +1040,48 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it takes a landed spec and a base ref"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it reads the spec, its ledger at the base and the diff"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it returns row changes, each with its reason and any class change"
+        }
+      ],
       "deletion": "review-ledger's SKILL.md no longer taking a landed spec and a base, reading the spec, its ledger at the base and the diff, or returning row changes each with its reason and any class change",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "It takes two things:\n\n- **The landed spec**: its path, `docs/specs/<slug>.md`. Its ledger sits beside it, as `docs/specs/<slug>.ledger.json`.\n- **The base**: a git ref, such as `origin/main`.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "- **The spec**: the landed spec in full: its stories are what the rows pin.\n- **The ledger at the base**: `git show <base>:docs/specs/<slug>.ledger.json`, or none when the base has no such file.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "- **The diff**: from the merge base to `HEAD`, as `npm run specs -- touched` reads it: `git diff $(git merge-base <base> HEAD) HEAD`, and `git diff HEAD` too for work not yet committed.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "Each change is a **row change**: the story and part, what changes (tests, mutations, class or `evalCase`), and its **reason**, quoting the part of the diff that caused it. A class change also gives the class before and after, and the clause that now decides.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "- each row change, with its reason, and for a class change the class before and after and its clause; or that no row changed;\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1059,9 +1102,20 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it runs specs check and specs pinned on the ledger it changed"
+        }
+      ],
       "deletion": "review-ledger's SKILL.md no longer running `specs check` and `specs pinned` on the ledger it changed",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "Then, either way, run:\n\n```bash\nnpm run specs -- check\nnpm run specs -- pinned docs/specs/<slug>.ledger.json\n```\n\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1082,9 +1136,30 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it opens each unpinned row as a ready-for-agent issue that links the spec"
+        }
+      ],
       "deletion": "review-ledger's SKILL.md no longer opening each unpinned row as a ready-for-agent issue linking the spec",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "Open each unpinned row as its own issue, so it goes through the normal issue flow:\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "--label ready-for-agent ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": " of [<spec title>](<the spec issue's URL from the ledger's `issue`>)",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1104,9 +1179,20 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it skips a row with supersededBy"
+        }
+      ],
       "deletion": "review-ledger's SKILL.md no longer skipping a row with supersededBy",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "Skip a row with `supersededBy`: a later spec owns its story, so it is never re-pinned.\n\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1124,9 +1210,25 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "a closed spec calls review-ledger with its landed spec and base, in place of the rest of the skill"
+        }
+      ],
       "deletion": "spec-review's SKILL.md no longer calling review-ledger for a closed spec, in place of stopping",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " and go to *A closed spec* below, which takes the place of the rest of this skill.",
+          "replacement": " and stop."
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " Call the `review-ledger` skill with the Skill tool, giving it the landed spec's path and that base, and follow it to its end.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1149,6 +1251,10 @@
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the root AGENTS.md's specs touched rule has row changes given in the final message, not the PR's description"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md's specs touched rule has a fresh agent, not a fork, call review-ledger for each listed ledger"
         }
       ],
       "deletion": "The root AGENTS.md losing its rule to run `specs touched --base origin/main` after the code review and, per listed ledger, have a fresh agent, not a fork, call review-ledger and commit its result",
