@@ -126,9 +126,9 @@ Never edit or remove an earlier entry, with two exceptions: a move repoints an e
 
 ### Capture
 
-Research output is a report: capture it, then ingest it. A research agent running in the background only captures; the session that started it ingests each report as it lands.
+Research output is a report: capture it, then ingest it.
 
-The `wiki-capture` skill registers a source.
+The `wiki-capture` skill registers a source, and holds how a research agent running in the background hands its report over.
 
 ### Ingest
 

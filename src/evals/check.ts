@@ -1,5 +1,5 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
-import { isAbsolute, join, normalize } from "node:path";
+import { basename, isAbsolute, join, normalize } from "node:path";
 import * as z from "zod";
 import { GitError } from "../git/run.ts";
 import {
@@ -19,7 +19,9 @@ import {
 } from "./files.ts";
 import { caseHashes, type HashedCase, type SharedInputs } from "./hash.ts";
 import {
+  isRulesFile,
   routingTag,
+  rulesFilesNamed,
   skillOfInput,
   skillsFolder,
   toolClosure,
@@ -193,6 +195,13 @@ function declarationFindings(evalCase: EvalCase, files: RepoFiles): Finding[] {
         path,
         message: `declares input ${input}, which names no file git sees`,
       });
+    else
+      for (const file of files.under(input))
+        if (isRulesFile(file))
+          findings.push({
+            path,
+            message: `declares input ${input}, which lays the rules file ${file}: a case's run never depends on a rules file`,
+          });
   }
   for (const core of evalCase.cores)
     if (core.includes("/") || !files.holds(`${skillsFolder}/${core}/SKILL.md`))
@@ -297,6 +306,30 @@ function coreFindings(
   });
 }
 
+async function rulesFileFindings(
+  root: string,
+  files: RepoFiles,
+): Promise<Finding[]> {
+  const findings: Finding[] = [];
+  for (const path of files.under(skillsFolder)) {
+    const skill = path.slice(skillsFolder.length + 1).split("/")[0];
+    let why: string | undefined;
+    if (isRulesFile(path)) why = `is named ${basename(path)}, a rules file`;
+    else {
+      const text = await readIfPresent(join(root, path));
+      const names = text === undefined ? [] : rulesFilesNamed(text);
+      if (names.length === 1) why = `names ${names[0]}, a rules file`;
+      if (names.length > 1) why = `names ${names.join(" and ")}, rules files`;
+    }
+    if (why !== undefined)
+      findings.push({
+        path,
+        message: `is in the repo skill ${skill}, but ${why}: a skill states its rules in its own files, never in a rules file`,
+      });
+  }
+  return findings;
+}
+
 function runsFindings(
   ledger: EvalLedger,
   cases: readonly EvalCase[],
@@ -380,6 +413,7 @@ export async function evalState(
   findings.push(...runsFindings(ledger, cases));
   findings.push(...verdictFindings(ledger));
   findings.push(...coreFindings(skills, callers));
+  findings.push(...(await rulesFileFindings(root, files)));
   return {
     readable: true,
     findings,

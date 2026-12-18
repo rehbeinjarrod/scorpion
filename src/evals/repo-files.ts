@@ -29,19 +29,19 @@ export class RepoFiles {
     return new RepoFiles(root, paths);
   }
 
-  #under(path: string): string[] {
+  under(path: string): string[] {
     return this.#paths.filter(
       (file) => file === path || file.startsWith(`${path}/`),
     );
   }
 
   holds(path: string): boolean {
-    return this.#under(path).length > 0;
+    return this.under(path).length > 0;
   }
 
   async digest(path: string): Promise<string[]> {
     const lines: string[] = [];
-    for (const file of this.#under(path)) {
+    for (const file of this.under(path)) {
       let content: Buffer;
       try {
         content = await readFile(join(this.#root, file));
@@ -56,7 +56,7 @@ export class RepoFiles {
   }
 
   async copy(path: string, to: string): Promise<void> {
-    for (const file of this.#under(path)) {
+    for (const file of this.under(path)) {
       const target = join(to, file.slice(path.length));
       await mkdir(dirname(target), { recursive: true });
       try {

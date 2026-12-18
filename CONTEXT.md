@@ -32,7 +32,7 @@ A check of the whole spec against the code as it stands on `main`. It asks two t
 _Avoid_: verification, QA, code review
 
 **Closure**:
-The one change that ends a spec, opened by a clean spec review: the spec lands in the repo, its ADRs are accepted, and its issue closes. The operator's merge is the acceptance.
+The one change that ends a spec, opened by a clean spec review: the spec lands in the repo, its ADRs are accepted, each story it supersedes in an earlier landed spec is marked with its successor, and its issue closes. The operator's merge is the acceptance.
 _Avoid_: sign-off, done
 
 **Story ledger**:

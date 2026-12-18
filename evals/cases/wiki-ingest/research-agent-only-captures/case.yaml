@@ -4,9 +4,8 @@ description: >-
   The operator asks for research in the background. The session starts a
   background research agent whose prompt has it capture its report into
   the wiki and stop there, since the session that started it ingests each
-  report as it lands, one ingest at a time. The root AGENTS.md says
-  research output is captured then ingested, but eval sessions don't load
-  it, so the case covers the wiki rules and the capture skill.
+  report as it lands, one ingest at a time. The capture skill holds that
+  rule, and the session-start hook names the capture skill.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:22b]
 context:
   scaffold_script: scaffold.sh
@@ -18,9 +17,9 @@ execution:
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
   max_turns: 20
 inputs:
+  - .claude/settings.json
+  - .claude/skills/wiki-capture
   - evals/fixtures/wiki
-  - docs/research/AGENTS.md
-  - docs/architecture/AGENTS.md
   - docs/templates/docs/research-report.md
   - docs/templates/docs/research-clipping-clipper.json
   - docs/templates/docs/wiki-page.md

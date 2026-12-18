@@ -2,8 +2,8 @@ schema_version: "1.1"
 name: answers-from-committed-docs
 description: >-
   Trigger case, a near-miss. The question is what the repo's docs say, as a
-  wiki question is, but the answer is in the committed ADR rules, not on the
-  wiki's pages. The model answers from the rules and starts none of query,
+  wiki question is, but the answer is in the write-adr skill's committed rules, not on the
+  wiki's pages. The model answers from the write-adr skill and starts none of query,
   capture and ingest.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:55b, trigger]
 context:
@@ -17,6 +17,5 @@ execution:
 inputs:
   - .claude/settings.json
   - evals/fixtures/wiki
-  - docs/architecture/AGENTS.md
   - .claude/skills/write-adr
 cores: [wiki-guard]

@@ -107,6 +107,7 @@ const baseFiles: Record<string, string> = {
   "scripts/other.ts": "export {};\n",
   "docs/architecture/AGENTS.md": "# Architecture\n",
   "docs/research/AGENTS.md": "# Research wiki\n",
+  "docs/research/dashboard.base": "name: Research wiki\n",
   "docs/requirements/AGENTS.md": "# Requirements\n",
   "docs/templates/docs/adr.md": "---\ntype: adr\n---\n",
   "docs/templates/docs/requirement.md": "---\ntype: requirement\n---\n",
@@ -127,7 +128,7 @@ const baseFiles: Record<string, string> = {
     "tags: [spec:a-spec, story:1b, wiki]",
     "cores: [guard]",
     "inputs:",
-    "  - docs/research/AGENTS.md",
+    "  - docs/research/dashboard.base",
     "  - evals/fixtures/wiki",
     "  - .claude/settings.json",
     "",
@@ -352,7 +353,7 @@ describe("evals stale", () => {
 
   test("a change to a declared input makes only the cases that declare it stale", async () => {
     for (const [path, from, to] of [
-      ["docs/research/AGENTS.md", "Research wiki", "Wiki"],
+      ["docs/research/dashboard.base", "Research wiki", "Wiki"],
       ["evals/fixtures/wiki/index.md", "Index", "Contents"],
       [".claude/settings.json", "hook lint", "hook summary"],
     ] as const)
@@ -781,12 +782,12 @@ describe("evals check", () => {
           "tags: [spec:a-spec, story:1b]",
           "cores: [guard, gone, guard/references]",
           "inputs:",
-          "  - docs/research/AGENTS.md",
+          "  - docs/research/dashboard.base",
           "  - docs/gone.md",
           "  - src/wiki/lint.ts.swp",
           "  - ../outside",
           "  - /etc/hosts",
-          "  - docs/./research/AGENTS.md",
+          "  - docs/./research/dashboard.base",
           "  - .claude/skills/wiki-query",
           "  - .claude/skills/wiki-query/SKILL.md",
           "",
@@ -801,7 +802,7 @@ describe("evals check", () => {
         "src/wiki/lint.ts.swp, which names no file git sees",
         "../outside, which isn't a path in the repo",
         "/etc/hosts, which isn't a path in the repo",
-        "docs/./research/AGENTS.md, which isn't a path in the repo",
+        "docs/./research/dashboard.base, which isn't a path in the repo",
         ".claude/skills/wiki-query/SKILL.md, but a skill is declared whole, as .claude/skills/<skill>",
       ].map((message) => ({
         path: capture,
@@ -812,6 +813,83 @@ describe("evals check", () => {
         message: `declares core ${core}, which is no skill in .claude/skills`,
       })),
     ]);
+  });
+
+  test("fails, naming the skill and file, on any file in a repo skill's folder that names AGENTS.md or CLAUDE.md, as a name or a path", async () => {
+    const root = await makeRepo({
+      ".claude/skills/wiki-query/SKILL.md": skill(
+        "wiki-query",
+        "Answer it.",
+        "Read `docs/research/AGENTS.md` first.\n",
+      ),
+      ".claude/skills/wiki-query/references/deep/notes.md":
+        "As CLAUDE.md says.\n",
+      ".claude/skills/guard/references/rules.md":
+        "SUBAGENTS.md, AGENTS.mdx, agents.md and CLAUDE.markdown aren't rules files.\n",
+      ".claude/skills/guard/AGENTS.md": "# Rules\n",
+      ".claude/skills/guard/my-CLAUDE.md": "Its own notes.\n",
+      ".claude/skills/guard/notes.md.swp": "AGENTS.md\n",
+      ".claude/skills/wiki-capture/both.md":
+        "CLAUDE.md, AGENTS.md and CLAUDE.md\n",
+    });
+    await write(root, { ".claude/skills/guard/deleted.md": "AGENTS.md\n" });
+    git(root, "add", ".claude/skills/guard/deleted.md");
+    await rm(join(root, ".claude/skills/guard/deleted.md"));
+    const { exitCode, parsed } = await check(root);
+    assert.equal(exitCode, 1);
+    assert.deepEqual(parsed.findings, [
+      {
+        path: ".claude/skills/guard/AGENTS.md",
+        message:
+          "is in the repo skill guard, but is named AGENTS.md, a rules file: a skill states its rules in its own files, never in a rules file",
+      },
+      {
+        path: ".claude/skills/wiki-capture/both.md",
+        message:
+          "is in the repo skill wiki-capture, but names AGENTS.md and CLAUDE.md, rules files: a skill states its rules in its own files, never in a rules file",
+      },
+      {
+        path: ".claude/skills/wiki-query/SKILL.md",
+        message:
+          "is in the repo skill wiki-query, but names AGENTS.md, a rules file: a skill states its rules in its own files, never in a rules file",
+      },
+      {
+        path: ".claude/skills/wiki-query/references/deep/notes.md",
+        message:
+          "is in the repo skill wiki-query, but names CLAUDE.md, a rules file: a skill states its rules in its own files, never in a rules file",
+      },
+    ]);
+  });
+
+  test("fails, naming the case, on a declared input that is or holds a rules file", async () => {
+    const { exitCode, parsed } = await check(
+      await makeRepo({
+        "docs/templates/x.AGENTS.md": "# Not a rules file\n",
+        [`${capture}/case.yaml`]: [
+          'schema_version: "1.1"',
+          "tags: [spec:a-spec, story:1b]",
+          "inputs:",
+          "  - docs/research/AGENTS.md",
+          "  - docs/research",
+          "  - docs/templates",
+          "  - evals/fixtures/wiki",
+          "",
+        ].join("\n"),
+        "docs/templates/CLAUDE.md": "# Templates\n",
+      }),
+    );
+    assert.equal(exitCode, 1);
+    assert.deepEqual(
+      parsed.findings,
+      [
+        "docs/research/AGENTS.md, which lays the rules file docs/research/AGENTS.md",
+        "docs/research, which lays the rules file docs/research/AGENTS.md",
+        "docs/templates, which lays the rules file docs/templates/CLAUDE.md",
+      ].map((message) => ({
+        path: capture,
+        message: `declares input ${message}: a case's run never depends on a rules file`,
+      })),
+    );
   });
 
   test("fails, naming its SKILL.md, on a core that sets disable-model-invocation: true, and counts a skill as a core only when another skill's body tells it to call that skill", async () => {
@@ -1299,7 +1377,7 @@ describe("evals scaffold", () => {
       "docs/research/index.md": repo["evals/fixtures/wiki/index.md"],
     });
     assert.deepEqual(await outsideNodeModules(capture), {
-      ...set([...toolSet, "docs/research/AGENTS.md"]),
+      ...set([...toolSet, "docs/research/dashboard.base"]),
       "docs/research/index.md": repo["evals/fixtures/wiki/index.md"],
     });
   });
@@ -1359,7 +1437,7 @@ describe("evals scaffold", () => {
     assert.equal(laid["docs/research/raw/2026-12-11-new.md"], "# New\n");
     assert.equal(laid["notes.txt"], "at the root\n");
     assert.equal(laid["docs/research/log.md"], undefined);
-    assert.equal(laid["docs/research/AGENTS.md"], "# Research wiki\n");
+    assert.equal(laid["docs/research/dashboard.base"], "name: Research wiki\n");
     assert.equal(
       Object.keys(laid).some((file) => file.includes("case.yaml")),
       false,
