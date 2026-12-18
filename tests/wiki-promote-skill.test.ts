@@ -102,7 +102,7 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
     assert.match(
       text,
-      /Under Sources, state the finding in the same restated words the draft uses in its Need, with the primary-source link beside it: Sources is not a summary of the primary source\./,
+      /Under Sources, restate the finding in the same words the draft uses in its Need\./,
     );
     assert.match(
       section(requirementCore(), "## A requirement"),
@@ -155,11 +155,7 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
     assert.match(
       text,
-      /Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it\. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed\. This holds in every section, Sources included\./,
-    );
-    assert.match(
-      text,
-      /Before showing the draft, check each clause of every section, Sources included, against the primary source: restate any clause that matches it word for word, or put it in quotation marks\./,
+      /Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it\. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed\. This holds in every section, Sources included: before showing the draft, check each clause against the primary source, and restate or quote any that matches it word for word\./,
     );
   });
 
@@ -167,10 +163,10 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     const text = section(skill(), "## 2. Pin down the finding");
     const stops = text.match(/Stop and say what has to happen first/g) ?? [];
 
-    assert.equal(stops.length, 1, "step 2 states its stop more than once");
+    assert.equal(stops.length, 1, "step 2 should state its stop exactly once");
     assert.match(
       text,
-      /^A stop ends the promote: name what blocks the finding and what has to happen first, say nothing was written, and end\. Don't call the finding ready, and look no further ahead: not where it would go, a number, the state of `docs\/requirements\/` or `docs\/architecture\/decisions\/`, a draft, a classification or archiving a project\. The only ways past a stop are the offers above, and running promote again once the blocker is settled\.$/m,
+      /^A stop ends the promote: say nothing was written, and end there\. Don't call the finding ready or restate it with its primary source, and look no further ahead: not where it would go, a number, the state of `docs\/requirements\/` or `docs\/architecture\/decisions\/`, a draft, a classification or archiving a project\. The only ways past a stop are the ones above, and running promote again once the blocker is settled\.$/m,
     );
     assert.ok(
       text.indexOf("A stop ends the promote") >
@@ -183,6 +179,10 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
       /Offer research that finds a primary source\./,
     ])
       assert.match(text, offer);
+    assert.match(
+      text,
+      /^When nothing stops it, done when you can state the finding in one sentence and name the URL behind it\.$/m,
+    );
   });
 
   test("a promote supersedes an approved requirement instead of editing it, and stops on a final one", () => {

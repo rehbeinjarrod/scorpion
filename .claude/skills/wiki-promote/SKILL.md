@@ -26,9 +26,9 @@ Promote only a settled finding. Stop and say what has to happen first when:
 - the page is in `archives/`: archived pages don't change, so offer to move it back out with `npm run wiki -- move <page> <folder>`, then promote. A page moved into `projects/` needs an `objective` added by hand, as one fixed link: a spec's GitHub issue URL, or a relative path to a requirement, an ADR or a landed spec;
 - no primary-source URL backs the finding, only a report: it can't stand alone yet. Offer research that finds a primary source.
 
-A stop ends the promote: name what blocks the finding and what has to happen first, say nothing was written, and end. Don't call the finding ready, and look no further ahead: not where it would go, a number, the state of `docs/requirements/` or `docs/architecture/decisions/`, a draft, a classification or archiving a project. The only ways past a stop are the offers above, and running promote again once the blocker is settled.
+A stop ends the promote: say nothing was written, and end there. Don't call the finding ready or restate it with its primary source, and look no further ahead: not where it would go, a number, the state of `docs/requirements/` or `docs/architecture/decisions/`, a draft, a classification or archiving a project. The only ways past a stop are the ones above, and running promote again once the blocker is settled.
 
-Done when you can state the finding in one sentence and name the URL behind it.
+When nothing stops it, done when you can state the finding in one sentence and name the URL behind it.
 
 ## 3. Choose where it goes
 
@@ -43,7 +43,7 @@ Done when the operator has chosen the kind and, for a requirement, new or which 
 
 For a requirement, new or existing, call the `write-requirement` skill with the Skill tool first: it holds the record's name, front matter, body and lifecycle. Write the doc in the conversation first, and show it:
 
-- **New requirement**: write it as the `write-requirement` skill says, under the next unused number. Fill every placeholder of its template: the number, the operator as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. Under Sources, state the finding in the same restated words the draft uses in its Need, with the primary-source link beside it: Sources is not a summary of the primary source.
+- **New requirement**: write it as the `write-requirement` skill says, under the next unused number. Fill every placeholder of its template: the number, the operator as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. Under Sources, restate the finding in the same words the draft uses in its Need.
 - **Existing requirement**: read its `status` first.
   - `draft`: change only what the finding adds, and leave its `status` for the operator.
   - `approved`: never edit its body. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. The old record is superseded as the `write-requirement` skill says, once the operator agrees.
@@ -53,8 +53,7 @@ For a requirement, new or existing, call the `write-requirement` skill with the 
 In every case:
 
 - Restate the finding in the doc's own words, paraphrased and synthesised rather than copied, with its primary-source link beside it, under Sources in a requirement or More information in an ADR. Numbers, dates and quotations stay exactly as the primary source gives them.
-- Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed. This holds in every section, Sources included.
-- Before showing the draft, check each clause of every section, Sources included, against the primary source: restate any clause that matches it word for word, or put it in quotation marks.
+- Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed. This holds in every section, Sources included: before showing the draft, check each clause against the primary source, and restate or quote any that matches it word for word.
 - In a requirement, write each acceptance criterion as an observable end state seen from outside the product, such as what it reports, shows or refuses. A criterion about what the product stores, records or keeps is still the finding's mechanism, however it's worded, unless the requirement's `category` is `data`.
 - Link nothing in `docs/research/`: no page, source, index or log, and not the rules file either. Don't name wiki paths in prose. Cite the primary source the finding rests on, never the report that carried it.
 - Links to other committed docs are relative to the doc, per [ADR 0001](../../../docs/architecture/decisions/0001-markdown-links-with-relative-paths.md).
