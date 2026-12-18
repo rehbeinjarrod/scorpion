@@ -664,8 +664,10 @@ test("probe", () => {
       `assert.ok(!existsSync(".bashrc"));
   assert.ok(!existsSync(".claude/settings.json"));
   assert.ok(!existsSync(".idea/workspace.xml"));
-  assert.ok(existsSync("untracked.txt"));`,
+  assert.ok(existsSync("untracked.txt"));
+  assert.ok(readdirSync(".").includes("bashrc-link"));`,
     );
+    await symlink(".bashrc", join(cwd, "bashrc-link"));
     await writeFiles(cwd, {
       ".bashrc": "",
       ".claude/settings.json": "{}",
@@ -675,7 +677,6 @@ test("probe", () => {
     await chmod(join(cwd, ".bashrc"), 0o000);
     await chmod(join(cwd, ".claude/settings.json"), 0o000);
     await chmod(join(cwd, ".idea"), 0o000);
-    // Restored before the temp folder's removal, which must read it.
     const result = await pinned(cwd).finally(() =>
       chmod(join(cwd, ".idea"), 0o755),
     );

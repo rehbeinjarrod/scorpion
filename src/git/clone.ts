@@ -146,8 +146,7 @@ async function copyFilesNotIgnored(
     if (isLinkedModules(path)) continue;
     const from = join(checkout, path);
     await ifExists(async () => {
-      // A sandbox can leave files in the checkout that it won't let us read.
-      if (await isReadable(from)) await copyEntry(from, join(root, path));
+      if (await canCopy(from)) await copyEntry(from, join(root, path));
     });
   }
 }
@@ -186,9 +185,8 @@ async function ifExists<T>(read: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
-async function isReadable(path: string): Promise<boolean> {
+async function canCopy(path: string): Promise<boolean> {
   try {
-    // A link is copied as a link, so its target need not be readable.
     if (!(await lstat(path)).isSymbolicLink())
       await access(path, constants.R_OK);
     return true;

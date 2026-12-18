@@ -32,7 +32,6 @@ describe("an eval case's scaffold that makes its workspace a git repo", () => {
         env: cleanEnv(),
         stdio: "ignore",
       });
-      // The sandbox lays these once the scaffold has run.
       await mkdir(join(workspace, ".claude"));
       await writeFile(join(workspace, ".claude", "settings.json"), "{}");
       await writeFile(join(workspace, ".bashrc"), "");
