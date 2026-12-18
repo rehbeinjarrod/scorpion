@@ -828,6 +828,8 @@ describe("evals check", () => {
         ".claude/skills/guard/references/rules.md":
           "SUBAGENTS.md, AGENTS.mdx, agents.md and CLAUDE.markdown aren't rules files.\n",
         ".claude/skills/guard/AGENTS.md": "# Rules\n",
+        ".claude/skills/guard/my-CLAUDE.md": "Its own notes.\n",
+        ".claude/skills/guard/notes.md.swp": "AGENTS.md\n",
         ".claude/skills/wiki-capture/both.md": "AGENTS.md and CLAUDE.md\n",
       }),
     );
@@ -859,6 +861,7 @@ describe("evals check", () => {
   test("fails, naming the case, on a declared input that is or holds a rules file", async () => {
     const { exitCode, parsed } = await check(
       await makeRepo({
+        "docs/templates/x.AGENTS.md": "# Not a rules file\n",
         [`${capture}/case.yaml`]: [
           'schema_version: "1.1"',
           "tags: [spec:a-spec, story:1b]",

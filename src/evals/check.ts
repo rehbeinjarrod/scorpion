@@ -16,10 +16,10 @@ import {
   readIfPresent,
   readJson,
   reasonOf,
-  subfolders,
 } from "./files.ts";
 import { caseHashes, type HashedCase, type SharedInputs } from "./hash.ts";
 import {
+  isRulesFile,
   routingTag,
   rulesFilesNamed,
   skillOfInput,
@@ -197,7 +197,7 @@ function declarationFindings(evalCase: EvalCase, files: RepoFiles): Finding[] {
       });
     else
       for (const file of files.under(input))
-        if (rulesFilesNamed(basename(file)).length > 0)
+        if (isRulesFile(file))
           findings.push({
             path,
             message: `declares input ${input}, which lays the rules file ${file}: a case's run never depends on a rules file`,
@@ -306,36 +306,27 @@ function coreFindings(
   });
 }
 
-async function rulesFileFindings(root: string): Promise<Finding[]> {
+async function rulesFileFindings(
+  root: string,
+  files: RepoFiles,
+): Promise<Finding[]> {
   const findings: Finding[] = [];
-  for (const skill of await subfolders(join(root, skillsFolder))) {
-    const folder = join(root, skillsFolder, skill);
-    const entries = await readdir(folder, {
-      recursive: true,
-      withFileTypes: true,
-    });
-    const files = entries
-      .filter((entry) => entry.isFile())
-      .map((entry) =>
-        join(entry.parentPath, entry.name).slice(folder.length + 1),
-      )
-      .sort();
-    for (const file of files) {
-      const path = `${skillsFolder}/${skill}/${file}`;
-      const named = rulesFilesNamed(basename(file));
-      const names = rulesFilesNamed(await readFile(join(folder, file), "utf8"));
-      const why =
-        named.length > 0
-          ? `is named ${named.join(" and ")}, a rules file`
-          : names.length > 0
-            ? `names ${names.join(" and ")}, ${names.length > 1 ? "rules files" : "a rules file"}`
-            : undefined;
-      if (why !== undefined)
-        findings.push({
-          path,
-          message: `is in the repo skill ${skill}, but ${why}: a skill states its rules in its own files, never in a rules file`,
-        });
+  for (const path of files.under(skillsFolder)) {
+    const skill = path.slice(skillsFolder.length + 1).split("/")[0];
+    let why: string | undefined;
+    if (isRulesFile(path)) why = `is named ${basename(path)}, a rules file`;
+    else {
+      const names = rulesFilesNamed(
+        (await readIfPresent(join(root, path))) ?? "",
+      );
+      if (names.length === 1) why = `names ${names[0]}, a rules file`;
+      if (names.length > 1) why = `names ${names.join(" and ")}, rules files`;
     }
+    if (why !== undefined)
+      findings.push({
+        path,
+        message: `is in the repo skill ${skill}, but ${why}: a skill states its rules in its own files, never in a rules file`,
+      });
   }
   return findings;
 }
@@ -423,7 +414,7 @@ export async function evalState(
   findings.push(...runsFindings(ledger, cases));
   findings.push(...verdictFindings(ledger));
   findings.push(...coreFindings(skills, callers));
-  findings.push(...(await rulesFileFindings(root)));
+  findings.push(...(await rulesFileFindings(root, files)));
   return {
     readable: true,
     findings,

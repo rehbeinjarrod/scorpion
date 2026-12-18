@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { build } from "esbuild";
 import type { EvalCase } from "./cases.ts";
 import { reasonOf } from "./files.ts";
@@ -14,7 +14,13 @@ export const lockfilePath = "package-lock.json";
 
 const packageFiles = ["package.json", lockfilePath];
 
+const rulesFileNames = ["AGENTS.md", "CLAUDE.md"];
+
 const rulesFile = /\b(?:AGENTS|CLAUDE)\.md\b/g;
+
+export function isRulesFile(path: string): boolean {
+  return rulesFileNames.includes(basename(path));
+}
 
 export function rulesFilesNamed(text: string): string[] {
   return [...new Set(text.match(rulesFile))].sort();
