@@ -411,6 +411,10 @@
           "name": "passes this repo"
         },
         {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming its SKILL.md, on a core that doesn't set user-invocable: false, and passes a skill no other skill calls without it"
+        },
+        {
           "file": "tests/wiki-promote-skill.test.ts",
           "name": "write-adr is a core: model-invocable and hidden from the operator's menu"
         },
@@ -450,6 +454,11 @@
           "file": ".claude/skills/wiki-markers/SKILL.md",
           "text": "user-invocable: false\n",
           "replacement": ""
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": "    if (fields[\"user-invocable\"] !== false)\n",
+          "replacement": "    if (false)\n"
         }
       ],
       "evalCase": null

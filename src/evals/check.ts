@@ -295,18 +295,18 @@ function coreFindings(
     const calledBy = callers.get(name);
     if (calledBy === undefined) return [];
     const path = `${skillsFolder}/${name}/SKILL.md`;
-    const core = `is a core skill, called by ${calledBy.join(", ")}, but`;
+    const asCore = `is a core skill, called by ${calledBy.join(", ")}, but`;
     const fields = isMapping(frontMatter) ? frontMatter : {};
     const findings: Finding[] = [];
     if (fields["disable-model-invocation"] === true)
       findings.push({
         path,
-        message: `${core} sets disable-model-invocation: true, which blocks that call`,
+        message: `${asCore} sets disable-model-invocation: true, which blocks that call`,
       });
     if (fields["user-invocable"] !== false)
       findings.push({
         path,
-        message: `${core} doesn't set user-invocable: false, so it shows in the operator's menu`,
+        message: `${asCore} doesn't set user-invocable: false, so it shows in the operator's menu`,
       });
     return findings;
   });
