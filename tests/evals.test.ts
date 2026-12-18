@@ -954,6 +954,11 @@ describe("evals check", () => {
     const { exitCode, parsed } = await check(
       await makeRepo({
         ".claude/skills/wiki-query/SKILL.md": caller,
+        ".claude/skills/wiki-capture/SKILL.md": skill(
+          "wiki-capture",
+          "Capture a source.",
+          "Call the `guard` skill first.\n",
+        ),
         ".claude/skills/guard/SKILL.md": skill("guard", "Guard the wiki."),
         ".claude/skills/filing/SKILL.md": skill(
           "filing",
@@ -964,10 +969,12 @@ describe("evals check", () => {
     assert.equal(exitCode, 1);
     assert.deepEqual(
       parsed.findings,
-      ["filing", "guard"].map((name) => ({
+      [
+        ["filing", "wiki-query"],
+        ["guard", "wiki-capture, wiki-query"],
+      ].map(([name, callers]) => ({
         path: `.claude/skills/${name}/SKILL.md`,
-        message:
-          "is a core skill, called by wiki-query, but doesn't set user-invocable: false, so it shows in the operator's menu",
+        message: `is a core skill, called by ${callers}, but doesn't set user-invocable: false, so it shows in the operator's menu`,
       })),
     );
     const hidden = await check(
