@@ -816,23 +816,26 @@ describe("evals check", () => {
   });
 
   test("fails, naming the skill and file, on any file in a repo skill's folder that names AGENTS.md or CLAUDE.md, as a name or a path", async () => {
-    const { exitCode, parsed } = await check(
-      await makeRepo({
-        ".claude/skills/wiki-query/SKILL.md": skill(
-          "wiki-query",
-          "Answer it.",
-          "Read `docs/research/AGENTS.md` first.\n",
-        ),
-        ".claude/skills/wiki-query/references/deep/notes.md":
-          "As CLAUDE.md says.\n",
-        ".claude/skills/guard/references/rules.md":
-          "SUBAGENTS.md, AGENTS.mdx, agents.md and CLAUDE.markdown aren't rules files.\n",
-        ".claude/skills/guard/AGENTS.md": "# Rules\n",
-        ".claude/skills/guard/my-CLAUDE.md": "Its own notes.\n",
-        ".claude/skills/guard/notes.md.swp": "AGENTS.md\n",
-        ".claude/skills/wiki-capture/both.md": "AGENTS.md and CLAUDE.md\n",
-      }),
-    );
+    const root = await makeRepo({
+      ".claude/skills/wiki-query/SKILL.md": skill(
+        "wiki-query",
+        "Answer it.",
+        "Read `docs/research/AGENTS.md` first.\n",
+      ),
+      ".claude/skills/wiki-query/references/deep/notes.md":
+        "As CLAUDE.md says.\n",
+      ".claude/skills/guard/references/rules.md":
+        "SUBAGENTS.md, AGENTS.mdx, agents.md and CLAUDE.markdown aren't rules files.\n",
+      ".claude/skills/guard/AGENTS.md": "# Rules\n",
+      ".claude/skills/guard/my-CLAUDE.md": "Its own notes.\n",
+      ".claude/skills/guard/notes.md.swp": "AGENTS.md\n",
+      ".claude/skills/wiki-capture/both.md":
+        "CLAUDE.md, AGENTS.md and CLAUDE.md\n",
+    });
+    await write(root, { ".claude/skills/guard/deleted.md": "AGENTS.md\n" });
+    git(root, "add", ".claude/skills/guard/deleted.md");
+    await rm(join(root, ".claude/skills/guard/deleted.md"));
+    const { exitCode, parsed } = await check(root);
     assert.equal(exitCode, 1);
     assert.deepEqual(parsed.findings, [
       {

@@ -316,9 +316,8 @@ async function rulesFileFindings(
     let why: string | undefined;
     if (isRulesFile(path)) why = `is named ${basename(path)}, a rules file`;
     else {
-      const names = rulesFilesNamed(
-        (await readIfPresent(join(root, path))) ?? "",
-      );
+      const text = await readIfPresent(join(root, path));
+      const names = text === undefined ? [] : rulesFilesNamed(text);
       if (names.length === 1) why = `names ${names[0]}, a rules file`;
       if (names.length > 1) why = `names ${names.join(" and ")}, rules files`;
     }
