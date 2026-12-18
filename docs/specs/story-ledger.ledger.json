@@ -1243,8 +1243,8 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "It lands the spec, commits its ledger, accepts",
-          "replacement": "It lands the spec, accepts"
+          "text": "It lands the spec, commits its ledger, marks",
+          "replacement": "It lands the spec, marks"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
@@ -1307,15 +1307,15 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "closure's file check allows the spec's ledger"
+          "name": "closure's file check allows the spec's ledger and the ledgers whose rows it marked superseded"
         }
       ],
       "deletion": "Closure's file check no longer allowing the spec's ledger",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "must list only the new spec file, the spec's ledger and the",
-          "replacement": "must list only the new spec file and the"
+          "text": "must list only the new spec file, the spec's ledger, the accepted ADRs",
+          "replacement": "must list only the new spec file, the accepted ADRs"
         }
       ],
       "evalCase": null
@@ -1352,8 +1352,8 @@
         },
         {
           "file": "src/specs/closure.ts",
-          "text": ".filter((path) => !closureFolders.some((folder) => path.startsWith(folder)))",
-          "replacement": ".filter(\n      (path) =>\n        path.endsWith(\".ledger.json\") ||\n        !closureFolders.some((folder) => path.startsWith(folder)),\n    )"
+          "text": "isLedger(change.path) && !ownLedgers.has(change.path),",
+          "replacement": "isLedger(change.path),"
         },
         {
           "file": ".github/workflows/ci.yml",

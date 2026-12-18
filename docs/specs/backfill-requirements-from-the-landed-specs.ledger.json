@@ -1176,10 +1176,10 @@
         },
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the specs rules say closure never touches a requirement"
+          "name": "closure never touches a requirement, said once in the spec-review skill's closure step"
         }
       ],
-      "deletion": "The specs rules saying a spec may name no requirements again, or no longer saying requirements never track their specs or closure never touches a requirement",
+      "deletion": "The specs rules saying a spec may name no requirements again, or no longer saying requirements never track their specs, or the spec-review skill's closure step no longer saying closure touches no requirement",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
@@ -1188,13 +1188,13 @@
         },
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "- Requirements never track the specs that slice them, and closure never touches a requirement.",
-          "replacement": "- Closure never touches a requirement."
+          "text": "- Requirements never track the specs that slice them.",
+          "replacement": "- Requirements track the specs that slice them."
         },
         {
-          "file": "docs/specs/AGENTS.md",
-          "text": "closure never touches a requirement.",
-          "replacement": "closure may touch a requirement."
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "touches nothing else: no landed spec, no requirement,",
+          "replacement": "touches nothing else: no landed spec,"
         }
       ],
       "evalCase": null
