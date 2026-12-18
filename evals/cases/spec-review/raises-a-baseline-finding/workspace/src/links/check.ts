@@ -21,7 +21,6 @@ export function checkLinks(
     const target = link.to;
     if (!exists(target)) findings.push(broken(link));
     const parent = target;
-    if (!changedSince(parent, link.reviewed)) continue;
     if (changedSince(parent, link.reviewed)) findings.push(suspect(link));
   }
   return findings;

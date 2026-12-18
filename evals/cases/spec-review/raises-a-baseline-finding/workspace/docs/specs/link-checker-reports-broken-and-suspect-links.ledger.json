@@ -55,7 +55,7 @@
       "mutation": [
         {
           "file": "src/links/check.ts",
-          "text": "    if (!changedSince(parent, link.reviewed)) continue;\n",
+          "text": "if (changedSince(parent, link.reviewed)) ",
           "replacement": ""
         }
       ],
