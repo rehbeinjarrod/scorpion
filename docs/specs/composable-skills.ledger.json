@@ -403,9 +403,13 @@
     {
       "story": 16,
       "part": "a",
-      "class": "test",
-      "clause": 1,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        },
         {
           "file": "tests/wiki-promote-skill.test.ts",
           "name": "write-adr is a core: model-invocable and hidden from the operator's menu"
@@ -429,6 +433,21 @@
         },
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-guard/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-filing/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-markers/SKILL.md",
           "text": "user-invocable: false\n",
           "replacement": ""
         }
