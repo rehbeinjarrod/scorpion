@@ -1,4 +1,6 @@
+import { constants } from "node:fs";
 import {
+  access,
   appendFile,
   copyFile,
   lstat,
@@ -14,6 +16,8 @@ import { dirname, join, resolve } from "node:path";
 import { listGitPaths, runGit } from "./run.ts";
 
 export const sweptFolderPrefix = "scorpion-";
+
+export class CloneError extends Error {}
 
 export type ThrowawayClone = {
   realRoot: string;
@@ -35,7 +39,13 @@ export async function withClone<T>(
     const temp = join(folder, "temp");
     await mkdir(temp);
     const cloneEnv = { ...withoutCaller(env), TMPDIR: temp };
-    await makeClone(checkout, realRoot, cloneEnv);
+    try {
+      await makeClone(checkout, realRoot, cloneEnv);
+    } catch (error) {
+      throw new CloneError(
+        `Couldn't make a throwaway clone of ${checkout}: ${String(error)}`,
+      );
+    }
     return await use({ realRoot, temp, env: cloneEnv });
   } finally {
     await rm(folder, { recursive: true, force: true, maxRetries: 3 });
@@ -111,20 +121,24 @@ async function copyFilesNotIgnored(
   root: string,
   env: NodeJS.ProcessEnv,
 ): Promise<void> {
-  const paths = await listGitPaths(
+  const tracked = await listGitPaths(checkout, env, "ls-files", "-z");
+  const untracked = await listGitPaths(
     checkout,
     env,
     "ls-files",
     "-z",
-    "--cached",
     "--others",
     "--exclude-standard",
   );
-  for (const path of new Set(paths)) {
-    // Listed when the checkout's is itself a link.
-    if (path === "node_modules") continue;
+  for (const path of new Set(tracked)) {
     // A tracked file deleted from the checkout is still listed.
     await ifExists(() => copyEntry(join(checkout, path), join(root, path)));
+  }
+  for (const path of untracked) {
+    // Listed when the checkout's is itself a link.
+    if (path === "node_modules") continue;
+    const from = join(checkout, path);
+    if (await canCopy(from)) await copyEntry(from, join(root, path));
   }
 }
 
@@ -155,5 +169,15 @@ async function ifExists<T>(read: () => Promise<T>): Promise<T | undefined> {
       error instanceof Error && "code" in error ? error.code : undefined;
     if (code === "ENOENT" || code === "ENOTDIR") return undefined;
     throw error;
+  }
+}
+
+async function canCopy(path: string): Promise<boolean> {
+  try {
+    if (!(await lstat(path)).isSymbolicLink())
+      await access(path, constants.R_OK);
+    return true;
+  } catch {
+    return false;
   }
 }

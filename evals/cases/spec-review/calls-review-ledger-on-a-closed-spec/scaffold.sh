@@ -16,3 +16,5 @@ git config user.name "Eval"
 git config user.email "eval@example.invalid"
 git add -A
 git commit --quiet -m "Close spec #7: Link checker reports broken and suspect links"
+# The eval's sandbox lays its own dotfiles in the workspace, unreadable.
+printf '%s\n' '/.*' '!/.gitignore' >> .git/info/exclude

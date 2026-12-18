@@ -20,3 +20,5 @@ git switch --quiet -c name-the-finding-type
 cp -R "$case_dir/change/." .
 git add -A
 git commit --quiet -m "Name the link finding type, and check an empty list"
+# The eval's sandbox lays its own dotfiles in the workspace, unreadable.
+printf '%s\n' '/.*' '!/.gitignore' >> .git/info/exclude

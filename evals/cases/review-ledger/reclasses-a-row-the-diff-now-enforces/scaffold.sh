@@ -20,3 +20,5 @@ git switch --quiet -c report-self-links
 cp -R "$case_dir/change/." .
 git add -A
 git commit --quiet -m "Report a link from a requirement to itself"
+# The eval's sandbox lays its own dotfiles in the workspace, unreadable.
+printf '%s\n' '/.*' '!/.gitignore' >> .git/info/exclude
