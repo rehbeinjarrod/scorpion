@@ -360,6 +360,23 @@ describe("committed docs", () => {
     }
   });
 
+  test("the root AGENTS.md has row changes given in the final message, leaving the PR's description to the pr skill", () => {
+    const rule = codeSection()
+      .split("\n\n")
+      .find((p) =>
+        p.includes("run `npm run specs -- touched --base origin/main`"),
+      );
+    assert.ok(
+      rule,
+      "AGENTS.md's Code section has no specs touched rule paragraph",
+    );
+    assert.match(
+      rule,
+      /Commit the ledger it hands back, and give each row change with its reason in your final message\.$/,
+    );
+    assert.doesNotMatch(rule, /PR's description/);
+  });
+
   describe("the root AGENTS.md's mutate rule", () => {
     const rule = () => {
       const found = codeSection()
