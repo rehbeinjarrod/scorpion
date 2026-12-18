@@ -475,9 +475,13 @@
         {
           "file": "tests/specs-pinned.test.ts",
           "name": "never writes through a link out of the clone"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "leaves a folder a link in a locked folder of the clone points to as it was"
         }
       ],
-      "deletion": "`specs pinned` changing the checkout, through a git hook's variables or a link out of the clone, or by working in the checkout itself",
+      "deletion": "`specs pinned` changing the checkout or a folder outside the clone, through a git hook's variables or a link out of the clone, or by working in the checkout itself",
       "mutation": [
         {
           "file": "src/git/clone.ts",
@@ -493,6 +497,11 @@
           "file": "src/specs/pinned.ts",
           "text": "return path.startsWith(clone.realRoot + sep) ? path : null;",
           "replacement": "return path;"
+        },
+        {
+          "file": "src/git/remove.ts",
+          "text": "await lstat(path)",
+          "replacement": "await (await import(\"node:fs/promises\")).stat(path)"
         }
       ],
       "evalCase": null
@@ -571,6 +580,10 @@
           "name": "keeps the tests' temporary files beside the clone, and leaves nothing behind"
         },
         {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "removes the clone when a test there leaves a folder no one can read"
+        },
+        {
           "file": "tests/mutate.test.ts",
           "name": "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
         }
@@ -585,6 +598,11 @@
         {
           "file": "src/git/clone.ts",
           "text": "await removeTempFolder(folder, process.getuid?.());",
+          "replacement": ""
+        },
+        {
+          "file": "src/git/remove.ts",
+          "text": "await restoreOwnerAccess(folder, uid);",
           "replacement": ""
         }
       ],

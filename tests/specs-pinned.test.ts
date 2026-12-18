@@ -710,15 +710,17 @@ test("probe", () => {
     assert.deepEqual(result.left, []);
   });
 
-  test("leaves a folder a link in the clone points to as it was", {
+  test("leaves a folder a link in a locked folder of the clone points to as it was", {
     skip: asRoot,
   }, async () => {
     const outside = await makeTempFolder("outside");
     await writeFiles(outside, { "file.txt": "kept" });
     await chmod(outside, 0o500);
     const cwd = await probeRepo(
-      `symlinkSync(${JSON.stringify(outside)}, "link");
-  ${lockedFolder}`,
+      `${lockedFolder}
+  chmodSync(".idea", 0o700);
+  symlinkSync(${JSON.stringify(outside)}, ".idea/link");
+  chmodSync(".idea", 0o000);`,
     );
     let mode = 0;
     const result = await pinned(cwd).finally(async () => {
