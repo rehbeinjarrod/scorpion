@@ -360,7 +360,7 @@ describe("committed docs", () => {
     }
   });
 
-  test("the root AGENTS.md has row changes given in the final message, leaving the PR's description to the pr skill", () => {
+  test("the root AGENTS.md's specs touched rule has row changes given in the final message, not the PR's description", () => {
     const rule = codeSection()
       .split("\n\n")
       .find((p) =>

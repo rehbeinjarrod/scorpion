@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { bullet, section as markdownSection } from "./helpers/markdown.ts";
+import { skillFiles } from "./helpers/skill-files.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const skill = () =>
@@ -267,6 +268,10 @@ describe("raising the PR with the pr skill", () => {
       open,
       /Fill it from what the thread says about each `review-ledger` run: name each ledger, and give each row change with its reason, class changes included, or say that it changed no row\./,
     );
+    assert.match(
+      open,
+      /Say so when the thread has no run for a listed ledger; don't make one up\./,
+    );
   });
 
   test("it lists stale eval cases but never runs them", () => {
@@ -329,17 +334,9 @@ describe("raising the PR with the pr skill", () => {
 });
 
 test("no file in the skill's folder names a rules file", () => {
-  const folder = join(repoRoot, ".claude/skills/pr");
-  const files = readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name));
+  const files = skillFiles("pr");
 
   assert.ok(files.length > 0);
-  for (const file of files) {
-    assert.doesNotMatch(
-      readFileSync(file, "utf8"),
-      /AGENTS\.md|CLAUDE\.md/,
-      file,
-    );
-  }
+  for (const { path, text } of files)
+    assert.doesNotMatch(text, /AGENTS\.md|CLAUDE\.md/, path);
 });
