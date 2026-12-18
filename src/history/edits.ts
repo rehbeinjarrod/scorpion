@@ -9,7 +9,7 @@ import type { MayChange } from "./moves.ts";
 
 export type SupersededOnBase = (
   claim: SupersedesClaim,
-  successorIssue: string,
+  successorIssue: unknown,
 ) => boolean;
 
 type ChangeLimit = Exclude<MayChange, "anything">;
@@ -23,7 +23,7 @@ export function changesOnly(
   mayChange: ChangeLimit,
   before: string,
   after: string,
-  supersededOnBase: SupersededOnBase = () => false,
+  supersededOnBase: SupersededOnBase,
 ): boolean {
   const limit = asLimits(mayChange);
   const { growingList, deletableSentence } = limit;
@@ -100,10 +100,10 @@ function withoutGrownSupersedes(
 ): readonly [string, string] | undefined {
   const from = readSupersedes(before);
   const to = readSupersedes(after);
-  if (to === undefined) return from === undefined ? [before, after] : undefined;
+  if (to === undefined) return [before, after];
   if (from !== undefined && sameSection(before, from, after, to))
     return [before, after];
-  if (!to.onlyOneBulletList) return undefined;
+  if (!to.onlyBullets) return undefined;
   const issue = issueIn(after);
   const kept = from?.lines ?? [];
   let matched = 0;
@@ -112,17 +112,15 @@ function withoutGrownSupersedes(
       matched++;
       continue;
     }
-    if (!line.claim || issue === undefined) return undefined;
-    if (!supersededOnBase(line.claim, issue)) return undefined;
+    if (!line.claim || !supersededOnBase(line.claim, issue)) return undefined;
   }
   if (matched !== kept.length) return undefined;
-  const atEnd = to.end === after.length;
   const where = from === undefined ? "" : sectionMark;
   const strip = (text: string, section: SupersedesSection | undefined) => {
     const rest = section
       ? text.slice(0, section.start) + where + text.slice(section.end)
       : text;
-    return atEnd ? rest.trimEnd() : rest;
+    return rest.trimEnd();
   };
   return [strip(before, from), strip(after, to)];
 }
@@ -138,11 +136,9 @@ function sameSection(
   return before.slice(from.start, from.end) === after.slice(to.start, to.end);
 }
 
-function issueIn(text: string): string | undefined {
+function issueIn(text: string): unknown {
   const front = readFrontMatter(text);
-  const issue =
-    front.ok && isMapping(front.data) ? front.data.issue : undefined;
-  return typeof issue === "string" ? issue : undefined;
+  return front.ok && isMapping(front.data) ? front.data.issue : undefined;
 }
 
 function withoutSentence(text: string, sentence: string): string {

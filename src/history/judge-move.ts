@@ -19,7 +19,7 @@ export function problemWithMove<State extends string>(
   { subject, stateOf, moves }: Lifecycle<State>,
   before: TextIfPresent,
   after: TextIfPresent,
-  supersededOnBase?: SupersededOnBase,
+  supersededOnBase: SupersededOnBase,
 ): string | undefined {
   const from = before === undefined ? "new" : stateOf(before);
   const to = after === undefined ? "deleted" : stateOf(after);

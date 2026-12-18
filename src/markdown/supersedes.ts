@@ -1,5 +1,4 @@
-import type { ListItem, Nodes } from "mdast";
-import { toString as textOf } from "mdast-util-to-string";
+import type { List, Nodes } from "mdast";
 import { parseMarkdown } from "./parse.ts";
 
 export type StoryRef = { story: number; part?: string | undefined };
@@ -19,92 +18,61 @@ export type SupersedesSection = {
   start: number;
   end: number;
   lines: SupersedesLine[];
-  onlyOneBulletList: boolean;
+  onlyBullets: boolean;
 };
 
 export const supersedesHeading = "Supersedes";
 export const storiesHeading = "User Stories";
 
-const claimAfterLink =
-  /^ story ([1-9]\d*)(?:, part ([^\s,:]+))?: by story ([1-9]\d*)(?:, part ([^\s,:]+))?$/;
+const supersedesLine =
+  /^[-*+] \[[^\]\n]*\]\(([^()\s]+)\) story ([1-9]\d*)(?:, part ([^\s,:]+))?: by story ([1-9]\d*)(?:, part ([^\s,:]+))?$/;
 
 export function readSupersedes(text: string): SupersedesSection | undefined {
   const nodes = parseMarkdown(text).children;
-  const isSection = (node: Nodes, title: string) =>
-    node.type === "heading" &&
-    node.depth === 2 &&
-    node.children.length === 1 &&
-    node.children[0]?.type === "text" &&
-    textOf(node) === title;
-  const stories = nodes.findIndex((node) => isSection(node, storiesHeading));
-  const at =
-    stories === -1
-      ? -1
-      : nodes.findIndex(
-          (node, index) =>
-            index > stories && isSection(node, supersedesHeading),
-        );
-  const heading = nodes[at];
-  if (heading?.type !== "heading") return;
-  const next = nodes
-    .slice(at + 1)
-    .findIndex(
-      (node) => node.type === "heading" && node.depth <= heading.depth,
-    );
-  const body =
-    next === -1 ? nodes.slice(at + 1) : nodes.slice(at + 1, at + 1 + next);
-  const end = next === -1 ? text.length : offsets(nodes[at + 1 + next]).start;
-  const lists = body.filter((node) => node.type === "list" && !node.ordered);
-  const lines = lists.flatMap((list) =>
-    list.type === "list"
-      ? list.children.map((item) => readLine(text, item))
-      : [],
+  const source = (node: Nodes | undefined) =>
+    text.slice(offsetOf(node, "start"), offsetOf(node, "end"));
+  const stories = nodes.findIndex(
+    (node) => source(node) === `## ${storiesHeading}`,
+  );
+  const at = nodes.findIndex(
+    (node, index) =>
+      index > stories && source(node) === `## ${supersedesHeading}`,
+  );
+  if (at === -1) return;
+  const after = nodes.slice(at + 1);
+  const next = after.findIndex(
+    (node) => node.type === "heading" && node.depth <= 2,
+  );
+  const body = next === -1 ? after : after.slice(0, next);
+  const bullets = body.filter(
+    (node): node is List => node.type === "list" && !node.ordered,
   );
   return {
-    start: offsets(heading).start,
-    end,
-    lines,
-    onlyOneBulletList: body.length <= 1 && lists.length === body.length,
+    start: offsetOf(nodes[at], "start"),
+    end: next === -1 ? text.length : offsetOf(after[next], "start"),
+    lines: bullets.flatMap((list) =>
+      list.children.map((item) => readLine(source(item))),
+    ),
+    onlyBullets: bullets.length === body.length,
   };
 }
 
-function readLine(text: string, item: ListItem): SupersedesLine {
-  const { start, end } = offsets(item);
-  const source = text.slice(start, end);
-  const paragraph = item.children[0];
-  const link =
-    paragraph?.type === "paragraph" && item.children.length === 1
-      ? paragraph.children[0]
-      : undefined;
-  if (link?.type !== "link") return { source, claim: undefined };
-  const rest = text.slice(offsets(link).end, offsets(paragraph).end);
-  const match = claimAfterLink.exec(rest);
+function readLine(source: string): SupersedesLine {
+  const match = supersedesLine.exec(source);
   if (!match) return { source, claim: undefined };
-  const [, story, part, byStory, byPart] = match;
+  const [, issue = "", story, part, byStory, byPart] = match;
   return {
     source,
     claim: {
-      issue: link.url,
-      superseded: storyRef(story, part),
-      by: storyRef(byStory, byPart),
+      issue,
+      superseded: { story: Number(story), part },
+      by: { story: Number(byStory), part: byPart },
     },
   };
 }
 
-function storyRef(
-  story: string | undefined,
-  part: string | undefined,
-): StoryRef {
-  const ref: StoryRef = { story: Number(story) };
-  if (part !== undefined) ref.part = part;
-  return ref;
-}
-
-function offsets(node: Nodes | undefined): { start: number; end: number } {
-  return {
-    start: node?.position?.start.offset ?? 0,
-    end: node?.position?.end.offset ?? 0,
-  };
+function offsetOf(node: Nodes | undefined, end: "start" | "end"): number {
+  return node?.position?.[end].offset ?? 0;
 }
 
 export function sameStory(a: StoryRef, b: StoryRef): boolean {
@@ -118,12 +86,13 @@ export type SupersededRow = StoryRef & {
 export function rowNamesClaim(
   row: SupersededRow,
   claim: SupersedesClaim,
-  successorIssue: string,
+  successorIssue: unknown,
 ): boolean {
   const back = row.supersededBy;
   return (
     sameStory(row, claim.superseded) &&
-    back?.issue === successorIssue &&
+    back !== undefined &&
+    back.issue === successorIssue &&
     sameStory(back, claim.by)
   );
 }

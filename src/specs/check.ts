@@ -268,7 +268,7 @@ function checkSupersedes(
   const findings: Finding[] = [];
   const ownRows = ledgers.get(ledgerName(spec))?.ledger.rows;
   for (const { source, claim } of spec.supersedes) {
-    const quoted = `"${source.split("\n")[0]}"`;
+    const quoted = `"${source}"`;
     if (!claim) {
       findings.push({
         rule: "supersedes-line",
@@ -278,12 +278,7 @@ function checkSupersedes(
       continue;
     }
     const { superseded, by } = claim;
-    const ownsBy =
-      spec.stories.has(by.story) &&
-      (by.part === undefined ||
-        ownRows === undefined ||
-        ownRows.some((r) => sameStory(r, by)));
-    if (!ownsBy) {
+    if (!(ownRows ?? []).some((r) => sameStory(r, by))) {
       findings.push({
         rule: "supersedes-by",
         file,
@@ -291,8 +286,8 @@ function checkSupersedes(
       });
     }
     const old = landed.get(claim.issue);
-    const oldRows = old && ledgers.get(ledgerName(old))?.ledger.rows;
-    if (!old || !oldRows) {
+    const oldLedger = old && ledgers.get(ledgerName(old));
+    if (!old || !oldLedger) {
       findings.push({
         rule: "supersedes-ledger",
         file,
@@ -301,7 +296,7 @@ function checkSupersedes(
       continue;
     }
     const named = `story ${storyLabel(superseded)} of ${old.name}`;
-    const row = oldRows.find((r) => sameStory(r, superseded));
+    const row = oldLedger.ledger.rows.find((r) => sameStory(r, superseded));
     if (!row) {
       findings.push({
         rule: "supersedes-story",

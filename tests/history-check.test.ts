@@ -907,6 +907,46 @@ Decided.
     );
   });
 
+  test("a ledger at the merge base that can't be read is skipped, and any other may hold the match", async () => {
+    const otherLedger = `${JSON.stringify({ issue: "https://github.com/rehbeinjarrod/scorpion/issues/3", rows: [] })}\n`;
+    assert.deepEqual(
+      await findingsFor(
+        {
+          [specPath]: spec(),
+          "docs/specs/another.ledger.json": otherLedger,
+          "docs/specs/broken.ledger.json": "{",
+          [oldLedgerPath]: baseLedger,
+        },
+        { [specPath]: spec(line("story 1: by story 3")) },
+      ),
+      [],
+    );
+  });
+
+  test("a landed spec with no issue in its front matter can't claim a Supersedes line", async () => {
+    const bare = (text: string) => text.replace(/^---[\s\S]*?---\n/, "");
+    assert.deepEqual(
+      await changed(bare(spec()), bare(spec(line("story 1: by story 3")))),
+      specFinding,
+    );
+  });
+
+  test("a Supersedes section that holds more than lines may stay as it is while the spec gains requirements", async () => {
+    const withNote = spec(line("story 1: by story 3")).replace(
+      "## Supersedes\n\n",
+      "## Supersedes\n\nA note.\n\n",
+    );
+    const gained = withNote.replace(
+      "tags: [spec]",
+      "requirements:\n  - ../requirements/0001-a.md\ntags: [spec]",
+    );
+    assert.deepEqual(await changed(withNote, gained), []);
+    assert.deepEqual(
+      await changed(withNote, gained.replace("A note.", "Another note.")),
+      specFinding,
+    );
+  });
+
   test("a Supersedes section may only grow by whole lines, where it is", async () => {
     const first = line("story 1: by story 3");
     const second = line("story 2: by story 4, part a");

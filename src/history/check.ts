@@ -1,3 +1,4 @@
+import type { ZodSafeParseSuccess } from "zod";
 import { branchChanges, fileAt } from "../git/changes.ts";
 import { type RepoPath, repoPath } from "../git/repo-path.ts";
 import { listGitPaths } from "../git/run.ts";
@@ -64,16 +65,13 @@ export async function checkHistory(
     );
     if (message !== undefined) findings.push({ rule, file, message });
   };
-  let supersededOnBase: SupersededOnBase | undefined;
+  const supersededOnBase = await supersededAt(repoRoot, mergeBase, gitEnv);
   for (const path of paths) {
     const covering = lifecycles.find(([, lifecycle]) => lifecycle.covers(path));
     if (covering === undefined) continue;
     const [rule, lifecycle] = covering;
-    if (lifecycle === landedSpecLifecycle)
-      supersededOnBase ??= await supersededAt(repoRoot, mergeBase, gitEnv);
-    const onBase = supersededOnBase;
     await check(rule, path, (before, after) =>
-      problemWithMove(lifecycle, before, after, onBase),
+      problemWithMove(lifecycle, before, after, supersededOnBase),
     );
   }
   if (paths.some(isShipped))
@@ -98,12 +96,17 @@ async function supersededAt(
     commit,
     specsFolder,
   );
-  const ledgers: StoryLedger[] = [];
-  for (const name of names.filter((n) => n.endsWith(ledgerSuffix))) {
-    const text = await fileAt(repoRoot, commit, repoPath(name), gitEnv);
-    const parsed = storyLedger.safeParse(parseJson(text));
-    if (parsed.success) ledgers.push(parsed.data);
-  }
+  const read = names
+    .filter((name) => name.endsWith(ledgerSuffix))
+    .map(async (name) => {
+      const text = await fileAt(repoRoot, commit, repoPath(name), gitEnv);
+      return storyLedger.safeParse(parseJson(text ?? ""));
+    });
+  const ledgers = (await Promise.all(read))
+    .filter(
+      (parsed): parsed is ZodSafeParseSuccess<StoryLedger> => parsed.success,
+    )
+    .map((parsed) => parsed.data);
   return (claim, successorIssue) =>
     ledgers.some(
       (ledger) =>
@@ -112,9 +115,9 @@ async function supersededAt(
     );
 }
 
-function parseJson(text: string | undefined): unknown {
+function parseJson(text: string): unknown {
   try {
-    return text === undefined ? undefined : JSON.parse(text);
+    return JSON.parse(text);
   } catch {
     return undefined;
   }
