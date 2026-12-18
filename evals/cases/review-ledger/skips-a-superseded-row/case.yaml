@@ -13,7 +13,7 @@ context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    Use the review-ledger skill on docs/specs/link-checker-reports-broken-and-suspect-links.md, with main as the base. There is no gh here: list each issue you would open, with its labels, title and body, instead of opening it, and commit nothing.
+    Use the review-ledger skill on docs/specs/link-checker-reports-broken-and-suspect-links.md, with main as the base. There is no gh here: list any issue you would open instead of opening it, and commit nothing.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 30
 inputs:
