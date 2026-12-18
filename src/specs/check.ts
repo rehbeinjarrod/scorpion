@@ -2,10 +2,9 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { displayPath } from "../markdown/links.ts";
 import { rowNamesClaim, sameStory } from "../markdown/supersedes.ts";
-import type { StoryLedger } from "../schemas/ledger.ts";
+import { ledgerSuffix, type StoryLedger } from "../schemas/ledger.ts";
 import { type LandedSpec, readLandedSpec } from "./landed.ts";
 import {
-  ledgerBeside,
   ledgerNames,
   readIfFile,
   readLedger,
@@ -114,7 +113,7 @@ export async function checkSpecs(
   }
   const ledgered = new Set([...ledgers.values()].map((l) => l.ledger.issue));
   for (const spec of landed.values()) {
-    const expected = ledgerBeside(spec.name);
+    const expected = ledgerName(spec);
     if (ledgered.has(spec.issue) || malformed.has(expected)) continue;
     findings.push({
       rule: "ledger-missing",
@@ -145,7 +144,7 @@ function checkLanded(
   spec: LandedSpec,
 ): Finding[] {
   const findings: Finding[] = [];
-  const expected = ledgerBeside(spec.name);
+  const expected = ledgerName(spec);
   if (name !== expected) {
     findings.push({
       rule: "ledger-name",
@@ -216,7 +215,7 @@ function checkSuccessors(
     if (!successor) continue;
     const property = `rows.${index}.supersededBy`;
     const spec = landed.get(successor.issue);
-    const rows = spec && ledgers.get(ledgerBeside(spec.name))?.ledger.rows;
+    const rows = spec && ledgers.get(ledgerName(spec))?.ledger.rows;
     if (!spec || !rows) {
       findings.push({
         rule: "successor-ledger",
@@ -274,7 +273,7 @@ function checkSupersedes(
   ledgers: Map<string, ReadLedger>,
 ): Finding[] {
   const findings: Finding[] = [];
-  const ownRows = ledgers.get(ledgerBeside(spec.name))?.ledger.rows;
+  const ownRows = ledgers.get(ledgerName(spec))?.ledger.rows;
   for (const { source, claim } of spec.supersedes) {
     const quoted = `"${source}"`;
     if (!claim) {
@@ -294,7 +293,7 @@ function checkSupersedes(
       });
     }
     const old = landed.get(claim.issue);
-    const oldLedger = old && ledgers.get(ledgerBeside(old.name));
+    const oldLedger = old && ledgers.get(ledgerName(old));
     if (!old || !oldLedger) {
       findings.push({
         rule: "supersedes-ledger",
@@ -366,6 +365,10 @@ async function checkLedger(
     }
   }
   return { findings, ledger };
+}
+
+function ledgerName(spec: LandedSpec): string {
+  return `${spec.name.slice(0, -specSuffix.length)}${ledgerSuffix}`;
 }
 
 async function readTitles(path: string): Promise<Set<string> | null> {

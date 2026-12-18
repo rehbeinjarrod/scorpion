@@ -74,9 +74,10 @@ Commands:
   closure --base <ref>  Check a closure branch: diff HEAD against its merge
                         base with <ref> and report each changed path
                         outside ${closureFolders.join(" and ")}, each
-                        changed or deleted landed spec, and each change to
+                        changed or deleted file already in docs/specs/ but
+                        a ledger, such as a landed spec, and each change to
                         a ledger other than one beside a spec the branch
-                        lands, unless it only marks rows superseded: rows
+                        adds, unless it only marks rows superseded: rows
                         compared one by one, each unchanged or gaining
                         supersededBy with no tests and null mutation and
                         evalCase. A file moved in from outside is reported

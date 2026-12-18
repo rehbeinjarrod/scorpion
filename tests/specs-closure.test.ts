@@ -128,6 +128,7 @@ describe("specs closure", () => {
     const cwd = await closureRepo({
       ...landing,
       "docs/architecture/AGENTS.md": "rules\n",
+      "docs/requirements/thing.ledger.json": ledgerText(oldLedger),
       "docs/requirements/thing.md": "changed\n",
       "docs/research/wiki/page.md": "page\n",
       "src/thing.ts": "changed\n",
@@ -138,13 +139,14 @@ describe("specs closure", () => {
       result.findings.map((f) => [f.rule, f.file]),
       [
         ["closure-path", "docs/architecture/AGENTS.md"],
+        ["closure-path", "docs/requirements/thing.ledger.json"],
         ["closure-path", "docs/requirements/thing.md"],
         ["closure-path", "docs/research/wiki/page.md"],
         ["closure-path", "src/thing.ts"],
       ],
     );
     assert.equal(
-      result.findings[3]?.message,
+      result.findings[4]?.message,
       "A closure may change only docs/specs/ and docs/architecture/decisions/; this branch changes src/thing.ts since its merge base with main.",
     );
   });
@@ -197,6 +199,19 @@ describe("specs closure", () => {
     assert.deepEqual(result.findings, []);
   });
 
+  test("passes a closure branch that accepts an ADR already on main", async () => {
+    const cwd = await closureRepo(
+      { ...landing, "docs/architecture/decisions/0008-old.md": "accepted\n" },
+      undefined,
+      {
+        ...landedFixtures(),
+        "docs/architecture/decisions/0008-old.md": "proposed\n",
+      },
+    );
+    const result = await closure(cwd, "--base", "main");
+    assert.deepEqual(result.findings, []);
+  });
+
   test("reports each changed landed spec, and a deleted one", async () => {
     const cwd = await closureRepo({
       ...landing,
@@ -210,29 +225,27 @@ describe("specs closure", () => {
     );
     assert.equal(
       changed.findings[0]?.message,
-      "A closure may not change a landed spec; this branch changes docs/specs/old.md since its merge base with main.",
+      "A closure may not change a landed spec, or any other file already in docs/specs/ but a ledger; this branch changes docs/specs/old.md since its merge base with main.",
     );
 
-    git(cwd, "rm", "--quiet", "docs/specs/old.md");
-    git(cwd, "commit", "--quiet", "-m", "drop the old spec");
+    git(cwd, "rm", "--quiet", "docs/specs/old.md", "docs/specs/AGENTS.md");
+    git(cwd, "commit", "--quiet", "-m", "drop the old spec and the rules");
     const deleted = await closure(cwd, "--base", "main");
     assert.deepEqual(
       deleted.findings.map((f) => [f.rule, f.file]),
-      [["closure-landed-spec", "docs/specs/old.md"]],
+      [
+        ["closure-landed-spec", "docs/specs/AGENTS.md"],
+        ["closure-landed-spec", "docs/specs/old.md"],
+      ],
     );
   });
 
   test("reports a row of another ledger that changes otherwise than by being marked superseded", async () => {
     const changes: [string, unknown][] = [
       ["a changed deletion", { ...oldRow, deletion: "something else" }],
-      ["superseded, keeping its tests", { ...oldRow, supersededBy: successor }],
       [
-        "superseded, keeping its mutation",
-        { ...supersededRow, mutation: oldRow.mutation },
-      ],
-      [
-        "superseded, keeping an eval case",
-        { ...supersededRow, evalCase: ["evals/cases/s/c"] },
+        "superseded, with a changed deletion",
+        { ...supersededRow, deletion: "something else" },
       ],
       [
         "tests dropped, not superseded",
@@ -295,9 +308,14 @@ describe("specs closure", () => {
             issue: successor.issue,
           }),
         },
-        "changes more than its rows",
+        "changes the issue",
       ],
-      ["not JSON", { "docs/specs/old.ledger.json": "{" }, "isn't JSON"],
+      ["not JSON", { "docs/specs/old.ledger.json": "{" }, "isn't a ledger"],
+      [
+        "superseded, keeping its tests",
+        oldLedgerWith({ ...oldRow, supersededBy: successor }, keptRow),
+        "isn't a ledger",
+      ],
       [
         "added beside no spec this closure lands",
         { "docs/specs/other.ledger.json": ledgerText(oldLedger) },
@@ -330,6 +348,38 @@ describe("specs closure", () => {
     assert.match(result.findings[0]?.message ?? "", /deletes/);
   });
 
+  test("reports a change to a ledger that isn't one on main", async () => {
+    const cwd = await closureRepo(
+      { ...landing, ...oldLedgerWith(oldRow) },
+      undefined,
+      {
+        ...landedFixtures(),
+        "docs/specs/old.ledger.json": "{}\n",
+      },
+    );
+    const result = await closure(cwd, "--base", "main");
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file]),
+      [["closure-ledger", "docs/specs/old.ledger.json"]],
+    );
+  });
+
+  test("a changed landed spec doesn't make its ledger the branch's own", async () => {
+    const cwd = await closureRepo({
+      ...landing,
+      "docs/specs/old.md": "old spec, changed\n",
+      ...oldLedgerWith({ ...oldRow, deletion: "rewritten" }, keptRow),
+    });
+    const result = await closure(cwd, "--base", "main");
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.file]),
+      [
+        ["closure-ledger-row", "docs/specs/old.ledger.json"],
+        ["closure-landed-spec", "docs/specs/old.md"],
+      ],
+    );
+  });
+
   test("a ledger whose own spec was already landed on main is another ledger", async () => {
     const cwd = await closureRepo({
       "docs/specs/new.md": "new spec\n",
@@ -347,6 +397,10 @@ describe("specs closure", () => {
     const result = await closure(cwd);
     assert.equal(result.exitCode, 2);
     assert.match(result.stderr, /--base/);
+    assert.match(
+      result.stderr,
+      /outside docs\/specs\/ and docs\/architecture\/decisions\//,
+    );
   });
 
   test("exits 2 naming the ref when git cannot find a merge base", async () => {
