@@ -54,6 +54,38 @@ describe("the wiki-capture skill", () => {
     assert.match(pasted, /a clipping with its `url`/);
   });
 
+  test("the capture skill says a file already in raw/ keeps a name that fits the pattern, whatever its date", () => {
+    const step = section(skill(), "## 2. Put the source in raw/");
+    const uncaptured = sourceBullet("Uncaptured source");
+
+    assert.match(
+      step,
+      /A source that capture writes, or moves in from outside `raw\/`, is dated today\./,
+    );
+    assert.match(
+      uncaptured,
+      /A file is misnamed only when its name doesn't fit the pattern `YYYY-MM-DD-kebab-title\.md`, whatever its title words\./,
+    );
+    assert.match(
+      uncaptured,
+      /A name that fits keeps its date, even one before today, such as the day Web Clipper clipped it\./,
+    );
+    assert.doesNotMatch(step, /A new source is named [^.]*, dated today\./);
+  });
+
+  test("the rules file dates a source capture writes by its capture, and keeps a fitting name's date", () => {
+    const rules = read("docs/research/AGENTS.md");
+
+    assert.doesNotMatch(
+      rules,
+      /Name it `raw\/YYYY-MM-DD-kebab-title\.md`, dated the day it was captured\./,
+    );
+    assert.match(
+      rules,
+      /a source that capture writes is dated the day it was captured, and a file already in `raw\/` whose name fits keeps its date, such as a Web Clipper file dated the day it was clipped\./,
+    );
+  });
+
   test("capture appends a source entry linking the source to the log", () => {
     const log = section(skill(), "## 4. Log it, last");
 
