@@ -155,7 +155,7 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
     assert.match(
       text,
-      /Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it\. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed\. This holds in every section, Sources included: before showing the draft, check each clause against the primary source, and restate or quote any that matches it word for word\./,
+      /Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it\. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed\. This holds in every section, Sources included: before showing the draft, read the primary source again beside it, and quote or reword every run of five or more words the two share in the same order\./,
     );
   });
 
