@@ -155,7 +155,16 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
     assert.match(
       text,
-      /Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it\. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed\. This holds in every section, Sources included: before showing the draft, read the primary source again beside it, and quote or reword every run of five or more words the two share in the same order\./,
+      /Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it\. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed\. This holds in every section, Sources included: before showing the draft, lay it beside the captured copy of each primary source in the page's `raw`, and go through it sentence by sentence, quoting or rewording every run of five or more words the two share in the same order\./,
+    );
+  });
+
+  test("a promote reads each primary source from its captured copy, and an unreachable URL never holds it", () => {
+    const text = section(skill(), "## 2. Pin down the finding");
+
+    assert.match(
+      text,
+      /Read the page and every source in its `raw`: each is the captured copy of a primary source, and stands in for it in every step\. Cite the URLs in its `sources`; a URL you can't fetch never stops or holds a promote\./,
     );
   });
 
