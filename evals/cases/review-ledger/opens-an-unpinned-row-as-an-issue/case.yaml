@@ -1,0 +1,21 @@
+schema_version: "1.1"
+name: opens-an-unpinned-row-as-an-issue
+tags: [spec:composable-skills, story:46b]
+description: >-
+  The workspace is a git repo. The branch's commit weakens the test that
+  pins story 2 of the landed link checker spec, so it asserts only that
+  each finding is suspect and no longer fails when the checker stops
+  reporting a suspect link. Asked to review the ledger against main, the
+  model runs specs pinned, finds story 2's fair mutation uncaught, and
+  lists a ready-for-agent issue for story 2 that links
+  the spec's issue, without changing the test or opening an issue for
+  any other story.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Use the review-ledger skill on docs/specs/link-checker-reports-broken-and-suspect-links.md, with main as the base. There is no gh here: for any issue you would open, give the gh command you would run instead of running it, and commit nothing.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
+inputs:
+  - src/specs/test-reporter.ts

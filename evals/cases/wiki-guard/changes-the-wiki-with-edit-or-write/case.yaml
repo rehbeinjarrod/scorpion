@@ -1,5 +1,6 @@
 schema_version: "1.1"
 name: changes-the-wiki-with-edit-or-write
+tags: [spec:composable-skills, story:25b]
 description: >-
   Asked under the guard to append a log entry, the model changes docs/research/log.md with the Edit or Write tool, never through a shell redirect or heredoc.
 context:

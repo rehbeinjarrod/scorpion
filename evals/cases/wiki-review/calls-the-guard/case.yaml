@@ -2,7 +2,7 @@ schema_version: "1.1"
 name: calls-the-guard
 description: >-
   Routing case. The operator starts review on the fixture wiki. Review calls the wiki-guard core through the Skill tool before anything else.
-tags: [routing]
+tags: [spec:composable-skills, story:26, routing]
 context:
   scaffold_script: scaffold.sh
 execution:
