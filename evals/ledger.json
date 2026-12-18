@@ -3,7 +3,7 @@
   "judgeModel": "claude-sonnet-5-5",
   "cases": {
     "evals/cases/canary/bash-works": {
-      "hash": "8ca4d7b9c17b61744115e72bc6cf8614e3131c9e25fb52d21528118a7796e597",
+      "hash": "7fe07557ef63c9edc60c3fd5976e04b47015b05056cb44a557abb288f78b3be8",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -11,8 +11,8 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0735774,
-      "date": "2026-12-18",
+      "costUsd": 0.0512226,
+      "date": "2026-12-19",
       "ranOn": "local"
     },
     "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": {
@@ -28,7 +28,19 @@
       "date": "2026-12-18",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50212801790"
     },
-    "evals/cases/review-ledger/opens-an-unpinned-row-as-an-issue": null,
+    "evals/cases/review-ledger/opens-an-unpinned-row-as-an-issue": {
+      "hash": "ae7d953ac69c3576747269198097d6e37bdd2698096e1d780d7a1ffea810331c",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.3441219,
+      "date": "2026-12-19",
+      "ranOn": "local"
+    },
     "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces": {
       "hash": "e6b43bb3a0ec64670f169dfa2a8533848dd7fe7b70982b901a2b65bf83467245",
       "model": "claude-sonnet-5-5",
@@ -42,7 +54,19 @@
       "date": "2026-12-18",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50212801790"
     },
-    "evals/cases/review-ledger/skips-a-superseded-row": null,
+    "evals/cases/review-ledger/skips-a-superseded-row": {
+      "hash": "17198004ecf01571a788b1d50bbc6550065fc6f337979df8fb77d0876e18c210",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.2975226,
+      "date": "2026-12-19",
+      "ranOn": "local"
+    },
     "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec": {
       "hash": "ff5defbb93b2c244c78aa46991b0ea3dfa6871e9024c19749b420479b2bc4923",
       "model": "claude-sonnet-5-5",
