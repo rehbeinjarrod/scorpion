@@ -8,11 +8,11 @@ import {
   mkdtemp,
   readlink,
   realpath,
-  rm,
   stat,
   symlink,
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { removeTempFolder } from "./remove.ts";
 import { listGitPaths, runGit } from "./run.ts";
 
 export const sweptFolderPrefix = "scorpion-";
@@ -48,7 +48,7 @@ export async function withClone<T>(
     }
     return await use({ realRoot, temp, env: cloneEnv });
   } finally {
-    await rm(folder, { recursive: true, force: true, maxRetries: 3 });
+    await removeTempFolder(folder, process.getuid?.());
   }
 }
 
