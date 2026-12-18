@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0480598,
+      "costUsd": 0.0475292,
       "date": "2026-12-18",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50202306195"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50203560368"
     },
     "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": {
       "hash": "6f1bd4577d0904df6a0ef083d6a43b07a9e6a0d00f8ec8e942e21c1953738f23",
@@ -42,7 +42,7 @@
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50202306195"
     },
     "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec": {
-      "hash": "d94d8c998645684abea17d73c161d7355ea54be6d539aaab1ea9b50a59d8e647",
+      "hash": "ff5defbb93b2c244c78aa46991b0ea3dfa6871e9024c19749b420479b2bc4923",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -50,9 +50,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.26485390000000003,
-      "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50044432742"
+      "costUsd": 0.2648836,
+      "date": "2026-12-18",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50203560368"
     },
     "evals/cases/spec-review/lists-a-partly-delivered-requirement": {
       "hash": "26f74a4e711fb2e6f98582a77808114df978b1d6f80c8e58f1fc4d396d29562b",
