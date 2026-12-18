@@ -16,7 +16,7 @@ Call the `wiki-guard` skill with the Skill tool before anything else, and follow
 
 ## 2. Pin down the finding
 
-The operator names the finding, or the page it is on. When they name only a page, show its findings and ask which. Read the page, every source in its `raw`, and the primary-source URLs in its `sources` that back the finding.
+The operator names the finding, or the page it is on. When they name only a page, show its findings and ask which. Read the page and every source in its `raw`. Each clipping there is the captured copy of a primary source, and the text every step reads for it. Cite the URLs in its `sources` without fetching them, so an unreachable one never holds a promote.
 
 Promote only a settled finding. Stop and say what has to happen first when:
 
@@ -53,7 +53,7 @@ For a requirement, new or existing, call the `write-requirement` skill with the 
 In every case:
 
 - Restate the finding in the doc's own words, paraphrased and synthesised rather than copied, with its primary-source link beside it, under Sources in a requirement or More information in an ADR. Numbers, dates and quotations stay exactly as the primary source gives them.
-- Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed. This holds in every section, Sources included: before showing the draft, read the primary source again beside it, and quote or reword every run of five or more words the two share in the same order.
+- Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed. This holds in every section, Sources included: before showing the draft, lay it beside each clipping you read in step 2, and go through it sentence by sentence, quoting or rewording every run of five or more words the two share in the same order.
 - In a requirement, write each acceptance criterion as an observable end state seen from outside the product, such as what it reports, shows or refuses. A criterion about what the product stores, records or keeps is still the finding's mechanism, however it's worded, unless the requirement's `category` is `data`.
 - Link nothing in `docs/research/`: no page, source, index or log, and not the rules file either. Don't name wiki paths in prose. Cite the primary source the finding rests on, never the report that carried it.
 - Links to other committed docs are relative to the doc, per [ADR 0001](../../../docs/architecture/decisions/0001-markdown-links-with-relative-paths.md).
