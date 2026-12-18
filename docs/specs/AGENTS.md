@@ -7,7 +7,7 @@ This folder holds **landed specs**: the fixed record of each spec once it is bui
 - A spec is written and refined in its GitHub issue, and built through the sub-issues and PRs under it. It stays there until its closure.
 - Write it with the `to-spec` skill, whatever session or skill led to it. The operator agrees its test seams before it is labelled `ready-for-agent`.
 - At closure the spec lands here as the issue's final text: the record of what agents were authorised to build.
-- A landed spec never changes, except for a link's target when the linked file moves, a `requirements:` list that only grows, and deleting the sentence "It names no requirements.". CI enforces it with `npm run history -- check --base origin/main`. A later change to the same behaviour is a new spec, with its own issue.
+- A landed spec never changes, except for a link's target when the linked file moves, a `requirements:` list that only grows, a `Supersedes` section that grows only by lines matching a `supersededBy` already in a ledger, and deleting the sentence "It names no requirements.". CI enforces it with `npm run history -- check --base origin/main`. A later change to the same behaviour is a new spec, with its own issue.
 
 ## A landed spec
 
@@ -35,6 +35,10 @@ The operator reviews a spec with the [`spec-review` skill](../../.claude/skills/
 - The operator waives a finding by closing its sub-issue as "not planned" with a reason, and later reviews skip it.
 - A closure PR touches nothing but its spec, its ledger and its ADRs: no requirement and nothing in the research wiki. CI enforces it on a `close-spec-` branch with `npm run specs -- closure --base origin/main`, which fails on any changed file outside `docs/specs/` and `docs/architecture/decisions/`.
 - The operator's merge of the closure PR is the acceptance. To reject an ADR, the operator leaves a review comment on the closure PR, and the next run redoes closure without accepting it; the operator moves that ADR to `rejected`.
+
+## Superseding a story
+
+A spec that replaces a story of an earlier landed spec says so under an optional `## Supersedes` heading after `User Stories`, one bullet per story: `- [<spec title>](<issue URL>) story 10[, part a]: by story 3[, part b]`. Closure copies each line onto the old row as its `supersededBy`. `npm run specs -- check` holds both sides: each line must name a story or part of a landed ledger, by a story or part of the spec's own, with that row's `supersededBy` naming it back, and each `supersededBy` must be listed in the `Supersedes` section of the spec it names.
 
 ## The story ledger
 

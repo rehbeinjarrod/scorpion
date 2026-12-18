@@ -1,12 +1,14 @@
 import { toString as textOf } from "mdast-util-to-string";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { parseMarkdown } from "../markdown/parse.ts";
+import { readSupersedes, type SupersedesLine } from "../markdown/supersedes.ts";
 
 export type LandedSpec = {
   name: string;
   issue: string;
   expectedName: string | undefined;
   stories: Set<number>;
+  supersedes: SupersedesLine[];
 };
 
 const storiesHeading = "User Stories";
@@ -21,6 +23,7 @@ export function readLandedSpec(name: string, text: string): LandedSpec | null {
     issue,
     expectedName: expectedName(text),
     stories: storyNumbers(text),
+    supersedes: readSupersedes(text)?.lines ?? [],
   };
 }
 

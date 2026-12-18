@@ -72,6 +72,10 @@ Before this spec closes, every eval case is recorded under the new rule, so the 
 25. As the operator, I want spec review to raise a finding while any ledger entry has no result, so that the spec can't close before the baseline run.
 26. As an agent, I want the `evals` feature reference and the `evals run --help` text to state the verdict rule and what fails a run, so that the rule is discoverable where the command is.
 
+## Supersedes
+
+- [Eval layer](https://github.com/rehbeinjarrod/scorpion/issues/346) story 10: by story 3
+
 ## Implementation Decisions
 
 - **Verdict lives in the run module.** The result reader returns, per harness call, each run's score and whether it was a passing run (every grader with `scored` not false passed). A small pure function decides the case from the list of passing-run flags: pass at 3/3, fail at 0/3, otherwise ask for 2 more runs; after 5, pass at ≥4. The run loop calls the harness once with the default 3 runs, and a second time with `--runs 2` when the function asks for more, then merges both calls: runs, scores, failed graders, summed cost, and a score that is the mean over all with-arm run scores.

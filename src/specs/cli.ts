@@ -47,8 +47,12 @@ Commands:
                         a ledger beside it, and be named in kebab-case
                         after its title. A superseded row's supersededBy
                         must name a landed spec whose ledger has a row for
-                        its story, and for a split story its part. A static
-                        read; nothing is run.
+                        its story, and for a split story its part, and be
+                        listed in that spec's Supersedes section. Each line
+                        of a landed spec's Supersedes section must name a
+                        story or part of a landed ledger, by a story or part
+                        of the spec's own, and that row's supersededBy must
+                        name it back. A static read; nothing is run.
                         Prints JSON findings and exits 1 when there are
                         any. --specs defaults to ${defaultSpecsPath}.
   pinned (<ledger> | --all)

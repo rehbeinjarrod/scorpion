@@ -24,8 +24,9 @@ record only its status; superseding either only its status, a record also
 adding superseded-by. An approved requirement may change its priority,
 category, quality and depends-on. Otherwise a settled ADR or record, or a
 landed spec, may change only its links' targets, and may not be renamed or
-deleted, though a landed spec may add to its requirements list and delete the
-sentence "It names no requirements.". A change under
+deleted, though a landed spec may add to its requirements list, add lines to
+its Supersedes section that each match a supersededBy in a ledger at the merge
+base, and delete the sentence "It names no requirements.". A change under
 plugin/, other than in plugin/evals/, needs a higher version in
 plugin/.claude-plugin/plugin.json.
 Prints JSON findings and exits 1 when there are any; exits 2 when git fails,

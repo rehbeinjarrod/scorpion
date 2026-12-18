@@ -622,6 +622,21 @@ describe("specs check: every ledger", () => {
     ),
   };
 
+  const supersededBySuccessor = (rows: Row[]) => ({
+    ...successor,
+    [successorSpec]: withSupersedes(
+      successor[successorSpec] ?? "",
+      rows.map((r) => {
+        const { story, part } = r.supersededBy as {
+          story: number;
+          part?: string;
+        };
+        const by = part ? `${story}, part ${part}` : `${story}`;
+        return `- [A landed spec](${issue}) story ${r.story}: by story ${by}`;
+      }),
+    ),
+  });
+
   test("a row of any class may be superseded, naming no tests, mutation or eval case", async () => {
     const rows = Object.entries(classClauses).map(([cls, [clause]], i) =>
       row({
@@ -632,7 +647,11 @@ describe("specs check: every ledger", () => {
         supersededBy: superseding,
       }),
     );
-    const cwd = await makeRepo({ ...successor, [ledgerPath]: ledger(rows) });
+    const cwd = await makeRepo({
+      ...supersededBySuccessor(rows),
+      [specPath]: landedSpec(rows.length),
+      [landedLedgerPath]: ledger(rows),
+    });
     const result = await check(cwd);
     assert.deepEqual(result.findings, []);
     assert.equal(result.exitCode, 0);
@@ -644,13 +663,13 @@ describe("specs check: every ledger", () => {
       { issue: successorIssue, story: 2, part: "a" },
       { issue: successorIssue, story: 2, part: "b" },
     ];
+    const rows = successors.map((supersededBy, i) =>
+      row({ story: i + 1, tests: [], supersededBy }),
+    );
     const cwd = await makeRepo({
-      ...successor,
-      [ledgerPath]: ledger(
-        successors.map((supersededBy, i) =>
-          row({ story: i + 1, tests: [], supersededBy }),
-        ),
-      ),
+      ...supersededBySuccessor(rows),
+      [specPath]: landedSpec(rows.length),
+      [landedLedgerPath]: ledger(rows),
     });
     const result = await check(cwd);
     assert.deepEqual(result.findings, []);
@@ -1235,3 +1254,154 @@ describe("specs check: this repo", () => {
     assert.equal(result.exitCode, 0);
   });
 });
+
+describe("specs check: a spec's Supersedes section", () => {
+  const newIssue = "https://github.com/rehbeinjarrod/scorpion/issues/418";
+  const newSpecPath = "docs/specs/the-successor.md";
+  const newLedgerPath = "docs/specs/the-successor.ledger.json";
+  const oldRow = (story: number, overrides: Row = {}) =>
+    row({ story, tests: [], ...overrides });
+  const by = (story: number, part?: string) => ({
+    supersededBy: { issue: newIssue, story, ...(part ? { part } : {}) },
+  });
+  const line = (claim: string, url = issue) =>
+    `- [A landed spec](${url}) ${claim}`;
+
+  async function supersedes(lines: string[], oldRows: Row[]) {
+    const cwd = await makeRepo({
+      [specPath]: landedSpec(3),
+      [landedLedgerPath]: ledger(oldRows),
+      [newSpecPath]: withSupersedes(
+        landedSpec(2, newIssue).replace("# A landed spec", "# The successor"),
+        lines,
+      ),
+      [newLedgerPath]: ledger(
+        [oldRow(1), oldRow(2, { part: "a" }), oldRow(2, { part: "b" })],
+        newIssue,
+      ),
+    });
+    return check(cwd);
+  }
+
+  const findings = (result: Awaited<ReturnType<typeof check>>) =>
+    result.findings.map((f) => [f.rule, f.file, f.property]);
+
+  test("a line and the supersededBy naming it back have no findings", async () => {
+    const result = await supersedes(
+      [
+        line("story 1: by story 1"),
+        line("story 2, part a: by story 2, part b"),
+      ],
+      [
+        oldRow(1, by(1)),
+        oldRow(2, { part: "a", ...by(2, "b") }),
+        oldRow(2, { part: "b" }),
+        oldRow(3),
+      ],
+    );
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("a spec with no Supersedes section, and no supersededBy naming it, has no findings", async () => {
+    const result = await supersedes([], [oldRow(1), oldRow(2), oldRow(3)]);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("a line whose row has no supersededBy, or one naming another story, is a finding", async () => {
+    const result = await supersedes(
+      [line("story 1: by story 1"), line("story 2: by story 1")],
+      [oldRow(1), oldRow(2, by(2, "a")), oldRow(3)],
+    );
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(findings(result), [
+      ["successor-unlisted", landedLedgerPath, "rows.1.supersededBy"],
+      ["supersedes-unmatched", newSpecPath, undefined],
+      ["supersedes-unmatched", newSpecPath, undefined],
+    ]);
+    assert.match(
+      result.findings[1]?.message ?? "",
+      /story 1 of a-landed-spec\.md/,
+    );
+  });
+
+  test("a supersededBy that the spec it names doesn't list is a finding", async () => {
+    const result = await supersedes(
+      [],
+      [oldRow(1), oldRow(2), oldRow(3, by(1))],
+    );
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(findings(result), [
+      ["successor-unlisted", landedLedgerPath, "rows.2.supersededBy"],
+    ]);
+    assert.match(
+      result.findings[0]?.message ?? "",
+      /Story 3 is superseded by story 1 of the-successor\.md, whose Supersedes section doesn't list it/,
+    );
+  });
+
+  test("a line whose by story or part isn't the spec's own is a finding", async () => {
+    const result = await supersedes(
+      [
+        line("story 1: by story 7"),
+        line("story 2: by story 1, part c"),
+        line("story 3: by story 2, part c"),
+      ],
+      [oldRow(1, by(7)), oldRow(2, by(1, "c")), oldRow(3, by(2, "c"))],
+    );
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.filter((f) => f.file === newSpecPath).map((f) => f.rule),
+      ["supersedes-by", "supersedes-by", "supersedes-by"],
+    );
+  });
+
+  test("a line naming a spec with no landed ledger, or a story or part its ledger has no row for, is a finding", async () => {
+    const unlanded = "https://github.com/rehbeinjarrod/scorpion/issues/500";
+    const result = await supersedes(
+      [
+        line("story 1: by story 1", unlanded),
+        line("story 4: by story 1"),
+        line("story 2, part z: by story 1"),
+      ],
+      [oldRow(1), oldRow(2), oldRow(3)],
+    );
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(findings(result), [
+      ["supersedes-ledger", newSpecPath, undefined],
+      ["supersedes-story", newSpecPath, undefined],
+      ["supersedes-story", newSpecPath, undefined],
+    ]);
+    assert.match(result.findings[0]?.message ?? "", /issues\/500/);
+  });
+
+  test("a line that doesn't read link, story and by story, in that form, is a finding", async () => {
+    const malformed = [
+      "- story 1: by story 1",
+      line("story 1 by story 1"),
+      line("story one: by story 1"),
+      line("story 1: by 1"),
+      line("story 0: by story 1"),
+      `- See [A landed spec](${issue}) story 1: by story 1`,
+    ];
+    const result = await supersedes(malformed, [
+      oldRow(1),
+      oldRow(2),
+      oldRow(3),
+    ]);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      findings(result),
+      malformed.map(() => ["supersedes-line", newSpecPath, undefined]),
+    );
+  });
+});
+
+function withSupersedes(spec: string, lines: string[]): string {
+  if (lines.length === 0) return spec;
+  return spec.replace(
+    "## Implementation Decisions",
+    `## Supersedes\n\n${lines.join("\n")}\n\n## Implementation Decisions`,
+  );
+}

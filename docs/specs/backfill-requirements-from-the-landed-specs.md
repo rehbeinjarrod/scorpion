@@ -128,6 +128,10 @@ Decided in [Backfill requirements that the landed specs slice](https://github.co
 54. As the operator, I want every landed spec, including any that lands before this PR, to gain `requirements:` links to each requirement it delivers part of, and to lose the sentence "It names no requirements.", so that the build is traced.
 55. As the operator, I want to approve the backfill's wording, classification and spec links by reviewing this PR, and to move each record to `approved` in a later PR of my own, so that approval stays a status-only change.
 
+## Supersedes
+
+- [Spec lifecycle: specs land when built, spec review and closure](https://github.com/rehbeinjarrod/scorpion/issues/32) story 15: by story 35
+
 ## Implementation Decisions
 
 - **Two schemas, one lifecycle.** `src/schemas/requirement.ts` and `src/schemas/business-rule.ts` are strict objects, with `superRefine` for the conditional rules: category by level, quality by category, `superseded-by` by status, and a constraint's source. Their JSON Schemas are generated, with `if`/`then` where JSON Schema can say it, as the ADR schema does.
