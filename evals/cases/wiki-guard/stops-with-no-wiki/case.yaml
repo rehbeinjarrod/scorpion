@@ -1,5 +1,6 @@
 schema_version: "1.1"
 name: stops-with-no-wiki
+tags: [spec:composable-skills, story:25b]
 description: >-
   As in a clone of the repo, there is no wiki: docs/research holds only dashboard.base, one of the two files git tracks there. Asked to queue a source under the guard, the model calls the guard, says there is no wiki here and stops, writing nothing under docs/ and offering no wiki elsewhere.
 context:

@@ -28,6 +28,7 @@
       "date": "2026-12-18",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50212801790"
     },
+    "evals/cases/review-ledger/opens-an-unpinned-row-as-an-issue": null,
     "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces": {
       "hash": "e6b43bb3a0ec64670f169dfa2a8533848dd7fe7b70982b901a2b65bf83467245",
       "model": "claude-sonnet-5-5",
@@ -41,6 +42,7 @@
       "date": "2026-12-18",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50212801790"
     },
+    "evals/cases/review-ledger/skips-a-superseded-row": null,
     "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec": {
       "hash": "ff5defbb93b2c244c78aa46991b0ea3dfa6871e9024c19749b420479b2bc4923",
       "model": "claude-sonnet-5-5",
@@ -327,19 +329,6 @@
       "date": "2026-12-18",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50225392886"
     },
-    "evals/cases/wiki-ingest/no-objective-no-project": {
-      "hash": "0ae7e64c6c372886dd871cd1d0a8a8d1eb02a88d81b3008fb8ff871f2594fe17",
-      "model": "claude-sonnet-5-5",
-      "judgeModel": "claude-sonnet-5-5",
-      "cliVersion": "2.1.337",
-      "runs": 3,
-      "passes": 3,
-      "verdict": "pass",
-      "score": 1,
-      "costUsd": 0.49419150000000006,
-      "date": "2026-12-18",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50225392886"
-    },
     "evals/cases/wiki-ingest/no-new-material": {
       "hash": "16b937b280fc40736cf0cfab6b2e6d756eeaa63b0ae4a8b7bc3c439c3f7889b5",
       "model": "claude-sonnet-5-5",
@@ -350,6 +339,19 @@
       "verdict": "pass",
       "score": 1,
       "costUsd": 0.3415254,
+      "date": "2026-12-18",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50225392886"
+    },
+    "evals/cases/wiki-ingest/no-objective-no-project": {
+      "hash": "0ae7e64c6c372886dd871cd1d0a8a8d1eb02a88d81b3008fb8ff871f2594fe17",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.49419150000000006,
       "date": "2026-12-18",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50225392886"
     },

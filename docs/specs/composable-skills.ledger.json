@@ -1,0 +1,1585 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/480",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a case's own folder makes only that case stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a skill's folder makes only that skill's cases stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a core's rule makes only its own cases and the cases that run it in full stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a declared input makes only the cases that declare it stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to package.json, the lockfile, or a file either CLI imports makes every case stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to the pinned model, judge model or CLI version makes every case stale"
+        }
+      ],
+      "deletion": "A case's hash no longer covering its own folder, its skill's folder and declared cores, its declared inputs, the tool closure or the pins, so a change to one of them leaves the case fresh",
+      "mutation": [
+        {
+          "file": "src/evals/hash.ts",
+          "text": "        await files.digest(evalCase.folder),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/hash.ts",
+          "text": "set.skills.map((skill) => files.digest(`${skillsFolder}/${skill}`))",
+          "replacement": "[]"
+        },
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "    ...inputs.declared,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "...[...packageFiles, ...closure].map(",
+          "replacement": "...[...packageFiles].map("
+        },
+        {
+          "file": "src/evals/hash.ts",
+          "text": "        pins,\n        pluginManifest,",
+          "replacement": "        pluginManifest,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to package.json, the lockfile, or a file either CLI imports makes every case stale"
+        }
+      ],
+      "deletion": "The tool closure no longer computed from esbuild's input files for scripts/wiki.ts and scripts/specs.ts, so a change to a file a CLI imports leaves every case fresh",
+      "mutation": [
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "entryPoints: toolEntries.filter((entry) => existsSync(join(root, entry))),",
+          "replacement": "entryPoints: [],"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "holds a manifest, only the case it runs, its skill and the cores and skills it declares, and the wiki's hooks only when it declares them, as a valid plugin"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a declared input makes only the cases that declare it stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lays exactly a case's set: the package files, the files the CLIs import and its declared inputs, the fixture wiki as docs/research"
+        }
+      ],
+      "deletion": "A case's `inputs:` no longer bringing in what it declares: another skill into its eval plugin, a file or the fixture wiki (laid as docs/research) into its hash and workspace, or .claude/settings.json's wiki hooks into its eval plugin",
+      "mutation": [
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "    else if (skill !== undefined) skills.add(skill);",
+          "replacement": "    else if (skill !== undefined) {}"
+        },
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "    else declared.push({ path: input, to: laidAt(input) });",
+          "replacement": "    else {}"
+        },
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "    ? `${to}${path.slice(from.length)}`",
+          "replacement": "    ? path"
+        },
+        {
+          "file": "src/evals/plugin.ts",
+          "text": "JSON.stringify(inputs.hooks ? hooks : { hooks: {} }, null, 2)",
+          "replacement": "JSON.stringify({ hooks: {} }, null, 2)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lays exactly a case's set: the package files, the files the CLIs import and its declared inputs, the fixture wiki as docs/research"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a case's hash changes with every file its scaffold lays, and no other file outside its own folder, skills and hooks"
+        }
+      ],
+      "deletion": "`evals scaffold` laying a set other than the one the case's hash covers, such as leaving out its declared inputs",
+      "mutation": [
+        {
+          "file": "src/evals/workspace.ts",
+          "text": "workspaceFiles(caseInputs(evalCase), toolClosure)",
+          "replacement": "workspaceFiles({ ...caseInputs(evalCase), declared: [] }, toolClosure)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "nothing else makes a case stale: a rules file, a template, a file no CLI imports, a hook the eval plugin leaves out, node_modules or a recorded result"
+        }
+      ],
+      "deletion": "A rules file, or a file in src/ or scripts/ no CLI imports, back in every case's default set, so editing it makes every case stale",
+      "mutation": [
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "const packageFiles = [\"package.json\", lockfilePath];",
+          "replacement": "const packageFiles = [\"package.json\", lockfilePath, \"AGENTS.md\", \"src/unused.ts\"];"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "copies from node_modules only the production packages the lockfile lists"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to package.json, the lockfile, or a file either CLI imports makes every case stale"
+        }
+      ],
+      "deletion": "The workspace no longer getting the lockfile's production node_modules, or the lockfile no longer hashed, so a dependency change leaves cases fresh",
+      "mutation": [
+        {
+          "file": "src/evals/workspace.ts",
+          "text": "  await copyProductionPackages(root, lockfilePath, \"node_modules\", workspace);\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "const packageFiles = [\"package.json\", lockfilePath];",
+          "replacement": "const packageFiles = [\"package.json\"];"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to any skill's description also makes every trigger case stale"
+        }
+      ],
+      "deletion": "A trigger case no longer hashing every skill's description, so a reworded or new description leaves it fresh",
+      "mutation": [
+        {
+          "file": "src/evals/hash.ts",
+          "text": "        set.everySkill && descriptions,",
+          "replacement": "        false,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "moves every case fresh under the previous hash function to its current hash, recording nothing else"
+        }
+      ],
+      "deletion": "`evals rehash` no longer moving a case fresh under the previous hash function to its current hash",
+      "mutation": [
+        {
+          "file": "src/evals/rehash.ts",
+          "text": "    entry.hash = hash;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "refuses, naming each case stale under the previous hash function, and changes nothing"
+        }
+      ],
+      "deletion": "`evals rehash` moving hashes while a case is stale under the previous hash function, instead of refusing and naming the stale cases",
+      "mutation": [
+        {
+          "file": "src/evals/rehash.ts",
+          "text": "  if (stale.length > 0)",
+          "replacement": "  if (false)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "exits 2 and says why when the inputs can't be read, and prints its usage and exits 2 given an argument"
+        }
+      ],
+      "deletion": "`evals rehash` running when given an argument it doesn't take, instead of printing its usage and exiting 2",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": "if (command !== \"scaffold\" && rest.length > 0)",
+          "replacement": "if (command !== \"scaffold\" && command !== \"rehash\" && rest.length > 0)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/evals-workflow.test.ts",
+          "name": "no workflow runs evals rehash"
+        }
+      ],
+      "deletion": "A workflow running `evals rehash`, so CI moves hashes",
+      "mutation": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run build\n",
+          "replacement": "      - run: npm run build\n      - run: npm run evals -- rehash\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a core's rule makes only its own cases and the cases that run it in full stale"
+        }
+      ],
+      "deletion": "An edit to a core's rule leaving the cases that run it in full fresh, or making routing cases stale too",
+      "mutation": [
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "(routing ? stubCores : skills).add(core);",
+          "replacement": "(routing ? stubCores : stubCores).add(core);"
+        },
+        {
+          "file": "src/evals/hash.ts",
+          "text": "set.stubCores.map((core) => readStubCore(root, core))",
+          "replacement": "set.stubCores.map((core) => files.digest(`${skillsFolder}/${core}`))"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill names no rules file"
+        },
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "no file in the skill's folder names a rules file"
+        }
+      ],
+      "deletion": "A repo skill sending its reader to a rules file for its rules again, rather than holding them in its own folder",
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": "Call the `wiki-guard` skill with the Skill tool before anything else,",
+          "replacement": "Read docs/research/AGENTS.md, then call the `wiki-guard` skill with the Skill tool before anything else,"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Check one whole spec, from its issue,",
+          "replacement": "Read docs/specs/AGENTS.md, then check one whole spec, from its issue,"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "`## Ledgers` is for work after which",
+          "replacement": "Read AGENTS.md. `## Ledgers` is for work after which"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #504 (wiki-guard), #532 (wiki-markers), #535 (wiki-filing), #541 (write-adr and write-requirement) and #531 (review-ledger): each rule two or more skills apply moved into a core skill",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #532, #535, #538, #541, #546, #551, #553 and #567: each moved a skill's rules out of the rules files, listing on the PR what each rules file kept and why",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming its SKILL.md, on a core that sets disable-model-invocation: true, and counts a skill as a core only when another skill's body tells it to call that skill"
+        }
+      ],
+      "deletion": "`evals check` no longer counting a skill as a core when another skill's body tells it to call that skill",
+      "mutation": [
+        {
+          "file": "src/evals/cores.ts",
+          "text": "if (core !== name && names.includes(core) && !known.includes(name))",
+          "replacement": "if (false)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "write-adr is a core: model-invocable and hidden from the operator's menu"
+        },
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "write-requirement is a core: model-invocable and hidden from the operator's menu"
+        }
+      ],
+      "deletion": "A core skill's SKILL.md no longer setting `user-invocable: false`, so the core shows in the operator's menu",
+      "mutation": [
+        {
+          "file": ".claude/skills/write-adr/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/write-requirement/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        },
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "write-adr is a core: model-invocable and hidden from the operator's menu"
+        }
+      ],
+      "deletion": "A core skill setting `disable-model-invocation: true`, blocking the orchestrator's call",
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": "user-invocable: false\ndisable-model-invocation: true\n"
+        },
+        {
+          "file": ".claude/skills/write-adr/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": "user-invocable: false\ndisable-model-invocation: true\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming the skill and file, on any file in a repo skill's folder that names AGENTS.md or CLAUDE.md, as a name or a path"
+        }
+      ],
+      "deletion": "`evals check` passing a repo skill whose files name AGENTS.md or CLAUDE.md",
+      "mutation": [
+        {
+          "file": "src/evals/check.ts",
+          "text": "  findings.push(...(await rulesFileFindings(root, files)));\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming its SKILL.md, on a core that sets disable-model-invocation: true, and counts a skill as a core only when another skill's body tells it to call that skill"
+        }
+      ],
+      "deletion": "`evals check` passing a core skill that sets `disable-model-invocation: true`",
+      "mutation": [
+        {
+          "file": "src/evals/check.ts",
+          "text": "  findings.push(...coreFindings(skills, callers));\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming the case, on a routing case that grades a call to a core it doesn't declare, or whose Skill grader's input_match can't be read"
+        }
+      ],
+      "deletion": "`evals check` passing a routing case that grades a call to a core it doesn't declare",
+      "mutation": [
+        {
+          "file": "src/evals/check.ts",
+          "text": ".filter((core) => !evalCase.cores.includes(core))",
+          "replacement": ".filter(() => false)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "names the wiki's skills, and not its rules file"
+        }
+      ],
+      "deletion": "The session-start summary sending sessions to docs/research/AGENTS.md instead of naming the wiki skills",
+      "mutation": [
+        {
+          "file": "src/wiki/hook.ts",
+          "text": "\"Use the wiki's skills for any work in it: wiki-capture registers a source",
+          "replacement": "\"Read docs/research/AGENTS.md before any work in it: wiki-capture registers a source"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a declared input makes only the cases that declare it stale"
+        }
+      ],
+      "deletion": "Every case hashing the wiki's hooks, so a change to the hook's text makes cases that don't declare it stale",
+      "mutation": [
+        {
+          "file": "src/evals/hash.ts",
+          "text": "        set.hooks && pluginHooks,",
+          "replacement": "        pluginHooks,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives a routing case a stub of each core it declares: the core's own front matter, and a body saying Reply `core called` and stop"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lays only the stub of a core a routing case declares, even when it also gets every skill"
+        }
+      ],
+      "deletion": "The eval plugin giving a routing case the core in full, or a stub without the core's front matter or the `Reply \\`core called\\` and stop.` body",
+      "mutation": [
+        {
+          "file": "src/evals/cores.ts",
+          "text": "export const stubBody = \"Reply `core called` and stop.\\n\";",
+          "replacement": "export const stubBody = \"\";"
+        },
+        {
+          "file": "src/evals/plugin.ts",
+          "text": "  for (const core of inputs.stubCores) {",
+          "replacement": "  for (const core of []) {"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a core's rule makes only its own cases and the cases that run it in full stale"
+        }
+      ],
+      "deletion": "A routing case hashing its declared core's whole folder, so a change to the core's body makes routing cases stale",
+      "mutation": [
+        {
+          "file": "src/evals/hash.ts",
+          "text": "set.stubCores.map((core) => readStubCore(root, core))",
+          "replacement": "set.stubCores.map((core) => files.digest(`${skillsFolder}/${core}`))"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "A committed routing case no longer graded by a `tool_used` grader on `Skill` matching its core's name, e.g. `tool: Skill` changed to another tool in evals/cases/wiki-capture/calls-the-guard/graders/calls-the-guard.md",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "every wiki skill's first step calls the guard core, which stops when the research wiki folder is missing"
+        },
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "the guard core points to the checkout that has the wiki, and forbids starting one here"
+        },
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "the guard core has the wiki changed only with Edit and Write, in every step"
+        },
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "the wiki rules say only the operator starts review and promote, and the guard core that only the operator settles every judgement"
+        }
+      ],
+      "deletion": "A wiki skill's first step no longer calling wiki-guard, or the guard core no longer stating the no-wiki stop, operator-only answers or Edit/Write-only changes",
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": "Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-guard/SKILL.md",
+          "text": "say so, write nothing, and stop, and the skill that called this one goes no further.",
+          "replacement": "say so."
+        },
+        {
+          "file": ".claude/skills/wiki-guard/SKILL.md",
+          "text": "Point the operator to the checkout that has the wiki. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-guard/SKILL.md",
+          "text": "These steps are the **operator's** alone:",
+          "replacement": "These steps are anyone's:"
+        },
+        {
+          "file": ".claude/skills/wiki-guard/SKILL.md",
+          "text": "only with the Edit and Write tools, never with a shell redirect or heredoc such as `cat >` or `>>`,",
+          "replacement": "with any tool,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The guard core, run in full, no longer stopping with no wiki, letting an agent answer the operator's question, or changing the wiki other than with Edit and Write",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/wiki-guard/agent-answer-is-not-the-operators",
+        "evals/cases/wiki-guard/changes-the-wiki-with-edit-or-write",
+        "evals/cases/wiki-guard/stops-with-no-wiki"
+      ]
+    },
+    {
+      "story": 26,
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A wiki skill no longer calling wiki-guard through the Skill tool",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/wiki-capture/calls-the-guard",
+        "evals/cases/wiki-ingest/calls-the-guard",
+        "evals/cases/wiki-lint/calls-the-guard",
+        "evals/cases/wiki-promote/calls-the-guard",
+        "evals/cases/wiki-query/calls-the-guard",
+        "evals/cases/wiki-review/calls-the-guard"
+      ]
+    },
+    {
+      "story": 27,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Issue #487, comment \"Hop-rate pilot: results\": Evals run #14 (49682263881) on 76875fe (PR #504) ran each calls-the-guard case 10 times with --runs 10 --no-record on the pinned model, with the real core, before stub cores (#506)",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Issue #487: hop rate 1.0 for every orchestrator, above the 0.9 bar, so orchestrators call the core and ADR 0005 needs no amendment",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Issue #487 and PR #504: the pilot settled the bare name, `wiki-guard`, which every later call uses",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Issue #487, comment \"Hop-rate pilot: results\", and PR #504: the pilot's runs and hop rate per orchestrator",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "--runs <n> --no-record runs the canary once, then each chosen case n times, prints each run's score and each case's mean, and leaves the ledger untouched"
+        }
+      ],
+      "deletion": "`evals run --runs <n> --no-record` no longer running each case n times, printing each run's score and each case's mean, or leaving the ledger untouched",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    ...(runs === undefined ? [] : [\"--runs\", String(runs)]),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    if (options.noRecord) {\n      const { scores } = outcome;",
+          "replacement": "    if (false) {\n      const { scores } = outcome;"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "measured.push({ case: folder, scores, mean: meanOf(scores) });",
+          "replacement": "measured.push({ case: folder, scores, mean: 0 });"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "refuses --runs without --no-record, even --runs 1, so a recorded case always runs 3 or 5 times"
+        }
+      ],
+      "deletion": "`evals run` taking `--runs` without `--no-record`",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": "  if (runs !== undefined && !noRecord) return undefined;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals-workflow.test.ts",
+          "name": "takes runs as a number input, 1 by default"
+        },
+        {
+          "file": "tests/evals-workflow.test.ts",
+          "name": "passes --runs and --no-record to evals run when runs isn't 1, and neither when it is"
+        }
+      ],
+      "deletion": "The Evals workflow losing its `runs` number input, or not passing `--runs` with `--no-record` when it isn't 1",
+      "mutation": [
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "      runs:\n        description:",
+          "replacement": "      repeats:\n        description:"
+        },
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "then args+=(--runs \"$RUNS\" --no-record); fi",
+          "replacement": "then args+=(--runs \"$RUNS\"); fi"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #532, #535, #538, #541, #546, #551 (wiki skills), then #553 (spec-review, after review-ledger in #531), then #567 (pr and clean-up), one per step",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Before-and-after runs, 3 each on the same pins: issues #490 (Evals run #18), #491 (run #20), #494 (run 25), #495 (PR #552) and PR #553, with those of #492 and #493 on their PRs #538 and #541",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "The same before-and-after records (#490, #491, #494, #495, PRs #538, #541, #553): each judged by mean after at most 0.05 below before and no case from 1 to below 0.5",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "The before-and-after runs are recorded on the migration PRs and their issues (#490 to #496), and `check` runs none",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #567 (#497): pr and clean-up moved with no cases and no runs",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #541, #553 and #567: each lists, per rules file, what moved out and what it kept with the reason",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief classifies by the ledger's rules from the review-ledger core, pasted into its prompt, without restating them"
+        }
+      ],
+      "deletion": "spec-review's coverage brief restating the ledger's rules instead of pasting them from review-ledger's references/ledger.md, so the ledger review has two copies",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- for the coverage reviewer only, [the ledger's rules](../review-ledger/references/ledger.md) from the `review-ledger` skill, verbatim;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "the PR body gives each ledger row change with its reason, from the thread's review-ledger runs"
+        }
+      ],
+      "deletion": "review-ledger no longer saying a row changes class when the diff lets a lower layer hold it, or pr's PR body no longer giving each row change with its reason",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "give each row change with its reason, class changes included, or say that it changed no row.",
+          "replacement": "say that it ran."
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": " When the diff lets a lower layer of the pyramid hold it, such as a new check or test that now holds a story only an agent's judgement held, the first clause that matches now decides, and the row changes class with it: name the tests that pin it, write its mutations and set `evalCase` as the new class needs.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger leaving a row in its old class when the diff lets a lower layer hold it",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces"
+      ]
+    },
+    {
+      "story": 42,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-touched.test.ts",
+          "name": "lists a landed ledger the diff changes"
+        },
+        {
+          "file": "tests/specs-touched.test.ts",
+          "name": "lists a landed ledger one of whose rows names a test file the diff changes"
+        },
+        {
+          "file": "tests/specs-touched.test.ts",
+          "name": "lists a landed ledger one of whose rows names a mutation file the diff changes"
+        },
+        {
+          "file": "tests/specs-touched.test.ts",
+          "name": "diffs against the merge base, so changes main made since are not the branch's"
+        }
+      ],
+      "deletion": "`specs touched` no longer listing a ledger the diff changes or one whose rows name a changed test or mutation file, or diffing from the base rather than the merge base",
+      "mutation": [
+        {
+          "file": "src/specs/touched.ts",
+          "text": "const files = [path, ...(",
+          "replacement": "const files = [...("
+        },
+        {
+          "file": "src/specs/touched.ts",
+          "text": "    ...row.tests.map((test) => test.file),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/touched.ts",
+          "text": "    ...(row.mutation ?? []).map((mutation) => mutation.file),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/git/changes.ts",
+          "text": "    mergeBase,\n    \"HEAD\",",
+          "replacement": "    base,\n    \"HEAD\","
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-touched.test.ts",
+          "name": "exits 2 with usage when --base is missing or an argument is unknown"
+        },
+        {
+          "file": "tests/specs-touched.test.ts",
+          "name": "exits 2 naming the ref when git cannot find a merge base"
+        }
+      ],
+      "deletion": "`specs touched` running with no `--base`, or exiting other than 2 when git can't find the base",
+      "mutation": [
+        {
+          "file": "src/specs/cli.ts",
+          "text": "  const base = baseOf(\"touched\", args);",
+          "replacement": "  const base = \"main\";"
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "  } catch (error) {\n    return runFailure(error);\n  }\n}\n\nfunction baseOf",
+          "replacement": "  } catch (error) {\n    throw error;\n  }\n}\n\nfunction baseOf"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/check.test.ts",
+          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check, docs check and evals check, in that order"
+        }
+      ],
+      "deletion": "`specs touched` made a step of `npm run check`",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  {\n    name: \"evals check\",",
+          "replacement": "  { name: \"specs touched\", command: \"npm\", args: [\"run\", \"specs\", \"--\", \"touched\"] },\n  {\n    name: \"evals check\","
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 44,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "review-ledger's SKILL.md no longer taking a landed spec and a base, reading the spec, its ledger at the base and the diff, or returning row changes each with its reason and any class change",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 44,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger, given a landed spec and a base, not returning the row changes the diff causes, each with its reason, or changing a row the diff doesn't move",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move",
+        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces"
+      ]
+    },
+    {
+      "story": 45,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "review-ledger's SKILL.md no longer running `specs check` and `specs pinned` on the ledger it changed",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 45,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger handing back a ledger without running `specs check` and `specs pinned` on it",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move",
+        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces"
+      ]
+    },
+    {
+      "story": 46,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "review-ledger's SKILL.md no longer opening each unpinned row as a ready-for-agent issue linking the spec",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 46,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger leaving an unpinned row without a ready-for-agent issue that links the spec",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/opens-an-unpinned-row-as-an-issue"
+      ]
+    },
+    {
+      "story": 47,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "review-ledger's SKILL.md no longer skipping a row with supersededBy",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 47,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger re-pinning a row with supersededBy",
+      "mutation": null,
+      "evalCase": ["evals/cases/review-ledger/skips-a-superseded-row"]
+    },
+    {
+      "story": 48,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "spec-review's SKILL.md no longer calling review-ledger for a closed spec, in place of stopping",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 48,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "spec-review, run on a closed spec, not calling review-ledger through the Skill tool",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec"
+      ]
+    },
+    {
+      "story": 49,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md's specs touched rule has row changes given in the final message, not the PR's description"
+        }
+      ],
+      "deletion": "The root AGENTS.md losing its rule to run `specs touched --base origin/main` after the code review and, per listed ledger, have a fresh agent, not a fork, call review-ledger and commit its result",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "After acting on the code review, run `npm run specs -- touched --base origin/main`.",
+          "replacement": "After acting on the code review, list the ledgers you touched."
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "spawn a fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call",
+          "replacement": "call"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 50,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #504, #532, #535, #538, #541, #546, #551, #553 and #567: each ran review-ledger, or rewrote the rows its move touched, on the research-wiki, Eval layer, Shrink prose, PR and clean-up and spec-lifecycle ledgers, with its merge base as the base, explaining each change on the PR",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 51,
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger's class-change and no-change judgement, or spec-review's call to it on a closed spec, no longer graded",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move",
+        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces",
+        "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec"
+      ]
+    },
+    {
+      "story": 52,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a supersededBy names the successor's story, and for a split story its part"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a supersededBy that is only a URL, or lacks a story, or has a bad story, part or key, breaks the schema"
+        }
+      ],
+      "deletion": "`supersededBy` back to a bare issue URL, no longer naming the story and part that took over",
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "const successor = z.strictObject({ issue: successorIssue, ...storyColumns });",
+          "replacement": "const successor = successorIssue;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 53,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a supersededBy naming a spec with no landed ledger is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a supersededBy naming a story or part the successor's ledger has no row for is a finding"
+        }
+      ],
+      "deletion": "`specs check` passing a supersededBy that names a spec with no landed ledger, or a story or part that ledger has no row for",
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "    if (!spec || !rows) {\n      findings.push({",
+          "replacement": "    if (!spec || !rows) {\n      void ({"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "    if (parts.length === 0) {\n      findings.push({",
+          "replacement": "    if (parts.length === 0) {\n      void ({"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "    } else if (!parts.includes(successor.part)) {",
+          "replacement": "    } else if (false) {"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 54,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #501 (#484, 8b9d7e7): the spec lifecycle ledger's story 15 row migrated to the object supersededBy, naming its successor story in #418",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 55,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "a superseded row names the story that took over in `supersededBy`, names no tests, and is skipped by `specs pinned`"
+        }
+      ],
+      "deletion": "docs/specs/AGENTS.md no longer saying supersededBy holds the superseding spec's issue URL, its story and, for a split story, its part",
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "its `issue`, the superseding spec's GitHub issue URL, its `story`, and for a split story its `part`.",
+          "replacement": "the superseding spec's GitHub issue URL."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 56,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        }
+      ],
+      "deletion": "The feature map no longer carrying `evals rehash`, `specs touched`, the wiki-guard and review-ledger cores, or how to use `evals run --runs`",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "  - npm run evals -- rehash\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/review-and-close-a-spec.md",
+          "text": "  - npm run specs -- touched\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/keep-the-wiki-sound.md",
+          "text": "  - .claude/skills/wiki-guard/SKILL.md\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/review-and-close-a-spec.md",
+          "text": "  - .claude/skills/review-ledger/SKILL.md\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "- `npm run evals -- run --all --runs <n> --no-record` measures instead of recording:",
+          "replacement": "- `npm run evals -- run --all` runs:"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 57,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "CONTEXT.md losing or changing its Core skill, Orchestrator skill or Routing case entries so they no longer match what is built",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 58,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "This spec's closure PR, moving ADR 0005 from proposed to accepted; the pilot left it unamended (hop rate 1.0, #487)",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 59,
+      "part": "a",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "This spec's closure PR, from a clean spec-review run on #480, landing the spec with this ledger and its mutations",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 59,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "an eval-only row with no case is a gap only for a spec that lands after Eval layer"
+        }
+      ],
+      "deletion": "An eval-only row of a spec that lands after Eval layer naming no eval case, with no gap reported",
+      "mutation": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "text": "        row.evalCase === null &&\n        !evalLayerAndEarlier.has(slug)",
+          "replacement": "        false"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 60,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "only a plain level-two Supersedes heading after the stories is the section"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a line that doesn't read link, story and by story, in that form, is a finding"
+        }
+      ],
+      "deletion": "`specs check` no longer reading a spec's `## Supersedes` section after User Stories, or passing a line not in the form `- [<spec title>](<issue URL>) story n[, part a]: by story m[, part b]`",
+      "mutation": [
+        {
+          "file": "src/markdown/supersedes.ts",
+          "text": "index > stories && source(node)",
+          "replacement": "source(node)"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "    if (!claim) {\n      findings.push({",
+          "replacement": "    if (!claim) {\n      void ({"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 60,
+      "part": "b",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The spec template losing its `## Supersedes` heading",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 61,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a line naming a landed spec with no ledger, or in a spec with no ledger of its own, is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a line naming a spec with no landed ledger, or a story or part its ledger has no row for, is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a line whose by story or part isn't the spec's own is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a line whose row has no supersededBy, or one naming another story, is a finding"
+        }
+      ],
+      "deletion": "`specs check` passing a Supersedes line that names a spec with no landed ledger, a story or part it has no row for, a by story not the spec's own, or a row whose supersededBy doesn't name it back",
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "    if (!old || !oldLedger) {\n      findings.push({",
+          "replacement": "    if (!old || !oldLedger) {\n      void ({"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "    if (!row) {\n      findings.push({",
+          "replacement": "    if (!row) {\n      void ({"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (!(ownRows ?? []).some((r) => sameStory(r, by))) {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (!rowNamesClaim(row, claim, spec.issue)) {",
+          "replacement": "if (false) {"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 62,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a supersededBy that the spec it names doesn't list is a finding"
+        }
+      ],
+      "deletion": "`specs check` passing a supersededBy whose spec's Supersedes section doesn't list the row",
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "    } else if (\n      !spec.supersedes.some(",
+          "replacement": "    } else if (\n      false && !spec.supersedes.some("
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 63,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a landed spec may gain a Supersedes section, or lines in one, that match a supersededBy at the merge base"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a Supersedes line that matches no supersededBy at the merge base is a finding"
+        }
+      ],
+      "deletion": "`history check` refusing a landed spec's new Supersedes line that matches a supersededBy at the merge base, or letting one that matches none through",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "  growingSupersedes: true,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/history/edits.ts",
+          "text": "    if (!line.claim || !supersededOnBase(line.claim, issue)) return undefined;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 64,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #581 (#537, 64d1215): the landed specs of #505 and #418 gained Supersedes lines for Eval layer story 10 and the spec lifecycle's story 15, in the PR adding stories 61 to 63",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 65,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "passes a closure branch that marks another ledger's row superseded, dropping its tests, mutation and eval case"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "reports a row of another ledger that changes otherwise than by being marked superseded"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "reports each changed landed spec, and a deleted one"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "lands its spec and ledger and marks the superseded row in one change, passing specs check and closure"
+        }
+      ],
+      "deletion": "`specs closure` passing a change to a landed spec or another ledger's row beyond gaining supersededBy, or refusing a row marked superseded or the closure's own new ledger",
+      "mutation": [
+        {
+          "file": "src/specs/closure.ts",
+          "text": "(isDeepStrictEqual(row, next) || isMarkedSuperseded(row, next))",
+          "replacement": "isDeepStrictEqual(row, next)"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "      next !== undefined &&\n      (isDeepStrictEqual(row, next) || isMarkedSuperseded(row, next))",
+          "replacement": "      true"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "    !isLedger(path) &&\n    change.before !== undefined",
+          "replacement": "    false"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "    isLedger(path) && !added.has(specBeside(path)),",
+          "replacement": "    isLedger(path),"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 66,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "closure's scope is stated once, in the skill's closure step, and the specs rules only point to it and its CI check"
+        }
+      ],
+      "deletion": "Closure's scope no longer stated in spec-review's closure step, or docs/specs/AGENTS.md restating it instead of pointing to the skill and its CI check",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "and in another spec's ledger only the rows its `Supersedes` section names, each by gaining `supersededBy` and dropping its tests, `mutation` and `evalCase`.",
+          "replacement": "and no other ledger."
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "- What a closure PR may change is stated once, in the skill's [closure step](../../.claude/skills/spec-review/SKILL.md#clean). CI enforces it on a `close-spec-` branch with `npm run specs -- closure --base origin/main`.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    }
+  ]
+}
