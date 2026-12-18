@@ -260,8 +260,8 @@ describe("the wiki-ingest skill, its cores and the rules' Ingest section", () =>
       /Run one ingest at a time, because the index and log are shared\./,
     );
     assert.match(
-      section(rules(), "### Capture"),
-      /A research agent running in the background only captures; the session that started it ingests each report as it lands\./,
+      read(".claude/skills/wiki-capture/SKILL.md"),
+      /A research agent running in the background only captures: when you start one, its prompt has it capture its report with this skill and stop there\. The session that started it ingests each report as it lands, with the `wiki-ingest` skill\./,
     );
     assert.match(
       skill(),

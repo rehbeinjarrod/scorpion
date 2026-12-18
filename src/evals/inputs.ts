@@ -14,6 +14,12 @@ export const lockfilePath = "package-lock.json";
 
 const packageFiles = ["package.json", lockfilePath];
 
+const rulesFile = /\b(?:AGENTS|CLAUDE)\.md\b/g;
+
+export function rulesFilesNamed(text: string): string[] {
+  return [...new Set(text.match(rulesFile))].sort();
+}
+
 export const triggerTag = "trigger";
 
 export const routingTag = "routing";

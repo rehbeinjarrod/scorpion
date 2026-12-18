@@ -9,6 +9,8 @@ Capture is the only way into the wiki's sources folder. It registers a source: i
 
 Besides the Edit and Write tools, only the `mv` moves step 2 names change sources, the index and the log.
 
+A research agent running in the background only captures: when you start one, its prompt has it capture its report with this skill and stop there. The session that started it ingests each report as it lands, with the `wiki-ingest` skill.
+
 ## 1. Find the wiki
 
 Call the `wiki-guard` skill with the Skill tool before anything else, and follow it: it stops here when there is no wiki, and its other rules hold in every step below.

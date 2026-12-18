@@ -881,7 +881,7 @@
           "name": "ingests run one at a time, and background research agents only capture"
         }
       ],
-      "deletion": "Deleting the wiki rules' or the ingest skill's one-ingest-at-a-time rule, or the wiki rules' line that background research agents only capture",
+      "deletion": "Deleting the wiki rules' or the ingest skill's one-ingest-at-a-time rule, or the capture skill's line that background research agents only capture",
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
@@ -889,8 +889,8 @@
           "replacement": ""
         },
         {
-          "file": "docs/research/AGENTS.md",
-          "text": " A research agent running in the background only captures; the session that started it ingests each report as it lands.",
+          "file": ".claude/skills/wiki-capture/SKILL.md",
+          "text": "A research agent running in the background only captures: when you start one, its prompt has it capture its report with this skill and stop there. The session that started it ingests each report as it lands, with the `wiki-ingest` skill.",
           "replacement": ""
         },
         {

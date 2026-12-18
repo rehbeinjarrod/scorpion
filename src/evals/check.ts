@@ -1,5 +1,5 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
-import { isAbsolute, join, normalize } from "node:path";
+import { basename, isAbsolute, join, normalize } from "node:path";
 import * as z from "zod";
 import { GitError } from "../git/run.ts";
 import {
@@ -16,10 +16,12 @@ import {
   readIfPresent,
   readJson,
   reasonOf,
+  subfolders,
 } from "./files.ts";
 import { caseHashes, type HashedCase, type SharedInputs } from "./hash.ts";
 import {
   routingTag,
+  rulesFilesNamed,
   skillOfInput,
   skillsFolder,
   toolClosure,
@@ -193,6 +195,13 @@ function declarationFindings(evalCase: EvalCase, files: RepoFiles): Finding[] {
         path,
         message: `declares input ${input}, which names no file git sees`,
       });
+    else
+      for (const file of files.under(input))
+        if (rulesFilesNamed(basename(file)).length > 0)
+          findings.push({
+            path,
+            message: `declares input ${input}, which lays the rules file ${file}: a case's run never depends on a rules file`,
+          });
   }
   for (const core of evalCase.cores)
     if (core.includes("/") || !files.holds(`${skillsFolder}/${core}/SKILL.md`))
@@ -297,6 +306,40 @@ function coreFindings(
   });
 }
 
+async function rulesFileFindings(root: string): Promise<Finding[]> {
+  const findings: Finding[] = [];
+  for (const skill of await subfolders(join(root, skillsFolder))) {
+    const folder = join(root, skillsFolder, skill);
+    const entries = await readdir(folder, {
+      recursive: true,
+      withFileTypes: true,
+    });
+    const files = entries
+      .filter((entry) => entry.isFile())
+      .map((entry) =>
+        join(entry.parentPath, entry.name).slice(folder.length + 1),
+      )
+      .sort();
+    for (const file of files) {
+      const path = `${skillsFolder}/${skill}/${file}`;
+      const named = rulesFilesNamed(basename(file));
+      const names = rulesFilesNamed(await readFile(join(folder, file), "utf8"));
+      const why =
+        named.length > 0
+          ? `is named ${named.join(" and ")}, a rules file`
+          : names.length > 0
+            ? `names ${names.join(" and ")}, ${names.length > 1 ? "rules files" : "a rules file"}`
+            : undefined;
+      if (why !== undefined)
+        findings.push({
+          path,
+          message: `is in the repo skill ${skill}, but ${why}: a skill states its rules in its own files, never in a rules file`,
+        });
+    }
+  }
+  return findings;
+}
+
 function runsFindings(
   ledger: EvalLedger,
   cases: readonly EvalCase[],
@@ -380,6 +423,7 @@ export async function evalState(
   findings.push(...runsFindings(ledger, cases));
   findings.push(...verdictFindings(ledger));
   findings.push(...coreFindings(skills, callers));
+  findings.push(...(await rulesFileFindings(root)));
   return {
     readable: true,
     findings,
