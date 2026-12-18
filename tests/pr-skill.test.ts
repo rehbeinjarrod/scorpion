@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { bullet, section as markdownSection } from "./helpers/markdown.ts";
+import { skillFiles } from "./helpers/skill-files.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const skill = () =>
@@ -242,7 +243,7 @@ describe("raising the PR with the pr skill", () => {
     assert.match(open, /^## Stale evals$/m);
     assert.match(
       open,
-      /When it needs either section below, `## Survivors` or `## Stale evals`, add or update it, and remove one it no longer needs\./,
+      /When it needs any section below, `## Ledgers`, `## Survivors` or `## Stale evals`, add or update it, and remove one it no longer needs\./,
     );
     assert.match(
       open,
@@ -252,6 +253,24 @@ describe("raising the PR with the pr skill", () => {
     assert.match(
       open,
       /When it exits 2, say in the section that the stale cases couldn't be listed, and why\./,
+    );
+  });
+
+  test("the PR body gives each ledger row change with its reason, from the thread's review-ledger runs", () => {
+    const open = pr();
+
+    assert.match(open, /^## Ledgers$/m);
+    assert.match(
+      open,
+      /`## Ledgers` is for work after which `npm run specs -- touched` listed a ledger; leave it out otherwise\./,
+    );
+    assert.match(
+      open,
+      /Fill it from what the thread says about each `review-ledger` run: name each ledger, and give each row change with its reason, class changes included, or say that it changed no row\./,
+    );
+    assert.match(
+      open,
+      /Say so when the thread has no run for a listed ledger; don't make one up\./,
     );
   });
 
@@ -312,4 +331,12 @@ describe("raising the PR with the pr skill", () => {
       /gh pr (checks|merge)|gh run watch|set_auto_merge/,
     );
   });
+});
+
+test("no file in the skill's folder names a rules file", () => {
+  const files = skillFiles("pr");
+
+  assert.ok(files.length > 0);
+  for (const { path, text } of files)
+    assert.doesNotMatch(text, /AGENTS\.md|CLAUDE\.md/, path);
 });

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { bullet, section as markdownSection } from "./helpers/markdown.ts";
+import { skillFiles } from "./helpers/skill-files.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const skill = () =>
@@ -294,4 +295,12 @@ describe("finishing the clean-up skill", () => {
       "## 8. Report",
     );
   });
+});
+
+test("no file in the skill's folder names a rules file", () => {
+  const files = skillFiles("clean-up");
+
+  assert.ok(files.length > 0);
+  for (const { path, text } of files)
+    assert.doesNotMatch(text, /AGENTS\.md|CLAUDE\.md/, path);
 });

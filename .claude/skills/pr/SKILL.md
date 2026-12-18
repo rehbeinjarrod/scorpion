@@ -75,7 +75,7 @@ Done when `git rev-parse HEAD @{u}` prints one commit twice.
 
 ## 5. Open the PR
 
-When step 2 found an open PR for the branch, reuse it: when its body lacks `Closes #N`, add that line with `gh pr edit` and keep the rest of the body. When it needs either section below, `## Survivors` or `## Stale evals`, add or update it, and remove one it no longer needs.
+When step 2 found an open PR for the branch, reuse it: when its body lacks `Closes #N`, add that line with `gh pr edit` and keep the rest of the body. When it needs any section below, `## Ledgers`, `## Survivors` or `## Stale evals`, add or update it, and remove one it no longer needs.
 
 Otherwise open one, titled with what the change does:
 
@@ -96,6 +96,10 @@ Closes #N. Part of #<parent spec> (<the stories it covers>).
 
 <What was run, and what it showed.>
 
+## Ledgers
+
+<Each ledger `review-ledger` re-reviewed, with each row change and its reason.>
+
 ## Survivors
 
 <The survivors that remain, each with its reason, and those killed or simplified away.>
@@ -106,6 +110,8 @@ Closes #N. Part of #<parent spec> (<the stories it covers>).
 ```
 
 Leave out the "Part of" sentence when the ticket has no parent spec. `Closes` names the ticket alone, never the parent spec.
+
+`## Ledgers` is for work after which `npm run specs -- touched` listed a ledger; leave it out otherwise. Fill it from what the thread says about each `review-ledger` run: name each ledger, and give each row change with its reason, class changes included, or say that it changed no row. Say so when the thread has no run for a listed ledger; don't make one up.
 
 `## Survivors` is for work that changed `src/` outside `src/schemas/`; leave it out otherwise. Fill it from what the thread says about the implement's one `mutate` run:
 
