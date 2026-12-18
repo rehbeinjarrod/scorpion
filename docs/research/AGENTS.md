@@ -23,14 +23,14 @@ The wiki doesn't track the build. No build step starts a wiki operation: writing
 
 ## Sources
 
-A source is a **report** (written by a research agent, started from [the research report template](../templates/docs/research-report.md)) or a **clipping** (captured from the web, usually with Obsidian Web Clipper and [its research clipping template](../templates/docs/research-clipping-clipper.json)). Name it `raw/YYYY-MM-DD-kebab-title.md`, dated the day it was captured.
+A source is a **report** (written by a research agent, started from [the research report template](../templates/docs/research-report.md)) or a **clipping** (captured from the web, usually with Obsidian Web Clipper and [its research clipping template](../templates/docs/research-clipping-clipper.json)). Name it `raw/YYYY-MM-DD-kebab-title.md`: a source capture writes is dated the day it was captured, and a Web Clipper file keeps the day it was clipped.
 
 Its front matter follows the source schema ([src/schemas/wiki-source.ts](../../src/schemas/wiki-source.ts), generated to [schemas/wiki-source.schema.json](../../schemas/wiki-source.schema.json)):
 
 | Property | Holds |
 |---|---|
 | `type` | `report` or `clipping` |
-| `captured` | The date it was captured |
+| `captured` | The date in its file name |
 | `agent` | Reports only: the research agent that wrote it |
 | `url` | Clippings only: where it was captured from |
 | `author`, `published` | Who wrote it and when it was published, where known |
