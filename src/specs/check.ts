@@ -52,7 +52,14 @@ type SupersedesFinding = WholeFileFinding<
   | "supersedes-unmatched"
 >;
 
-type ClosureFinding = WholeFileFinding<"closure-path">;
+type ClosureFinding =
+  | WholeFileFinding<"closure-path" | "closure-landed-spec" | "closure-ledger">
+  | {
+      rule: "closure-ledger-row";
+      file: string;
+      property: string;
+      message: string;
+    };
 
 type WholeFileFinding<Rule> = {
   rule: Rule;

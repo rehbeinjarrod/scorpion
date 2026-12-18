@@ -73,12 +73,18 @@ Commands:
                         check: the weekly workflow runs it with --all.
   closure --base <ref>  Check a closure branch: diff HEAD against its merge
                         base with <ref> and report each changed path
-                        outside ${closureFolders.join(" and ")}. A file
-                        moved in from outside is reported by its old path. Prints
-                        JSON findings and exits 1 when there are any; exits
-                        2 when git fails, e.g. on an unknown ref. CI runs it
-                        with --base origin/main on a PR from a close-spec-
-                        branch.
+                        outside ${closureFolders.join(" and ")}, each
+                        changed or deleted file already in docs/specs/ but
+                        a ledger, such as a landed spec, and each change to
+                        a ledger other than one beside a spec the branch
+                        adds, unless it only marks rows superseded: rows
+                        compared one by one, each unchanged or gaining
+                        supersededBy with no tests and null mutation and
+                        evalCase. A file moved in from outside is reported
+                        by its old path. Prints JSON findings and exits 1
+                        when there are any; exits 2 when git fails, e.g. on
+                        an unknown ref. CI runs it with --base origin/main
+                        on a PR from a close-spec- branch.
   touched --base <ref>  List each ledger in ${defaultSpecsPath} that the diff
                         from HEAD's merge base with <ref> changes, or one of
                         whose rows names a test file or mutation file that

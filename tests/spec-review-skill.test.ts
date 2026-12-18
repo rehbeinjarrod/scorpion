@@ -200,11 +200,27 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     );
   });
 
-  test("closure's file check allows the spec's ledger", () => {
+  test("closure's file check allows the spec's ledger and the ledgers whose rows it marked superseded", () => {
     assert.match(
       section("#### Check"),
-      /must list only the new spec file, the spec's ledger and the accepted ADRs/,
+      /must list only the new spec file, the spec's ledger, the accepted ADRs and the ledgers whose rows you marked superseded\./,
     );
+  });
+
+  test("closure's scope is stated once, in the skill's closure step, and the specs rules only point to it and its CI check", () => {
+    assert.match(
+      section("### Clean"),
+      /touches nothing else: no landed spec, no requirement, nothing in the research wiki, and in another spec's ledger only the rows its `Supersedes` section names, each by gaining `supersededBy` and dropping its tests, `mutation` and `evalCase`\. CI enforces this on a `close-spec-` branch with `npm run specs -- closure --base origin\/main`\./,
+    );
+    const loop = markdownSection(
+      readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8"),
+      "## Spec review and closure",
+    );
+    assert.match(
+      loop,
+      /^- What a closure PR may change is stated once, in the skill's \[closure step\]\(\.\.\/\.\.\/\.claude\/skills\/spec-review\/SKILL\.md#clean\)\. CI enforces it on a `close-spec-` branch with `npm run specs -- closure --base origin\/main`\.$/m,
+    );
+    assert.doesNotMatch(loop, /docs\/architecture\/decisions/);
   });
 
   test("findings are grouped one sub-issue per spec subsection and axis, split when too big for one agent session", () => {

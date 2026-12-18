@@ -66,9 +66,9 @@ Spawn both reviewers in one message, as two `general-purpose` subagents, so they
 
 Keep the waived and open sub-issues out of both prompts: each reviewer judges the code alone, and step 5 sets its findings against the tracker.
 
-**Conformance brief**: "Judge the whole tree at this commit, not a diff, against the spec. The sub-issues and PRs point to where to look; the spec alone is the scope, and it is a slice of the requirements, so judge against the spec, not `docs/requirements/`. Landing the spec and accepting its ADRs are closure's work, after this review, so leave them out. A change made by a PR outside the pointers, such as a later spec's, answers to that spec; leave it out too. Report: (a) stories or decisions the spec asked for that are missing or partial; (b) behaviour traceable to this spec's sub-issues or PRs that the spec didn't ask for (scope creep); (c) stories or decisions that look implemented but where the implementation looks wrong. Quote the spec line for each finding, with `path:line` evidence. Change nothing. Under 400 words."
+**Conformance brief**: "Judge the whole tree at this commit, not a diff, against the spec. The sub-issues and PRs point to where to look; the spec alone is the scope, and it is a slice of the requirements, so judge against the spec, not `docs/requirements/`. Landing the spec, accepting its ADRs and marking the stories it supersedes with their successor are closure's work, after this review, so leave them out. A change made by a PR outside the pointers, such as a later spec's, answers to that spec; leave it out too. Report: (a) stories or decisions the spec asked for that are missing or partial; (b) behaviour traceable to this spec's sub-issues or PRs that the spec didn't ask for (scope creep); (c) stories or decisions that look implemented but where the implementation looks wrong. Quote the spec line for each finding, with `path:line` evidence. Change nothing. Under 400 words."
 
-**Coverage brief**: "Class each user story in the spec by the clauses under *Classifying a story* in the ledger's rules given above, applied as written, splitting a mixed story into parts. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. Return ledger rows as one JSON array, each in the shape of `schemas/ledger.schema.json` and holding what *A row* in the ledger's rules says, its fair mutations included. With no ledger given, return a row for every story and part. With a ledger given, it is the one on `main`: return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised. Change nothing. Under 400 words, the rows aside."
+**Coverage brief**: "Class each user story in the spec by the clauses under *Classifying a story* in the ledger's rules given above, applied as written, splitting a mixed story into parts. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. Return ledger rows as one JSON array, each in the shape of `schemas/ledger.schema.json` and holding what *A row* in the ledger's rules says, its fair mutations included. With no ledger given, return a row for every story and part. With a ledger given, it is the one on `main`: return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised. A row of an earlier spec's ledger that this spec supersedes, and that doesn't name its successor yet, is never a finding: closure marks it. Change nothing. Under 400 words, the rows aside."
 
 Done when both reports are back.
 
@@ -190,7 +190,7 @@ List the issues you opened, each with its number, title and how many findings it
 
 ### Clean
 
-When step 5 left no new finding, open the closure PR: the single change that ends the spec. It lands the spec, commits its ledger, accepts its ADRs and closes the issue, and touches nothing else. Never merge it and never turn on auto-merge: the operator's merge is the acceptance.
+When step 5 left no new finding, open the closure PR: the single change that ends the spec. It lands the spec, commits its ledger, marks each story its spec supersedes, accepts its ADRs and closes the issue, and touches nothing else: no landed spec, no requirement, nothing in the research wiki, and in another spec's ledger only the rows its `Supersedes` section names, each by gaining `supersededBy` and dropping its tests, `mutation` and `evalCase`. CI enforces this on a `close-spec-` branch with `npm run specs -- closure --base origin/main`. Never merge it and never turn on auto-merge: the operator's merge is the acceptance.
 
 #### Find earlier closure runs
 
@@ -258,15 +258,26 @@ Change nothing else in the file.
 
 Done when every ADR to accept reads `accepted` and points at the landed spec.
 
+#### Mark the superseded stories
+
+When the landed spec has a `## Supersedes` section, take each of its lines, `- [<spec title>](<issue URL>) story 10[, part a]: by story 3[, part b]`. Find the landed spec in `docs/specs/` whose `issue` front matter is that URL, and the ledger beside it. In that ledger's row for story 10, and for a split story part a, make exactly these changes:
+
+- add `supersededBy`, holding `issue` as `<url>`, this spec's issue URL, not the one the line links, `story` as the "by" story, 3, and `part` as the "by" part only when the line names one;
+- set `tests` to `[]`, and `mutation` and `evalCase` to `null`.
+
+Change nothing else in that ledger. With no `Supersedes` section, skip this.
+
+Done when each row the section names has its `supersededBy`.
+
 #### Check
 
-Stage the spec file, the spec's ledger and the accepted ADRs with `git add`: the docs check reads only files git tracks. Run `npm run docs -- check` and `npm run specs -- check`; both must pass. The docs check holds the landed spec and the ADRs to their front-matter schemas, and the specs check now holds the spec's file name to its title and the ledger to the landed spec, so a story with no row fails it. Then `git status --porcelain` must list only the new spec file, the spec's ledger and the accepted ADRs: closure touches no requirement, nothing in the research wiki and no other file. When any of these checks fails, fix the closure's own edits. Never change another file to make a check pass. When you can't fix them, discard the closure with `git switch --discard-changes main`, `rm -f docs/specs/<slug>.md`, `rm -f docs/specs/<slug>.ledger.json` when the ledger isn't on `main`, and `git branch -D close-spec-N`, so `main` is left clean, tell the operator what failed, and stop.
+Stage the spec file, the spec's ledger, the accepted ADRs and each ledger whose rows you marked superseded with `git add`: the docs check reads only files git tracks. Run `npm run docs -- check` and `npm run specs -- check`; both must pass. The docs check holds the landed spec and the ADRs to their front-matter schemas, and the specs check now holds the spec's file name to its title and the ledger to the landed spec, so a story with no row fails it. Then `git status --porcelain` must list only the new spec file, the spec's ledger, the accepted ADRs and the ledgers whose rows you marked superseded. When any of these checks fails, fix the closure's own edits. Never change another file to make a check pass. When you can't fix them, discard the closure with `git switch --discard-changes main`, `rm -f docs/specs/<slug>.md`, `rm -f docs/specs/<slug>.ledger.json` when the ledger isn't on `main`, and `git branch -D close-spec-N`, so `main` is left clean, tell the operator what failed, and stop.
 
 Done when both checks pass and only the closure's files changed.
 
 #### Push
 
-Commit the spec file, the spec's ledger and the accepted ADRs as `Close spec #N: <title>`.
+Commit the spec file, the spec's ledger and the accepted ADRs, with each ledger whose rows you marked superseded, as `Close spec #N: <title>`.
 
 When an earlier run's branch is on `origin`, check `git log --oneline origin/main..origin/close-spec-N` shows only a `Close spec #N` commit. When it shows anything else, someone else pushed to it: stop, tell the operator, and leave the branch as it is. Otherwise replace it: `git push --force-with-lease -u origin close-spec-N`.
 
@@ -283,6 +294,7 @@ Closure of spec #N, <title>. Spec review was clean at <commit>.
 
 - **Lands the spec** as `docs/specs/<slug>.md`.
 - **Commits the ledger** as `docs/specs/<slug>.ledger.json`: <"its first version", each changed row with its reason, or "unchanged">.
+- **Marks superseded** <each row as `<ledger>` story <n>[<part>] by story <m>[<part>], or "nothing">.
 - **Accepts** <each ADR as a link to its file, or "no ADRs">.
 - **Leaves out** <each ADR left out, with its reason and a link to the rejecting comment, or "nothing">.
 

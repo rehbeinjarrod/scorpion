@@ -854,11 +854,18 @@ describe("committed docs", () => {
       assert.doesNotMatch(specsAndRequirements(), /may name no requirements/);
     });
 
-    test("the specs rules say closure never touches a requirement", () => {
+    test("closure never touches a requirement, said once in the spec-review skill's closure step", () => {
       assert.match(
-        specsAndRequirements(),
-        /\bclosure never touches a requirement\./,
+        markdownSection(
+          readFileSync(
+            join(repoRoot, ".claude/skills/spec-review/SKILL.md"),
+            "utf8",
+          ),
+          "### Clean",
+        ),
+        /touches nothing else: no landed spec, no requirement,/,
       );
+      assert.doesNotMatch(specsAndRequirements(), /\bclosure\b/);
     });
   });
 
