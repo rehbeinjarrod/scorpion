@@ -1379,7 +1379,7 @@ describe("specs check: a spec's Supersedes section", () => {
     assert.match(result.findings[0]?.message ?? "", /issues\/500/);
   });
 
-  test("only a plain `## Supersedes` heading after the stories is the section", async () => {
+  test("only a plain level-two Supersedes heading after the stories is the section", async () => {
     const prose = [
       "- A spec declares each story it supersedes.",
       "- Closure copies it.",
