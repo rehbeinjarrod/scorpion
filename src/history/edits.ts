@@ -33,10 +33,11 @@ export function changesOnly(
     deletableSentence !== undefined && !after.includes(deletableSentence)
       ? withoutSentence(before, deletableSentence)
       : before;
-  const texts = limit.growingSupersedes
+  const compared = limit.growingSupersedes
     ? withoutGrownSupersedes(unsaid, after, supersededOnBase)
     : ([unsaid, after] as const);
-  if (texts === undefined) return false;
+  if (compared === undefined) return false;
+  const [beforeCompared, afterCompared] = compared;
   const entries = [
     ...(limit.lines ?? []),
     ...(growingList === undefined ? [] : [growingList]),
@@ -47,7 +48,7 @@ export function changesOnly(
       ? aroundLinkTargets(withFrontMatterTargetsHidden(kept))
       : [kept];
   };
-  return sameItems(fixed(texts[0]), fixed(texts[1]));
+  return sameItems(fixed(beforeCompared), fixed(afterCompared));
 }
 
 export function mayChangePhrase(mayChange: ChangeLimit): string {
@@ -100,39 +101,41 @@ function withoutGrownSupersedes(
   const from = readSupersedes(before);
   const to = readSupersedes(after);
   if (to === undefined) return from === undefined ? [before, after] : undefined;
-  const unchanged =
-    from !== undefined &&
-    before.slice(from.start, from.end) === after.slice(to.start, to.end);
-  if (!unchanged) {
-    if (!to.onlyOneBulletList || headingLine(after, to) !== "## Supersedes")
-      return undefined;
-    if (from !== undefined && headingLine(before, from) !== "## Supersedes")
-      return undefined;
-    const issue = issueIn(after);
-    const kept = from?.lines ?? [];
-    let matched = 0;
-    for (const line of to.lines) {
-      if (line.source === kept[matched]?.source) {
-        matched++;
-        continue;
-      }
-      if (!line.claim || issue === undefined) return undefined;
-      if (!supersededOnBase(line.claim, issue)) return undefined;
+  if (from !== undefined && sameSection(before, from, after, to))
+    return [before, after];
+  if (!to.onlyOneBulletList) return undefined;
+  const issue = issueIn(after);
+  const kept = from?.lines ?? [];
+  let matched = 0;
+  for (const line of to.lines) {
+    if (line.source === kept[matched]?.source) {
+      matched++;
+      continue;
     }
-    if (matched !== kept.length) return undefined;
+    if (!line.claim || issue === undefined) return undefined;
+    if (!supersededOnBase(line.claim, issue)) return undefined;
   }
+  if (matched !== kept.length) return undefined;
   const atEnd = to.end === after.length;
+  const where = from === undefined ? "" : sectionMark;
   const strip = (text: string, section: SupersedesSection | undefined) => {
     const rest = section
-      ? text.slice(0, section.start) + text.slice(section.end)
+      ? text.slice(0, section.start) + where + text.slice(section.end)
       : text;
     return atEnd ? rest.trimEnd() : rest;
   };
   return [strip(before, from), strip(after, to)];
 }
 
-function headingLine(text: string, section: SupersedesSection): string {
-  return text.slice(section.start).split(/\r?\n/, 1)[0]?.trimEnd() ?? "";
+const sectionMark = "\0";
+
+function sameSection(
+  before: string,
+  from: SupersedesSection,
+  after: string,
+  to: SupersedesSection,
+): boolean {
+  return before.slice(from.start, from.end) === after.slice(to.start, to.end);
 }
 
 function issueIn(text: string): string | undefined {

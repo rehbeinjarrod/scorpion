@@ -23,15 +23,27 @@ export type SupersedesSection = {
 };
 
 export const supersedesHeading = "Supersedes";
+export const storiesHeading = "User Stories";
 
 const claimAfterLink =
   /^ story ([1-9]\d*)(?:, part ([^\s,:]+))?: by story ([1-9]\d*)(?:, part ([^\s,:]+))?$/;
 
 export function readSupersedes(text: string): SupersedesSection | undefined {
   const nodes = parseMarkdown(text).children;
-  const at = nodes.findIndex(
-    (node) => node.type === "heading" && textOf(node) === supersedesHeading,
-  );
+  const isSection = (node: Nodes, title: string) =>
+    node.type === "heading" &&
+    node.depth === 2 &&
+    node.children.length === 1 &&
+    node.children[0]?.type === "text" &&
+    textOf(node) === title;
+  const stories = nodes.findIndex((node) => isSection(node, storiesHeading));
+  const at =
+    stories === -1
+      ? -1
+      : nodes.findIndex(
+          (node, index) =>
+            index > stories && isSection(node, supersedesHeading),
+        );
   const heading = nodes[at];
   if (heading?.type !== "heading") return;
   const next = nodes
@@ -97,4 +109,21 @@ function offsets(node: Nodes | undefined): { start: number; end: number } {
 
 export function sameStory(a: StoryRef, b: StoryRef): boolean {
   return a.story === b.story && a.part === b.part;
+}
+
+export type SupersededRow = StoryRef & {
+  supersededBy?: (StoryRef & { issue: string }) | undefined;
+};
+
+export function rowNamesClaim(
+  row: SupersededRow,
+  claim: SupersedesClaim,
+  successorIssue: string,
+): boolean {
+  const back = row.supersededBy;
+  return (
+    sameStory(row, claim.superseded) &&
+    back?.issue === successorIssue &&
+    sameStory(back, claim.by)
+  );
 }

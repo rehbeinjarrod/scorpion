@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { displayPath } from "../markdown/links.ts";
-import { sameStory } from "../markdown/supersedes.ts";
+import { rowNamesClaim, sameStory } from "../markdown/supersedes.ts";
 import { ledgerSuffix, type StoryLedger } from "../schemas/ledger.ts";
 import { type LandedSpec, readLandedSpec } from "./landed.ts";
 import {
@@ -242,8 +242,7 @@ function checkSuccessors(
       !spec.supersedes.some(
         ({ claim }) =>
           claim?.issue === ledger.issue &&
-          sameStory(claim.superseded, row) &&
-          sameStory(claim.by, successor),
+          rowNamesClaim(row, claim, successor.issue),
       )
     ) {
       findings.push({
@@ -311,8 +310,7 @@ function checkSupersedes(
       });
       continue;
     }
-    const back = row.supersededBy;
-    if (back?.issue !== spec.issue || !sameStory(back, by)) {
+    if (!rowNamesClaim(row, claim, spec.issue)) {
       findings.push({
         rule: "supersedes-unmatched",
         file,

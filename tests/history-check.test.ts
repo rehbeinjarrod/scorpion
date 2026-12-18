@@ -907,7 +907,7 @@ Decided.
     );
   });
 
-  test("a Supersedes section may only grow by whole lines", async () => {
+  test("a Supersedes section may only grow by whole lines, where it is", async () => {
     const first = line("story 1: by story 3");
     const second = line("story 2: by story 4, part a");
     for (const [before, after] of [
@@ -918,6 +918,12 @@ Decided.
       [spec(), spec(first).replace(first, `${first}\n\nA paragraph.`)],
       [spec(), spec(first).replace(first, `1. ${first.slice(2)}`)],
       [spec(), spec(first).replace("1. A story.", "1. Another story.")],
+      [
+        spec(first),
+        spec(first)
+          .replace(`## Supersedes\n\n${first}\n\n`, "")
+          .replace("Decided.\n", `Decided.\n\n## Supersedes\n\n${first}\n`),
+      ],
     ] as const) {
       assert.deepEqual(await changed(before, after), specFinding, after);
     }

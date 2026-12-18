@@ -1,7 +1,7 @@
 import { branchChanges, fileAt } from "../git/changes.ts";
 import { type RepoPath, repoPath } from "../git/repo-path.ts";
 import { listGitPaths } from "../git/run.ts";
-import { sameStory } from "../markdown/supersedes.ts";
+import { rowNamesClaim } from "../markdown/supersedes.ts";
 import {
   ledgerSuffix,
   type StoryLedger,
@@ -108,12 +108,7 @@ async function supersededAt(
     ledgers.some(
       (ledger) =>
         ledger.issue === claim.issue &&
-        ledger.rows.some(
-          (row) =>
-            sameStory(row, claim.superseded) &&
-            row.supersededBy?.issue === successorIssue &&
-            sameStory(row.supersededBy, claim.by),
-        ),
+        ledger.rows.some((row) => rowNamesClaim(row, claim, successorIssue)),
     );
 }
 
