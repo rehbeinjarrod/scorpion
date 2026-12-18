@@ -15,8 +15,32 @@
       "date": "2026-12-17",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50044432742"
     },
-    "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": null,
-    "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces": null,
+    "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": {
+      "hash": "8430486c391978e8c76fae55230384d207852c69fad96478e9d849205aaeca22",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 0,
+      "verdict": "fail",
+      "score": 0.75,
+      "costUsd": 0.3188614,
+      "date": "2026-12-17",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50044510925"
+    },
+    "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces": {
+      "hash": "77e5517504f090039717f3e3469f11b6c4611c8c29bff80fd0b18c8bb61f7cd4",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 0,
+      "verdict": "fail",
+      "score": 0.2857142857142857,
+      "costUsd": 0.4293438,
+      "date": "2026-12-17",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50044510925"
+    },
     "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec": {
       "hash": "d94d8c998645684abea17d73c161d7355ea54be6d539aaab1ea9b50a59d8e647",
       "model": "claude-sonnet-5-5",
