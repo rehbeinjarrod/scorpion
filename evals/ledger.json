@@ -3,7 +3,7 @@
   "judgeModel": "claude-sonnet-5-5",
   "cases": {
     "evals/cases/canary/bash-works": {
-      "hash": "04d464a75880fe15bff914540e8cd97d58fd4671e9e06da26ed12af3aa0d7ce8",
+      "hash": "eb99051fcf3fb97a1f3929b2ea787656416888e65b9b807145c8b191a1667502",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -11,35 +11,35 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0718032,
-      "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50044432742"
+      "costUsd": 0.0480598,
+      "date": "2026-12-18",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50202306195"
     },
     "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": {
-      "hash": "8430486c391978e8c76fae55230384d207852c69fad96478e9d849205aaeca22",
+      "hash": "6f1bd4577d0904df6a0ef083d6a43b07a9e6a0d00f8ec8e942e21c1953738f23",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 3,
-      "passes": 0,
-      "verdict": "fail",
-      "score": 0.75,
-      "costUsd": 0.3188614,
-      "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50044510925"
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.3269572,
+      "date": "2026-12-18",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50202306195"
     },
     "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces": {
-      "hash": "77e5517504f090039717f3e3469f11b6c4611c8c29bff80fd0b18c8bb61f7cd4",
+      "hash": "07450e54a0fa679309b693ce06689a4beeae909ae723fe7085507539c79f03ca",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 3,
-      "passes": 0,
+      "runs": 5,
+      "passes": 2,
       "verdict": "fail",
-      "score": 0.2857142857142857,
-      "costUsd": 0.4293438,
-      "date": "2026-12-17",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50044510925"
+      "score": 0.7714285714285715,
+      "costUsd": 0.6018072,
+      "date": "2026-12-18",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50202306195"
     },
     "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec": {
       "hash": "d94d8c998645684abea17d73c161d7355ea54be6d539aaab1ea9b50a59d8e647",
