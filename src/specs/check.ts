@@ -1,11 +1,11 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { displayPath } from "../markdown/links.ts";
-import type { StoryLedger } from "../schemas/ledger.ts";
+import { rowNamesClaim, sameStory } from "../markdown/supersedes.ts";
+import { ledgerSuffix, type StoryLedger } from "../schemas/ledger.ts";
 import { type LandedSpec, readLandedSpec } from "./landed.ts";
 import {
   ledgerNames,
-  ledgerSuffix,
   readIfFile,
   readLedger,
   staleMutation,
@@ -13,7 +13,11 @@ import {
 } from "./ledger.ts";
 import { testTitles } from "./test-titles.ts";
 
-export type Finding = LedgerFinding | LandedSpecFinding | ClosureFinding;
+export type Finding =
+  | LedgerFinding
+  | LandedSpecFinding
+  | SupersedesFinding
+  | ClosureFinding;
 
 type LedgerFinding = {
   rule:
@@ -26,6 +30,7 @@ type LedgerFinding = {
     | "story-part"
     | "successor-ledger"
     | "successor-story"
+    | "successor-unlisted"
     | "mutation-file"
     | "mutation-text"
     | "mutation-uncaught"
@@ -38,6 +43,14 @@ type LedgerFinding = {
 };
 
 type LandedSpecFinding = WholeFileFinding<"ledger-missing" | "spec-name">;
+
+type SupersedesFinding = WholeFileFinding<
+  | "supersedes-line"
+  | "supersedes-ledger"
+  | "supersedes-story"
+  | "supersedes-by"
+  | "supersedes-unmatched"
+>;
 
 type ClosureFinding = WholeFileFinding<"closure-path">;
 
@@ -86,6 +99,10 @@ export async function checkSpecs(
   }
   for (const { file, ledger } of ledgers.values()) {
     findings.push(...checkSuccessors(file, ledger, landed, ledgers));
+  }
+  for (const spec of landed.values()) {
+    const file = displayPath(cwd, join(specsDir, spec.name));
+    findings.push(...checkSupersedes(file, spec, landed, ledgers));
   }
   const ledgered = new Set([...ledgers.values()].map((l) => l.ledger.issue));
   for (const spec of landed.values()) {
@@ -220,6 +237,79 @@ function checkSuccessors(
         file,
         property: `${property}.part`,
         message: `Story ${storyLabel(row)} is superseded by ${named}, ${successor.part === undefined ? "which is split: name the part that took over" : "whose ledger has no row for it"}`,
+      });
+    } else if (
+      !spec.supersedes.some(
+        ({ claim }) =>
+          claim?.issue === ledger.issue &&
+          rowNamesClaim(row, claim, successor.issue),
+      )
+    ) {
+      findings.push({
+        rule: "successor-unlisted",
+        file,
+        property,
+        message: `Story ${storyLabel(row)} is superseded by ${named}, whose Supersedes section doesn't list it`,
+      });
+    }
+  }
+  return findings;
+}
+
+const supersedesForm =
+  "`- [<spec title>](<issue URL>) story <n>[, part <x>]: by story <m>[, part <y>]`";
+
+function checkSupersedes(
+  file: string,
+  spec: LandedSpec,
+  landed: Map<string, LandedSpec>,
+  ledgers: Map<string, ReadLedger>,
+): Finding[] {
+  const findings: Finding[] = [];
+  const ownRows = ledgers.get(ledgerName(spec))?.ledger.rows;
+  for (const { source, claim } of spec.supersedes) {
+    const quoted = `"${source}"`;
+    if (!claim) {
+      findings.push({
+        rule: "supersedes-line",
+        file,
+        message: `The Supersedes line ${quoted} must read ${supersedesForm}`,
+      });
+      continue;
+    }
+    const { superseded, by } = claim;
+    if (!(ownRows ?? []).some((r) => sameStory(r, by))) {
+      findings.push({
+        rule: "supersedes-by",
+        file,
+        message: `The Supersedes line ${quoted} names story ${storyLabel(by)} as the successor, which isn't one of ${spec.name}'s own`,
+      });
+    }
+    const old = landed.get(claim.issue);
+    const oldLedger = old && ledgers.get(ledgerName(old));
+    if (!old || !oldLedger) {
+      findings.push({
+        rule: "supersedes-ledger",
+        file,
+        message: `The Supersedes line ${quoted} names ${old ? old.name : claim.issue}, which has no landed ledger`,
+      });
+      continue;
+    }
+    const named = `story ${storyLabel(superseded)} of ${old.name}`;
+    const row = oldLedger.ledger.rows.find((r) => sameStory(r, superseded));
+    if (!row) {
+      findings.push({
+        rule: "supersedes-story",
+        file,
+        message: `The Supersedes line ${quoted} names ${named}, whose ledger has no row for it`,
+      });
+      continue;
+    }
+    if (!rowNamesClaim(row, claim, spec.issue)) {
+      findings.push({
+        rule: "supersedes-unmatched",
+        file,
+        message: `The Supersedes line ${quoted} names ${named}, whose row's supersededBy doesn't name story ${storyLabel(by)} of ${spec.name}`,
       });
     }
   }

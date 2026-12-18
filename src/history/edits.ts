@@ -1,6 +1,16 @@
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { readOutline } from "../markdown/parse.ts";
+import {
+  readSupersedes,
+  type SupersedesClaim,
+  type SupersedesSection,
+} from "../markdown/supersedes.ts";
 import type { MayChange } from "./moves.ts";
+
+export type SupersededOnBase = (
+  claim: SupersedesClaim,
+  successorIssue: unknown,
+) => boolean;
 
 type ChangeLimit = Exclude<MayChange, "anything">;
 type Limits = Exclude<ChangeLimit, "link targets">;
@@ -13,6 +23,7 @@ export function changesOnly(
   mayChange: ChangeLimit,
   before: string,
   after: string,
+  supersededOnBase: SupersededOnBase,
 ): boolean {
   const limit = asLimits(mayChange);
   const { growingList, deletableSentence } = limit;
@@ -22,6 +33,11 @@ export function changesOnly(
     deletableSentence !== undefined && !after.includes(deletableSentence)
       ? withoutSentence(before, deletableSentence)
       : before;
+  const compared = limit.growingSupersedes
+    ? withoutGrownSupersedes(unsaid, after, supersededOnBase)
+    : ([unsaid, after] as const);
+  if (compared === undefined) return false;
+  const [beforeCompared, afterCompared] = compared;
   const entries = [
     ...(limit.lines ?? []),
     ...(growingList === undefined ? [] : [growingList]),
@@ -32,7 +48,7 @@ export function changesOnly(
       ? aroundLinkTargets(withFrontMatterTargetsHidden(kept))
       : [kept];
   };
-  return sameItems(fixed(unsaid), fixed(after));
+  return sameItems(fixed(beforeCompared), fixed(afterCompared));
 }
 
 export function mayChangePhrase(mayChange: ChangeLimit): string {
@@ -47,6 +63,10 @@ export function mayChangePhrase(mayChange: ChangeLimit): string {
   const clauses: string[] = [];
   if (limit.growingList !== undefined)
     clauses.push(`add to its \`${limit.growingList}\` list`);
+  if (limit.growingSupersedes)
+    clauses.push(
+      "add lines matching a `supersededBy` at the merge base to its `Supersedes` section",
+    );
   if (limit.deletableSentence !== undefined)
     clauses.push(`delete the sentence "${limit.deletableSentence}"`);
   clauses.push(`change ${andList(changes)}`);
@@ -71,6 +91,54 @@ function listIn(key: string, text: string): readonly unknown[] {
   const front = readFrontMatter(text);
   const list = front.ok && isMapping(front.data) ? front.data[key] : undefined;
   return list === undefined ? [] : [list].flat();
+}
+
+function withoutGrownSupersedes(
+  before: string,
+  after: string,
+  supersededOnBase: SupersededOnBase,
+): readonly [string, string] | undefined {
+  const from = readSupersedes(before);
+  const to = readSupersedes(after);
+  if (to === undefined) return [before, after];
+  if (from !== undefined && sameSection(before, from, after, to))
+    return [before, after];
+  if (!to.onlyBullets) return undefined;
+  const issue = issueIn(after);
+  const kept = from?.lines ?? [];
+  let matched = 0;
+  for (const line of to.lines) {
+    if (line.source === kept[matched]?.source) {
+      matched++;
+      continue;
+    }
+    if (!line.claim || !supersededOnBase(line.claim, issue)) return undefined;
+  }
+  if (matched !== kept.length) return undefined;
+  const where = from === undefined ? "" : sectionMark;
+  const strip = (text: string, section: SupersedesSection | undefined) => {
+    const rest = section
+      ? text.slice(0, section.start) + where + text.slice(section.end)
+      : text;
+    return rest.trimEnd();
+  };
+  return [strip(before, from), strip(after, to)];
+}
+
+const sectionMark = "\0";
+
+function sameSection(
+  before: string,
+  from: SupersedesSection,
+  after: string,
+  to: SupersedesSection,
+): boolean {
+  return before.slice(from.start, from.end) === after.slice(to.start, to.end);
+}
+
+function issueIn(text: string): unknown {
+  const front = readFrontMatter(text);
+  return front.ok && isMapping(front.data) ? front.data.issue : undefined;
 }
 
 function withoutSentence(text: string, sentence: string): string {

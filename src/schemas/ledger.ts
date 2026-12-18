@@ -208,6 +208,8 @@ export const storyLedger = z
       "A spec's record of how each of its stories is pinned, one row per story, or per part of a split story.",
   });
 
+export const ledgerSuffix = ".ledger.json";
+
 export type StoryLedger = z.infer<typeof storyLedger>;
 export type LedgerRow = StoryLedger["rows"][number];
 export type LedgerMutation = z.infer<typeof ledgerMutation>;

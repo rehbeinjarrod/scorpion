@@ -22,6 +22,12 @@ What the product will do about it, from the user's side.
 
 1. As a …, I want …, so that …
 
+## Supersedes
+
+Only when this spec replaces stories of an earlier landed spec; otherwise delete this section. One bullet per story:
+
+- [{{superseded spec title}}]({{superseded spec issue}}) story {{n}}: by story {{m}}
+
 ## Implementation Decisions
 
 The modules, interfaces and decisions the build follows.

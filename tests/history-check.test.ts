@@ -814,6 +814,162 @@ See [the guide](../guides/thing.md).
   });
 });
 
+describe("history check: a landed spec's Supersedes section", () => {
+  const specPath = "docs/specs/thing.md";
+  const specFinding = [["landed-spec-history", specPath]];
+  const oldIssue = "https://github.com/rehbeinjarrod/scorpion/issues/2";
+  const oldLedgerPath = "docs/specs/old.ledger.json";
+  const supersededRow = (story: number, by: Record<string, unknown>) => ({
+    story,
+    class: "test",
+    clause: 1,
+    tests: [],
+    deletion: "Removing it",
+    mutation: null,
+    evalCase: null,
+    supersededBy: { issue: issueUrl, ...by },
+  });
+  const oldLedger = (...rows: unknown[]) =>
+    `${JSON.stringify({ issue: oldIssue, rows }, null, 2)}\n`;
+  const baseLedger = oldLedger(
+    supersededRow(1, { story: 3 }),
+    supersededRow(2, { story: 4, part: "a" }),
+  );
+  const line = (claim: string, url = oldIssue) => `- [Old](${url}) ${claim}`;
+  const spec = (...lines: string[]) => `---
+type: spec
+status: built
+date: 2026-12-04
+issue: "${issueUrl}"
+tags: [spec]
+---
+
+# Thing
+
+## User Stories
+
+1. A story.
+
+${lines.length > 0 ? `## Supersedes\n\n${lines.join("\n")}\n\n` : ""}## Implementation Decisions
+
+Decided.
+`;
+  const changed = (before: string, after: string, ledgerAfter = baseLedger) =>
+    findingsFor(
+      { [specPath]: before, [oldLedgerPath]: baseLedger },
+      { [specPath]: after, [oldLedgerPath]: ledgerAfter },
+    );
+
+  test("a landed spec may gain a Supersedes section, or lines in one, that match a supersededBy at the merge base", async () => {
+    const first = line("story 1: by story 3");
+    const second = line("story 2: by story 4, part a");
+    for (const [before, after] of [
+      [spec(), spec(first)],
+      [spec(), spec(first, second)],
+      [spec(first), spec(first, second)],
+      [spec(second), spec(first, second)],
+    ] as const) {
+      assert.deepEqual(await changed(before, after), [], after);
+    }
+  });
+
+  test("a section at the end of a landed spec may be added too", async () => {
+    const before = spec().replace(
+      "## Implementation Decisions\n\nDecided.\n",
+      "",
+    );
+    const after = `${before}\n## Supersedes\n\n${line("story 1: by story 3")}\n`;
+    assert.deepEqual(await changed(before, after), []);
+  });
+
+  test("a Supersedes line that matches no supersededBy at the merge base is a finding", async () => {
+    for (const claim of [
+      line("story 1: by story 4"),
+      line("story 2: by story 4"),
+      line("story 2, part a: by story 4, part a"),
+      line("story 1: by story 3", issueUrl),
+      line("story 3: by story 3"),
+      "- story 1: by story 3",
+    ]) {
+      assert.deepEqual(await changed(spec(), spec(claim)), specFinding, claim);
+    }
+  });
+
+  test("a supersededBy added on the branch doesn't let a landed spec claim it", async () => {
+    const ledgerAfter = oldLedger(
+      supersededRow(1, { story: 3 }),
+      supersededRow(2, { story: 4, part: "a" }),
+      supersededRow(3, { story: 1 }),
+    );
+    assert.deepEqual(
+      await changed(spec(), spec(line("story 3: by story 1")), ledgerAfter),
+      specFinding,
+    );
+  });
+
+  test("a ledger at the merge base that can't be read is skipped, and any other may hold the match", async () => {
+    const otherLedger = `${JSON.stringify({ issue: "https://github.com/rehbeinjarrod/scorpion/issues/3", rows: [] })}\n`;
+    assert.deepEqual(
+      await findingsFor(
+        {
+          [specPath]: spec(),
+          "docs/specs/another.ledger.json": otherLedger,
+          "docs/specs/broken.ledger.json": "{",
+          [oldLedgerPath]: baseLedger,
+        },
+        { [specPath]: spec(line("story 1: by story 3")) },
+      ),
+      [],
+    );
+  });
+
+  test("a landed spec with no issue in its front matter can't claim a Supersedes line", async () => {
+    const bare = (text: string) => text.replace(/^---[\s\S]*?---\n/, "");
+    assert.deepEqual(
+      await changed(bare(spec()), bare(spec(line("story 1: by story 3")))),
+      specFinding,
+    );
+  });
+
+  test("a Supersedes section that holds more than lines may stay as it is while the spec gains requirements", async () => {
+    const withNote = spec(line("story 1: by story 3")).replace(
+      "## Supersedes\n\n",
+      "## Supersedes\n\nA note.\n\n",
+    );
+    const gained = withNote.replace(
+      "tags: [spec]",
+      "requirements:\n  - ../requirements/0001-a.md\ntags: [spec]",
+    );
+    assert.deepEqual(await changed(withNote, gained), []);
+    assert.deepEqual(
+      await changed(withNote, gained.replace("A note.", "Another note.")),
+      specFinding,
+    );
+  });
+
+  test("a Supersedes section may only grow by whole lines, where it is", async () => {
+    const first = line("story 1: by story 3");
+    const second = line("story 2: by story 4, part a");
+    for (const [before, after] of [
+      [spec(first, second), spec(first)],
+      [spec(first, second), spec(second, first)],
+      [spec(first), spec()],
+      [spec(first), spec(`${first} Moved.`)],
+      [spec(), spec(first).replace(first, `${first}\n\nA paragraph.`)],
+      [spec(), spec(first).replace(first, `1. ${first.slice(2)}`)],
+      [spec(), spec(first).replace("1. A story.", "1. Another story.")],
+      [
+        spec(first),
+        spec(first)
+          .replace(`## Supersedes\n\n${first}\n\n`, "")
+          .replace("Decided.\n", `Decided.\n\n## Supersedes\n\n${first}\n`),
+      ],
+    ] as const) {
+      assert.deepEqual(await changed(before, after), specFinding, after);
+    }
+  });
+});
+
 describe("history check: the plugin's version", () => {
   const manifestPath = "plugin/.claude-plugin/plugin.json";
   const skillPath = "plugin/skills/thing/SKILL.md";
@@ -938,7 +1094,7 @@ describe("history check: the command", () => {
       [
         { [specPath]: spec("# Thing\n") },
         { [specPath]: spec("# Other\n") },
-        'A landed spec that is landed may only add to its `requirements` list, delete the sentence "It names no requirements." and change its links\' targets',
+        'A landed spec that is landed may only add to its `requirements` list, add lines matching a `supersededBy` at the merge base to its `Supersedes` section, delete the sentence "It names no requirements." and change its links\' targets',
       ],
       [
         { [records.requirement.path]: recordText("requirement", "approved") },

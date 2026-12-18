@@ -1,12 +1,11 @@
 import { readdir, readFile } from "node:fs/promises";
 import {
   type LedgerMutation,
+  ledgerSuffix,
   type StoryLedger,
   storyLedger,
 } from "../schemas/ledger.ts";
 import type { Finding } from "./check.ts";
-
-export const ledgerSuffix = ".ledger.json";
 
 export async function ledgerNames(specsDir: string): Promise<string[]> {
   return (await readdir(specsDir))

@@ -5,6 +5,7 @@ export type MayChange =
       readonly lines?: readonly string[];
       readonly linkTargets?: true;
       readonly growingList?: string;
+      readonly growingSupersedes?: true;
       readonly deletableSentence?: string;
     };
 
@@ -79,6 +80,7 @@ export type LandedSpecState = "landed";
 
 const landedSpecEdits = {
   growingList: "requirements",
+  growingSupersedes: true,
   deletableSentence: "It names no requirements.",
   linkTargets: true,
 } as const;
