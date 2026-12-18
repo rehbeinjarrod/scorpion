@@ -581,6 +581,7 @@ test("probe", () => {
     await writeFiles(modules, { "dep/index.js": "" });
     await symlink(modules, join(cwd, "node_modules"));
     const result = await pinned(cwd);
+    assert.equal(result.exitCode, 0, result.stderr);
     assert.deepEqual(result.findings, []);
   });
 

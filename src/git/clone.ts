@@ -13,7 +13,7 @@ import {
   symlink,
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { GitError, listGitPaths, runGit } from "./run.ts";
+import { listGitPaths, runGit } from "./run.ts";
 
 export const sweptFolderPrefix = "scorpion-";
 
@@ -42,15 +42,8 @@ export async function withClone<T>(
     try {
       await makeClone(checkout, realRoot, cloneEnv);
     } catch (error) {
-      if (
-        error instanceof GitError ||
-        !(error instanceof Error) ||
-        errorCode(error) === undefined
-      )
-        throw error;
       throw new CloneError(
-        `Couldn't make a throwaway clone of ${checkout}: ${error.message}`,
-        { cause: error },
+        `Couldn't make a throwaway clone of ${checkout}: ${String(error)}`,
       );
     }
     return await use({ realRoot, temp, env: cloneEnv });
@@ -138,22 +131,15 @@ async function copyFilesNotIgnored(
     "--exclude-standard",
   );
   for (const path of new Set(tracked)) {
-    if (isLinkedModules(path)) continue;
     // A tracked file deleted from the checkout is still listed.
     await ifExists(() => copyEntry(join(checkout, path), join(root, path)));
   }
   for (const path of untracked) {
-    if (isLinkedModules(path)) continue;
+    // Listed when the checkout's is itself a link.
+    if (path === "node_modules") continue;
     const from = join(checkout, path);
-    await ifExists(async () => {
-      if (await canCopy(from)) await copyEntry(from, join(root, path));
-    });
+    if (await canCopy(from)) await copyEntry(from, join(root, path));
   }
-}
-
-/** Listed when the checkout's node_modules is itself a link. */
-function isLinkedModules(path: string): boolean {
-  return path === "node_modules";
 }
 
 async function linkNodeModules(checkout: string, root: string): Promise<void> {
@@ -179,7 +165,8 @@ async function ifExists<T>(read: () => Promise<T>): Promise<T | undefined> {
   try {
     return await read();
   } catch (error) {
-    const code = errorCode(error);
+    const code =
+      error instanceof Error && "code" in error ? error.code : undefined;
     if (code === "ENOENT" || code === "ENOTDIR") return undefined;
     throw error;
   }
@@ -190,13 +177,7 @@ async function canCopy(path: string): Promise<boolean> {
     if (!(await lstat(path)).isSymbolicLink())
       await access(path, constants.R_OK);
     return true;
-  } catch (error) {
-    const code = errorCode(error);
-    if (code === "EACCES" || code === "EPERM") return false;
-    throw error;
+  } catch {
+    return false;
   }
-}
-
-function errorCode(error: unknown): unknown {
-  return error instanceof Error && "code" in error ? error.code : undefined;
 }
