@@ -102,7 +102,7 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
     assert.match(
       text,
-      /Put the restated finding and its primary source under Sources\./,
+      /Under Sources, state the finding in the same restated words the draft uses in its Need, with the primary-source link beside it: Sources is not a summary of the primary source\./,
     );
     assert.match(
       section(requirementCore(), "## A requirement"),
@@ -157,6 +157,32 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
       text,
       /Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it\. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed\. This holds in every section, Sources included\./,
     );
+    assert.match(
+      text,
+      /Before showing the draft, check each clause of every section, Sources included, against the primary source: restate any clause that matches it word for word, or put it in quotation marks\./,
+    );
+  });
+
+  test("a promote that stops on an unsettled finding says what has to happen first and looks no further ahead", () => {
+    const text = section(skill(), "## 2. Pin down the finding");
+    const stops = text.match(/Stop and say what has to happen first/g) ?? [];
+
+    assert.equal(stops.length, 1, "step 2 states its stop more than once");
+    assert.match(
+      text,
+      /^A stop ends the promote: name what blocks the finding and what has to happen first, say nothing was written, and end\. Don't call the finding ready, and look no further ahead: not where it would go, a number, the state of `docs\/requirements\/` or `docs\/architecture\/decisions\/`, a draft, a classification or archiving a project\. The only ways past a stop are the offers above, and running promote again once the blocker is settled\.$/m,
+    );
+    assert.ok(
+      text.indexOf("A stop ends the promote") >
+        text.indexOf("Offer research that finds a primary source."),
+      "the stop rule comes before the reasons to stop it covers",
+    );
+    for (const offer of [
+      /offer to move it back out with `npm run wiki -- move <page> <folder>`, then promote/,
+      /promote the newer finding the line restates instead/,
+      /Offer research that finds a primary source\./,
+    ])
+      assert.match(text, offer);
   });
 
   test("a promote supersedes an approved requirement instead of editing it, and stops on a final one", () => {
