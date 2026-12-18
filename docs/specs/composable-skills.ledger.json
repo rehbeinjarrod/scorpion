@@ -527,8 +527,8 @@
       "mutation": [
         {
           "file": "src/evals/check.ts",
-          "text": "  findings.push(...coreFindings(skills, callers));\n",
-          "replacement": ""
+          "text": "    if (fields[\"disable-model-invocation\"] === true)\n",
+          "replacement": "    if (false)\n"
         }
       ],
       "evalCase": null
