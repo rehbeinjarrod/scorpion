@@ -1352,8 +1352,8 @@
         },
         {
           "file": "src/specs/closure.ts",
-          "text": "isLedger(change.path) && !ownLedgers.has(change.path),",
-          "replacement": "isLedger(change.path),"
+          "text": "isLedger(path) && !added.has(specBeside(path)),",
+          "replacement": "isLedger(path),"
         },
         {
           "file": ".github/workflows/ci.yml",

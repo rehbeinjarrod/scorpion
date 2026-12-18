@@ -129,8 +129,11 @@ function judgeOtherLedger(change: Change, { since }: Closure): Finding[] {
   if (old.rows.length !== now.rows.length)
     return ledgerFinding(`adds or removes rows in ${file}`);
   return old.rows.flatMap((row, index) => {
-    const next = now.rows[index] as LedgerRow;
-    if (isDeepStrictEqual(row, next) || isMarkedSuperseded(row, next))
+    const next = now.rows[index];
+    if (
+      next !== undefined &&
+      (isDeepStrictEqual(row, next) || isMarkedSuperseded(row, next))
+    )
       return [];
     return [
       {
