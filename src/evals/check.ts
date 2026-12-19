@@ -33,6 +33,7 @@ import {
 } from "./plugin.ts";
 import { RepoFiles } from "./repo-files.ts";
 import { givesVerdict, verdictOf, verdictRunsRule } from "./verdict.ts";
+import { laidPaths } from "./workspace.ts";
 
 export const ledgerPath = "evals/ledger.json";
 
@@ -241,6 +242,35 @@ function graderFindings(graders: readonly Grader[]): Finding[] {
   );
 }
 
+const fixedPattern = /^\^?(?:[^.+*?^${}()|[\]\\]|\\[^A-Za-z0-9])*\$?$/;
+
+function laidFileFindings(
+  graders: readonly Grader[],
+  laid: readonly string[],
+): Finding[] {
+  return graders.flatMap(({ path, frontMatter }) => {
+    const data = frontMatter.ok ? frontMatter.data : null;
+    if (
+      !isMapping(data) ||
+      data.type !== "regex" ||
+      data.target !== "files" ||
+      typeof data.pattern !== "string" ||
+      !fixedPattern.test(data.pattern)
+    )
+      return [];
+    const pattern = new RegExp(data.pattern);
+    const named = laid.find((file) => pattern.test(file));
+    return named === undefined
+      ? []
+      : [
+          {
+            path,
+            message: `is a regex grader on target: files whose fixed pattern matches ${named}, a path the scaffold lays, but target: files lists only the paths a run creates, so it never lists ${named}: grade the file's contents with target: {source: file, path: ${named}}`,
+          },
+        ];
+  });
+}
+
 function skillCalls(core: string): string[] {
   return [core, `${pluginManifest.name}:${core}`].flatMap((skill) => [
     JSON.stringify({ skill }),
@@ -410,6 +440,12 @@ export async function evalState(
     findings.push(...(await tagFindings(root, evalCase)));
     const graders = await readGraders(root, evalCase);
     findings.push(...graderFindings(graders));
+    findings.push(
+      ...laidFileFindings(
+        graders,
+        laidPaths(files, evalCase, inputs.toolClosure),
+      ),
+    );
     findings.push(...routingFindings(evalCase, graders, callers));
     findings.push(...declarationFindings(evalCase, files));
     if (ledger.cases[path]?.hash !== hash) stale.push({ case: path, hash });

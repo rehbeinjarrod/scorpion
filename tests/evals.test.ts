@@ -1329,6 +1329,44 @@ describe("evals check", () => {
     );
   });
 
+  test("fails, naming the grader, on a regex grader on target: files whose fixed pattern matches a path the scaffold lays, which that target never lists", async () => {
+    const onFiles = (pattern: string, match = "contains") =>
+      `---\ntype: regex\ntarget: files\nflags: m\npattern: '${pattern}'\nmatch: ${match}\n---\n`;
+    const graders = `${capture}/graders`;
+    const { exitCode, parsed } = await check(
+      await makeRepo({
+        [`${capture}/workspace/notes/kept.md`]: "# Kept\n",
+        [`${graders}/fixture-page.md`]: onFiles("docs/research/index\\.md$"),
+        [`${graders}/declared-file.md`]: onFiles(
+          "^docs/research/dashboard\\.base$",
+          "not_contains",
+        ),
+        [`${graders}/overlay-file.md`]: onFiles("^notes/kept\\.md$", "count:0"),
+        [`${graders}/imported-file.md`]: onFiles("src/wiki/lint\\.ts"),
+        [`${graders}/new-file.md`]: onFiles("docs/research/new\\.md$"),
+        [`${graders}/new-page.md`]: onFiles(
+          "docs/research/(?:areas|resources)/[^/\\n]+\\.md$",
+        ),
+        [`${graders}/any-index.md`]: onFiles("index\\.md$|new\\.md$"),
+        [`${graders}/unreadable.md`]: onFiles("(index\\.md"),
+        [`${graders}/file-contents.md`]:
+          "---\ntype: regex\ntarget:\n  source: file\n  path: docs/research/index.md\npattern: 'Index'\n---\n",
+        [`${guards}/graders/other-case.md`]: onFiles("notes/kept\\.md$"),
+      }),
+    );
+    assert.equal(exitCode, 1);
+    const finding = (grader: string, path: string) => ({
+      path: `${graders}/${grader}.md`,
+      message: `is a regex grader on target: files whose fixed pattern matches ${path}, a path the scaffold lays, but target: files lists only the paths a run creates, so it never lists ${path}: grade the file's contents with target: {source: file, path: ${path}}`,
+    });
+    assert.deepEqual(parsed.findings, [
+      finding("declared-file", "docs/research/dashboard.base"),
+      finding("fixture-page", "docs/research/index.md"),
+      finding("imported-file", "src/wiki/lint.ts"),
+      finding("overlay-file", "notes/kept.md"),
+    ]);
+  });
+
   test("reads no settings file as no hooks, and fails on one it can't read", async () => {
     const none = await check(
       await makeRepo({

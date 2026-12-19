@@ -39,6 +39,21 @@ async function copyProductionPackages(
   }
 }
 
+export function laidPaths(
+  files: RepoFiles,
+  evalCase: EvalCase,
+  toolClosure: readonly string[],
+): string[] {
+  const overlay = `${evalCase.folder}/${overlayFolder}`;
+  return [
+    ...workspaceFiles(caseInputs(evalCase), toolClosure).flatMap(
+      ({ path, to }) =>
+        files.under(path).map((file) => `${to}${file.slice(path.length)}`),
+    ),
+    ...files.under(overlay).map((file) => file.slice(overlay.length + 1)),
+  ];
+}
+
 export async function scaffold(
   root: string,
   files: RepoFiles,
