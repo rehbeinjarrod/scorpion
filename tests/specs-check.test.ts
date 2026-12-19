@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import type { Finding } from "../src/specs/check.ts";
 import { runSpecs } from "../src/specs/cli.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
+import { fillTemplate } from "./helpers/templates.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
@@ -1490,6 +1491,26 @@ describe("specs check: a spec's Supersedes section", () => {
       result.findings[0]?.message,
       'The Supersedes line "- story 1: by story 1" must read `- [<spec title>](<issue URL>) story <n>[, part <x>]: by story <m>[, part <y>]`',
     );
+  });
+
+  test("the spec template's Supersedes line, filled in, lists the row it supersedes", async () => {
+    const successorSpec = await fillTemplate("spec.md", {
+      title: "The successor",
+      issue: newIssue,
+      "superseded spec title": "A landed spec",
+      "superseded spec issue": issue,
+      n: "1",
+      m: "1",
+    });
+    const cwd = await makeRepo({
+      [specPath]: landedSpec(1),
+      [landedLedgerPath]: ledger([oldRow(1, by(1))]),
+      [newSpecPath]: successorSpec,
+      [newLedgerPath]: ledger([oldRow(1)], newIssue),
+    });
+    const result = await check(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
   });
 });
 

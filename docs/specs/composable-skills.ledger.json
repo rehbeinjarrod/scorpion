@@ -1553,9 +1553,20 @@
       "part": "b",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "the spec template's Supersedes line, filled in, lists the row it supersedes"
+        }
+      ],
       "deletion": "The spec template losing its `## Supersedes` heading",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/templates/docs/spec.md",
+          "text": "## Supersedes\n\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
