@@ -32,6 +32,13 @@ export type Finding =
       message: string;
     }
   | {
+      rule: "committed-copy";
+      file: CommittedDocPathFromWikiRoot;
+      clipping: PathFromWikiRoot;
+      run: string;
+      message: string;
+    }
+  | {
       rule: "folder-rule";
       file: PathFromWikiRoot;
       property: string;

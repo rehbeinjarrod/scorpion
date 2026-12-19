@@ -10,7 +10,9 @@ import {
 const args = process.argv.slice(2);
 const cwd = process.cwd();
 const readsHookStdin = args[0] === "hook" && !args.includes("--help");
-const stdin = readsHookStdin ? await text(process.stdin) : undefined;
+const readsStdin =
+  readsHookStdin || (args[0] === "copies" && !args.includes("--help"));
+const stdin = readsStdin ? await text(process.stdin) : undefined;
 
 async function exitWithoutTheLibraryWhenThereIsNoWiki(
   hookArgs: string[],

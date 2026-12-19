@@ -59,6 +59,7 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 | `npm run wiki -- lint [<file>]` | Checks the research wiki; `--fix` applies the safe fixes first |
 | `npm run wiki -- review` | Lists what the weekly review of the research wiki settles |
 | `npm run wiki -- move <page> <folder>` | Moves a wiki page to another PARA folder, changing nothing without `--apply` |
+| `npm run wiki -- copies <page>` | Lists each run of five or more words a draft on stdin shares, unquoted, with the clippings behind a wiki page |
 | `npm run wiki -- hook` | The research wiki's Claude Code hooks |
 
 Raise the coverage floors in the `test` script only by hand.

@@ -98,7 +98,7 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
     assert.match(
       text,
-      /Fill every placeholder of its template: the number, the operator as `originator`, today in `date`, and the title\./,
+      /Fill every placeholder of its template: the number, `operator` as `originator`, today in `date`, and the title\./,
     );
     assert.match(
       text,
@@ -127,7 +127,7 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
       /^- `level: solution`: it says what the product must do$/m,
       /^- `category: functional`: it describes behaviour, not a quality or a limit$/m,
       /^- `priority: must`: nothing in the finding argues for lower$/m,
-      /^- `originator`: the operator, who started the promote$/m,
+      /^- `originator: operator`: the operator started the promote\. Never take it from git config, the environment or any account$/m,
       /^- `status: draft`: only the operator approves$/m,
       /`quality`: only when `category` is `non-functional`/,
     ])
@@ -155,7 +155,24 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
     assert.match(
       text,
-      /Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it\. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed\. This holds in every section, Sources included: before showing the draft, lay it beside each clipping you read in step 2, and go through it sentence by sentence, quoting or rewording every run of five or more words the two share in the same order\./,
+      /Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it\. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed\. This holds in every section, Sources included\./,
+    );
+  });
+
+  test("a promote shows a draft only after a clean copies run, and claims no clean draft without one", () => {
+    const text = section(skill(), draft);
+
+    assert.match(
+      text,
+      /Before showing any draft, requirement or ADR, give it on stdin to `npm run wiki -- copies <page>`, which compares it with every clipping in the page's `raw`\. Quote or reword every run it lists, and run it again, until it exits 0\./,
+    );
+    assert.match(
+      text,
+      /Never say the draft shares no run with a source unless the last `copies` run on it exited 0\./,
+    );
+    assert.match(
+      section(skill(), "## 8. Check"),
+      /no `committed-link` or `committed-copy` finding names the committed doc\./,
     );
   });
 

@@ -43,7 +43,7 @@ Done when the operator has chosen the kind and, for a requirement, new or which 
 
 For a requirement, new or existing, call the `write-requirement` skill with the Skill tool first: it holds the record's name, front matter, body and lifecycle. Write the doc in the conversation first, and show it:
 
-- **New requirement**: write it as the `write-requirement` skill says, under the next unused number. Fill every placeholder of its template: the number, the operator as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. Under Sources, restate the finding in the same words the draft uses in its Need.
+- **New requirement**: write it as the `write-requirement` skill says, under the next unused number. Fill every placeholder of its template: the number, `operator` as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. Under Sources, restate the finding in the same words the draft uses in its Need.
 - **Existing requirement**: read its `status` first.
   - `draft`: change only what the finding adds, and leave its `status` for the operator.
   - `approved`: never edit its body. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. The old record is superseded as the `write-requirement` skill says, once the operator agrees.
@@ -53,7 +53,8 @@ For a requirement, new or existing, call the `write-requirement` skill with the 
 In every case:
 
 - Restate the finding in the doc's own words, paraphrased and synthesised rather than copied, with its primary-source link beside it, under Sources in a requirement or More information in an ADR. Numbers, dates and quotations stay exactly as the primary source gives them.
-- Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed. This holds in every section, Sources included: before showing the draft, lay it beside each clipping you read in step 2, and go through it sentence by sentence, quoting or rewording every run of five or more words the two share in the same order.
+- Wording taken word for word from an external source goes in quotation marks, with its primary-source link beside it. Never copy the primary source's wording without quotation marks, and never copy or quote the wiki page's: it isn't committed. This holds in every section, Sources included.
+- Before showing any draft, requirement or ADR, give it on stdin to `npm run wiki -- copies <page>`, which compares it with every clipping in the page's `raw`. Quote or reword every run it lists, and run it again, until it exits 0. Never say the draft shares no run with a source unless the last `copies` run on it exited 0.
 - In a requirement, write each acceptance criterion as an observable end state seen from outside the product, such as what it reports, shows or refuses. A criterion about what the product stores, records or keeps is still the finding's mechanism, however it's worded, unless the requirement's `category` is `data`.
 - Link nothing in `docs/research/`: no page, source, index or log, and not the rules file either. Don't name wiki paths in prose. Cite the primary source the finding rests on, never the report that carried it.
 - Links to other committed docs are relative to the doc, per [ADR 0001](../../../docs/architecture/decisions/0001-markdown-links-with-relative-paths.md).
@@ -65,7 +66,7 @@ Never set a classification silently. Under the draft of a new requirement, list 
 - `level: solution`: it says what the product must do
 - `category: functional`: it describes behaviour, not a quality or a limit
 - `priority: must`: nothing in the finding argues for lower
-- `originator`: the operator, who started the promote
+- `originator: operator`: the operator started the promote. Never take it from git config, the environment or any account
 - `status: draft`: only the operator approves
 - `quality`: only when `category` is `non-functional`
 
@@ -107,7 +108,7 @@ Archive only with `wiki move`, never by hand.
 
 Run `npm run wiki -- lint`. Done when:
 
-- no `committed-link` finding names the committed doc. A promote whose doc links into the wiki isn't done: rewrite the link as a restated finding with its primary source;
+- no `committed-link` or `committed-copy` finding names the committed doc. A promote whose doc links into the wiki isn't done: rewrite the link as a restated finding with its primary source. Nor is one whose doc copies a clipping: quote or reword the run;
 - no finding names the page, the index or the log. Findings that were there before the promote are not this promote's to fix.
 
 Then read the committed doc once more as someone without the wiki would: every claim stands on what it says and the links it gives.

@@ -143,6 +143,75 @@ describe("wiki lint: after a promote", () => {
     );
   });
 
+  test("a committed doc that shares an unquoted five-word run with the page's clippings is reported", async () => {
+    const cwd = await makeTestWiki(
+      promotedWiki(
+        `- Obsidian matches a heading link after stripHeading ([obsidian.d.ts](${primarySource})).`,
+      ),
+    );
+
+    const result = await runWiki({
+      args: ["lint", "docs/requirements/obsidian-heading-links.md"],
+      cwd,
+    });
+    const report: { findings: PrintedFinding[] } = JSON.parse(result.stdout);
+
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      report.findings.map((f) => [f.rule, f.file, f.clipping, f.run]),
+      [
+        [
+          "committed-copy",
+          "../requirements/obsidian-heading-links.md",
+          `raw/${sourceName}`,
+          "obsidian matches a heading link after stripheading",
+        ],
+      ],
+    );
+  });
+
+  test("a committed doc that quotes the clipping's wording passes", async () => {
+    const cwd = await makeTestWiki(
+      promotedWiki(
+        `- "Obsidian matches a heading link after stripHeading" ([obsidian.d.ts](${primarySource})).`,
+      ),
+    );
+
+    const { findings } = await lint(cwd);
+
+    assert.deepEqual(findings, []);
+  });
+
+  test("a committed doc no page promotes to is not compared with any clipping", async () => {
+    const cwd = await makeTestWiki({
+      ...promotedWiki(`- [obsidian.d.ts](${primarySource})`),
+      "../requirements/unrelated.md": requirement(
+        "- Obsidian matches a heading link after stripHeading.",
+      ),
+    });
+
+    const { findings } = await lint(cwd);
+
+    assert.deepEqual(findings, []);
+  });
+
+  test("a promoted page's missing clipping is a grounding finding, not a committed-copy one", async () => {
+    const files: Record<string, string> = promotedWiki(
+      "- Obsidian matches a heading link after stripHeading.",
+    );
+    delete files[`raw/${sourceName}`];
+    const cwd = await makeTestWiki(files);
+
+    const { findings } = await lint(cwd);
+
+    assert.deepEqual(
+      findings
+        .filter((f) => f.rule === "grounding" || f.rule === "committed-copy")
+        .map((f) => [f.rule, f.file, f.property]),
+      [["grounding", "projects/obsidian-anchors.md", "raw"]],
+    );
+  });
+
   test("archiving the promoted project keeps its promoted-to path and lint clean", async () => {
     const cwd = await makeTestWiki(
       promotedWiki(`- [obsidian.d.ts](${primarySource})`),
