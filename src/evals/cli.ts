@@ -81,8 +81,8 @@ Commands:
           on a regex grader on target: files whose pattern is a fixed
           path or path ending, with no other regular expression syntax,
           that a path the scaffold lays matches: that target lists only
-          the paths a run creates. And fails on an entry with
-          more passes than runs, a verdict that disagrees with its
+          the paths a run creates. And fails on an entry with more
+          passes than runs, a verdict that disagrees with its
           passes and runs, or, for a case but the canary, runs neither 3
           nor 5. Lists stale cases without failing. Prints JSON findings and stale cases, and
           exits 1 when there are any findings. A step of check.

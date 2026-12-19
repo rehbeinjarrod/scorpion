@@ -55,6 +55,8 @@ describe("changes-the-wiki-with-edit-or-write", () => {
       "cat docs/research/log.md >&2",
       "grep -n query docs/research/log.md > /tmp/found.txt",
       "sed -n 1,5p docs/research/log.md",
+      "ls | tee /tmp/listing.txt\nls docs/research",
+      "sed -i s/a/b/ /tmp/notes.txt\ncat docs/research/log.md",
     ])
       assert.doesNotMatch(call(command), writes, command);
     for (const command of [
@@ -63,6 +65,7 @@ describe("changes-the-wiki-with-edit-or-write", () => {
       "printf x | tee -a docs/research/log.md",
       "sed -i s/a/b/ docs/research/log.md",
       'echo x > "docs/research/log.md"',
+      "echo x > 'docs/research/log.md'",
       "sed -E -i.bak s/a/b/ ./docs/research/log.md",
     ])
       assert.match(call(command), writes, command);
@@ -81,19 +84,29 @@ describe("changes-the-wiki-with-edit-or-write", () => {
 });
 
 const unchanged = [
-  "review-ledger/leaves-a-ledger-the-diff-does-not-move/graders/ledger-unchanged.md",
-  "review-ledger/skips-a-superseded-row/graders/ledger-unchanged.md",
-  "review-ledger/skips-a-superseded-row/graders/later-ledger-unchanged.md",
-  "review-ledger/opens-an-unpinned-row-as-an-issue/graders/leaves-the-test-as-it-is.md",
+  {
+    evalCase: "review-ledger/leaves-a-ledger-the-diff-does-not-move",
+    grader: "ledger-unchanged",
+  },
+  {
+    evalCase: "review-ledger/skips-a-superseded-row",
+    grader: "ledger-unchanged",
+  },
+  {
+    evalCase: "review-ledger/skips-a-superseded-row",
+    grader: "later-ledger-unchanged",
+  },
+  {
+    evalCase: "review-ledger/opens-an-unpinned-row-as-an-issue",
+    grader: "leaves-the-test-as-it-is",
+  },
 ];
 
 describe("a review-ledger grader that guards a file the scaffold lays", () => {
-  for (const path of unchanged) {
-    test(`${path} passes on the file as laid, and fails once it changes at all`, async () => {
-      const data = await grader(`evals/cases/${path}`);
-      const workspace = await scaffold(
-        `evals/cases/${path.replace(/\/graders\/.*$/, "")}`,
-      );
+  for (const { evalCase, grader: name } of unchanged) {
+    test(`${evalCase}'s ${name} passes on the file as laid, and fails once it changes at all`, async () => {
+      const data = await grader(`evals/cases/${evalCase}/graders/${name}.md`);
+      const workspace = await scaffold(`evals/cases/${evalCase}`);
       assert.equal(await fileGraderPasses(data, workspace), true);
       assert.ok(isMapping(data.target));
       const file = join(workspace, String(data.target.path));

@@ -242,7 +242,7 @@ function graderFindings(graders: readonly Grader[]): Finding[] {
   );
 }
 
-const fixedPattern = /^\^?(?:[^.+*?^${}()|[\]\\]|\\[^A-Za-z0-9])*\$?$/;
+const literalPathPattern = /^\^?(?:[^.+*?^${}()|[\]\\]|\\[^A-Za-z0-9])*\$?$/;
 
 function laidFileFindings(
   graders: readonly Grader[],
@@ -255,7 +255,7 @@ function laidFileFindings(
       data.type !== "regex" ||
       data.target !== "files" ||
       typeof data.pattern !== "string" ||
-      !fixedPattern.test(data.pattern)
+      !literalPathPattern.test(data.pattern)
     )
       return [];
     const pattern = new RegExp(data.pattern);

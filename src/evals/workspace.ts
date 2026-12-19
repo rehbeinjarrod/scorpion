@@ -1,10 +1,15 @@
 import { cp, readFile } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { join, posix, relative, sep } from "node:path";
 import * as z from "zod";
 import { markWorkspace } from "../git/workspace-mark.ts";
 import type { EvalCase } from "./cases.ts";
 import { isMissing } from "./files.ts";
-import { caseInputs, lockfilePath, workspaceFiles } from "./inputs.ts";
+import {
+  caseInputs,
+  type Laid,
+  lockfilePath,
+  workspaceFiles,
+} from "./inputs.ts";
 import type { RepoFiles } from "./repo-files.ts";
 
 export const overlayFolder = "workspace";
@@ -39,19 +44,21 @@ async function copyProductionPackages(
   }
 }
 
+function laidFrom(evalCase: EvalCase, toolClosure: readonly string[]): Laid[] {
+  return [
+    ...workspaceFiles(caseInputs(evalCase), toolClosure),
+    { path: `${evalCase.folder}/${overlayFolder}`, to: "." },
+  ];
+}
+
 export function laidPaths(
   files: RepoFiles,
   evalCase: EvalCase,
   toolClosure: readonly string[],
 ): string[] {
-  const overlay = `${evalCase.folder}/${overlayFolder}`;
-  return [
-    ...workspaceFiles(caseInputs(evalCase), toolClosure).flatMap(
-      ({ path, to }) =>
-        files.under(path).map((file) => `${to}${file.slice(path.length)}`),
-    ),
-    ...files.under(overlay).map((file) => file.slice(overlay.length + 1)),
-  ];
+  return laidFrom(evalCase, toolClosure).flatMap(({ path, to }) =>
+    files.under(path).map((file) => posix.join(to, file.slice(path.length))),
+  );
 }
 
 export async function scaffold(
@@ -62,8 +69,7 @@ export async function scaffold(
   workspace: string,
 ): Promise<void> {
   await markWorkspace(workspace);
-  for (const { path, to } of workspaceFiles(caseInputs(evalCase), toolClosure))
-    await files.copy(path, join(workspace, to));
   await copyProductionPackages(root, lockfilePath, "node_modules", workspace);
-  await files.copy(`${evalCase.folder}/${overlayFolder}`, workspace);
+  for (const { path, to } of laidFrom(evalCase, toolClosure))
+    await files.copy(path, join(workspace, to));
 }
