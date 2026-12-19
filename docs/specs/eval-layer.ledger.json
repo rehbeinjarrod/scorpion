@@ -194,7 +194,7 @@
         },
         {
           "file": "src/evals/workspace.ts",
-          "text": "  await files.copy(`${evalCase.folder}/${overlayFolder}`, workspace);\n",
+          "text": "    { path: `${evalCase.folder}/${overlayFolder}`, to: \".\" },\n",
           "replacement": ""
         }
       ],
@@ -376,8 +376,8 @@
         },
         {
           "file": "src/evals/workspace.ts",
-          "text": "  for (const { path, to } of workspaceFiles(caseInputs(evalCase), toolClosure))",
-          "replacement": "  for (const { path, to } of workspaceFiles(caseInputs(evalCase), toolClosure).slice(1))"
+          "text": "  for (const { path, to } of laidFrom(evalCase, toolClosure))",
+          "replacement": "  for (const { path, to } of laidFrom(evalCase, toolClosure).slice(1))"
         }
       ],
       "evalCase": null
