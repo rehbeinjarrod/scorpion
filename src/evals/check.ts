@@ -274,15 +274,21 @@ function routingFindings(
       });
     }
   }
-  const graded = [...callers.keys()].filter((core) =>
-    skillCalls(core).some((call) => patterns.some((p) => p.test(call))),
-  );
+  const grades = (core: string) =>
+    skillCalls(core).some((call) => patterns.some((p) => p.test(call)));
   return findings.concat(
-    graded
+    [...callers.keys()]
+      .filter(grades)
       .filter((core) => !evalCase.cores.includes(core))
       .map((core) => ({
         path: evalCase.folder,
         message: `is a routing case grading a call to the core ${core}, but doesn't declare it in cores:`,
+      })),
+    evalCase.cores
+      .filter((core) => !grades(core))
+      .map((core) => ({
+        path: evalCase.folder,
+        message: `is a routing case declaring the core ${core}, but no tool_used grader on Skill grades a call to it`,
       })),
   );
 }

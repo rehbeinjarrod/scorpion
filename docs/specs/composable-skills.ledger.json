@@ -646,9 +646,29 @@
       "story": 24,
       "class": "test",
       "clause": 1,
-      "tests": [],
-      "deletion": "A committed routing case no longer graded by a `tool_used` grader on `Skill` matching its core's name, e.g. `tool: Skill` changed to another tool in evals/cases/wiki-capture/calls-the-guard/graders/calls-the-guard.md",
-      "mutation": null,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming the case, on a routing case with no tool_used grader on Skill grading a call to a core it declares"
+        }
+      ],
+      "deletion": "A committed routing case no longer graded by a `tool_used` grader on `Skill` matching its core's name, e.g. `tool: Skill` changed to another tool in evals/cases/wiki-capture/calls-the-guard/graders/calls-the-guard.md, or `evals check` passing a routing case with no such grader for a core it declares",
+      "mutation": [
+        {
+          "file": "evals/cases/wiki-capture/calls-the-guard/graders/calls-the-guard.md",
+          "text": "tool: Skill\n",
+          "replacement": "tool: Bash\n"
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": ".filter((core) => !grades(core))",
+          "replacement": ".filter(() => false)"
+        }
+      ],
       "evalCase": null
     },
     {
