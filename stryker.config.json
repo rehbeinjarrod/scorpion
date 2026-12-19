@@ -2,6 +2,7 @@
   "$schema": "./node_modules/@stryker-mutator/api/dist/schema/stryker-core.json",
   "testRunner": "tap",
   "coverageAnalysis": "perTest",
+  "disableTypeChecks": "src/**/*.ts",
   "timeoutMS": 10000,
   "thresholds": { "break": 92 },
   "tap": {
