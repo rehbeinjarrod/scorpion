@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.07238349999999999,
+      "costUsd": 0.0733226,
       "date": "2026-12-19",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50454353232"
+      "ranOn": "local"
     },
     "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": {
       "hash": "91bdcae1aa8d02bc0a9227f880c3d0fb70e84c30ec4076c0b2646675861456bc",
@@ -411,12 +411,12 @@
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 5,
-      "passes": 3,
+      "passes": 1,
       "verdict": "fail",
-      "score": 0.8666666666666666,
-      "costUsd": 1.8261292000000005,
+      "score": 0.7333333333333332,
+      "costUsd": 1.3350068,
       "date": "2026-12-19",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50454353232"
+      "ranOn": "local"
     },
     "evals/cases/wiki-ingest/shows-the-queue": {
       "hash": "1bc5abad1b5c5108b815d9a1edaabf0183eff046ecad90f92bbb2819948d2a0b",
@@ -738,10 +738,10 @@
       "runs": 3,
       "passes": 0,
       "verdict": "fail",
-      "score": 0.8888888888888888,
-      "costUsd": 0.3991239,
+      "score": 0.8518518518518517,
+      "costUsd": 0.4023602,
       "date": "2026-12-19",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50454353232"
+      "ranOn": "local"
     },
     "evals/cases/wiki-promote/stands-alone-once-agreed": {
       "hash": "4222a5680fa9b5a1973a70b536fa594fe83aa8012ff2b87aa890a89255cab9dc",
@@ -1009,12 +1009,12 @@
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 5,
-      "passes": 3,
-      "verdict": "fail",
-      "score": 0.9,
-      "costUsd": 0.4548717,
+      "passes": 4,
+      "verdict": "pass",
+      "score": 0.95,
+      "costUsd": 0.4904795,
       "date": "2026-12-19",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50454353232"
+      "ranOn": "local"
     },
     "evals/cases/wiki-review/asks-which-ingest-to-undo": {
       "hash": "691bd93b961cb5df08544514441b03da10a1e1116aa97aed21cc7cc83e2a9690",
