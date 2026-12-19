@@ -264,6 +264,13 @@ describe("the feature map", () => {
         /`npm run specs -- pinned --all` does it for every ledger.* With neither a ledger nor `--all`, or with both, it prints its usage, exits 2 and runs nothing\./,
       );
     });
+
+    test("says evals run --runs <n> --no-record measures each case n times and records nothing, and --runs needs --no-record", () => {
+      assert.match(
+        howToUse("evaluate-the-skills"),
+        /`npm run evals -- run --all --runs <n> --no-record` measures instead of recording: it runs each chosen case n times.* leaves `evals\/ledger\.json` untouched\..* `--runs` needs `--no-record`/,
+      );
+    });
   });
 
   test("a complete map of every kind of entry point passes", async () => {
