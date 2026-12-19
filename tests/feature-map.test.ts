@@ -265,7 +265,7 @@ describe("the feature map", () => {
       );
     });
 
-    test("says evals run --runs <n> --no-record measures each case n times and records nothing", () => {
+    test("says evals run --runs <n> --no-record measures each case n times and records nothing, and --runs needs --no-record", () => {
       assert.match(
         howToUse("evaluate-the-skills"),
         /`npm run evals -- run --all --runs <n> --no-record` measures instead of recording: it runs each chosen case n times.* leaves `evals\/ledger\.json` untouched\..* `--runs` needs `--no-record`/,

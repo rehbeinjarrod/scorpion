@@ -1440,7 +1440,7 @@
         },
         {
           "file": "tests/feature-map.test.ts",
-          "name": "says evals run --runs <n> --no-record measures each case n times and records nothing"
+          "name": "says evals run --runs <n> --no-record measures each case n times and records nothing, and --runs needs --no-record"
         }
       ],
       "deletion": "The feature map no longer carrying `evals rehash`, `specs touched`, the wiki-guard and review-ledger cores, or how to use `evals run --runs`",
