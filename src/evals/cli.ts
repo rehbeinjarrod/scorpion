@@ -77,9 +77,12 @@ Commands:
           with a tool_used grader on Skill whose input_match matches a
           call to a core it doesn't declare, or an input_match that
           can't be read as a regular expression, or with no tool_used
-          grader on Skill grading a call to a core it declares, and on
-          an entry with
-          more passes than runs, a verdict that disagrees with its
+          grader on Skill grading a call to a core it declares. Fails
+          on a regex grader on target: files whose pattern is a fixed
+          path or path ending, with no other regular expression syntax,
+          that a path the scaffold lays matches: that target lists only
+          the paths a run creates. And fails on an entry with more
+          passes than runs, a verdict that disagrees with its
           passes and runs, or, for a case but the canary, runs neither 3
           nor 5. Lists stale cases without failing. Prints JSON findings and stale cases, and
           exits 1 when there are any findings. A step of check.

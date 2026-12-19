@@ -234,6 +234,13 @@ describe("stryker.config.json", () => {
     );
     assert.equal(config.thresholds?.break, 92);
   });
+
+  test("strips type checks only in src, which it mutates in place, so an eval fixture a test compares stays as committed", async () => {
+    const config = JSON.parse(
+      await readFile(join(repoRoot, "stryker.config.json"), "utf8"),
+    );
+    assert.equal(config.disableTypeChecks, "src/**/*.ts");
+  });
 });
 
 describe("the wiki properties", () => {
