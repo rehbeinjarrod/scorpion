@@ -1349,6 +1349,11 @@ describe("evals check", () => {
         ),
         [`${graders}/any-index.md`]: onFiles("index\\.md$|new\\.md$"),
         [`${graders}/unreadable.md`]: onFiles("(index\\.md"),
+        [`${graders}/not-a-regex.md`]: onFiles(
+          "docs/research/index\\.md$",
+        ).replace("type: regex", "type: llm"),
+        [`${graders}/no-pattern.md`]:
+          "---\ntype: regex\ntarget: files\npattern: [notes/kept]\n---\n",
         [`${graders}/file-contents.md`]:
           "---\ntype: regex\ntarget:\n  source: file\n  path: docs/research/index.md\npattern: 'Index'\n---\n",
         [`${guards}/graders/other-case.md`]: onFiles("notes/kept\\.md$"),
