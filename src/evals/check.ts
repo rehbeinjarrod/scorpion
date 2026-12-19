@@ -293,16 +293,22 @@ function coreFindings(
 ): Finding[] {
   return skills.flatMap(({ name, frontMatter }) => {
     const calledBy = callers.get(name);
-    return calledBy !== undefined &&
-      isMapping(frontMatter) &&
-      frontMatter["disable-model-invocation"] === true
-      ? [
-          {
-            path: `${skillsFolder}/${name}/SKILL.md`,
-            message: `is a core skill, called by ${calledBy.join(", ")}, but sets disable-model-invocation: true, which blocks that call`,
-          },
-        ]
-      : [];
+    if (calledBy === undefined) return [];
+    const path = `${skillsFolder}/${name}/SKILL.md`;
+    const asCore = `is a core skill, called by ${calledBy.join(", ")}, but`;
+    const fields = isMapping(frontMatter) ? frontMatter : {};
+    const findings: Finding[] = [];
+    if (fields["disable-model-invocation"] === true)
+      findings.push({
+        path,
+        message: `${asCore} sets disable-model-invocation: true, which blocks that call`,
+      });
+    if (fields["user-invocable"] !== false)
+      findings.push({
+        path,
+        message: `${asCore} doesn't set user-invocable: false, so it shows in the operator's menu`,
+      });
+    return findings;
   });
 }
 

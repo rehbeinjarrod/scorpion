@@ -403,9 +403,17 @@
     {
       "story": 16,
       "part": "a",
-      "class": "test",
-      "clause": 1,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming its SKILL.md, on a core that doesn't set user-invocable: false, and passes a skill no other skill calls without it"
+        },
         {
           "file": "tests/wiki-promote-skill.test.ts",
           "name": "write-adr is a core: model-invocable and hidden from the operator's menu"
@@ -431,6 +439,26 @@
           "file": ".claude/skills/review-ledger/SKILL.md",
           "text": "user-invocable: false\n",
           "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-guard/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-filing/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/wiki-markers/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": "    if (fields[\"user-invocable\"] !== false)\n",
+          "replacement": "    if (false)\n"
         }
       ],
       "evalCase": null
@@ -499,8 +527,8 @@
       "mutation": [
         {
           "file": "src/evals/check.ts",
-          "text": "  findings.push(...coreFindings(skills, callers));\n",
-          "replacement": ""
+          "text": "    if (fields[\"disable-model-invocation\"] === true)\n",
+          "replacement": "    if (false)\n"
         }
       ],
       "evalCase": null

@@ -121,7 +121,10 @@ const baseFiles: Record<string, string> = {
     "Capture a source.",
   ),
   ".claude/skills/wiki-query/SKILL.md": skill("wiki-query", "Answer it."),
-  ".claude/skills/guard/SKILL.md": skill("guard", "Guard the wiki."),
+  ".claude/skills/guard/SKILL.md": skill(
+    "guard",
+    "Guard the wiki.\nuser-invocable: false",
+  ),
   "docs/specs/a-spec.ledger.json": specLedger,
   [`${capture}/case.yaml`]: [
     'schema_version: "1.1"',
@@ -894,7 +897,11 @@ describe("evals check", () => {
 
   test("fails, naming its SKILL.md, on a core that sets disable-model-invocation: true, and counts a skill as a core only when another skill's body tells it to call that skill", async () => {
     const blocked = (name: string, description: string, body?: string) =>
-      skill(name, `${description}\ndisable-model-invocation: true`, body);
+      skill(
+        name,
+        `${description}\nuser-invocable: false\ndisable-model-invocation: true`,
+        body,
+      );
     const { exitCode, parsed } = await check(
       await makeRepo({
         ".claude/skills/wiki-query/SKILL.md": skill(
@@ -931,11 +938,59 @@ describe("evals check", () => {
         ),
         ".claude/skills/guard/SKILL.md": skill(
           "guard",
-          "Guard the wiki.\ndisable-model-invocation: false",
+          "Guard the wiki.\nuser-invocable: false\ndisable-model-invocation: false",
         ),
       }),
     );
     assert.deepEqual(unblocked.parsed.findings, []);
+  });
+
+  test("fails, naming its SKILL.md, on a core that doesn't set user-invocable: false, and passes a skill no other skill calls without it", async () => {
+    const caller = skill(
+      "wiki-query",
+      "Answer it.",
+      "Call the `guard` skill, then call the `filing` skill.\n",
+    );
+    const { exitCode, parsed } = await check(
+      await makeRepo({
+        ".claude/skills/wiki-query/SKILL.md": caller,
+        ".claude/skills/wiki-capture/SKILL.md": skill(
+          "wiki-capture",
+          "Capture a source.",
+          "Call the `guard` skill first.\n",
+        ),
+        ".claude/skills/guard/SKILL.md": skill("guard", "Guard the wiki."),
+        ".claude/skills/filing/SKILL.md": skill(
+          "filing",
+          "File a page.\nuser-invocable: true",
+        ),
+      }),
+    );
+    assert.equal(exitCode, 1);
+    assert.deepEqual(
+      parsed.findings,
+      [
+        ["filing", "wiki-query"],
+        ["guard", "wiki-capture, wiki-query"],
+      ].map(([name, callers]) => ({
+        path: `.claude/skills/${name}/SKILL.md`,
+        message: `is a core skill, called by ${callers}, but doesn't set user-invocable: false, so it shows in the operator's menu`,
+      })),
+    );
+    const hidden = await check(
+      await makeRepo({
+        ".claude/skills/wiki-query/SKILL.md": caller,
+        ".claude/skills/guard/SKILL.md": skill(
+          "guard",
+          "Guard the wiki.\nuser-invocable: false",
+        ),
+        ".claude/skills/filing/SKILL.md": skill(
+          "filing",
+          "File a page.\nuser-invocable: false",
+        ),
+      }),
+    );
+    assert.deepEqual(hidden.parsed.findings, []);
   });
 
   test("fails, naming the case, on a routing case that grades a call to a core it doesn't declare, or whose Skill grader's input_match can't be read", async () => {
@@ -950,6 +1005,10 @@ describe("evals check", () => {
     const { exitCode, parsed } = await check(
       await makeRepo({
         ".claude/skills/wiki-query/SKILL.md": calls,
+        ".claude/skills/wiki-capture/SKILL.md": skill(
+          "wiki-capture",
+          "Capture a source.\nuser-invocable: false",
+        ),
         [`${routing}/case.yaml`]:
           'schema_version: "1.1"\ntags: [routing]\ncores: [wiki-capture]\n',
         [`${routing}/graders/calls-the-guard.md`]: grader(
@@ -1661,7 +1720,7 @@ describe("the eval plugin", () => {
     );
     assert.equal(
       plugin["skills/guard/SKILL.md"],
-      "---\nname: guard\ndescription: Guard the wiki.\n---\n\nReply `core called` and stop.\n",
+      "---\nname: guard\ndescription: Guard the wiki.\nuser-invocable: false\n---\n\nReply `core called` and stop.\n",
     );
   });
 
