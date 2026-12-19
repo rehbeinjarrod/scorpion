@@ -1,9 +1,9 @@
 ---
 type: adr
-status: proposed
+status: accepted
 date: 2026-12-15
 decision-makers: [Jarrod Rehbein]
-spec: "https://github.com/rehbeinjarrod/scorpion/issues/480"
+spec: ../../specs/composable-skills.md
 tags: [adr, skills, evals]
 ---
 
