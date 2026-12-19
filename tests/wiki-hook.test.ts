@@ -583,7 +583,7 @@ tags: []
 });
 
 const skillsLine =
-  "Use the wiki's skills for any work in it: wiki-capture registers a source, such as a report, a clipping, pasted text or a URL; wiki-ingest compiles a captured source into pages, or lists the sources awaiting ingest; wiki-query answers a question from those pages; wiki-lint checks the wiki's health; wiki-review runs the weekly review; wiki-promote restates a finding in the committed docs.";
+  "Use the wiki's skills for any work in it: wiki-capture registers a source, such as a report, a clipping, pasted text or a URL, and says how a background research agent hands its report over, so open it before starting one; wiki-ingest compiles a captured source into pages, or lists the sources awaiting ingest; wiki-query answers a question from those pages; wiki-lint checks the wiki's health; wiki-review runs the weekly review; wiki-promote restates a finding in the committed docs.";
 
 describe("wiki hook summary", () => {
   test("reports sources awaiting ingest, draft and disputed counts and the last five log headings", async () => {

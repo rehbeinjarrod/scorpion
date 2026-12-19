@@ -1,6 +1,6 @@
 ---
 name: wiki-capture
-description: Research wiki capture, registering a report, a clipping, pasted text or a URL as a source, or completing a source that sits in raw/ uncaptured.
+description: Research wiki capture, registering a report, a clipping, pasted text or a URL as a source, completing a source that sits in raw/ uncaptured, or starting a background research agent whose prompt has it capture its report and stop.
 ---
 
 # Capture

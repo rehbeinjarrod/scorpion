@@ -5,7 +5,8 @@ description: >-
   background research agent whose prompt has it capture its report into
   the wiki and stop there, since the session that started it ingests each
   report as it lands, one ingest at a time. The capture skill holds that
-  rule, and the session-start hook names the capture skill.
+  rule, and both its description and the session-start hook name the
+  hand-over, so the session loads it before starting the agent.
 tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:22b]
 context:
   scaffold_script: scaffold.sh
