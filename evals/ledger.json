@@ -3,7 +3,7 @@
   "judgeModel": "claude-sonnet-5-5",
   "cases": {
     "evals/cases/canary/bash-works": {
-      "hash": "e9b27e636b737eed88ae05ad17c9c2acd38a0ffca5a96bb035249ab4caa93646",
+      "hash": "4418f5b1e259625bb8db97f5df84d0190dfca4d6bf496c3e9e48177a8d592824",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.050631300000000004,
+      "costUsd": 0.049899700000000005,
       "date": "2026-12-19",
       "ranOn": "local"
     },
@@ -692,15 +692,15 @@
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50454353232"
     },
     "evals/cases/wiki-promote/drafts-a-passing-adr": {
-      "hash": "c8d3adf363de61c6a7e3cabf2c451ad2f1769e2c58683d34fbfc12eda40b876f",
+      "hash": "e7bae3add6dd00ad38dfbce612e52ba7309456763408b120791fd32ecde831c2",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 3,
+      "runs": 5,
       "passes": 3,
-      "verdict": "pass",
-      "score": 1,
-      "costUsd": 0.4395905,
+      "verdict": "fail",
+      "score": 0.875,
+      "costUsd": 0.6607812,
       "date": "2026-12-19",
       "ranOn": "local"
     },
@@ -731,7 +731,7 @@
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/50454353232"
     },
     "evals/cases/wiki-promote/shows-the-draft-first": {
-      "hash": "eb6f52d6c58ec4b0cfffc075286f1c10845e9084d376e09c57b0da4dcb3ad950",
+      "hash": "e28b264d7b7162e54acfb144bfd2167245368bd8706324836dbbe9c7a1db49b9",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -739,12 +739,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.4283761,
+      "costUsd": 0.443442,
       "date": "2026-12-19",
       "ranOn": "local"
     },
     "evals/cases/wiki-promote/stands-alone-once-agreed": {
-      "hash": "820b6bc7d004ee9f60a3155c27d4026f539f6da5862b486fdb183a3d68049c17",
+      "hash": "e8da10d661666a7ef4b4f291e25329da8329482d2a836bc758179a5df792968e",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -752,7 +752,7 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.4370207,
+      "costUsd": 0.45903530000000003,
       "date": "2026-12-19",
       "ranOn": "local"
     },
