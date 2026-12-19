@@ -76,7 +76,9 @@ Commands:
           false, and a case tagged ${routingTag}
           with a tool_used grader on Skill whose input_match matches a
           call to a core it doesn't declare, or an input_match that
-          can't be read as a regular expression, and on an entry with
+          can't be read as a regular expression, or with no tool_used
+          grader on Skill grading a call to a core it declares, and on
+          an entry with
           more passes than runs, a verdict that disagrees with its
           passes and runs, or, for a case but the canary, runs neither 3
           nor 5. Lists stale cases without failing. Prints JSON findings and stale cases, and

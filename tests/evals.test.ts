@@ -34,6 +34,10 @@ const canary = "evals/cases/canary/bash-works";
 const routing = "evals/cases/wiki-query/calls-the-guard";
 const guards = "evals/cases/guard/blocks-raw-edits";
 const allCases = [canary, capture, trigger, answer, routing, guards].sort();
+const toolUsed = (tool: string, pattern: string) =>
+  `---\ntype: tool_used\ntool: ${tool}\ninput_match: '${pattern}'\n---\n`;
+const guardPattern = '"skill"\\s*:\\s*"(?:[\\w-]+:)?guard"';
+const callsTheGuard = toolUsed("Skill", guardPattern);
 
 const specLedger = JSON.stringify({
   issue: "https://github.com/rehbeinjarrod/scorpion/issues/99",
@@ -143,6 +147,7 @@ const baseFiles: Record<string, string> = {
     'schema_version: "1.1"\ntags: [spec:a-spec, story:3, trigger]\n',
   [`${routing}/case.yaml`]:
     'schema_version: "1.1"\ntags: [routing]\ncores: [guard]\n',
+  [`${routing}/graders/calls-the-guard.md`]: callsTheGuard,
   [`${guards}/case.yaml`]: 'schema_version: "1.1"\n',
   [`${canary}/case.yaml`]:
     'schema_version: "1.1"\ntags: [canary]\nexecution:\n  allowed_tools: [Bash]\n',
@@ -994,8 +999,7 @@ describe("evals check", () => {
   });
 
   test("fails, naming the case, on a routing case that grades a call to a core it doesn't declare, or whose Skill grader's input_match can't be read", async () => {
-    const grader = (pattern: string) =>
-      `---\ntype: tool_used\ntool: Skill\ninput_match: '${pattern}'\n---\n`;
+    const grader = (pattern: string) => toolUsed("Skill", pattern);
     const calls = skill(
       "wiki-query",
       "Answer it.",
@@ -1011,9 +1015,7 @@ describe("evals check", () => {
         ),
         [`${routing}/case.yaml`]:
           'schema_version: "1.1"\ntags: [routing]\ncores: [wiki-capture]\n',
-        [`${routing}/graders/calls-the-guard.md`]: grader(
-          '"skill"\\s*:\\s*"(?:[\\w-]+:)?guard"',
-        ),
+        [`${routing}/graders/calls-the-guard.md`]: grader(guardPattern),
         [`${routing}/graders/calls-capture.md`]: grader(
           '"skill"\\s*:\\s*"(?:[\\w-]+:)?wiki-capture"',
         ),
@@ -1050,6 +1052,44 @@ describe("evals check", () => {
         message:
           "is a routing case grading a call to the core guard, but doesn't declare it in cores:",
       },
+    ]);
+  });
+
+  test("fails, naming the case, on a routing case with no tool_used grader on Skill grading a call to a core it declares", async () => {
+    const otherTool = "evals/cases/wiki-query/calls-the-guard-by-bash";
+    const otherCore = "evals/cases/wiki-query/calls-another-skill";
+    const { exitCode, parsed } = await check(
+      await makeRepo({
+        [`${routing}/case.yaml`]:
+          'schema_version: "1.1"\ntags: [routing]\ncores: [guard, wiki-capture]\n',
+        [`${otherTool}/case.yaml`]:
+          'schema_version: "1.1"\ntags: [routing]\ncores: [guard]\n',
+        [`${otherTool}/graders/calls-the-guard.md`]: toolUsed(
+          "Bash",
+          guardPattern,
+        ),
+        [`${otherCore}/case.yaml`]:
+          'schema_version: "1.1"\ntags: [routing]\ncores: [guard]\n',
+        [`${otherCore}/graders/calls-capture.md`]: toolUsed(
+          "Skill",
+          '"skill"\\s*:\\s*"(?:[\\w-]+:)?wiki-capture"',
+        ),
+        [`${otherCore}/graders/any-skill.md`]:
+          "---\ntype: tool_used\ntool: Skill\n---\n",
+        "evals/ledger.json": ledger(
+          Object.fromEntries(
+            [...allCases, otherTool, otherCore].map((path) => [path, null]),
+          ),
+        ),
+      }),
+    );
+    assert.equal(exitCode, 1);
+    const ungraded = (core: string) =>
+      `is a routing case declaring the core ${core}, but no tool_used grader on Skill grades a call to it`;
+    assert.deepEqual(parsed.findings, [
+      { path: otherCore, message: ungraded("guard") },
+      { path: routing, message: ungraded("wiki-capture") },
+      { path: otherTool, message: ungraded("guard") },
     ]);
   });
 
@@ -2332,6 +2372,7 @@ describe("evals run", () => {
         ".claude/skills/guard/references/rules.md": "# Rules\n",
         [`${routing}/case.yaml`]:
           'schema_version: "1.1"\ntags: [routing]\ncores: [guard]\n',
+        [`${routing}/graders/calls-the-guard.md`]: callsTheGuard,
         "evals/ledger.json": ledger(
           Object.fromEntries(
             [...runCases, routing].map((path) => [path, null]),
