@@ -36,6 +36,18 @@ export type Page = {
   frontMatter: Record<string, unknown> | undefined;
 };
 
+export function frontMatterPaths(
+  page: Pick<Page, "path" | "frontMatter">,
+  key: "raw" | "promoted-to",
+): string[] {
+  const value = page.frontMatter?.[key];
+  return Array.isArray(value)
+    ? value
+        .filter((path): path is string => typeof path === "string")
+        .map((path) => resolve(dirname(page.path), path))
+    : [];
+}
+
 export type Source = {
   path: string;
   validFrontMatter: boolean;

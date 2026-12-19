@@ -7,11 +7,13 @@ import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { Outlines } from "../markdown/links.ts";
 import { wikiPage } from "../schemas/wiki-page.ts";
 import { wikiSource } from "../schemas/wiki-source.ts";
+import { readClippings, sharedRuns } from "./copies.ts";
 import { displayPath, type Finding } from "./findings.ts";
 import { checkGrounding } from "./grounding.ts";
 import { checkCommittedLinks, checkIndexLinks, checkLinks } from "./links.ts";
 import {
   checkStructure,
+  frontMatterPaths,
   indexFile,
   logFile,
   type Page,
@@ -61,8 +63,12 @@ export async function lintWiki(root: string, repo: string): Promise<Finding[]> {
   if (logText !== undefined) {
     findings.push(...(await checkLinks(root, log, outlines)));
   }
+  const promotedFrom = clippingsByPromotedDoc(pages);
   for (const file of await committedDocs(repo, root)) {
     findings.push(...(await checkCommittedLinks(root, file, outlines)));
+    const clippings = promotedFrom.get(file);
+    if (clippings !== undefined)
+      findings.push(...(await checkCommittedCopies(root, file, clippings)));
   }
   findings.push(
     ...(await checkStructure({
@@ -76,6 +82,39 @@ export async function lintWiki(root: string, repo: string): Promise<Finding[]> {
   );
   findings.push(...(await checkGrounding(root, pages)));
   return findings;
+}
+
+function clippingsByPromotedDoc(
+  pages: readonly Page[],
+): Map<string, Set<string>> {
+  const byDoc = new Map<string, Set<string>>();
+  for (const page of pages) {
+    const raw = frontMatterPaths(page, "raw");
+    for (const doc of frontMatterPaths(page, "promoted-to")) {
+      const clippings = byDoc.get(doc) ?? new Set();
+      for (const path of raw) clippings.add(path);
+      byDoc.set(doc, clippings);
+    }
+  }
+  return byDoc;
+}
+
+async function checkCommittedCopies(
+  root: string,
+  file: string,
+  clippingPaths: ReadonlySet<string>,
+): Promise<Finding[]> {
+  const { clippings: readable } = await readClippings(root, [...clippingPaths]);
+  const doc = displayPath(root, file);
+  return sharedRuns(await readFile(file, "utf8"), readable).map(
+    ({ clipping, run }) => ({
+      rule: "committed-copy",
+      file: doc,
+      clipping,
+      run,
+      message: `Shares "${run}" with ${clipping} outside quotation marks; quote it beside its primary source or reword it`,
+    }),
+  );
 }
 
 async function readIfFile(path: string): Promise<string | undefined> {

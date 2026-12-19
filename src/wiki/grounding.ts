@@ -1,9 +1,8 @@
 import { readFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
 import type { Nodes } from "mdast";
 import { parseMarkdown } from "../markdown/parse.ts";
 import { displayPath, type Finding } from "./findings.ts";
-import type { Page } from "./structure.ts";
+import { frontMatterPaths, type Page } from "./structure.ts";
 
 type Claim = {
   kind: "number" | "date" | "quotation";
@@ -61,16 +60,13 @@ export async function checkGrounding(
 
   const findings: Finding[] = [];
   for (const page of pages) {
-    const raw = page.frontMatter?.raw;
-    if (page.frontMatter?.kind === "answer" || !Array.isArray(raw)) continue;
+    if (
+      page.frontMatter?.kind === "answer" ||
+      !Array.isArray(page.frontMatter?.raw)
+    )
+      continue;
     const file = displayPath(root, page.path);
-    const cited = [
-      ...new Set(
-        raw
-          .filter((path): path is string => typeof path === "string")
-          .map((path) => resolve(dirname(page.path), path)),
-      ),
-    ];
+    const cited = [...new Set(frontMatterPaths(page, "raw"))];
     const sources: string[] = [];
     const texts: SourceText[] = [];
     for (const path of cited) {

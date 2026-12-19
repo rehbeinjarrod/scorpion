@@ -1,7 +1,9 @@
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
+import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { isoDate } from "../schemas/common.ts";
+import { readClippings, sharedRuns } from "./copies.ts";
 import { displayPath, type Finding } from "./findings.ts";
 import { fixWiki } from "./fix.ts";
 import { HookInputError, type HookMode, hookModes, runHook } from "./hook.ts";
@@ -9,7 +11,7 @@ import { lintWiki } from "./lint.ts";
 import { applyMove, MoveError, planMove } from "./move.ts";
 import { defaultWikiPath } from "./presence.ts";
 import { reviewWiki } from "./review.ts";
-import { type ParaFolder, paraFolders } from "./structure.ts";
+import { frontMatterPaths, type ParaFolder, paraFolders } from "./structure.ts";
 
 export type WikiInput = {
   args: readonly string[];
@@ -42,6 +44,14 @@ Commands:
                         until given --apply. The page is a path from the wiki
                         root or the working folder. --date is the archive
                         date and log date; it defaults to today.
+  copies <page> [--wiki <dir>]
+                        Compare a draft, read on stdin, with every clipping in
+                        the page's raw. Prints, as JSON, each run of five or
+                        more words the two share in the same order, outside
+                        quotation marks and blockquotes, and exits 1 when
+                        there is any. Case, punctuation and sentence breaks
+                        don't end a run. The page is a path from the wiki
+                        root or the working folder.
   review [--wiki <dir>] [--date <YYYY-MM-DD>]
                         List what the weekly review settles, as JSON: draft
                         pages with the unwatched ingests since their last
@@ -73,6 +83,8 @@ export async function runWiki(input: WikiInput): Promise<WikiOutput> {
       return lint(rest, input.cwd);
     case "move":
       return move(rest, input.cwd);
+    case "copies":
+      return copies(rest, input.cwd, input.stdin ?? "");
     case "review":
       return review(rest, input.cwd);
     case "hook":
@@ -206,6 +218,63 @@ async function move(args: string[], cwd: string): Promise<WikiOutput> {
     if (!(error instanceof MoveError)) throw error;
     return { exitCode: 1, stdout: "", stderr: `${error.message}\n` };
   }
+}
+
+async function copies(
+  args: string[],
+  cwd: string,
+  stdin: string,
+): Promise<WikiOutput> {
+  let wiki: string;
+  let pageArg: string;
+  try {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: { wiki: { type: "string", default: defaultWikiPath } },
+    });
+    const [first, ...extra] = positionals;
+    if (first === undefined || extra.length > 0) {
+      throw new Error("copies takes one page");
+    }
+    if (stdin.trim() === "") throw new Error("Give the draft on stdin");
+    wiki = resolve(cwd, values.wiki);
+    pageArg = first;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { exitCode: 2, stdout: "", stderr: `${reason}\n\n${usage}` };
+  }
+  const page = await pagePath(wiki, cwd, pageArg);
+  if (!(await isFile(page))) {
+    return { exitCode: 2, stdout: "", stderr: `No page at ${pageArg}\n` };
+  }
+  const text = await readFile(page, "utf8");
+  const read = readFrontMatter(text);
+  const frontMatter = read.ok && isMapping(read.data) ? read.data : undefined;
+  const { clippings, missing } = await readClippings(
+    wiki,
+    frontMatterPaths({ path: page, frontMatter }, "raw"),
+  );
+  if (missing.length > 0) {
+    return {
+      exitCode: 2,
+      stdout: "",
+      stderr: `The page cites ${missing[0]}, which isn't there, so the draft can't be checked against it\n`,
+    };
+  }
+  if (clippings.length === 0) {
+    return {
+      exitCode: 2,
+      stdout: "",
+      stderr: `${pageArg} lists no clipping in raw, so there is nothing to compare the draft with\n`,
+    };
+  }
+  const found = sharedRuns(stdin, clippings);
+  return {
+    exitCode: found.length > 0 ? 1 : 0,
+    stdout: `${JSON.stringify({ copies: found }, null, 2)}\n`,
+    stderr: "",
+  };
 }
 
 async function review(args: string[], cwd: string): Promise<WikiOutput> {
