@@ -999,6 +999,24 @@ describe("committed docs", () => {
         "Regressed case",
         /^An eval case whose last verdict is fail\. An eval run reports it, and does not fail because of it\.$/,
       ));
+
+    test("CONTEXT.md defines Core skill under Building the product", () =>
+      assertDefines(
+        "Core skill",
+        /^A model-invoked skill that owns rules more than one skill applies, which other skills call for those rules\.$/,
+      ));
+
+    test("CONTEXT.md defines Orchestrator skill under Building the product", () =>
+      assertDefines(
+        "Orchestrator skill",
+        /^A skill, usually started by the operator, whose steps call core skills and hold only the rules no other skill applies\.$/,
+      ));
+
+    test("CONTEXT.md defines Routing case under Building the product", () =>
+      assertDefines(
+        "Routing case",
+        /^An eval case graded only on whether an orchestrator skill calls the core skill it should\.$/,
+      ));
   });
 
   describe("REQ-0050, an eval run's verdicts", () => {
