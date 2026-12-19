@@ -8,12 +8,11 @@ export type Clipping = { path: string; text: string };
 
 export type SharedRun = { clipping: string; run: string };
 
-const linkDestination = /\]\([^)]*\)/g;
-const bareUrl = /\b[a-z][a-z\d+.-]*:\/\/\S+/gi;
-const blockquoteLine = /^[ \t]*>.*$/gm;
+const url = /\S+:\/\/\S+/g;
+const blockquoteLine = /^[ \t]*>.*/gm;
 const quotation =
   /(?<![\p{L}\p{N}])"(?:[^"\n]|\n(?![ \t]*\n))*"(?![\p{L}\p{N}])|“[^”]*”/gu;
-const word = /[\p{L}\p{N}']+/gu;
+const word = /[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu;
 
 export function sharedRuns(
   draft: string,
@@ -57,10 +56,7 @@ function bodyOf(text: string): string {
 }
 
 function prose(text: string): string {
-  return text
-    .replace(linkDestination, "]")
-    .replace(bareUrl, " ")
-    .replace(/[‘’]/g, "'");
+  return text.replace(url, " ").replace(/[‘’]/g, "'");
 }
 
 function unquoted(text: string): string[] {
@@ -70,41 +66,27 @@ function unquoted(text: string): string[] {
 }
 
 function words(text: string): string[] {
-  return (text.toLowerCase().match(word) ?? [])
-    .map((w) => w.replace(/^'+|'+$/g, ""))
-    .filter((w) => w !== "");
+  return [...text.toLowerCase().matchAll(word)].map(([w]) => w);
 }
 
 function longestRuns(draft: string[], source: string[]): string[] {
-  const starts = new Map<string, number[]>();
-  for (let j = 0; j + shortestCopiedRun <= source.length; j++) {
-    const key = source.slice(j, j + shortestCopiedRun).join(" ");
-    starts.set(key, [...(starts.get(key) ?? []), j]);
-  }
-  const spans: { from: number; to: number }[] = [];
-  for (let i = 0; i + shortestCopiedRun <= draft.length; i++) {
-    const key = draft.slice(i, i + shortestCopiedRun).join(" ");
-    for (const j of starts.get(key) ?? []) {
-      if (i > 0 && j > 0 && draft[i - 1] === source[j - 1]) continue;
-      let length = shortestCopiedRun;
+  const runs: string[] = [];
+  let reportedTo = 0;
+  for (let i = 0; i < draft.length; i++) {
+    let longest = 0;
+    for (let j = 0; j < source.length; j++) {
+      let length = 0;
       while (
         i + length < draft.length &&
         draft[i + length] === source[j + length]
       )
         length++;
-      spans.push({ from: i, to: i + length });
+      longest = Math.max(longest, length);
+    }
+    if (longest >= shortestCopiedRun && i + longest > reportedTo) {
+      runs.push(draft.slice(i, i + longest).join(" "));
+      reportedTo = i + longest;
     }
   }
-  return spans
-    .filter(
-      (span) =>
-        !spans.some(
-          (other) =>
-            other !== span &&
-            other.from <= span.from &&
-            other.to >= span.to &&
-            other.to - other.from > span.to - span.from,
-        ),
-    )
-    .map(({ from, to }) => draft.slice(from, to).join(" "));
+  return runs;
 }

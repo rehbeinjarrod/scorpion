@@ -158,13 +158,20 @@ describe("wiki lint: after a promote", () => {
 
     assert.equal(result.exitCode, 1);
     assert.deepEqual(
-      report.findings.map((f) => [f.rule, f.file, f.clipping, f.run]),
+      report.findings.map((f) => [
+        f.rule,
+        f.file,
+        f.clipping,
+        f.run,
+        f.message,
+      ]),
       [
         [
           "committed-copy",
           "../requirements/obsidian-heading-links.md",
           `raw/${sourceName}`,
           "obsidian matches a heading link after stripheading",
+          `Shares "obsidian matches a heading link after stripheading" with raw/${sourceName} outside quotation marks; quote it beside its primary source or reword it`,
         ],
       ],
     );

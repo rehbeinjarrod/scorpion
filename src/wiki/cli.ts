@@ -259,7 +259,7 @@ async function copies(
     return {
       exitCode: 2,
       stdout: "",
-      stderr: `The page cites ${missing.join(", ")}, which isn't there, so the draft can't be checked against it\n`,
+      stderr: `The page cites ${missing[0]}, which isn't there, so the draft can't be checked against it\n`,
     };
   }
   if (clippings.length === 0) {

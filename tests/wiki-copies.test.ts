@@ -72,6 +72,7 @@ describe("wiki copies", () => {
         run: "a trace link whose far end changed after the link was last checked",
       },
     ]);
+    assert.equal(result.stderr, "");
   });
 
   for (const [where, draft] of [
@@ -159,6 +160,44 @@ describe("wiki copies", () => {
     );
   });
 
+  test("counts a `>` inside a line as text, and an indented `>` line as a blockquote", async () => {
+    const inline = await copies("x > a typo fixed in a comment\n");
+    const indented = await copies("  > a typo fixed in a comment\n");
+
+    assert.equal(inline.exitCode, 1, inline.stderr);
+    assert.equal(indented.exitCode, 0, indented.stderr);
+  });
+
+  test("a quotation runs over a line break but not over a blank line", async () => {
+    const wrapped = await copies(
+      '"whose far end changed\nafter the link was last checked"\n',
+    );
+    const unclosed = await copies(
+      'He said "wait\n  \nA trace link whose far end changed after it" now.\n',
+    );
+
+    assert.equal(wrapped.exitCode, 0, wrapped.stderr);
+    assert.equal(unclosed.exitCode, 1, unclosed.stderr);
+  });
+
+  test("a word keeps an inner apostrophe but not one at its edge", async () => {
+    const result = await copies("'a typo fixed in a comment'\n");
+
+    assert.deepEqual(
+      result.runs?.map((r) => r.run),
+      ["a typo fixed in a comment"],
+    );
+  });
+
+  test("finds a run that ends both texts", async () => {
+    const result = await copies("Read on at, for more\n");
+
+    assert.deepEqual(
+      result.runs?.map((r) => r.run),
+      ["read on at for more"],
+    );
+  });
+
   test("ignores link destinations, so a cited URL is not a run", async () => {
     const result = await copies(
       "See [the guide](https://example.com/guides/suspect-links/a/b/c) and https://example.com/guides/suspect-links/a/b/c.\n",
@@ -199,6 +238,35 @@ describe("wiki copies", () => {
     assert.match(empty.stderr, /Give the draft on stdin/);
   });
 
+  test("exits 2 given no page, two pages or no stdin", async () => {
+    const none = await copies("text\n", []);
+    const two = await copies("text\n", [pagePath, pagePath]);
+    const cwd = await makeTestWiki({ [pagePath]: page });
+    const noStdin = await runWiki({ args: ["copies", pagePath], cwd });
+
+    for (const result of [none, two])
+      assert.match(result.stderr, /copies takes one page/);
+    assert.deepEqual(
+      [none.exitCode, two.exitCode, noStdin.exitCode],
+      [2, 2, 2],
+    );
+    assert.match(noStdin.stderr, /Give the draft on stdin/);
+  });
+
+  test("exits 2 when the page lists no clipping", async () => {
+    const cwd = await makeTestWiki({ [pagePath]: "# No front matter\n" });
+
+    const result = await runWiki({
+      args: ["copies", pagePath],
+      cwd,
+      stdin: "text\n",
+    });
+
+    assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /lists no clipping in raw/);
+  });
+
   test("exits 2 when a clipping the page cites isn't there", async () => {
     const cwd = await makeTestWiki({ [pagePath]: page });
 
@@ -209,6 +277,7 @@ describe("wiki copies", () => {
     });
 
     assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
     assert.match(result.stderr, new RegExp(`raw/${clippingName}`));
   });
 

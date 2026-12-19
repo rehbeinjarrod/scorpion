@@ -1786,7 +1786,7 @@
         },
         {
           "file": ".claude/skills/wiki-promote/SKILL.md",
-          "text": "- **New requirement**: write it as the `write-requirement` skill says, under the next unused number. Fill every placeholder of its template: the number, the operator as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. Under Sources, restate the finding in the same words the draft uses in its Need.\n- **Existing requirement**: read its `status` first.\n  - `draft`: change only what the finding adds, and leave its `status` for the operator.\n  - `approved`: never edit its body. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. The old record is superseded as the `write-requirement` skill says, once the operator agrees.\n  - `superseded` or `retired`: stop and say so. Offer the requirement that superseded it, or a new requirement.\n- **New ADR**: write it as the `write-adr` skill says, with today in `date`.\n",
+          "text": "- **New requirement**: write it as the `write-requirement` skill says, under the next unused number. Fill every placeholder of its template: the number, `operator` as `originator`, today in `date`, and the title. Set the classification as in [Defaults](#defaults), and add tags after `requirement`. Under Sources, restate the finding in the same words the draft uses in its Need.\n- **Existing requirement**: read its `status` first.\n  - `draft`: change only what the finding adds, and leave its `status` for the operator.\n  - `approved`: never edit its body. Offer to supersede it instead: draft a new requirement carrying the finding, as for a new one, defaults listed. The old record is superseded as the `write-requirement` skill says, once the operator agrees.\n  - `superseded` or `retired`: stop and say so. Offer the requirement that superseded it, or a new requirement.\n- **New ADR**: write it as the `write-adr` skill says, with today in `date`.\n",
           "replacement": ""
         },
         {
@@ -1823,15 +1823,24 @@
           "name": "a committed doc that links back into the wiki is reported"
         },
         {
+          "file": "tests/wiki-promote.test.ts",
+          "name": "a committed doc that shares an unquoted five-word run with the page's clippings is reported"
+        },
+        {
           "file": "tests/wiki-links.test.ts",
           "name": "a committed doc that links into the wiki is reported"
         }
       ],
-      "deletion": "Lint stops reporting a committed doc that links into the wiki",
+      "deletion": "Lint stops reporting a committed doc that links into the wiki, or a promoted doc that copies a five-word run of its page's clippings outside quotation marks",
       "mutation": [
         {
           "file": "src/wiki/lint.ts",
           "text": "findings.push(...(await checkCommittedLinks(root, file, outlines)));",
+          "replacement": ""
+        },
+        {
+          "file": "src/wiki/lint.ts",
+          "text": "    if (clippings !== undefined)\n      findings.push(...(await checkCommittedCopies(root, file, clippings)));\n",
           "replacement": ""
         }
       ],
