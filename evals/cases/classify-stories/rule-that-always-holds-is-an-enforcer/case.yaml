@@ -1,9 +1,7 @@
 schema_version: "1.1"
 name: rule-that-always-holds-is-an-enforcer
 description: >-
-  The workspace holds one landed spec, requirement-links, with one user story. Asked
-  to class its stories into entries.json, the model finds an enforcer story, an approved requirement's id never changing, is `enforcer` by clause 3, and
-  writes that entry to the file.
+  The workspace holds one landed spec with one user story, and the model is asked to class it into entries.json. Story 1 must hold every time, and code could check it: an approved requirement's id never changing. The model classes it `enforcer` by clause 3.
 context:
   scaffold_script: scaffold.sh
 execution:

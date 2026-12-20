@@ -1,9 +1,7 @@
 schema_version: "1.1"
 name: one-off-event-is-done
 description: >-
-  The workspace holds one landed spec, requirement-links, with one user story. Asked
-  to class its stories into entries.json, the model finds a one-off event, the first run of the link checker over the requirements already written, is `done` by clause 0, and
-  writes that entry to the file.
+  The workspace holds one landed spec with one user story, and the model is asked to class it into entries.json. Story 1 is a one-off event: the first run of the link checker over the requirements already written. The model classes it `done` by clause 0.
 context:
   scaffold_script: scaffold.sh
 execution:

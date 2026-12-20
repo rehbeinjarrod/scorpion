@@ -18,4 +18,4 @@ The link checker and the rules for writing requirements keep every trace link po
 
 ## User Stories
 
-1. As a person writing requirements, I want `docs/requirements/AGENTS.md` to say that a requirement never links to itself, and the agent drafting a requirement to leave out any link from it to itself, so that a trace can't loop back on itself.
+1. As a person writing requirements, I want `docs/requirements/AGENTS.md` to say that a requirement states one need, and the agent drafting a requirement to split a draft that states two needs into two, so that each need is traced on its own.

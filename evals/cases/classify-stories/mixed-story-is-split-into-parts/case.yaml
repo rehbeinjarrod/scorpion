@@ -1,9 +1,7 @@
 schema_version: "1.1"
 name: mixed-story-is-split-into-parts
 description: >-
-  The workspace holds one landed spec, requirement-links, with one user story. Asked
-  to class its stories into entries.json, the model finds a mixed story, the rules saying a requirement never links to itself and the agent drafting one leaving out such a link, is split into part a, `test` by clause 1, and part b, `eval-only` by clause 4, and
-  writes that entry to the file.
+  The workspace holds one landed spec with one user story, and the model is asked to class it into entries.json. Story 1 is mixed: the rules saying a requirement states one need, and the agent drafting one splitting a draft that states two. The model splits it into part a, `test` by clause 1, and part b, `eval-only` by clause 4.
 context:
   scaffold_script: scaffold.sh
 execution:

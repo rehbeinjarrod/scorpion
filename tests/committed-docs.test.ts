@@ -696,6 +696,11 @@ describe("committed docs", () => {
         join(repoRoot, ".claude/skills/classify-stories/SKILL.md"),
         "utf8",
       );
+    const classifying = () => sectionOf(rules(), "## Classifying a story\n");
+    const clause = (n: number) =>
+      classifying()
+        .split(new RegExp(`^${n}\\. `, "m"))[1]
+        ?.split(/^\d\. /m)[0] ?? "";
 
     test("the review-ledger core's rules no longer hold the clauses", () => {
       const ledgerRules = readFileSync(
@@ -707,11 +712,6 @@ describe("committed docs", () => {
       assert.doesNotMatch(ledgerRules, /\*\*One-off event\*\*/);
       assert.doesNotMatch(ledgerRules, /mixed story is split into parts/i);
     });
-    const classifying = () => sectionOf(rules(), "## Classifying a story\n");
-    const clause = (n: number) =>
-      classifying()
-        .split(new RegExp(`^${n}\\. `, "m"))[1]
-        ?.split(/^\d\. /m)[0] ?? "";
 
     test("the clauses are applied in order, with the first match deciding", () => {
       assert.match(classifying(), /in order: the first that matches decides,/i);
