@@ -681,21 +681,32 @@ describe("committed docs", () => {
       assert.match(ledger(), /spec review writes it/i);
     });
 
-    test("the rules leave classing a story to the review-ledger core's ledger rules", () => {
+    test("the rules leave classing a story to the classify-stories core", () => {
       assert.match(
         ledger(),
-        /How a story is classed is in \[the ledger's rules\]\(\.\.\/\.\.\/\.claude\/skills\/review-ledger\/references\/ledger\.md\)/,
+        /How a story is classed is in \[the `classify-stories` skill\]\(\.\.\/\.\.\/\.claude\/skills\/classify-stories\/SKILL\.md\)/,
       );
       assert.doesNotMatch(rules(), /^#+ Classifying a story$/m);
     });
   });
 
-  describe("the review-ledger core's rule for classifying a story", () => {
+  describe("the classify-stories core's rule for classifying a story", () => {
     const rules = () =>
       readFileSync(
+        join(repoRoot, ".claude/skills/classify-stories/SKILL.md"),
+        "utf8",
+      );
+
+    test("the review-ledger core's rules no longer hold the clauses", () => {
+      const ledgerRules = readFileSync(
         join(repoRoot, ".claude/skills/review-ledger/references/ledger.md"),
         "utf8",
       );
+
+      assert.doesNotMatch(ledgerRules, /^#+ Classifying a story$/m);
+      assert.doesNotMatch(ledgerRules, /\*\*One-off event\*\*/);
+      assert.doesNotMatch(ledgerRules, /mixed story is split into parts/i);
+    });
     const classifying = () => sectionOf(rules(), "## Classifying a story\n");
     const clause = (n: number) =>
       classifying()
@@ -721,7 +732,7 @@ describe("committed docs", () => {
       for (const pattern of says) assert.match(text, pattern);
       assert.match(
         text,
-        /Example: \[#(?:1|32) story \d+[a-c]?\]\(\.\.\/\.\.\/\.\.\/\.\.\/docs\/specs\/(?:research-wiki|spec-lifecycle)-[a-z0-9-]+\.md\)/,
+        /Example: \[#(?:1|32) story \d+[a-c]?\]\(\.\.\/\.\.\/\.\.\/docs\/specs\/(?:research-wiki|spec-lifecycle)-[a-z0-9-]+\.md\)/,
         `clause ${n} has no worked example linking a landed spec`,
       );
     };
