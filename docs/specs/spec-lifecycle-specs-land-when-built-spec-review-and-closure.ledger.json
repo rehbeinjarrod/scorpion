@@ -1256,7 +1256,7 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "the coverage brief classifies by the ledger's rules from the review-ledger core, pasted into its prompt, without restating them"
+          "name": "the coverage brief classifies by the classify-stories core's clauses, pasted into its prompt beside the ledger's rules, without restating them"
         },
         {
           "file": "tests/spec-review-skill.test.ts",
@@ -1271,7 +1271,7 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "**Coverage brief**: \"Class each user story in the spec by the clauses under *Classifying a story* in the ledger's rules given above, applied as written, splitting a mixed story into parts. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. Return ledger rows as one JSON array, each in the shape of `schemas/ledger.schema.json` and holding what *A row* in the ledger's rules says, its fair mutations included. With no ledger given, return a row for every story and part. With a ledger given, it is the one on `main`: return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised. A row of an earlier spec's ledger that this spec supersedes, and that doesn't name its successor yet, is never a finding: closure marks it. Change nothing. Under 400 words, the rows aside.\"\n",
+          "text": "**Coverage brief**: \"Class each user story in the spec by the clauses under *Classifying a story* in the classing rules given above, applied as written, splitting a mixed story into parts. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. Return ledger rows as one JSON array, each in the shape of `schemas/ledger.schema.json` and holding what *A row* in the ledger's rules says, its fair mutations included. With no ledger given, return a row for every story and part. With a ledger given, it is the one on `main`: return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised. A row of an earlier spec's ledger that this spec supersedes, and that doesn't name its successor yet, is never a finding: closure marks it. Change nothing. Under 400 words, the rows aside.\"\n",
           "replacement": ""
         },
         {

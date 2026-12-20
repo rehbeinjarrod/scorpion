@@ -441,6 +441,11 @@
           "replacement": ""
         },
         {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": ""
+        },
+        {
           "file": ".claude/skills/wiki-guard/SKILL.md",
           "text": "user-invocable: false\n",
           "replacement": ""
@@ -930,14 +935,14 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "the coverage brief classifies by the ledger's rules from the review-ledger core, pasted into its prompt, without restating them"
+          "name": "the coverage brief classifies by the classify-stories core's clauses, pasted into its prompt beside the ledger's rules, without restating them"
         }
       ],
-      "deletion": "spec-review's coverage brief restating the ledger's rules instead of pasting them from review-ledger's references/ledger.md, so the ledger review has two copies",
+      "deletion": "spec-review's coverage brief restating the ledger's rules or the classing clauses instead of pasting them from review-ledger's references/ledger.md and classify-stories' SKILL.md, so the ledger review has two copies",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "- for the coverage reviewer only, [the ledger's rules](../review-ledger/references/ledger.md) from the `review-ledger` skill, verbatim;\n",
+          "text": "- for the coverage reviewer only, [the ledger's rules](../review-ledger/references/ledger.md) from the `review-ledger` skill and [the classing rules](../classify-stories/SKILL.md) from the `classify-stories` skill, both verbatim;\n",
           "replacement": ""
         }
       ],
