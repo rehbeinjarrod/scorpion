@@ -131,6 +131,10 @@ tests:
   - file: tests/evals.test.ts
     name: "lists the case to rerun and records nothing for it when its call made other than 5 runs"
   - file: tests/evals.test.ts
+    name: "counts a story as agreeing whatever order a run lists its parts in, and as disagreeing when only its part labels differ"
+  - file: tests/evals.test.ts
+    name: "lists the case to rerun, with the CLI's reason alone, when a run ends on an error"
+  - file: tests/evals.test.ts
     name: "lists the case to rerun, saying the harness lost the workspace rather than that the run left no file, when a run's trace is missing or outside its TMPDIR"
   - file: tests/evals.test.ts
     name: "reports its agreement with the committed story ledger of the spec it declares, story by story, without recording it or changing the exit code, with --no-record too"

@@ -40,21 +40,18 @@ type Entry = z.infer<typeof entry>;
 export type Classing = { part: string | null; class: StoryClass };
 
 function key({ part, class: cls }: Classing): string {
-  return `${part ?? ""}:${cls}`;
+  return JSON.stringify([part, cls]);
 }
 
 function distinctSorted(classings: Iterable<Classing>): Classing[] {
-  const distinct = new Map(
-    [...classings].map(({ part, class: cls }) => [
-      key({ part, class: cls }),
-      { part, class: cls },
-    ]),
-  );
-  return [...distinct.values()].sort((a, b) => key(a).localeCompare(key(b)));
+  const distinct = new Map<string, Classing>();
+  for (const { part, class: cls } of classings)
+    distinct.set(key({ part, class: cls }), { part, class: cls });
+  return [...distinct.keys()].sort().flatMap((k) => distinct.get(k) ?? []);
 }
 
-function sameSet(a: Classing[], b: Classing[]): boolean {
-  return a.map(key).join("\n") === b.map(key).join("\n");
+function setKey(classings: readonly Classing[]): string {
+  return classings.map(key).join("\n");
 }
 
 export type Scored =
@@ -83,20 +80,17 @@ export function scoreRuns(kept: readonly Kept[]): Scored {
     if (!Array.isArray(read)) return { ok: false, reason: read.reason };
     runs.push(read);
   }
-  const stories = [
-    ...new Set(runs.flatMap((run) => run.map((e) => e.story))),
-  ].sort((a, b) => a - b);
+  const stories = new Set(runs.flatMap((run) => run.map((e) => e.story)));
   const consensus = new Map<number, Classing[] | null>();
   for (const story of stories) {
     const sets = runs.map((run) =>
       distinctSorted(run.filter((e) => e.story === story)),
     );
-    const [first = []] = sets;
-    const agrees = sets.every((set) => set.length > 0 && sameSet(set, first));
-    consensus.set(story, agrees ? first : null);
+    const agrees = new Set(sets.map(setKey)).size === 1;
+    consensus.set(story, agrees ? (sets[0] ?? null) : null);
   }
   const agreed = [...consensus.values()].filter((c) => c !== null).length;
-  return { ok: true, agreement: agreed / stories.length, consensus };
+  return { ok: true, agreement: agreed / stories.size, consensus };
 }
 
 export function agreementVerdict(agreement: number): Verdict {
@@ -128,7 +122,7 @@ export function ledgerAgreement(
   const mismatches = stories.flatMap((story) => {
     const agreed = consensus.get(story) ?? null;
     const recorded = ledger.get(story) ?? [];
-    return agreed !== null && sameSet(agreed, recorded)
+    return agreed !== null && setKey(agreed) === setKey(recorded)
       ? []
       : [{ story, consensus: agreed, ledger: recorded }];
   });

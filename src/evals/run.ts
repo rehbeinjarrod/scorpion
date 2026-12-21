@@ -11,7 +11,7 @@ import {
   rm,
 } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, matchesGlob, relative } from "node:path";
+import { dirname, join, matchesGlob, relative } from "node:path";
 import * as z from "zod";
 import type { EvalLedger, Verdict } from "../schemas/eval-ledger.ts";
 import { ledgerSuffix, storyLedger } from "../schemas/ledger.ts";
@@ -31,7 +31,7 @@ import {
 } from "./agreement.ts";
 import { canaryTag, casesFolder, type EvalCase } from "./cases.ts";
 import { evalState, writeLedger } from "./check.ts";
-import { isMissing, reasonOf } from "./files.ts";
+import { reasonOf } from "./files.ts";
 import type { HashedCase } from "./hash.ts";
 import { triggerTag } from "./inputs.ts";
 import { type EvalsOutput, refuse } from "./output.ts";
@@ -122,7 +122,7 @@ type Failed = { ok: false; reason: string };
 
 type Outcome = Ran | Failed;
 
-type Counted = Omit<Ran, "failedGraders" | "tracePaths">;
+type Counted = Omit<Ran, "failedGraders" | "tracePaths" | "kept">;
 
 function meanOf(scores: number[]): number {
   return scores.reduce((sum, score) => sum + score, 0) / scores.length;
@@ -137,7 +137,6 @@ function merged(first: Ran, extra: Ran): Counted {
     runs: first.runs + extra.runs,
     passes: first.passes + extra.passes,
     costUsd: first.costUsd + extra.costUsd,
-    kept: [...first.kept, ...extra.kept],
   };
 }
 
@@ -254,15 +253,15 @@ async function keptEntries(
       reason: `run ${run}'s result names no trace, so its workspace can't be found`,
     };
   const { runFolder, sealed, workspace } = keptRunOf(tracePath);
-  let below: string;
+  let inFolder: boolean;
   try {
-    below = relative(await realpath(folder), await realpath(runFolder));
+    inFolder = dirname(await realpath(runFolder)) === (await realpath(folder));
   } catch (error) {
     return {
       reason: `run ${run}'s kept folder ${runFolder} can't be found: ${reasonOf(error)}`,
     };
   }
-  if (below === "" || below.startsWith("..") || isAbsolute(below))
+  if (!inFolder)
     return {
       reason: `run ${run}'s trace ${tracePath} isn't in the TMPDIR claude was given, so its workspace can't be found`,
     };
@@ -272,9 +271,7 @@ async function keptEntries(
     return { text: await readFile(join(workspace, entriesFile), "utf8") };
   } catch (error) {
     return {
-      reason: isMissing(error)
-        ? `run ${run} left no ${entriesFile}`
-        : `run ${run}'s ${entriesFile} can't be read: ${reasonOf(error)}`,
+      reason: `run ${run} left no readable ${entriesFile}: ${reasonOf(error)}`,
     };
   }
 }
@@ -288,13 +285,13 @@ async function removeIfPossible(folder: string): Promise<void> {
 async function withTempFolder<T>(
   env: NodeJS.ProcessEnv,
   keepTracesIn: string,
-  use: (env: NodeJS.ProcessEnv) => Promise<T>,
+  use: (env: NodeJS.ProcessEnv, folder: string) => Promise<T>,
 ): Promise<T> {
   // The sandbox denies Bash all writes to /tmp, /var/tmp and /dev/shm, even to
   // the workspace that claude plugin eval lays in its temp folder.
   const folder = await mkdtemp(join(env.HOME ?? homedir(), tempFolderPrefix));
   try {
-    return await use({ ...env, TMPDIR: folder });
+    return await use({ ...env, TMPDIR: folder }, folder);
   } finally {
     // With --keep-temp, claude seals each run's folder: read-only, with a
     // folder inside it that no one can open.
@@ -361,14 +358,12 @@ async function runCase(
     ran = await withTempFolder(
       env,
       join(root, tracesFolder, caseName(evalCase.folder)),
-      async (caseEnv) => {
+      async (caseEnv, folder) => {
         const { stdout, stderr } = await evalCli(root, args, caseEnv);
         const outcome = readOutcome(stdout);
         if (outcome.ok && isPassK(evalCase.tags))
           for (const [i, tracePath] of outcome.tracePaths.entries())
-            outcome.kept.push(
-              await keptEntries(caseEnv.TMPDIR ?? "", tracePath, i + 1),
-            );
+            outcome.kept.push(await keptEntries(folder, tracePath, i + 1));
         return { outcome, stderr };
       },
     );
@@ -424,7 +419,7 @@ async function ledgerReport(
 ): Promise<LedgerReport | null> {
   const [spec] = landedSpecsOf(evalCase.inputs);
   if (spec === undefined) return null;
-  const path = spec.replace(/\.md$/, ledgerSuffix);
+  const path = `${spec.slice(0, -".md".length)}${ledgerSuffix}`;
   let rows: z.infer<typeof storyLedger>["rows"];
   try {
     rows = storyLedger.parse(
@@ -539,8 +534,6 @@ export async function runCases(
   const evaluateCase = async (
     hashed: HashedCase,
   ): Promise<Counted | Failed> => {
-    if (isPassK(hashed.evalCase.tags))
-      return evaluate(hashed, passKRuns, costCeilingUsd * passKRuns);
     const maxCostUsd = costCeilingUsd * (options.runs ?? 1);
     const first = await evaluate(hashed, options.runs, maxCostUsd);
     if (
@@ -603,6 +596,30 @@ export async function runCases(
       });
     await writeLedger(root, ledger);
   };
+  const scorePassK = async (hashed: HashedCase): Promise<void> => {
+    const outcome = await evaluate(
+      hashed,
+      passKRuns,
+      costCeilingUsd * passKRuns,
+    );
+    const toRerun = (reason: string) =>
+      rerun.push({ case: hashed.evalCase.folder, reason });
+    if (!outcome.ok) return void toRerun(outcome.reason);
+    const scored: Scored =
+      outcome.runs === passKRuns
+        ? scoreRuns(outcome.kept)
+        : {
+            ok: false,
+            reason: `it ran ${outcome.runs} times, but a ${passKTag} case makes ${passKRuns}`,
+          };
+    if (!scored.ok) return void toRerun(scored.reason);
+    agreement.push({
+      case: hashed.evalCase.folder,
+      storyAgreement: scored.agreement,
+      ledger: await ledgerReport(root, hashed.evalCase, scored),
+    });
+    await settle(hashed, outcome, scored.agreement);
+  };
   const passed: [HashedCase, Ran][] = [];
   for (const hashed of canaries) {
     const outcome = await evaluate(hashed, undefined, costCeilingUsd);
@@ -619,29 +636,13 @@ export async function runCases(
   for (const [hashed, outcome] of passed) await settle(hashed, outcome);
   for (const hashed of picked) {
     if (canaries.includes(hashed)) continue;
+    if (isPassK(hashed.evalCase.tags)) {
+      await scorePassK(hashed);
+      continue;
+    }
     const outcome = await evaluateCase(hashed);
     if (!outcome.ok) {
       rerun.push({ case: hashed.evalCase.folder, reason: outcome.reason });
-      continue;
-    }
-    if (isPassK(hashed.evalCase.tags)) {
-      const scored =
-        outcome.runs === passKRuns
-          ? scoreRuns(outcome.kept)
-          : ({
-              ok: false,
-              reason: `it ran ${outcome.runs} times, but a ${passKTag} case makes ${passKRuns}`,
-            } as const);
-      if (!scored.ok) {
-        rerun.push({ case: hashed.evalCase.folder, reason: scored.reason });
-        continue;
-      }
-      agreement.push({
-        case: hashed.evalCase.folder,
-        storyAgreement: scored.agreement,
-        ledger: await ledgerReport(root, hashed.evalCase, scored),
-      });
-      await settle(hashed, outcome, scored.agreement);
       continue;
     }
     if (!options.noRecord && !givesVerdict(outcome.runs)) {

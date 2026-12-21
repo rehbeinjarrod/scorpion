@@ -1254,6 +1254,10 @@ describe("evals check", () => {
       [`${none}/case.yaml`]: 'schema_version: "1.1"\ntags: [pass-k]\n',
       [`${two}/case.yaml`]:
         'schema_version: "1.1"\ntags: [pass-k]\ninputs: [docs/specs/a-spec.md, docs/specs/b-spec.md]\n',
+      "evals/fixtures/docs/specs/c-spec.md": "# C spec\n",
+      "docs/specs/a-spec.md.txt": "A spec\n",
+      [`${passK}/case.yaml`]:
+        'schema_version: "1.1"\ntags: [pass-k]\ninputs: [docs/specs/a-spec.md, evals/fixtures/docs/specs/c-spec.md, docs/specs/a-spec.md.txt, README.md]\n',
     });
     const hashes = await stale(root);
     await write(root, {
@@ -3595,7 +3599,7 @@ describe("evals run on a pass-k case", () => {
 
   test("lists the case to rerun and records nothing for it when a run's entries file is missing or malformed, and exits 1", async () => {
     for (const [left, reason] of [
-      [null, /^run 4 left no entries\.json$/],
+      [null, /^run 4 left no readable entries\.json: ENOENT/],
       ["not json", /^run 4's entries\.json is malformed: /],
       ["[]", /^run 4's entries\.json is malformed: /],
       [
@@ -3604,6 +3608,10 @@ describe("evals run on a pass-k case", () => {
       ],
       [
         JSON.stringify([{ ...classed(1), class: "unit" }]),
+        /^run 4's entries\.json is malformed: /,
+      ],
+      [
+        JSON.stringify([{ ...classed(1), part: "" }]),
         /^run 4's entries\.json is malformed: /,
       ],
     ] as const) {
@@ -3637,6 +3645,10 @@ describe("evals run on a pass-k case", () => {
         /^run 3's kept folder .* can't be found: /,
       ],
       [
+        [undefined, undefined, "@TMPDIR@/out/trace.jsonl"],
+        /^run 3's trace .* isn't in the TMPDIR claude was given, so its workspace can't be found$/,
+      ],
+      [
         [undefined, undefined, "@TMPDIR@/../out/trace.jsonl"],
         /^run 3's trace .* isn't in the TMPDIR claude was given, so its workspace can't be found$/,
       ],
@@ -3651,6 +3663,39 @@ describe("evals run on a pass-k case", () => {
       const [listed] = JSON.parse(result.stdout).rerun;
       assert.match(listed.reason, reason);
     }
+  });
+
+  test("counts a story as agreeing whatever order a run lists its parts in, and as disagreeing when only its part labels differ", async () => {
+    const split = [classed(1, "test", "a"), classed(1, "test", "b")];
+    const flipped = [classed(1, "test", "b"), classed(1, "test", "a")];
+    const relabelled = [classed(1, "test", "a"), classed(1, "test", "c")];
+    for (const [odd, agreement] of [
+      [flipped, 1],
+      [relabelled, 0],
+      [[classed(1, "test", "a")], 0],
+    ] as const) {
+      const root = await makePassKRunRepo({
+        entries: [split, split, split, split, odd],
+      });
+      const result = await run(root, passKScope);
+      assert.equal(result.exitCode, 0, result.stderr);
+      const recorded = (await ledgerCases(root))[passK] as {
+        agreement: number;
+      };
+      assert.equal(recorded.agreement, agreement, JSON.stringify(odd));
+    }
+  });
+
+  test("lists the case to rerun, with the CLI's reason alone, when a run ends on an error", async () => {
+    const root = await makePassKRunRepo(
+      { entries: runsDisagreeingOn(3, 0), error: "usage limit" },
+      { "claude-results/classify-stories__classes-a-spec.stderr": "\n" },
+    );
+    const result = await run(root, passKScope);
+    assert.equal(result.exitCode, 1, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).rerun, [
+      { case: passK, reason: "a run ended on an error: usage limit" },
+    ]);
   });
 
   test("lists the case to rerun and records nothing for it when its call made other than 5 runs", async () => {
@@ -3711,6 +3756,7 @@ describe("evals run on a pass-k case", () => {
       classed(3),
       classed(4),
       classed(5),
+      classed(9),
     ];
     const odd = consensus.map((e) =>
       e.story === 4 ? classed(4, "eval-only") : e,
@@ -3718,10 +3764,10 @@ describe("evals run on a pass-k case", () => {
     const runs = [consensus, consensus, consensus, consensus, odd];
     const expected = {
       case: passK,
-      storyAgreement: 0.8,
+      storyAgreement: 5 / 6,
       ledger: {
         path: "docs/specs/a-spec.ledger.json",
-        agreement: 2 / 6,
+        agreement: 2 / 7,
         mismatches: [
           {
             story: 3,
@@ -3739,6 +3785,7 @@ describe("evals run on a pass-k case", () => {
             consensus: null,
             ledger: [{ part: null, class: "eval-only" }],
           },
+          { story: 9, consensus: [{ part: null, class: "test" }], ledger: [] },
         ],
       },
     };
