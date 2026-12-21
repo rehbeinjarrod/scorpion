@@ -7,6 +7,7 @@ import {
   mkdtemp,
   readdir,
   readFile,
+  realpath,
   rm,
 } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -18,6 +19,8 @@ import {
   agreementPassMark,
   agreementVerdict,
   entriesFile,
+  isPassK,
+  type Kept,
   type LedgerMismatch,
   landedSpecsOf,
   ledgerAgreement,
@@ -28,7 +31,7 @@ import {
 } from "./agreement.ts";
 import { canaryTag, casesFolder, type EvalCase } from "./cases.ts";
 import { evalState, writeLedger } from "./check.ts";
-import { reasonOf } from "./files.ts";
+import { isMissing, reasonOf } from "./files.ts";
 import type { HashedCase } from "./hash.ts";
 import { triggerTag } from "./inputs.ts";
 import { type EvalsOutput, refuse } from "./output.ts";
@@ -112,7 +115,7 @@ type Ran = {
   passes: number;
   costUsd: number;
   tracePaths: (string | undefined)[];
-  kept: (string | undefined)[];
+  kept: Kept[];
 };
 
 type Failed = { ok: false; reason: string };
@@ -233,25 +236,39 @@ async function keepTraces(
 
 // With --keep-temp, claude keeps each run's workspace as sealed/home/cwd in
 // the folder that holds its out/trace.jsonl.
-async function keptFile(
+async function keptEntries(
   folder: string,
   tracePath: string | undefined,
-  file: string,
-): Promise<string | undefined> {
-  if (tracePath === undefined) return undefined;
+  run: number,
+): Promise<Kept> {
+  if (tracePath === undefined)
+    return {
+      reason: `run ${run}'s result names no trace, so its workspace can't be found`,
+    };
   const runFolder = dirname(dirname(tracePath));
-  const below = relative(folder, runFolder);
+  let below: string;
+  try {
+    below = relative(await realpath(folder), await realpath(runFolder));
+  } catch (error) {
+    return {
+      reason: `run ${run}'s kept folder ${runFolder} can't be found: ${reasonOf(error)}`,
+    };
+  }
   if (below === "" || below.startsWith("..") || isAbsolute(below))
-    return undefined;
+    return {
+      reason: `run ${run}'s trace ${tracePath} isn't in the TMPDIR claude was given, so its workspace can't be found`,
+    };
+  const workspace = join(runFolder, "sealed", "home", "cwd");
   try {
     await chmod(runFolder, 0o700);
     await chmod(join(runFolder, "sealed"), 0o700);
-    return await readFile(
-      join(runFolder, "sealed", "home", "cwd", file),
-      "utf8",
-    );
-  } catch {
-    return undefined;
+    return { text: await readFile(join(workspace, entriesFile), "utf8") };
+  } catch (error) {
+    return {
+      reason: isMissing(error)
+        ? `run ${run} left no ${entriesFile}`
+        : `run ${run}'s ${entriesFile} can't be read: ${reasonOf(error)}`,
+    };
   }
 }
 
@@ -340,10 +357,10 @@ async function runCase(
       async (caseEnv) => {
         const { stdout, stderr } = await evalCli(root, args, caseEnv);
         const outcome = readOutcome(stdout);
-        if (outcome.ok && evalCase.tags.includes(passKTag))
-          for (const tracePath of outcome.tracePaths)
+        if (outcome.ok && isPassK(evalCase.tags))
+          for (const [i, tracePath] of outcome.tracePaths.entries())
             outcome.kept.push(
-              await keptFile(caseEnv.TMPDIR ?? "", tracePath, entriesFile),
+              await keptEntries(caseEnv.TMPDIR ?? "", tracePath, i + 1),
             );
         return { outcome, stderr };
       },
@@ -515,7 +532,7 @@ export async function runCases(
   const evaluateCase = async (
     hashed: HashedCase,
   ): Promise<Counted | Failed> => {
-    if (hashed.evalCase.tags.includes(passKTag))
+    if (isPassK(hashed.evalCase.tags))
       return evaluate(hashed, passKRuns, costCeilingUsd * passKRuns);
     const maxCostUsd = costCeilingUsd * (options.runs ?? 1);
     const first = await evaluate(hashed, options.runs, maxCostUsd);
@@ -600,7 +617,7 @@ export async function runCases(
       rerun.push({ case: hashed.evalCase.folder, reason: outcome.reason });
       continue;
     }
-    if (hashed.evalCase.tags.includes(passKTag)) {
+    if (isPassK(hashed.evalCase.tags)) {
       const scored =
         outcome.runs === passKRuns
           ? scoreRuns(outcome.kept)

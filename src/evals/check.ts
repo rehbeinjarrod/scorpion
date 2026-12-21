@@ -15,6 +15,7 @@ import {
 import {
   agreementPassMark,
   agreementVerdict,
+  isPassK,
   landedSpecsOf,
   passKRuns,
   passKTag,
@@ -384,9 +385,7 @@ async function rulesFileFindings(
 }
 
 function passKFolders(cases: readonly EvalCase[]): Set<string> {
-  return new Set(
-    cases.filter((c) => c.tags.includes(passKTag)).map((c) => c.folder),
-  );
+  return new Set(cases.filter((c) => isPassK(c.tags)).map((c) => c.folder));
 }
 
 function runsFindings(
@@ -396,7 +395,7 @@ function runsFindings(
   return cases.flatMap(({ folder, tags }) => {
     const runs = ledger.cases[folder]?.runs;
     if (runs === undefined || tags.includes(canaryTag)) return [];
-    if (tags.includes(passKTag))
+    if (isPassK(tags))
       return runs === passKRuns
         ? []
         : [
@@ -419,7 +418,7 @@ function runsFindings(
 function landedSpecFindings(cases: readonly EvalCase[]): Finding[] {
   return cases.flatMap(({ folder, tags, inputs }) => {
     const specs = landedSpecsOf(inputs);
-    return !tags.includes(passKTag) || specs.length === 1
+    return !isPassK(tags) || specs.length === 1
       ? []
       : [
           {

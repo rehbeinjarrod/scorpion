@@ -11,10 +11,25 @@ export const agreementPassMark = 0.9;
 
 export const entriesFile = "entries.json";
 
+export function isPassK(tags: readonly string[]): boolean {
+  return tags.includes(passKTag);
+}
+
+export type Kept = { text: string } | { reason: string };
+
+type StoryClass = LedgerRow["class"];
+
+const storyClasses = [
+  "done",
+  "test",
+  "enforcer",
+  "eval-only",
+] as const satisfies readonly StoryClass[];
+
 const entry = z.strictObject({
   story: z.int().positive(),
   part: z.string().min(1).nullable(),
-  class: z.enum(["done", "test", "enforcer", "eval-only"]),
+  class: z.enum(storyClasses),
   clause: z.int().min(0).max(4),
 });
 
@@ -22,13 +37,13 @@ const entries = z.array(entry).min(1);
 
 type Entry = z.infer<typeof entry>;
 
-export type Classing = { part: string | null; class: string };
+export type Classing = { part: string | null; class: StoryClass };
 
 function key({ part, class: cls }: Classing): string {
   return `${part ?? ""}:${cls}`;
 }
 
-function sorted(classings: Iterable<Classing>): Classing[] {
+function distinctSorted(classings: Iterable<Classing>): Classing[] {
   const distinct = new Map(
     [...classings].map(({ part, class: cls }) => [
       key({ part, class: cls }),
@@ -50,14 +65,10 @@ export type Scored =
     }
   | { ok: false; reason: string };
 
-function readEntries(
-  text: string | undefined,
-  run: number,
-): Entry[] | { reason: string } {
-  if (text === undefined)
-    return { reason: `run ${run} left no ${entriesFile}` };
+function readEntries(kept: Kept, run: number): Entry[] | { reason: string } {
+  if ("reason" in kept) return kept;
   try {
-    return entries.parse(JSON.parse(text));
+    return entries.parse(JSON.parse(kept.text));
   } catch (error) {
     return {
       reason: `run ${run}'s ${entriesFile} is malformed: ${reasonOf(error)}`,
@@ -65,7 +76,7 @@ function readEntries(
   }
 }
 
-export function scoreRuns(kept: readonly (string | undefined)[]): Scored {
+export function scoreRuns(kept: readonly Kept[]): Scored {
   const runs: Entry[][] = [];
   for (const [i, text] of kept.entries()) {
     const read = readEntries(text, i + 1);
@@ -78,7 +89,7 @@ export function scoreRuns(kept: readonly (string | undefined)[]): Scored {
   const consensus = new Map<number, Classing[] | null>();
   for (const story of stories) {
     const sets = runs.map((run) =>
-      sorted(run.filter((e) => e.story === story)),
+      distinctSorted(run.filter((e) => e.story === story)),
     );
     const [first = []] = sets;
     const agrees = sets.every((set) => set.length > 0 && sameSet(set, first));
@@ -106,7 +117,10 @@ export function ledgerAgreement(
   for (const row of rows) {
     if (row.supersededBy !== undefined) continue;
     const classing = { part: row.part ?? null, class: row.class };
-    ledger.set(row.story, sorted([...(ledger.get(row.story) ?? []), classing]));
+    ledger.set(
+      row.story,
+      distinctSorted([...(ledger.get(row.story) ?? []), classing]),
+    );
   }
   const stories = [...new Set([...consensus.keys(), ...ledger.keys()])].sort(
     (a, b) => a - b,

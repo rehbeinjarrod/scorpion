@@ -2040,13 +2040,18 @@ type Canned = {
   withoutGraders?: { name: string; passed: boolean }[];
   second?: Canned;
   entries?: unknown[];
+  tracePaths?: (string | null)[];
 };
 
 function canned(name: string, result: Canned = {}): string {
   const length = result.entries?.length ?? result.runs ?? 3;
   const runs = Array.from({ length }, (_, i) => ({
-    ...(result.entries
-      ? { tracePath: `@TMPDIR@/claude-eval-k${i + 1}/out/trace.jsonl` }
+    ...(result.entries && result.tracePaths?.[i] !== null
+      ? {
+          tracePath:
+            result.tracePaths?.[i] ??
+            `@TMPDIR@/claude-eval-k${i + 1}/out/trace.jsonl`,
+        }
       : {}),
     score: result.scores?.[i] ?? result.score ?? 1,
     error: i === 0 ? (result.error ?? null) : null,
@@ -3614,6 +3619,37 @@ describe("evals run on a pass-k case", () => {
       assert.equal(printed.rerun.length, 1);
       assert.equal(printed.rerun[0].case, passK);
       assert.match(printed.rerun[0].reason, reason);
+    }
+  });
+
+  test("lists the case to rerun, saying the harness lost the workspace rather than that the run left no file, when a run's trace is missing or outside its TMPDIR", async () => {
+    for (const [tracePaths, reason] of [
+      [
+        [null],
+        /^run 1's result names no trace, so its workspace can't be found$/,
+      ],
+      [
+        [undefined, "/nowhere/claude-eval-k2/out/trace.jsonl"],
+        /^run 2's kept folder \/nowhere\/claude-eval-k2 can't be found: /,
+      ],
+      [
+        [undefined, undefined, "@TMPDIR@/../claude-eval-k3/out/trace.jsonl"],
+        /^run 3's kept folder .* can't be found: /,
+      ],
+      [
+        [undefined, undefined, "@TMPDIR@/../out/trace.jsonl"],
+        /^run 3's trace .* isn't in the TMPDIR claude was given, so its workspace can't be found$/,
+      ],
+    ] as const) {
+      const root = await makePassKRunRepo({
+        entries: runsDisagreeingOn(3, 0),
+        tracePaths: [...tracePaths] as (string | null)[],
+      });
+      const result = await run(root, passKScope);
+      assert.equal(result.exitCode, 1, result.stderr);
+      assert.equal((await ledgerCases(root))[passK], null);
+      const [listed] = JSON.parse(result.stdout).rerun;
+      assert.match(listed.reason, reason);
     }
   });
 
