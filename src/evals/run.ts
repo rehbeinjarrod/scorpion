@@ -7,12 +7,28 @@ import {
   mkdtemp,
   readdir,
   readFile,
+  realpath,
   rm,
 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, matchesGlob, relative } from "node:path";
 import * as z from "zod";
-import type { EvalLedger } from "../schemas/eval-ledger.ts";
+import type { EvalLedger, Verdict } from "../schemas/eval-ledger.ts";
+import { ledgerSuffix, storyLedger } from "../schemas/ledger.ts";
+import {
+  agreementPassMark,
+  agreementVerdict,
+  entriesFile,
+  isPassK,
+  type Kept,
+  type LedgerMismatch,
+  landedSpecsOf,
+  ledgerAgreement,
+  passKRuns,
+  passKTag,
+  type Scored,
+  scoreRuns,
+} from "./agreement.ts";
 import { canaryTag, casesFolder, type EvalCase } from "./cases.ts";
 import { evalState, writeLedger } from "./check.ts";
 import { reasonOf } from "./files.ts";
@@ -61,6 +77,7 @@ export type RunOptions = {
 };
 
 const runResult = z.looseObject({
+  tracePath: z.string().optional(),
   score: z.number().min(0).max(1).nullish(),
   error: z.string().nullish(),
   skippedPaidGraders: z.boolean().optional(),
@@ -97,13 +114,15 @@ type Ran = {
   runs: number;
   passes: number;
   costUsd: number;
+  tracePaths: (string | undefined)[];
+  kept: Kept[];
 };
 
 type Failed = { ok: false; reason: string };
 
 type Outcome = Ran | Failed;
 
-type Counted = Omit<Ran, "failedGraders">;
+type Counted = Omit<Ran, "failedGraders" | "tracePaths" | "kept">;
 
 function meanOf(scores: number[]): number {
   return scores.reduce((sum, score) => sum + score, 0) / scores.length;
@@ -156,6 +175,8 @@ function readOutcome(stdout: string): Outcome {
     runs: result.arms.with.length,
     passes: result.arms.with.filter((run) => failedIn(run).length === 0).length,
     costUsd: parsed.costUsd,
+    tracePaths: result.arms.with.map((run) => run.tracePath),
+    kept: [],
   };
 }
 
@@ -212,6 +233,49 @@ async function keepTraces(
   }
 }
 
+function keptRunOf(tracePath: string): {
+  runFolder: string;
+  sealed: string;
+  workspace: string;
+} {
+  const runFolder = dirname(dirname(tracePath));
+  const sealed = join(runFolder, "sealed");
+  return { runFolder, sealed, workspace: join(sealed, "home", "cwd") };
+}
+
+async function keptEntries(
+  folder: string,
+  tracePath: string | undefined,
+  run: number,
+): Promise<Kept> {
+  if (tracePath === undefined)
+    return {
+      reason: `run ${run}'s result names no trace, so its workspace can't be found`,
+    };
+  const { runFolder, sealed, workspace } = keptRunOf(tracePath);
+  let inFolder: boolean;
+  try {
+    inFolder = dirname(await realpath(runFolder)) === (await realpath(folder));
+  } catch (error) {
+    return {
+      reason: `run ${run}'s kept folder ${runFolder} can't be found: ${reasonOf(error)}`,
+    };
+  }
+  if (!inFolder)
+    return {
+      reason: `run ${run}'s trace ${tracePath} isn't in the TMPDIR claude was given, so its workspace can't be found`,
+    };
+  try {
+    await chmod(runFolder, 0o700);
+    await chmod(sealed, 0o700);
+    return { text: await readFile(join(workspace, entriesFile), "utf8") };
+  } catch (error) {
+    return {
+      reason: `run ${run} left no readable ${entriesFile}: ${reasonOf(error)}`,
+    };
+  }
+}
+
 async function removeIfPossible(folder: string): Promise<void> {
   try {
     await rm(folder, { recursive: true, maxRetries: 3 });
@@ -221,13 +285,13 @@ async function removeIfPossible(folder: string): Promise<void> {
 async function withTempFolder<T>(
   env: NodeJS.ProcessEnv,
   keepTracesIn: string,
-  use: (env: NodeJS.ProcessEnv) => Promise<T>,
+  use: (env: NodeJS.ProcessEnv, folder: string) => Promise<T>,
 ): Promise<T> {
   // The sandbox denies Bash all writes to /tmp, /var/tmp and /dev/shm, even to
   // the workspace that claude plugin eval lays in its temp folder.
   const folder = await mkdtemp(join(env.HOME ?? homedir(), tempFolderPrefix));
   try {
-    return await use({ ...env, TMPDIR: folder });
+    return await use({ ...env, TMPDIR: folder }, folder);
   } finally {
     // With --keep-temp, claude seals each run's folder: read-only, with a
     // folder inside it that no one can open.
@@ -287,21 +351,28 @@ async function runCase(
     ...grants(evalCase),
     "--json",
   ];
-  let output: { stdout: string; stderr: string };
+  let ran: { outcome: Outcome; stderr: string };
   try {
     await writeEvalPlugin(root, plugin.hooks, plugin.files, evalCase);
     await keepWritesToOwner(join(root, evalPluginFolder));
-    output = await withTempFolder(
+    ran = await withTempFolder(
       env,
       join(root, tracesFolder, caseName(evalCase.folder)),
-      (caseEnv) => evalCli(root, args, caseEnv),
+      async (caseEnv, folder) => {
+        const { stdout, stderr } = await evalCli(root, args, caseEnv);
+        const outcome = readOutcome(stdout);
+        if (outcome.ok && isPassK(evalCase.tags))
+          for (const [i, tracePath] of outcome.tracePaths.entries())
+            outcome.kept.push(await keptEntries(folder, tracePath, i + 1));
+        return { outcome, stderr };
+      },
     );
   } catch (error) {
     return { ok: false, reason: `the CLI couldn't start: ${reasonOf(error)}` };
   }
-  const outcome = readOutcome(output.stdout);
-  if (!outcome.ok && output.stderr.trim() !== "")
-    return { ok: false, reason: `${outcome.reason}\n${output.stderr.trim()}` };
+  const { outcome, stderr } = ran;
+  if (!outcome.ok && stderr.trim() !== "")
+    return { ok: false, reason: `${outcome.reason}\n${stderr.trim()}` };
   return outcome;
 }
 
@@ -311,15 +382,53 @@ function lowScore({ score, failedGraders }: Ran): string {
   return `it scored ${score}${failing}`;
 }
 
-type Regressed = { case: string; passes: number; runs: number };
+type Regressed = {
+  case: string;
+  passes: number;
+  runs: number;
+  agreement?: number;
+};
 
 function annotations(regressed: Regressed[]): string {
   return regressed
     .map(
       (r) =>
-        `::warning title=Eval regression::${r.case} passed ${r.passes} of ${r.runs} runs\n`,
+        `::warning title=Eval regression::${r.case} ${
+          r.agreement === undefined
+            ? `passed ${r.passes} of ${r.runs} runs`
+            : `had a story agreement of ${r.agreement}, below ${agreementPassMark}`
+        }\n`,
     )
     .join("");
+}
+
+type LedgerReport =
+  | { path: string; agreement: number; mismatches: LedgerMismatch[] }
+  | { path: string; unreadable: string };
+
+type AgreementReport = {
+  case: string;
+  storyAgreement: number;
+  ledger: LedgerReport | null;
+};
+
+async function ledgerReport(
+  root: string,
+  evalCase: EvalCase,
+  scored: Extract<Scored, { ok: true }>,
+): Promise<LedgerReport | null> {
+  const [spec] = landedSpecsOf(evalCase.inputs);
+  if (spec === undefined) return null;
+  const path = `${spec.slice(0, -".md".length)}${ledgerSuffix}`;
+  let rows: z.infer<typeof storyLedger>["rows"];
+  try {
+    rows = storyLedger.parse(
+      JSON.parse(await readFile(join(root, path), "utf8")),
+    ).rows;
+  } catch (error) {
+    return { path, unreadable: reasonOf(error) };
+  }
+  return { path, ...ledgerAgreement(scored.consensus, rows) };
 }
 
 function today(): string {
@@ -379,10 +488,16 @@ export async function runCases(
   const regressed: Regressed[] = [];
   const measured: { case: string; scores: number[]; mean: number }[] = [];
   const rerun: { case: string; reason: string }[] = [];
+  const agreement: AgreementReport[] = [];
   const report = (exitCode: number): EvalsOutput => ({
     exitCode,
     stdout: `${JSON.stringify(
-      options.noRecord ? { measured, rerun } : { recorded, regressed, rerun },
+      {
+        ...(options.noRecord
+          ? { measured, rerun }
+          : { recorded, regressed, rerun }),
+        ...(agreement.length > 0 ? { agreement } : {}),
+      },
       null,
       2,
     )}\n`,
@@ -436,14 +551,23 @@ export async function runCases(
     return merged(first, extra);
   };
 
-  const entryFor = (hashed: HashedCase, outcome: Counted) => ({
+  const verdictFor = (outcome: Counted, agreement?: number): Verdict =>
+    agreement === undefined
+      ? verdictOf(outcome.passes, outcome.runs)
+      : agreementVerdict(agreement);
+  const entryFor = (
+    hashed: HashedCase,
+    outcome: Counted,
+    agreement?: number,
+  ) => ({
     hash: hashed.hash,
     model: ledger.model,
     judgeModel: ledger.judgeModel,
     cliVersion: inputs.pins.cliVersion,
     runs: outcome.runs,
     passes: outcome.passes,
-    verdict: verdictOf(outcome.passes, outcome.runs),
+    verdict: verdictFor(outcome, agreement),
+    ...(agreement === undefined ? {} : { agreement }),
     score: outcome.score,
     costUsd: outcome.costUsd,
     date: today(),
@@ -452,6 +576,7 @@ export async function runCases(
   const settle = async (
     hashed: HashedCase,
     outcome: Counted,
+    agreement?: number,
   ): Promise<void> => {
     const folder = hashed.evalCase.folder;
     if (options.noRecord) {
@@ -459,12 +584,41 @@ export async function runCases(
       measured.push({ case: folder, scores, mean: meanOf(scores) });
       return;
     }
-    ledger.cases[folder] = entryFor(hashed, outcome);
+    ledger.cases[folder] = entryFor(hashed, outcome, agreement);
     recorded.push({ case: folder, score: outcome.score });
     const { passes, runs } = outcome;
-    if (verdictOf(passes, runs) === "fail")
-      regressed.push({ case: folder, passes, runs });
+    if (verdictFor(outcome, agreement) === "fail")
+      regressed.push({
+        case: folder,
+        passes,
+        runs,
+        ...(agreement === undefined ? {} : { agreement }),
+      });
     await writeLedger(root, ledger);
+  };
+  const scorePassK = async (hashed: HashedCase): Promise<void> => {
+    const outcome = await evaluate(
+      hashed,
+      passKRuns,
+      costCeilingUsd * passKRuns,
+    );
+    const toRerun = (reason: string) =>
+      rerun.push({ case: hashed.evalCase.folder, reason });
+    if (!outcome.ok) return void toRerun(outcome.reason);
+    const scored: Scored =
+      outcome.runs === passKRuns
+        ? scoreRuns(outcome.kept)
+        : {
+            ok: false,
+            reason: `it ran ${outcome.runs} times, but a ${passKTag} case makes ${passKRuns}`,
+          };
+    if (!scored.ok) return void toRerun(scored.reason);
+    agreement.push({
+      case: hashed.evalCase.folder,
+      storyAgreement: scored.agreement,
+      ledger: await ledgerReport(root, hashed.evalCase, scored),
+    });
+    await settle(hashed, outcome, scored.agreement);
   };
   const passed: [HashedCase, Ran][] = [];
   for (const hashed of canaries) {
@@ -482,6 +636,10 @@ export async function runCases(
   for (const [hashed, outcome] of passed) await settle(hashed, outcome);
   for (const hashed of picked) {
     if (canaries.includes(hashed)) continue;
+    if (isPassK(hashed.evalCase.tags)) {
+      await scorePassK(hashed);
+      continue;
+    }
     const outcome = await evaluateCase(hashed);
     if (!outcome.ok) {
       rerun.push({ case: hashed.evalCase.folder, reason: outcome.reason });

@@ -64,8 +64,12 @@ One run of an eval case in which every scored grader passed, deterministic and m
 _Avoid_: clean run, green run
 
 **Verdict**:
-An eval case's pass or fail, from how many of its runs were passing runs: it passes at 3 of 3, or at 4 or more of 5. A case's score is a measurement and decides nothing.
+An eval case's pass or fail, from how many of its runs were passing runs: it passes at 3 of 3, or at 4 or more of 5. A case tagged `pass-k` passes instead when its story agreement is at least 0.9. A case's score is a measurement and decides nothing.
 _Avoid_: passed (of a score), threshold
+
+**Story agreement**:
+Of the stories any run of a `pass-k` eval case classes, the share that all its runs class the same way, as the same parts with the same classes. A story missing from a run disagrees.
+_Avoid_: consistency, accuracy (story agreement compares the runs with each other, not with the story ledger)
 
 **Regressed case**:
 An eval case whose last verdict is fail. An eval run reports it, and does not fail because of it.

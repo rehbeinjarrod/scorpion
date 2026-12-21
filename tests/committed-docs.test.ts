@@ -1002,7 +1002,13 @@ describe("committed docs", () => {
     test("CONTEXT.md defines Verdict under Building the product", () =>
       assertDefines(
         "Verdict",
-        /^An eval case's pass or fail, from how many of its runs were passing runs: it passes at 3 of 3, or at 4 or more of 5\. A case's score is a measurement and decides nothing\.$/,
+        /^An eval case's pass or fail, from how many of its runs were passing runs: it passes at 3 of 3, or at 4 or more of 5\. A case tagged `pass-k` passes instead when its story agreement is at least 0\.9\. A case's score is a measurement and decides nothing\.$/,
+      ));
+
+    test("CONTEXT.md defines Story agreement under Building the product", () =>
+      assertDefines(
+        "Story agreement",
+        /^Of the stories any run of a `pass-k` eval case classes, the share that all its runs class the same way, as the same parts with the same classes\. A story missing from a run disagrees\.$/,
       ));
 
     test("CONTEXT.md defines Regressed case under Building the product", () =>
@@ -1074,6 +1080,13 @@ describe("committed docs", () => {
         text(),
         /its `verdict`, `pass` at 3 of 3 or at 4 or more of 5 and `fail` otherwise/,
       ));
+
+    test("the evals feature reference states a pass-k case's 0.9 pass mark as a revisable regression alarm", () => {
+      assert.match(
+        text(),
+        /Its verdict is `pass` at a story agreement of 0\.9 or more\. The 0\.9 pass mark is a regression alarm, revisable when the cases show it is set wrong, not a measured bound/,
+      );
+    });
 
     test("the evals feature reference says a regressed case doesn't fail a run, and what does", () => {
       assert.match(

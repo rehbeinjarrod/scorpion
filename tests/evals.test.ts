@@ -14,6 +14,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import fc from "fast-check";
 import { parse } from "yaml";
 import { type EvalCase, readCase } from "../src/evals/cases.ts";
 import { runEvals } from "../src/evals/cli.ts";
@@ -208,6 +209,14 @@ function entry(hash: string) {
     ranOn: "local",
   };
 }
+
+const passK = "evals/cases/classify-stories/classes-a-spec";
+
+const passKFiles: Record<string, string> = {
+  "docs/specs/a-spec.md": "# A spec\n",
+  [`${passK}/case.yaml`]:
+    'schema_version: "1.1"\ntags: [pass-k]\ninputs: [docs/specs/a-spec.md]\n',
+};
 
 async function makeRecordedRepo(): Promise<string> {
   const root = await makeRepo();
@@ -1168,6 +1177,123 @@ describe("evals check", () => {
     ]);
   });
 
+  test("fails, naming the entry, on a pass-k entry with no agreement, another entry with one, and a pass-k verdict that disagrees with its agreement, whatever its passing runs", async () => {
+    const other = `${passK}-too`;
+    const root = await makeRepo({
+      ...passKFiles,
+      [`${other}/case.yaml`]: passKFiles[`${passK}/case.yaml`] ?? "",
+    });
+    const hashes = new Map((await stale(root)).map((c) => [c.case, c.hash]));
+    const at = (evalCase: string, change: Record<string, unknown>) => ({
+      ...entry(hashes.get(evalCase) ?? ""),
+      ...change,
+    });
+    await write(root, {
+      "evals/ledger.json": ledger({
+        ...Object.fromEntries(
+          [...hashes.keys()].map((evalCase) => [evalCase, at(evalCase, {})]),
+        ),
+        [passK]: at(passK, { runs: 5, passes: 1, agreement: 0.85 }),
+        [other]: at(other, { runs: 5, passes: 5, verdict: "fail" }),
+        [capture]: at(capture, { agreement: 1 }),
+      }),
+    });
+    const { exitCode, parsed } = await check(root);
+    assert.equal(exitCode, 1);
+    assert.deepEqual(parsed.findings, [
+      {
+        path: passK,
+        message:
+          "has a verdict of pass in evals/ledger.json, but a story agreement of 0.85 is fail, since a pass-k case passes at 0.9 or more",
+      },
+      {
+        path: other,
+        message:
+          "is a pass-k case, but its entry in evals/ledger.json has no agreement",
+      },
+      {
+        path: capture,
+        message:
+          "has an agreement in evals/ledger.json, but only a pass-k case has one",
+      },
+    ]);
+  });
+
+  test("passes a pass-k entry whose verdict follows its agreement, at the 0.9 mark and above, whatever its passing runs", async () => {
+    for (const [agreement, verdict] of [
+      [0.9, "pass"],
+      [1, "pass"],
+      [0.89, "fail"],
+    ] as const) {
+      const root = await makeRepo(passKFiles);
+      const hashes = await stale(root);
+      await write(root, {
+        "evals/ledger.json": ledger(
+          Object.fromEntries(
+            hashes.map((c) => [
+              c.case,
+              c.case === passK
+                ? { ...entry(c.hash), runs: 5, passes: 0, verdict, agreement }
+                : entry(c.hash),
+            ]),
+          ),
+        ),
+      });
+      const { exitCode, parsed } = await check(root);
+      assert.deepEqual(parsed.findings, [], String(agreement));
+      assert.equal(exitCode, 0);
+    }
+  });
+
+  test("fails, naming the case, on a pass-k entry whose runs isn't 5, and a pass-k case declaring other than one landed spec", async () => {
+    const none = `${passK}-of-nothing`;
+    const two = `${passK}-of-two`;
+    const root = await makeRepo({
+      ...passKFiles,
+      "docs/specs/b-spec.md": "# B spec\n",
+      [`${none}/case.yaml`]: 'schema_version: "1.1"\ntags: [pass-k]\n',
+      [`${two}/case.yaml`]:
+        'schema_version: "1.1"\ntags: [pass-k]\ninputs: [docs/specs/a-spec.md, docs/specs/b-spec.md]\n',
+      "evals/fixtures/docs/specs/c-spec.md": "# C spec\n",
+      "docs/specs/a-spec.md.txt": "A spec\n",
+      [`${passK}/case.yaml`]:
+        'schema_version: "1.1"\ntags: [pass-k]\ninputs: [docs/specs/a-spec.md, evals/fixtures/docs/specs/c-spec.md, docs/specs/a-spec.md.txt, README.md]\n',
+    });
+    const hashes = await stale(root);
+    await write(root, {
+      "evals/ledger.json": ledger(
+        Object.fromEntries(
+          hashes.map((c) => [
+            c.case,
+            c.case === passK
+              ? { ...entry(c.hash), agreement: 1 }
+              : c.case.startsWith(passK)
+                ? null
+                : entry(c.hash),
+          ]),
+        ),
+      ),
+    });
+    const { exitCode, parsed } = await check(root);
+    assert.equal(exitCode, 1);
+    assert.deepEqual(parsed.findings, [
+      {
+        path: none,
+        message:
+          "is a pass-k case declaring 0 landed specs in inputs:, but a pass-k case classes exactly one, docs/specs/<slug>.md",
+      },
+      {
+        path: two,
+        message:
+          "is a pass-k case declaring 2 landed specs in inputs:, but a pass-k case classes exactly one, docs/specs/<slug>.md",
+      },
+      {
+        path: passK,
+        message: "has 3 runs in evals/ledger.json, but a pass-k case makes 5",
+      },
+    ]);
+  });
+
   test("fails, naming the entry, on a case but the canary whose runs is neither 3 nor 5", async () => {
     const root = await makeRecordedRepo();
     const recorded = await ledgerCases(root);
@@ -1917,10 +2043,20 @@ type Canned = {
   graders?: { name: string; passed: boolean; scored?: boolean }[][];
   withoutGraders?: { name: string; passed: boolean }[];
   second?: Canned;
+  entries?: unknown[];
+  tracePaths?: (string | null)[];
 };
 
 function canned(name: string, result: Canned = {}): string {
-  const runs = Array.from({ length: result.runs ?? 3 }, (_, i) => ({
+  const length = result.entries?.length ?? result.runs ?? 3;
+  const runs = Array.from({ length }, (_, i) => ({
+    ...(result.entries && result.tracePaths?.[i] !== null
+      ? {
+          tracePath:
+            result.tracePaths?.[i] ??
+            `@TMPDIR@/claude-eval-k${i + 1}/out/trace.jsonl`,
+        }
+      : {}),
     score: result.scores?.[i] ?? result.score ?? 1,
     error: i === 0 ? (result.error ?? null) : null,
     ...(i === 0 && result.skippedPaidGraders
@@ -1971,7 +2107,15 @@ if [ -e "$here/claude-results/$name.stderr" ]; then cat "$here/claude-results/$n
 if [ -e "$here/claude-results/$name.seal" ]; then mkdir "$TMPDIR/claude-eval-1/sealed" && chmod 000 "$TMPDIR/claude-eval-1/sealed" && chmod 500 "$TMPDIR/claude-eval-1"; fi
 if [ -e "$here/claude-results/$name.lock" ]; then chmod 555 "$(dirname "$TMPDIR")"; fi
 if [ -e "$here/claude-results/$name.uninstall" ]; then rm "$0"; fi
-cat "$result"
+if [ -d "$here/claude-results/$name.runs" ]; then
+  for kept in "$here/claude-results/$name.runs"/*; do
+    k="$TMPDIR/claude-eval-$(basename "$kept")"
+    mkdir -p "$k/out" "$k/sealed/home/cwd" && echo "trace of $name" > "$k/out/trace.jsonl"
+    if [ -e "$kept/entries.json" ]; then cp "$kept/entries.json" "$k/sealed/home/cwd/"; fi
+    chmod 000 "$k/sealed" && chmod 500 "$k"
+  done
+fi
+sed "s#@TMPDIR@#$TMPDIR#g" "$result"
 `;
 
 const globalClaude = `#!/bin/sh
@@ -1987,6 +2131,20 @@ const failingRuns: Canned = {
   score: 0.5,
   graders: [failedRun, failedRun, failedRun],
 };
+
+async function layKept(root: string, evalCase: string, entries: unknown[]) {
+  const [, , skillName, name] = evalCase.split("/");
+  const runs = `claude-results/${skillName}__${name}.runs`;
+  await rm(join(root, runs), { recursive: true, force: true });
+  for (const [i, kept] of entries.entries()) {
+    await mkdir(join(root, runs, `k${i + 1}`), { recursive: true });
+    if (kept !== null)
+      await write(root, {
+        [`${runs}/k${i + 1}/entries.json`]:
+          typeof kept === "string" ? kept : JSON.stringify(kept),
+      });
+  }
+}
 
 async function makeRunRepo(
   results: Record<string, Canned | string>,
@@ -2009,6 +2167,8 @@ async function makeRunRepo(
       [`claude-results/${skillName}__${name}.json`]:
         typeof result === "string" ? result : canned(name ?? "", result),
     });
+    if (typeof result !== "string" && result.entries)
+      await layKept(root, evalCase, result.entries);
     if (typeof result !== "string" && result.second)
       await write(root, {
         [`claude-results/${skillName}__${name}.second.json`]: canned(
@@ -2876,6 +3036,20 @@ describe("evals run", () => {
     assert.match(help, /its verdict \(pass at 3 of 3 or at 4 or more of 5\)/);
   });
 
+  test("says in its help that a pass-k case runs 5 times and passes at a story agreement of 0.9 or more, a regression alarm the operator can revise", async () => {
+    const root = await makeTempFolder("evals-help");
+    const { stdout } = await run(root, ["--help"]);
+    const help = stdout.replace(/\s+/g, " ");
+    assert.match(
+      help,
+      /A case tagged pass-k runs 5 times in one call, never more/,
+    );
+    assert.match(
+      help,
+      /its verdict is pass at 0\.9 or more, a regression alarm the operator can revise/,
+    );
+  });
+
   test("says in its help that a mixed case runs 2 more times, and how the entry covers all 5", async () => {
     const root = await makeTempFolder("evals-help");
     const { stdout } = await run(root, ["--help"]);
@@ -3315,6 +3489,390 @@ describe("evals run", () => {
     } finally {
       process.umask(before);
     }
+  });
+});
+
+type Entry = {
+  story: number;
+  part: string | null;
+  class: string;
+  clause: number;
+};
+
+function classed(story: number, cls = "test", part: string | null = null) {
+  return { story, part, class: cls, clause: cls === "test" ? 1 : 4 };
+}
+
+function storiesUpTo(count: number): Entry[] {
+  return Array.from({ length: count }, (_, i) => classed(i + 1));
+}
+
+function runsDisagreeingOn(count: number, disagreeing: number): Entry[][] {
+  const odd = storiesUpTo(count).map((e) =>
+    e.story <= disagreeing ? classed(e.story, "eval-only") : e,
+  );
+  return [1, 2, 3, 4].map(() => storiesUpTo(count)).concat([odd]);
+}
+
+async function makePassKRunRepo(
+  result: Canned,
+  files: Record<string, string | null> = {},
+): Promise<string> {
+  return makeRunRepo(
+    { [passK]: result },
+    {
+      ...passKFiles,
+      "evals/ledger.json": ledger(
+        Object.fromEntries([...runCases, passK].map((path) => [path, null])),
+      ),
+      ...files,
+    },
+  );
+}
+
+const passKScope = ["--case", "classify-stories/*"];
+
+const mixedRuns = [failedRun, [], failedRun, [], []];
+
+describe("evals run on a pass-k case", () => {
+  test("scores its story agreement from the entries each of its 5 runs left in its workspace, in one call with --runs 5 and no extra runs, and records the agreement and a verdict of pass at 0.9 or more", async () => {
+    for (const [disagreeing, agreement, verdict] of [
+      [0, 1, "pass"],
+      [1, 0.9, "pass"],
+      [2, 0.8, "fail"],
+    ] as const) {
+      const root = await makePassKRunRepo({
+        entries: runsDisagreeingOn(10, disagreeing),
+        graders: mixedRuns,
+        score: 0.6,
+      });
+      const hash = await hashOf(root, passK);
+      const result = await run(root, passKScope);
+      assert.equal(result.exitCode, 0, result.stderr);
+      const made = await calls(root);
+      assert.equal(made.length, 2, String(agreement));
+      assert.match(
+        made[1] ?? "",
+        / --max-cost-usd 50 .* --keep-temp --runs 5 /,
+      );
+      assert.deepEqual((await ledgerCases(root))[passK], {
+        ...entry(hash),
+        runs: 5,
+        passes: 3,
+        verdict,
+        agreement,
+        score: 0.6,
+        costUsd: 0.5,
+        date: localDate(),
+      });
+      const printed = JSON.parse(result.stdout);
+      assert.deepEqual(
+        printed.recorded.map((r: { case: string }) => r.case),
+        [canary, passK],
+      );
+      assert.deepEqual(
+        printed.regressed,
+        verdict === "fail"
+          ? [{ case: passK, passes: 3, runs: 5, agreement }]
+          : [],
+      );
+      assert.equal(printed.agreement[0].storyAgreement, agreement);
+    }
+  });
+
+  test("counts a story missing from any run, or classed into other parts, as disagreeing", async () => {
+    const runs = runsDisagreeingOn(10, 0);
+    runs[2] = storiesUpTo(9);
+    runs[3] = storiesUpTo(10).flatMap((e) =>
+      e.story === 4 ? [classed(4, "test", "a"), classed(4, "test", "b")] : [e],
+    );
+    const root = await makePassKRunRepo({ entries: runs });
+    const result = await run(root, passKScope);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const recorded = (await ledgerCases(root))[passK] as Record<
+      string,
+      unknown
+    >;
+    assert.equal(recorded.agreement, 0.8);
+    assert.equal(recorded.verdict, "fail");
+  });
+
+  test("lists the case to rerun and records nothing for it when a run's entries file is missing or malformed, and exits 1", async () => {
+    for (const [left, reason] of [
+      [null, /^run 4 left no readable entries\.json: ENOENT/],
+      ["not json", /^run 4's entries\.json is malformed: /],
+      ["[]", /^run 4's entries\.json is malformed: /],
+      [
+        JSON.stringify([{ story: 1, part: null, class: "test" }]),
+        /^run 4's entries\.json is malformed: /,
+      ],
+      [
+        JSON.stringify([{ ...classed(1), class: "unit" }]),
+        /^run 4's entries\.json is malformed: /,
+      ],
+      [
+        JSON.stringify([{ ...classed(1), part: "" }]),
+        /^run 4's entries\.json is malformed: /,
+      ],
+    ] as const) {
+      const runs: unknown[] = runsDisagreeingOn(3, 0);
+      runs[3] = left;
+      const root = await makePassKRunRepo({ entries: runs });
+      const result = await run(root, passKScope);
+      assert.equal(result.exitCode, 1, String(left));
+      assert.equal((await ledgerCases(root))[passK], null);
+      const printed = JSON.parse(result.stdout);
+      assert.deepEqual(printed.regressed, []);
+      assert.equal(printed.agreement, undefined);
+      assert.equal(printed.rerun.length, 1);
+      assert.equal(printed.rerun[0].case, passK);
+      assert.match(printed.rerun[0].reason, reason);
+    }
+  });
+
+  test("lists the case to rerun, saying the harness lost the workspace rather than that the run left no file, when a run's trace is missing or outside its TMPDIR", async () => {
+    for (const [tracePaths, reason] of [
+      [
+        [null],
+        /^run 1's result names no trace, so its workspace can't be found$/,
+      ],
+      [
+        [undefined, "/nowhere/claude-eval-k2/out/trace.jsonl"],
+        /^run 2's kept folder \/nowhere\/claude-eval-k2 can't be found: /,
+      ],
+      [
+        [undefined, undefined, "@TMPDIR@/../claude-eval-k3/out/trace.jsonl"],
+        /^run 3's kept folder .* can't be found: /,
+      ],
+      [
+        [undefined, undefined, "@TMPDIR@/out/trace.jsonl"],
+        /^run 3's trace .* isn't in the TMPDIR claude was given, so its workspace can't be found$/,
+      ],
+      [
+        [undefined, undefined, "@TMPDIR@/../out/trace.jsonl"],
+        /^run 3's trace .* isn't in the TMPDIR claude was given, so its workspace can't be found$/,
+      ],
+    ] as const) {
+      const root = await makePassKRunRepo({
+        entries: runsDisagreeingOn(3, 0),
+        tracePaths: [...tracePaths] as (string | null)[],
+      });
+      const result = await run(root, passKScope);
+      assert.equal(result.exitCode, 1, result.stderr);
+      assert.equal((await ledgerCases(root))[passK], null);
+      const [listed] = JSON.parse(result.stdout).rerun;
+      assert.match(listed.reason, reason);
+    }
+  });
+
+  test("counts a story as agreeing whatever order a run lists its parts in, and as disagreeing when only its part labels differ", async () => {
+    const split = [classed(1, "test", "a"), classed(1, "test", "b")];
+    const flipped = [classed(1, "test", "b"), classed(1, "test", "a")];
+    const relabelled = [classed(1, "test", "a"), classed(1, "test", "c")];
+    for (const [odd, agreement] of [
+      [flipped, 1],
+      [relabelled, 0],
+      [[classed(1, "test", "a")], 0],
+    ] as const) {
+      const root = await makePassKRunRepo({
+        entries: [split, split, split, split, odd],
+      });
+      const result = await run(root, passKScope);
+      assert.equal(result.exitCode, 0, result.stderr);
+      const recorded = (await ledgerCases(root))[passK] as {
+        agreement: number;
+      };
+      assert.equal(recorded.agreement, agreement, JSON.stringify(odd));
+    }
+  });
+
+  test("lists the case to rerun, with the CLI's reason alone, when a run ends on an error", async () => {
+    const root = await makePassKRunRepo(
+      { entries: runsDisagreeingOn(3, 0), error: "usage limit" },
+      { "claude-results/classify-stories__classes-a-spec.stderr": "\n" },
+    );
+    const result = await run(root, passKScope);
+    assert.equal(result.exitCode, 1, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).rerun, [
+      { case: passK, reason: "a run ended on an error: usage limit" },
+    ]);
+  });
+
+  test("lists the case to rerun and records nothing for it when its call made other than 5 runs", async () => {
+    const root = await makePassKRunRepo({
+      entries: runsDisagreeingOn(3, 0).slice(2),
+    });
+    const result = await run(root, passKScope);
+    assert.equal(result.exitCode, 1, result.stderr);
+    assert.equal((await ledgerCases(root))[passK], null);
+    assert.deepEqual(JSON.parse(result.stdout).rerun, [
+      { case: passK, reason: "it ran 3 times, but a pass-k case makes 5" },
+    ]);
+  });
+
+  test("reports its agreement with the committed story ledger of the spec it declares, story by story, without recording it or changing the exit code, with --no-record too", async () => {
+    const row = (story: number, cls: string, part?: string) => ({
+      story,
+      ...(part ? { part } : {}),
+      class: cls,
+      clause: cls === "done" ? 0 : 4,
+      tests: [],
+      deletion: "It going",
+      mutation: null,
+      evalCase: null,
+    });
+    const specLedgerRows = [
+      row(1, "test"),
+      row(2, "test", "a"),
+      row(2, "eval-only", "b"),
+      row(3, "done"),
+      row(4, "test"),
+      {
+        ...row(6, "eval-only"),
+        supersededBy: {
+          issue: "https://github.com/rehbeinjarrod/scorpion/issues/100",
+          story: 1,
+        },
+      },
+      row(7, "eval-only"),
+    ];
+    const committed = JSON.stringify({
+      issue: "https://github.com/rehbeinjarrod/scorpion/issues/99",
+      rows: specLedgerRows.map((r) =>
+        r.class === "test"
+          ? {
+              ...r,
+              clause: 1,
+              tests: [{ file: "tests/a.test.ts", name: "it holds" }],
+              mutation: [{ file: "src/a.ts", text: "a", replacement: "b" }],
+            }
+          : r,
+      ),
+    });
+    const consensus = [
+      classed(1),
+      classed(2, "test", "a"),
+      classed(2, "eval-only", "b"),
+      classed(3),
+      classed(4),
+      classed(5),
+      classed(9),
+    ];
+    const odd = consensus.map((e) =>
+      e.story === 4 ? classed(4, "eval-only") : e,
+    );
+    const runs = [consensus, consensus, consensus, consensus, odd];
+    const expected = {
+      case: passK,
+      storyAgreement: 5 / 6,
+      ledger: {
+        path: "docs/specs/a-spec.ledger.json",
+        agreement: 2 / 7,
+        mismatches: [
+          {
+            story: 3,
+            consensus: [{ part: null, class: "test" }],
+            ledger: [{ part: null, class: "done" }],
+          },
+          {
+            story: 4,
+            consensus: null,
+            ledger: [{ part: null, class: "test" }],
+          },
+          { story: 5, consensus: [{ part: null, class: "test" }], ledger: [] },
+          {
+            story: 7,
+            consensus: null,
+            ledger: [{ part: null, class: "eval-only" }],
+          },
+          { story: 9, consensus: [{ part: null, class: "test" }], ledger: [] },
+        ],
+      },
+    };
+    for (const args of [passKScope, [...passKScope, "--no-record"]]) {
+      const root = await makePassKRunRepo(
+        { entries: runs },
+        { "docs/specs/a-spec.ledger.json": committed },
+      );
+      assert.deepEqual(await check(root).then((c) => c.parsed.findings), []);
+      const result = await run(root, args);
+      assert.equal(result.exitCode, 0, result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout).agreement, [expected]);
+      assert.equal(
+        await readFile(join(root, "docs/specs/a-spec.ledger.json"), "utf8"),
+        committed,
+      );
+      const recorded = (await ledgerCases(root))[passK];
+      assert.equal(JSON.stringify(recorded ?? {}).includes("ledger"), false);
+    }
+  });
+
+  test("reports a story ledger it can't read in place of its agreement with it", async () => {
+    const root = await makePassKRunRepo(
+      { entries: runsDisagreeingOn(3, 0) },
+      { "docs/specs/a-spec.ledger.json": "{}" },
+    );
+    const result = await run(root, passKScope);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const [reported] = JSON.parse(result.stdout).agreement;
+    assert.equal(reported.storyAgreement, 1);
+    assert.equal(reported.ledger.path, "docs/specs/a-spec.ledger.json");
+    assert.equal(reported.ledger.agreement, undefined);
+    assert.match(reported.ledger.unreadable, /./);
+  });
+
+  test("on GitHub Actions, prints a warning annotation for a regressed pass-k case, naming its agreement", async () => {
+    const root = await makePassKRunRepo({ entries: runsDisagreeingOn(10, 2) });
+    const result = await run(root, passKScope, {
+      GITHUB_ACTIONS: "true",
+      GITHUB_SERVER_URL: "https://github.com",
+      GITHUB_REPOSITORY: "rehbeinjarrod/scorpion",
+      GITHUB_RUN_ID: "123",
+    });
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(
+      result.stderr,
+      `::warning title=Eval regression::${passK} had a story agreement of 0.8, below 0.9\n`,
+    );
+  });
+
+  test("gives the same story agreement and verdict whatever order its runs come in", async () => {
+    const root = await makePassKRunRepo({ entries: runsDisagreeingOn(3, 0) });
+    const scored = async (runs: Entry[][]) => {
+      await layKept(root, passK, runs);
+      const result = await run(root, passKScope);
+      assert.equal(result.exitCode, 0, result.stderr);
+      const { agreement, verdict } = (await ledgerCases(root))[passK] as {
+        agreement: number;
+        verdict: string;
+      };
+      return { agreement, verdict };
+    };
+    const story = (n: number) =>
+      fc.oneof(
+        fc.constant([] as Entry[]),
+        fc.constantFrom("test", "eval-only").map((cls) => [classed(n, cls)]),
+        fc.constant([classed(n, "test", "a"), classed(n, "eval-only", "b")]),
+      );
+    const oneRun = fc
+      .tuple(story(1), story(2), story(3), story(4))
+      .map((stories) => stories.flat())
+      .filter((entries) => entries.length > 0);
+    const runs = fc.array(oneRun, { minLength: 5, maxLength: 5 });
+    await fc.assert(
+      fc.asyncProperty(
+        runs.chain((r) =>
+          fc.tuple(
+            fc.constant(r),
+            fc.shuffledSubarray(r, { minLength: 5, maxLength: 5 }),
+          ),
+        ),
+        async ([runs, reordered]) => {
+          assert.deepEqual(await scored(reordered), await scored(runs));
+        },
+      ),
+      { seed: 608, numRuns: 10 },
+    );
   });
 });
 
