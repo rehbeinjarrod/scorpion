@@ -1834,6 +1834,45 @@ describe("evals scaffold", () => {
   });
 });
 
+describe("evals fake-gh", () => {
+  test("exits 2 and says why, changing nothing, on a workspace with no fake gh, or no main", async () => {
+    const home = await makeTempFolder("fake-gh-home");
+    const noFake = await makeTempFolder("eval-workspace");
+    git(noFake, "init", "--quiet", "--initial-branch=main");
+    const noMain = await makeTempFolder("eval-workspace");
+    await write(noMain, { "bin/gh": "#!/usr/bin/env bash\n" });
+    for (const [workspace, reason] of [
+      [
+        noFake,
+        /: has no bin\/gh: its case doesn't declare evals\/fixtures\/gh/,
+      ],
+      [noMain, /^git rev-parse --verify --quiet main failed/],
+    ] as const) {
+      const before = await readTree(workspace);
+      const result = await runEvals({
+        args: ["fake-gh", workspace],
+        repoRoot: await makeRepo(),
+        childEnv: cleanEnv({ HOME: home }),
+      });
+      assert.equal(result.exitCode, 2, workspace);
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, reason);
+      assert.deepEqual(await readTree(workspace), before);
+    }
+    assert.deepEqual(await readTree(home), {});
+  });
+
+  test("with no workspace, or more than one, prints its usage and exits 2", async () => {
+    const root = await makeRepo();
+    for (const args of [["fake-gh"], ["fake-gh", "/tmp/x", "extra"]]) {
+      const result = await runEvals({ args, repoRoot: root, childEnv: env });
+      assert.equal(result.exitCode, 2, args.join(" "));
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, /^Usage: evals/);
+    }
+  });
+});
+
 const evalPlugin = "evals/plugin";
 
 async function writePlugin(root: string, folder: string) {

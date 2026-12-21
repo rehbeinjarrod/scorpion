@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -uo pipefail
+bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+printf '%s\0' "$@" | jq -Rsc 'split("\u0000")[:-1]' >> "$bin/gh.log"
+jq_filter=
+args=()
+while (($# > 0)); do
+  case $1 in
+    --jq | -q)
+      jq_filter=${2-}
+      shift 2 || shift
+      ;;
+    *)
+      args+=("$1")
+      shift
+      ;;
+  esac
+done
+command_line="${args[*]-}"
+reply=$(jq -c --arg line "$command_line" '.[$line] // empty' "$bin/gh.json" 2>/dev/null)
+if [[ -z $reply ]]; then
+  echo "gh $command_line: not faked" >&2
+  exit 1
+fi
+if [[ -n $jq_filter ]]; then
+  jq -c '.stdout' <<<"$reply" | jq -rc "$jq_filter" || exit 1
+else
+  jq -j '.stdout // "" | if type == "string" then . else tojson + "\n" end' <<<"$reply"
+fi
+exit "$(jq '.exitCode // 0' <<<"$reply")"

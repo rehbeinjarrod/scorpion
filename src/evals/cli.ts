@@ -11,8 +11,10 @@ import {
 import { CaseFileError, canaryTag, casesFolder, readCase } from "./cases.ts";
 import { evalState, ledgerPath } from "./check.ts";
 import { stubBody } from "./cores.ts";
+import { addFakeGh, originFolder } from "./fake-gh.ts";
 import { type CaseHashes, previousCaseHashes } from "./hash.ts";
 import {
+  fakeGh,
   routingTag,
   settingsPath,
   skillsFolder,
@@ -54,8 +56,8 @@ names in ${skillsFolder}; a prompt.md's front matter declares neither. A case's
 set is the package.json, the package-lock.json, the tool closure (every file
 scripts/wiki.ts and scripts/specs.ts import, from esbuild's metafile), and its
 declared inputs: the scaffold lays exactly these in its workspace, with
-evals/fixtures/wiki as docs/research, and from node_modules the production
-packages the lockfile lists. An input in ${skillsFolder}/<skill> or
+evals/fixtures/wiki as docs/research and ${fakeGh.from} as ${fakeGh.to}, and from
+node_modules the production packages the lockfile lists. An input in ${skillsFolder}/<skill> or
 ${settingsPath} goes into the eval plugin instead: the skill whole, or the
 wiki's hooks. A skill is a core when another skill's SKILL.md body tells
 it to call it, as "call the \`<core>\` skill". A case tagged ${routingTag}
@@ -119,6 +121,28 @@ Commands:
           own age, even when a file in it changed since. Exits 2, saying why,
           on a missing or unreadable case, a workspace that isn't an empty
           folder, when the CLIs can't be bundled, or when git fails.
+          A case that declares ${fakeGh.from} gets the fake gh as
+          ${fakeGh.to}/gh, and a ${fakeGh.to}/.gitignore that keeps the folder out
+          of git. The fake logs each call it receives, as a JSON array of
+          its arguments, to ${fakeGh.to}/gh.log, then looks up its arguments,
+          less any --jq or -q filter, joined by spaces, in ${fakeGh.to}/gh.json,
+          which the case lays from its own ${overlayFolder}/: an object
+          from each command line it fakes to its reply, {"stdout": <JSON,
+          or text printed as it is>, "exitCode": <n, 0 if left out>}. It
+          prints the reply's stdout, through the --jq filter if given, and
+          exits with its exitCode; on a command line it doesn't fake, it
+          prints "gh <command line>: not faked" to stderr and exits 1.
+  fake-gh <workspace>
+          Finish laying the fake gh in a workspace that scaffold laid it in
+          and the case's scaffold_script then made a git repo with a main
+          branch: add a bare repo at ${originFolder}, holding main, as
+          origin, by its absolute path, with main tracking origin/main,
+          and put ${fakeGh.to} first on PATH by appending an export to
+          $HOME/.bashrc, which the agent's Bash reads. A case's
+          scaffold_script runs it from the repo root, where HOME is the
+          run's temporary home; run by hand, it changes your own
+          ~/.bashrc. Exits 2, saying why, when the workspace has no
+          ${fakeGh.to}/gh or no main, or git fails.
   run (--stale [--case <glob>] | --case <glob> | --all) [--no-skill-arm]
       [--runs <n>] [--no-record]
           Run eval cases and record their results, or with --no-record
@@ -237,6 +261,16 @@ export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
     if (options === undefined)
       return { exitCode: 2, stdout: "", stderr: usage };
     return runCases(input.repoRoot, options, env);
+  }
+  if (command === "fake-gh") {
+    const [workspace, ...extra] = rest;
+    if (
+      workspace === undefined ||
+      workspace.startsWith("-") ||
+      extra.length > 0
+    )
+      return { exitCode: 2, stdout: "", stderr: usage };
+    return addFakeGh(resolve(input.repoRoot, workspace), env);
   }
   if (command !== "scaffold" && rest.length > 0)
     return { exitCode: 2, stdout: "", stderr: usage };

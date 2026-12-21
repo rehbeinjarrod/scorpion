@@ -32,6 +32,8 @@ export const routingTag = "routing";
 
 const fixtureWiki = { from: "evals/fixtures/wiki", to: "docs/research" };
 
+export const fakeGh = { from: "evals/fixtures/gh", to: "bin" };
+
 export type ToolClosure =
   | { ok: true; files: string[] }
   | { ok: false; reason: string };
@@ -65,11 +67,19 @@ export type CaseInputs = {
   everySkill: boolean;
 };
 
+function isUnder(path: string, folder: string): boolean {
+  return path === folder || path.startsWith(`${folder}/`);
+}
+
 function laidAt(path: string): string {
-  const { from, to } = fixtureWiki;
-  return path === from || path.startsWith(`${from}/`)
-    ? `${to}${path.slice(from.length)}`
-    : path;
+  const fixture = [fixtureWiki, fakeGh].find(({ from }) => isUnder(path, from));
+  return fixture === undefined
+    ? path
+    : `${fixture.to}${path.slice(fixture.from.length)}`;
+}
+
+export function laysFakeGh(inputs: CaseInputs): boolean {
+  return inputs.declared.some(({ path }) => isUnder(path, fakeGh.from));
 }
 
 export function skillOfInput(input: string): string | undefined {
