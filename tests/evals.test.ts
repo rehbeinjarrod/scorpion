@@ -1835,6 +1835,74 @@ describe("evals scaffold", () => {
 });
 
 describe("evals fake-gh", () => {
+  test("on a workspace evals scaffold laid the fake gh in, and its case made a git repo, adds a bare origin holding main and puts bin first on PATH through ~/.bashrc", async () => {
+    const root = await makeRepo({
+      "evals/fixtures/gh/gh": "#!/usr/bin/env bash\n",
+      [`${capture}/case.yaml`]:
+        'schema_version: "1.1"\ninputs: [evals/fixtures/gh]\n',
+    });
+    const home = await makeTempFolder("fake-gh-home");
+    const workspace = join(home, "it's here");
+    await mkdir(workspace);
+    const scaffolded = await runEvals({
+      args: ["scaffold", capture, workspace],
+      repoRoot: root,
+      childEnv: env,
+    });
+    assert.deepEqual(scaffolded, { exitCode: 0, stdout: "", stderr: "" });
+    const laid = await readTree(workspace);
+    assert.equal(laid["bin/gh"], "#!/usr/bin/env bash\n");
+    assert.equal(laid["bin/.gitignore"], "*\n");
+    assert.equal(
+      (await readTree(await scaffold(root, answer)))["bin/.gitignore"],
+      undefined,
+    );
+    git(workspace, "init", "--quiet", "--initial-branch=main");
+    git(workspace, "add", "-A");
+    git(
+      workspace,
+      "-c",
+      "user.name=Eval",
+      "-c",
+      "user.email=eval@example.invalid",
+      "commit",
+      "--quiet",
+      "-m",
+      "Start",
+    );
+    const result = await runEvals({
+      args: ["fake-gh", workspace],
+      repoRoot: root,
+      childEnv: cleanEnv({ HOME: home }),
+    });
+    assert.deepEqual(result, { exitCode: 0, stdout: "", stderr: "" });
+    const origin = join(workspace, "bin", "origin.git");
+    assert.equal(git(workspace, "remote", "get-url", "origin").trim(), origin);
+    assert.equal(
+      git(origin, "rev-parse", "--is-bare-repository").trim(),
+      "true",
+    );
+    assert.equal(
+      git(origin, "rev-parse", "main"),
+      git(workspace, "rev-parse", "main"),
+    );
+    assert.equal(
+      git(workspace, "rev-parse", "--abbrev-ref", "main@{upstream}").trim(),
+      "origin/main",
+    );
+    assert.equal(
+      await readFile(join(home, ".bashrc"), "utf8"),
+      `export PATH='${home}/it'\\''s here/bin':"$PATH"\n`,
+    );
+    const again = await runEvals({
+      args: ["fake-gh", workspace],
+      repoRoot: root,
+      childEnv: cleanEnv({ HOME: home }),
+    });
+    assert.equal(again.exitCode, 2);
+    assert.match(again.stderr, /: already has an origin remote$/m);
+  });
+
   test("exits 2 and says why, changing nothing, on a workspace with no fake gh, or no main", async () => {
     const home = await makeTempFolder("fake-gh-home");
     const noFake = await makeTempFolder("eval-workspace");

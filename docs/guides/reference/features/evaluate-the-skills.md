@@ -240,6 +240,8 @@ tests:
   - file: tests/eval-case-scaffolds.test.ts
     name: "leaves the checkout clean: the fake, its fixture, its log and the remote are out of git"
   - file: tests/evals.test.ts
+    name: "on a workspace evals scaffold laid the fake gh in, and its case made a git repo, adds a bare origin holding main and puts bin first on PATH through ~/.bashrc"
+  - file: tests/evals.test.ts
     name: "exits 2 and says why, changing nothing, on a workspace with no fake gh, or no main"
   - file: tests/evals.test.ts
     name: "with no workspace, or more than one, prints its usage and exits 2"

@@ -2,7 +2,6 @@ import { appendFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { GitError, runGit } from "../git/run.ts";
-import { isMissing } from "./files.ts";
 import { fakeGh } from "./inputs.ts";
 import { type EvalsOutput, refuse } from "./output.ts";
 
@@ -17,12 +16,10 @@ function shellQuoted(text: string): string {
 }
 
 async function isFile(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isFile();
-  } catch (error) {
-    if (isMissing(error)) return false;
-    throw error;
-  }
+  return stat(path).then(
+    (found) => found.isFile(),
+    () => false,
+  );
 }
 
 export async function addFakeGh(
