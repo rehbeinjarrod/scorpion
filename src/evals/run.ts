@@ -234,8 +234,16 @@ async function keepTraces(
   }
 }
 
-// With --keep-temp, claude keeps each run's workspace as sealed/home/cwd in
-// the folder that holds its out/trace.jsonl.
+function keptRunOf(tracePath: string): {
+  runFolder: string;
+  sealed: string;
+  workspace: string;
+} {
+  const runFolder = dirname(dirname(tracePath));
+  const sealed = join(runFolder, "sealed");
+  return { runFolder, sealed, workspace: join(sealed, "home", "cwd") };
+}
+
 async function keptEntries(
   folder: string,
   tracePath: string | undefined,
@@ -245,7 +253,7 @@ async function keptEntries(
     return {
       reason: `run ${run}'s result names no trace, so its workspace can't be found`,
     };
-  const runFolder = dirname(dirname(tracePath));
+  const { runFolder, sealed, workspace } = keptRunOf(tracePath);
   let below: string;
   try {
     below = relative(await realpath(folder), await realpath(runFolder));
@@ -258,10 +266,9 @@ async function keptEntries(
     return {
       reason: `run ${run}'s trace ${tracePath} isn't in the TMPDIR claude was given, so its workspace can't be found`,
     };
-  const workspace = join(runFolder, "sealed", "home", "cwd");
   try {
     await chmod(runFolder, 0o700);
-    await chmod(join(runFolder, "sealed"), 0o700);
+    await chmod(sealed, 0o700);
     return { text: await readFile(join(workspace, entriesFile), "utf8") };
   } catch (error) {
     return {
