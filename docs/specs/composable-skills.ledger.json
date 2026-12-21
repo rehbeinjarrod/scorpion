@@ -113,8 +113,8 @@
         },
         {
           "file": "src/evals/inputs.ts",
-          "text": "    ? `${to}${path.slice(from.length)}`",
-          "replacement": "    ? path"
+          "text": "const fixtureWiki = { from: \"evals/fixtures/wiki\", to: \"docs/research\" };",
+          "replacement": "const fixtureWiki = { from: \"evals/fixtures/wiki\", to: \"evals/fixtures/wiki\" };"
         },
         {
           "file": "src/evals/plugin.ts",
