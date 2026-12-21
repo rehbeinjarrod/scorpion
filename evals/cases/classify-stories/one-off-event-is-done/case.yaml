@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: one-off-event-is-done
+description: >-
+  The workspace holds one landed spec with one user story, and the model is asked to class it into entries.json. Story 1 is a one-off event: the first run of the link checker over the requirements already written. The model classes it `done` by clause 0.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Use the classify-stories skill on docs/specs/requirement-links.md, writing the entries to entries.json.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 10

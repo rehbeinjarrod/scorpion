@@ -21,6 +21,7 @@ execution:
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 30
 inputs:
+  - .claude/skills/classify-stories
   - .claude/skills/write-adr
   - .claude/skills/write-requirement
   - docs/templates/docs/adr.md

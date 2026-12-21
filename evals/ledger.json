@@ -15,6 +15,13 @@
       "date": "2026-12-20",
       "ranOn": "local"
     },
+    "evals/cases/classify-stories/artifact-is-a-test": null,
+    "evals/cases/classify-stories/code-behaviour-is-a-test": null,
+    "evals/cases/classify-stories/judgement-is-eval-only": null,
+    "evals/cases/classify-stories/mixed-story-is-split-into-parts": null,
+    "evals/cases/classify-stories/one-off-event-is-done": null,
+    "evals/cases/classify-stories/rule-that-always-holds-is-an-enforcer": null,
+    "evals/cases/review-ledger/calls-classify-stories-to-class-a-row": null,
     "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": {
       "hash": "dfafd246d59a119c76fb11805a3bb835a1a088f427ce02dd8b174e36db9acc56",
       "model": "claude-sonnet-5-5",

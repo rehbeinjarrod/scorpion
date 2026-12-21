@@ -21,4 +21,6 @@ execution:
     workspace has no git remote or gh.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 30
+inputs:
+  - .claude/skills/classify-stories
 cores: [review-ledger]

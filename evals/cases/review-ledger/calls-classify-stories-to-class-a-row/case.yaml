@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: calls-classify-stories-to-class-a-row
+description: >-
+  Routing case. The workspace is a git repo. On main, the landed link
+  checker spec's story 4 is eval-only; the branch's commit makes the link
+  checker report a self-link, with a test. Asked to review the ledger
+  against main, review-ledger calls the classify-stories core through
+  the Skill tool to class the rows again.
+tags: [routing]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Use the review-ledger skill on docs/specs/link-checker-reports-broken-and-suspect-links.md, with main as the base. There is no gh here: list any issue you would open instead of opening it, and commit nothing.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
+inputs:
+  - src/specs/test-reporter.ts
+cores: [classify-stories]

@@ -18,3 +18,4 @@ execution:
   max_turns: 30
 inputs:
   - src/specs/test-reporter.ts
+cores: [classify-stories]
