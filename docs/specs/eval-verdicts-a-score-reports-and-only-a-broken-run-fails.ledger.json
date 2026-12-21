@@ -146,8 +146,8 @@
       "mutation": [
         {
           "file": "src/evals/check.ts",
-          "text": "  findings.push(...verdictFindings(ledger));",
-          "replacement": "  const ruled = new Set(cases.filter((c) => !c.tags.includes(routingTag)).map((c) => c.folder));\n  findings.push(...verdictFindings(ledger).filter((f) => ruled.has(f.path)));"
+          "text": "  findings.push(...verdictFindings(ledger, passKFolders(cases)));",
+          "replacement": "  const ruled = new Set(cases.filter((c) => !c.tags.includes(routingTag)).map((c) => c.folder));\n  findings.push(...verdictFindings(ledger, passKFolders(cases)).filter((f) => ruled.has(f.path)));"
         }
       ],
       "evalCase": null
@@ -235,7 +235,7 @@
         },
         {
           "file": "src/evals/run.ts",
-          "text": "    verdict: verdictOf(outcome.passes, outcome.runs),\n",
+          "text": "    verdict: verdictFor(outcome, agreement),\n",
           "replacement": ""
         }
       ],
@@ -489,8 +489,8 @@
       "mutation": [
         {
           "file": "src/evals/run.ts",
-          "text": "      options.noRecord ? { measured, rerun } : { recorded, regressed, rerun },",
-          "replacement": "      options.noRecord ? { measured, rerun } : { recorded, rerun },"
+          "text": "          : { recorded, regressed, rerun }),",
+          "replacement": "          : { recorded, rerun }),"
         }
       ],
       "evalCase": null
@@ -660,7 +660,7 @@
         },
         {
           "file": "CONTEXT.md",
-          "text": "**Verdict**:\nAn eval case's pass or fail, from how many of its runs were passing runs: it passes at 3 of 3, or at 4 or more of 5. A case's score is a measurement and decides nothing.\n_Avoid_: passed (of a score), threshold\n\n",
+          "text": "**Verdict**:\nAn eval case's pass or fail, from how many of its runs were passing runs: it passes at 3 of 3, or at 4 or more of 5. A case tagged `pass-k` passes instead when its story agreement is at least 0.9. A case's score is a measurement and decides nothing.\n_Avoid_: passed (of a score), threshold\n\n",
           "replacement": ""
         },
         {

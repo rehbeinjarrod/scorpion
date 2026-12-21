@@ -837,7 +837,7 @@
         },
         {
           "file": "src/evals/run.ts",
-          "text": "    ledger.cases[folder] = entryFor(hashed, outcome);\n",
+          "text": "    ledger.cases[folder] = entryFor(hashed, outcome, agreement);\n",
           "replacement": ""
         }
       ],
