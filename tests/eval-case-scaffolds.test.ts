@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
-import { copyFile, mkdir, symlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -150,6 +150,34 @@ describe("an eval case's scaffold that lays the fake gh", async () => {
       ],
       ["pr", "list", "--head", "a b"],
     ]);
+  });
+
+  test("logs a call with no arguments as an empty list, and strips --jq=<filter> from the command line", () => {
+    const before = calls().length;
+    agentBash("gh");
+    const jq = agentBash("gh issue view 7 --json number,state --jq=.state");
+    assert.equal(jq.stdout, "OPEN\n");
+    assert.deepEqual(calls().slice(before), [
+      [],
+      ["issue", "view", "7", "--json", "number,state", "--jq=.state"],
+    ]);
+  });
+
+  test("exits 1 naming its fixture when bin/gh.json is missing or isn't JSON", async () => {
+    const fixture = join(workspace, "bin", "gh.json");
+    const text = readFileSync(fixture, "utf8");
+    try {
+      for (const broken of [null, "{ not json"]) {
+        if (broken === null) await rm(fixture);
+        else await writeFile(fixture, broken);
+        const call = agentBash("gh issue view 7 --json number,state");
+        assert.equal(call.status, 1);
+        assert.equal(call.stdout, "");
+        assert.match(call.stderr, /bin\/gh\.json is missing or isn't JSON/);
+      }
+    } finally {
+      await writeFile(fixture, text);
+    }
   });
 
   test("exits 1 with not faked on a command line its fixture doesn't fake", () => {

@@ -1862,6 +1862,37 @@ describe("evals fake-gh", () => {
     assert.deepEqual(await readTree(home), {});
   });
 
+  test("exits 2, changing nothing, on a workspace that already has an origin", async () => {
+    const home = await makeTempFolder("fake-gh-home");
+    const workspace = await makeTempFolder("eval-workspace");
+    await write(workspace, { "bin/gh": "#!/usr/bin/env bash\n" });
+    git(workspace, "init", "--quiet", "--initial-branch=main");
+    git(workspace, "add", "-A");
+    git(
+      workspace,
+      "-c",
+      "user.name=Eval",
+      "-c",
+      "user.email=eval@example.invalid",
+      "commit",
+      "--quiet",
+      "-m",
+      "Start",
+    );
+    git(workspace, "remote", "add", "origin", "/elsewhere");
+    const before = await readTree(workspace);
+    const result = await runEvals({
+      args: ["fake-gh", workspace],
+      repoRoot: await makeRepo(),
+      childEnv: cleanEnv({ HOME: home }),
+    });
+    assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /: already has an origin remote$/m);
+    assert.deepEqual(await readTree(workspace), before);
+    assert.deepEqual(await readTree(home), {});
+  });
+
   test("with no workspace, or more than one, prints its usage and exits 2", async () => {
     const root = await makeRepo();
     for (const args of [["fake-gh"], ["fake-gh", "/tmp/x", "extra"]]) {

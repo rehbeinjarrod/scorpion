@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -uo pipefail
 bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-printf '%s\0' "$@" | jq -Rsc 'split("\u0000")[:-1]' >> "$bin/gh.log"
+if (($# > 0)); then
+  printf '%s\0' "$@" | jq -Rsc 'split("\u0000")[:-1]'
+else
+  echo '[]'
+fi >> "$bin/gh.log"
 jq_filter=
 args=()
 while (($# > 0)); do
@@ -10,6 +14,10 @@ while (($# > 0)); do
       jq_filter=${2-}
       shift 2 || shift
       ;;
+    --jq=*)
+      jq_filter=${1#--jq=}
+      shift
+      ;;
     *)
       args+=("$1")
       shift
@@ -17,7 +25,11 @@ while (($# > 0)); do
   esac
 done
 command_line="${args[*]-}"
-reply=$(jq -c --arg line "$command_line" '.[$line] // empty' "$bin/gh.json" 2>/dev/null)
+if ! jq -e 'type == "object"' "$bin/gh.json" > /dev/null 2>&1; then
+  echo "gh: $bin/gh.json is missing or isn't JSON: the case lays it from its workspace/bin/gh.json" >&2
+  exit 1
+fi
+reply=$(jq -c --arg line "$command_line" '.[$line] // empty' "$bin/gh.json")
 if [[ -z $reply ]]; then
   echo "gh $command_line: not faked" >&2
   exit 1

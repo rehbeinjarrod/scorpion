@@ -72,10 +72,12 @@ function isUnder(path: string, folder: string): boolean {
 }
 
 function laidAt(path: string): string {
-  const fixture = [fixtureWiki, fakeGh].find(({ from }) => isUnder(path, from));
-  return fixture === undefined
-    ? path
-    : `${fixture.to}${path.slice(fixture.from.length)}`;
+  const { from, to } =
+    [fixtureWiki, fakeGh].find(({ from }) => isUnder(path, from)) ??
+    fixtureWiki;
+  return path === from || path.startsWith(`${from}/`)
+    ? `${to}${path.slice(from.length)}`
+    : path;
 }
 
 export function laysFakeGh(inputs: CaseInputs): boolean {

@@ -125,13 +125,14 @@ Commands:
           ${fakeGh.to}/gh, and a ${fakeGh.to}/.gitignore that keeps the folder out
           of git. The fake logs each call it receives, as a JSON array of
           its arguments, to ${fakeGh.to}/gh.log, then looks up its arguments,
-          less any --jq or -q filter, joined by spaces, in ${fakeGh.to}/gh.json,
+          less any --jq, --jq= or -q filter, joined by spaces, in ${fakeGh.to}/gh.json,
           which the case lays from its own ${overlayFolder}/: an object
           from each command line it fakes to its reply, {"stdout": <JSON,
           or text printed as it is>, "exitCode": <n, 0 if left out>}. It
           prints the reply's stdout, through the --jq filter if given, and
           exits with its exitCode; on a command line it doesn't fake, it
-          prints "gh <command line>: not faked" to stderr and exits 1.
+          prints "gh <command line>: not faked" to stderr and exits 1,
+          and with no readable ${fakeGh.to}/gh.json it says so and exits 1.
   fake-gh <workspace>
           Finish laying the fake gh in a workspace that scaffold laid it in
           and the case's scaffold_script then made a git repo with a main
@@ -141,8 +142,9 @@ Commands:
           $HOME/.bashrc, which the agent's Bash reads. A case's
           scaffold_script runs it from the repo root, where HOME is the
           run's temporary home; run by hand, it changes your own
-          ~/.bashrc. Exits 2, saying why, when the workspace has no
-          ${fakeGh.to}/gh or no main, or git fails.
+          ~/.bashrc. Exits 2, saying why and changing nothing, when the
+          workspace has no ${fakeGh.to}/gh, no main, or already an origin;
+          exits 2, saying why, when git fails.
   run (--stale [--case <glob>] | --case <glob> | --all) [--no-skill-arm]
       [--runs <n>] [--no-record]
           Run eval cases and record their results, or with --no-record
