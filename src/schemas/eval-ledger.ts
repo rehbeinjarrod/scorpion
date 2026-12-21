@@ -27,7 +27,11 @@ const caseResult = z
     }),
     verdict: verdict.meta({
       description:
-        "Its pass or fail from its passing runs: it passes at 3 of 3, or at 4 or more of 5",
+        "Its pass or fail: from its passing runs, at 3 of 3 or at 4 or more of 5, or for a pass-k case from its story agreement, at 0.9 or more",
+    }),
+    agreement: z.number().min(0).max(1).optional().meta({
+      description:
+        "Only on a pass-k case: its story agreement, the share of its stories classed the same way in all its runs",
     }),
     score: z
       .number()

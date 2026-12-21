@@ -2,6 +2,12 @@ import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { GitError } from "../git/run.ts";
+import {
+  agreementPassMark,
+  entriesFile,
+  passKRuns,
+  passKTag,
+} from "./agreement.ts";
 import { CaseFileError, canaryTag, casesFolder, readCase } from "./cases.ts";
 import { evalState, ledgerPath } from "./check.ts";
 import { stubBody } from "./cores.ts";
@@ -84,7 +90,10 @@ Commands:
           the paths a run creates. And fails on an entry with more
           passes than runs, a verdict that disagrees with its
           passes and runs, or, for a case but the canary, runs neither 3
-          nor 5. Lists stale cases without failing. Prints JSON findings and stale cases, and
+          nor 5. A case tagged ${passKTag} is held instead to ${passKRuns} runs and
+          exactly one landed spec, docs/specs/<slug>.md, in its inputs:, and
+          its entry to an agreement, with a verdict that follows it; any
+          other entry with an agreement fails. Lists stale cases without failing. Prints JSON findings and stale cases, and
           exits 1 when there are any findings. A step of check.
   stale   List the stale cases, each with its current hash, as JSON. Exits
           0; exits 2 when the inputs can't be read, saying why.
@@ -194,6 +203,24 @@ Commands:
           start for is listed to rerun, and what ran before it stays
           recorded. Runs nothing, not even
           the canary, when the scope picks no case.
+          A case tagged ${passKTag} runs ${passKRuns} times in one call, never
+          more, whatever --runs says, with a cost ceiling ${passKRuns} times a case's.
+          Each run's workspace must hold ${entriesFile}, a JSON array of
+          classify-stories entries, read from the run's kept folder before
+          the TMPDIR goes; a run whose file is missing or malformed lists
+          the case to rerun, recording nothing. Its story agreement is the
+          share of its stories whose (part, class) set is the same in all
+          ${passKRuns} runs, a story missing from a run disagreeing; its verdict is
+          pass at ${agreementPassMark} or more, a regression alarm the operator can
+          revise, and its entry gains that agreement. A regressed one is
+          listed with its agreement, and its annotation reads
+          ::warning title=Eval regression::<case> had a story agreement of <agreement>, below ${agreementPassMark}
+          The JSON then also lists agreement, each such case with its
+          storyAgreement and, from the committed story ledger of the spec
+          it declares, ledger: the share of stories whose ${passKRuns}-run
+          consensus matches the ledger's rows, superseded ones left out, with
+          each mismatch, or unreadable and why. It is never recorded and
+          never changes the exit code.
 `;
 
 export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {

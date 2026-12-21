@@ -7,7 +7,18 @@ import {
   isMapping,
   readFrontMatter,
 } from "../markdown/front-matter.ts";
-import { type EvalLedger, evalLedger } from "../schemas/eval-ledger.ts";
+import {
+  type EvalLedger,
+  evalLedger,
+  type Verdict,
+} from "../schemas/eval-ledger.ts";
+import {
+  agreementPassMark,
+  agreementVerdict,
+  landedSpecsOf,
+  passKRuns,
+  passKTag,
+} from "./agreement.ts";
 import { CaseFileError, canaryTag, type EvalCase, readCases } from "./cases.ts";
 import { type RepoSkill, readSkills } from "./cores.ts";
 import {
@@ -372,13 +383,29 @@ async function rulesFileFindings(
   return findings;
 }
 
+function passKFolders(cases: readonly EvalCase[]): Set<string> {
+  return new Set(
+    cases.filter((c) => c.tags.includes(passKTag)).map((c) => c.folder),
+  );
+}
+
 function runsFindings(
   ledger: EvalLedger,
   cases: readonly EvalCase[],
 ): Finding[] {
   return cases.flatMap(({ folder, tags }) => {
     const runs = ledger.cases[folder]?.runs;
-    return runs === undefined || tags.includes(canaryTag) || givesVerdict(runs)
+    if (runs === undefined || tags.includes(canaryTag)) return [];
+    if (tags.includes(passKTag))
+      return runs === passKRuns
+        ? []
+        : [
+            {
+              path: folder,
+              message: `has ${runs} runs in ${ledgerPath}, but a ${passKTag} case makes ${passKRuns}`,
+            },
+          ];
+    return givesVerdict(runs)
       ? []
       : [
           {
@@ -389,15 +416,63 @@ function runsFindings(
   });
 }
 
-function verdictFindings(ledger: EvalLedger): Finding[] {
+function landedSpecFindings(cases: readonly EvalCase[]): Finding[] {
+  return cases.flatMap(({ folder, tags, inputs }) => {
+    const specs = landedSpecsOf(inputs);
+    return !tags.includes(passKTag) || specs.length === 1
+      ? []
+      : [
+          {
+            path: folder,
+            message: `is a ${passKTag} case declaring ${specs.length} landed specs in inputs:, but a ${passKTag} case classes exactly one, docs/specs/<slug>.md`,
+          },
+        ];
+  });
+}
+
+function passKVerdictFindings(
+  path: string,
+  verdict: Verdict,
+  agreement: number | undefined,
+): Finding[] {
+  if (agreement === undefined)
+    return [
+      {
+        path,
+        message: `is a ${passKTag} case, but its entry in ${ledgerPath} has no agreement`,
+      },
+    ];
+  const expected = agreementVerdict(agreement);
+  return verdict === expected
+    ? []
+    : [
+        {
+          path,
+          message: `has a verdict of ${verdict} in ${ledgerPath}, but a story agreement of ${agreement} is ${expected}, since a ${passKTag} case passes at ${agreementPassMark} or more`,
+        },
+      ];
+}
+
+function verdictFindings(
+  ledger: EvalLedger,
+  passK: ReadonlySet<string>,
+): Finding[] {
   return Object.entries(ledger.cases).flatMap(([path, result]) => {
     if (result === null) return [];
-    const { passes, runs, verdict } = result;
+    const { passes, runs, verdict, agreement } = result;
     if (passes > runs)
       return [
         {
           path,
           message: `has ${passes} passing runs in ${ledgerPath}, more than its ${runs} runs`,
+        },
+      ];
+    if (passK.has(path)) return passKVerdictFindings(path, verdict, agreement);
+    if (agreement !== undefined)
+      return [
+        {
+          path,
+          message: `has an agreement in ${ledgerPath}, but only a ${passKTag} case has one`,
         },
       ];
     const expected = verdictOf(passes, runs);
@@ -458,8 +533,9 @@ export async function evalState(
         message: `has an entry in ${ledgerPath}, but is no eval case`,
       });
   }
+  findings.push(...landedSpecFindings(cases));
   findings.push(...runsFindings(ledger, cases));
-  findings.push(...verdictFindings(ledger));
+  findings.push(...verdictFindings(ledger, passKFolders(cases)));
   findings.push(...coreFindings(skills, callers));
   findings.push(...(await rulesFileFindings(root, files)));
   return {
