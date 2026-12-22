@@ -27,9 +27,10 @@ describe("an eval case's scaffold that makes its workspace a git repo", () => {
   for (const evalCase of gitRepoCases) {
     test(`${evalCase} keeps the sandbox's dotfiles out of git, but commits its own .gitignore`, async () => {
       const workspace = await makeTempFolder("scaffold");
+      const home = await makeTempFolder("scaffold-home");
       execFileSync("bash", [join(casesFolder, evalCase, "scaffold.sh")], {
         cwd: workspace,
-        env: cleanEnv(),
+        env: cleanEnv({ HOME: home }),
         stdio: "ignore",
       });
       await mkdir(join(workspace, ".claude"));

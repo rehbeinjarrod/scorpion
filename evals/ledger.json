@@ -74,6 +74,7 @@
       "date": "2026-12-20",
       "ranOn": "local"
     },
+    "evals/cases/spec-review/calls-classify-stories-from-the-coverage-reviewer": null,
     "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec": {
       "hash": "428f6fb258211e4cc1c64ef54e280717a8fe5eb1db1b307c1cedabe6320c9da0",
       "model": "claude-sonnet-5-5",
