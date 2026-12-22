@@ -4,7 +4,10 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import fc from "fast-check";
+import { scoreRuns } from "../src/evals/agreement.ts";
 import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
+import { storyLedger } from "../src/schemas/ledger.ts";
 import { cleanEnv } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
@@ -28,17 +31,27 @@ async function scaffold(evalCase: string): Promise<string> {
   return workspace;
 }
 
-async function fileGraderPasses(
-  data: Record<string, unknown>,
-  workspace: string,
-): Promise<boolean> {
+function fileGrader(data: Record<string, unknown>): {
+  path: string;
+  pattern: RegExp;
+} {
   const { target, pattern, flags, match } = data;
   assert.ok(isMapping(target) && target.source === "file");
   assert.equal(typeof target.path, "string");
   assert.equal(typeof pattern, "string");
   assert.equal(match ?? "contains", "contains");
-  const text = await readFile(join(workspace, String(target.path)), "utf8");
-  return new RegExp(String(pattern), String(flags ?? "")).test(text);
+  return {
+    path: String(target.path),
+    pattern: new RegExp(String(pattern), String(flags ?? "")),
+  };
+}
+
+async function fileGraderPasses(
+  data: Record<string, unknown>,
+  workspace: string,
+): Promise<boolean> {
+  const { path, pattern } = fileGrader(data);
+  return pattern.test(await readFile(join(workspace, path), "utf8"));
 }
 
 describe("changes-the-wiki-with-edit-or-write", () => {
@@ -207,4 +220,180 @@ describe("calls-classify-stories-from-the-coverage-reviewer", () => {
     ];
     for (const [why, text] of misses) assert.doesNotMatch(text, pattern, why);
   });
+});
+
+const passKCases = [
+  "classify-stories/classes-the-eval-layer-spec-alike",
+  "classify-stories/classes-the-spec-lifecycle-spec-alike",
+];
+
+const classedSpecs = [
+  "eval-layer",
+  "spec-lifecycle-specs-land-when-built-spec-review-and-closure",
+];
+
+async function shapePattern(evalCase: string): Promise<RegExp> {
+  const { path, pattern } = fileGrader(
+    await grader(
+      `evals/cases/${evalCase}/graders/entries-have-the-right-shape.md`,
+    ),
+  );
+  assert.equal(path, "entries.json");
+  return pattern;
+}
+
+async function ledgerEntries(slug: string): Promise<unknown[]> {
+  const { rows } = storyLedger.parse(
+    JSON.parse(
+      await readFile(join(repoRoot, `docs/specs/${slug}.ledger.json`), "utf8"),
+    ),
+  );
+  return rows.map((row) => ({
+    story: row.story,
+    part: row.part ?? null,
+    class: row.class,
+    clause: row.clause,
+  }));
+}
+
+function evalsRunCanScore(text: string): boolean {
+  return scoreRuns([{ text }]).ok;
+}
+
+const entry = { story: 3, part: null, class: "test", clause: 1 };
+
+const malformed: [string, string][] = [
+  ["an object, not an array", JSON.stringify(entry)],
+  ["an empty array", "[]"],
+  ["a missing key", JSON.stringify([{ story: 3, class: "test", clause: 1 }])],
+  ["an extra key", JSON.stringify([{ ...entry, reason: "a file" }])],
+  ["a class outside the four", JSON.stringify([{ ...entry, class: "unit" }])],
+  ["a clause above 4", JSON.stringify([{ ...entry, clause: 5 }])],
+  ["a story of 0", JSON.stringify([{ ...entry, story: 0 }])],
+  ["a story as a string", JSON.stringify([{ ...entry, story: "3" }])],
+  ["an empty part", JSON.stringify([{ ...entry, part: "" }])],
+  ["a part as a number", JSON.stringify([{ ...entry, part: 1 }])],
+  [
+    "a raw newline in a part",
+    '[{"story": 3, "part": "a\nb", "class": "test", "clause": 1}]',
+  ],
+  [
+    "a bad escape in a part",
+    '[{"story": 3, "part": "a\\qb", "class": "test", "clause": 1}]',
+  ],
+  [
+    "prose before the array",
+    `Here are the entries:\n${JSON.stringify([entry])}`,
+  ],
+  [
+    "a fence around the array",
+    `\`\`\`json\n${JSON.stringify([entry])}\n\`\`\``,
+  ],
+  ["a trailing comma", `[${JSON.stringify(entry)},]`],
+];
+
+const keys = ["story", "part", "class", "clause"] as const;
+
+for (const missing of keys) {
+  const [first, ...rest] = Object.entries(entry).filter(([k]) => k !== missing);
+  const pairs = [first, first, ...rest].map(
+    (pair) => `${JSON.stringify(pair?.[0])}: ${JSON.stringify(pair?.[1])}`,
+  );
+  malformed.push([
+    `no ${missing}, with a key twice`,
+    `[{${pairs.join(", ")}}]`,
+  ]);
+}
+
+const validEntry = fc.record({
+  story: fc.integer({ min: 1, max: 60 }),
+  part: fc.oneof(
+    fc.constant(null),
+    fc.stringMatching(/^[a-z]$/),
+    fc.string({ unit: "binary", minLength: 1 }),
+  ),
+  class: fc.constantFrom("done", "test", "enforcer", "eval-only"),
+  clause: fc.integer({ min: 0, max: 4 }),
+});
+
+const anyEntry = fc.record(
+  {
+    story: fc.oneof(
+      fc.integer({ min: -1, max: 60 }),
+      fc.constant("3"),
+      fc.constant(1.5),
+    ),
+    part: fc.oneof(
+      fc.constant(null),
+      fc.stringMatching(/^[a-z]{0,2}$/),
+      fc.constant(1),
+    ),
+    class: fc.constantFrom(
+      "done",
+      "test",
+      "enforcer",
+      "eval-only",
+      "unit",
+      null,
+    ),
+    clause: fc.oneof(fc.integer({ min: -1, max: 5 }), fc.constant("1")),
+    note: fc.constant("a file"),
+  },
+  { requiredKeys: [] },
+);
+
+const anyEntries = fc.oneof(
+  fc.array(validEntry, { maxLength: 6 }),
+  fc.array(fc.oneof(validEntry, anyEntry), { maxLength: 6 }),
+  anyEntry,
+);
+
+describe("a pass-k case's per-run shape grader", () => {
+  for (const evalCase of passKCases) {
+    test(`${evalCase}'s entries-file-landed checks for entries.json`, async () => {
+      assert.deepEqual(
+        await grader(`evals/cases/${evalCase}/graders/entries-file-landed.md`),
+        { type: "file_exists", path: "entries.json" },
+      );
+    });
+
+    test(`${evalCase}'s entries-have-the-right-shape passes the entries of each classed spec's committed ledger, however laid out, and fails each malformed file`, async () => {
+      const pattern = await shapePattern(evalCase);
+      for (const slug of classedSpecs) {
+        const entries = await ledgerEntries(slug);
+        const oneALine = `[\n${entries.map((e) => `  ${JSON.stringify(e)}`).join(",\n")}\n]\n`;
+        for (const text of [
+          `${JSON.stringify(entries, null, 2)}\n`,
+          JSON.stringify(entries),
+          oneALine,
+        ]) {
+          assert.ok(evalsRunCanScore(text), slug);
+          assert.match(text, pattern, slug);
+        }
+      }
+      for (const part of ["{", "}", '"story": 1, "class": "x"', "\u00e9\n"]) {
+        const text = JSON.stringify([{ ...entry, part }]);
+        assert.ok(evalsRunCanScore(text), text);
+        assert.match(text, pattern, text);
+      }
+      for (const [why, text] of malformed) {
+        assert.equal(evalsRunCanScore(text), false, why);
+        assert.doesNotMatch(text, pattern, why);
+      }
+    });
+
+    test(`${evalCase}'s entries-have-the-right-shape passes exactly the entries evals run can score`, async () => {
+      const pattern = await shapePattern(evalCase);
+      fc.assert(
+        fc.property(
+          anyEntries,
+          fc.constantFrom(0, 2, "\t"),
+          (entries, indent) => {
+            const text = JSON.stringify(entries, null, indent);
+            assert.equal(pattern.test(text), evalsRunCanScore(text), text);
+          },
+        ),
+      );
+    });
+  }
 });

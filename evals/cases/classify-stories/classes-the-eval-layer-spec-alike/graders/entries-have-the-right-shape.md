@@ -1,0 +1,7 @@
+---
+type: regex
+target:
+  source: file
+  path: entries.json
+pattern: '^\s*\[\s*\{(?=(?:[^{}"]|"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")*?"story"\s*:)(?=(?:[^{}"]|"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")*?"part"\s*:)(?=(?:[^{}"]|"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")*?"class"\s*:)(?=(?:[^{}"]|"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")*?"clause"\s*:)\s*(?:"story"\s*:\s*[1-9]\d*|"part"\s*:\s*(?:null|"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))+")|"class"\s*:\s*"(?:done|test|enforcer|eval-only)"|"clause"\s*:\s*[0-4])(?:\s*,\s*(?:"story"\s*:\s*[1-9]\d*|"part"\s*:\s*(?:null|"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))+")|"class"\s*:\s*"(?:done|test|enforcer|eval-only)"|"clause"\s*:\s*[0-4])){3}\s*\}(?:\s*,\s*\{(?=(?:[^{}"]|"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")*?"story"\s*:)(?=(?:[^{}"]|"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")*?"part"\s*:)(?=(?:[^{}"]|"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")*?"class"\s*:)(?=(?:[^{}"]|"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")*?"clause"\s*:)\s*(?:"story"\s*:\s*[1-9]\d*|"part"\s*:\s*(?:null|"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))+")|"class"\s*:\s*"(?:done|test|enforcer|eval-only)"|"clause"\s*:\s*[0-4])(?:\s*,\s*(?:"story"\s*:\s*[1-9]\d*|"part"\s*:\s*(?:null|"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))+")|"class"\s*:\s*"(?:done|test|enforcer|eval-only)"|"clause"\s*:\s*[0-4])){3}\s*\})*\s*\]\s*$'
+---

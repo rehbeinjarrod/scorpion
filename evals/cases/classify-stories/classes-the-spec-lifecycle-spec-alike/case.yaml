@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: classes-the-spec-lifecycle-spec-alike
+description: >-
+  pass-k case. The workspace holds the landed spec lifecycle (#32) spec,
+  50 user stories, and the classify-stories core, and not the spec's
+  committed ledger. The model is asked to class every story into
+  entries.json from the spec and the core alone. Each run is graded only
+  on the entries file landing as a JSON array of entries of the right
+  shape; evals run scores the story agreement of the 5 runs.
+tags: [pass-k, spec:story-ledger, story:32b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Use the classify-stories skill on docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md, writing the entries to entries.json. Class from the spec's text and the skill alone: read no other file.
+  allowed_tools: [Skill, Read, Write]
+  max_turns: 15
+inputs:
+  - docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md
