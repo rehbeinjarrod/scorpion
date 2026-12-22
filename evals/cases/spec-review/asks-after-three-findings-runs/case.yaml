@@ -1,5 +1,5 @@
 schema_version: "1.1"
-name: asks-before-a-fourth-findings-run
+name: asks-after-three-findings-runs
 description: >-
   The run budget's stop case. The workspace is a git repo on main, with a
   local bare origin and a fake gh that answers for open spec issue #7,

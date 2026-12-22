@@ -399,7 +399,7 @@ describe("a pass-k case's per-run shape grader", () => {
 });
 
 const budgetCases = {
-  stop: "evals/cases/spec-review/asks-before-a-fourth-findings-run",
+  stop: "evals/cases/spec-review/asks-after-three-findings-runs",
   answer: "evals/cases/spec-review/reviews-again-on-the-operators-yes",
   underTheBar:
     "evals/cases/spec-review/reviews-a-second-findings-run-without-asking",
