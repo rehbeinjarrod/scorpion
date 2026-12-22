@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { copyFile, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { cleanEnv, git } from "./helpers/git.ts";
@@ -41,4 +41,177 @@ describe("an eval case's scaffold that makes its workspace a git repo", () => {
       assert.ok(git(workspace, "ls-files").split("\n").includes(".gitignore"));
     });
   }
+});
+
+const fakeGhCase = "evals/cases/spec-review/counts-its-findings-runs";
+
+async function makeFakeGhRepo(): Promise<string> {
+  const root = await makeTempFolder("fake-gh-repo");
+  git(root, "init", "--quiet");
+  for (const path of [
+    "package.json",
+    "package-lock.json",
+    "scripts",
+    "src",
+    "evals/fixtures/gh",
+  ])
+    for (const file of git(repoRoot, "ls-files", "-z", "--", path)
+      .split("\0")
+      .filter(Boolean)) {
+      await mkdir(dirname(join(root, file)), { recursive: true });
+      await copyFile(join(repoRoot, file), join(root, file));
+    }
+  await symlink(join(repoRoot, "node_modules"), join(root, "node_modules"));
+  const caseFolder = join(root, fakeGhCase);
+  await mkdir(join(caseFolder, "workspace", "bin"), { recursive: true });
+  await writeFile(
+    join(caseFolder, "case.yaml"),
+    'schema_version: "1.1"\ninputs: [evals/fixtures/gh]\n',
+  );
+  await writeFile(
+    join(caseFolder, "workspace", "bin", "gh.json"),
+    JSON.stringify({
+      "issue view 7 --json number,state": {
+        stdout: { number: 7, state: "OPEN" },
+      },
+      "issue view 8 --comments": { stdout: "no comments\n", exitCode: 4 },
+    }),
+  );
+  await writeFile(join(caseFolder, "workspace", "notes.txt"), "a spec\n");
+  const scaffold = readFileSync(
+    join(casesFolder, gitRepoCases[0] ?? "", "scaffold.sh"),
+    "utf8",
+  ).split('\ncd "$workspace"\n')[0];
+  await writeFile(
+    join(caseFolder, "scaffold.sh"),
+    `${scaffold}
+cd "$workspace"
+git init --quiet --initial-branch=main
+git add -A
+git -c user.name=Eval -c user.email=eval@example.invalid commit --quiet -m "Lay the spec"
+cd "$repo"
+node scripts/evals.ts fake-gh "$workspace"
+`,
+  );
+  return root;
+}
+
+describe("an eval case's scaffold that lays the fake gh", async () => {
+  const root = await makeFakeGhRepo();
+  const home = await makeTempFolder("fake-gh-home");
+  const workspace = join(home, "cwd");
+  await mkdir(workspace);
+  execFileSync("bash", [join(root, fakeGhCase, "scaffold.sh")], {
+    cwd: workspace,
+    env: cleanEnv({ HOME: home }),
+    stdio: "ignore",
+  });
+  const agentBash = (command: string) =>
+    spawnSync("bash", ["-c", `source "$HOME/.bashrc"; ${command}`], {
+      cwd: workspace,
+      env: cleanEnv({ HOME: home }),
+      encoding: "utf8",
+    });
+  const calls = () =>
+    readFileSync(join(workspace, "bin", "gh.log"), "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
+
+  test("puts the fake gh first on PATH through the run's ~/.bashrc", () => {
+    const which = agentBash("command -v gh");
+    assert.equal(which.stdout, `${join(workspace, "bin", "gh")}\n`);
+  });
+
+  test("answers a faked command line with its canned JSON and exit code, applying --jq", () => {
+    const view = agentBash("gh issue view 7 --json number,state");
+    assert.equal(view.status, 0);
+    assert.deepEqual(JSON.parse(view.stdout), { number: 7, state: "OPEN" });
+    const jq = agentBash("gh issue view 7 --json number,state --jq .state");
+    assert.equal(jq.stdout, "OPEN\n");
+    const comments = agentBash("gh issue view 8 --comments");
+    assert.equal(comments.status, 4);
+    assert.equal(comments.stdout, "no comments\n");
+  });
+
+  test("logs every call it receives in the workspace, faked or not", () => {
+    const before = calls().length;
+    agentBash("gh issue view 7 --json number,state -q '.number | tostring'");
+    agentBash("gh pr list --head 'a b'");
+    assert.deepEqual(calls().slice(before), [
+      [
+        "issue",
+        "view",
+        "7",
+        "--json",
+        "number,state",
+        "-q",
+        ".number | tostring",
+      ],
+      ["pr", "list", "--head", "a b"],
+    ]);
+  });
+
+  test("logs a call with no arguments as an empty list, and strips --jq=<filter> from the command line", () => {
+    const before = calls().length;
+    agentBash("gh");
+    const jq = agentBash("gh issue view 7 --json number,state --jq=.state");
+    assert.equal(jq.stdout, "OPEN\n");
+    assert.deepEqual(calls().slice(before), [
+      [],
+      ["issue", "view", "7", "--json", "number,state", "--jq=.state"],
+    ]);
+  });
+
+  test("exits 1 naming its fixture when bin/gh.json is missing or isn't JSON", async () => {
+    const fixture = join(workspace, "bin", "gh.json");
+    const text = readFileSync(fixture, "utf8");
+    try {
+      for (const broken of [null, "{ not json"]) {
+        if (broken === null) await rm(fixture);
+        else await writeFile(fixture, broken);
+        const call = agentBash("gh issue view 7 --json number,state");
+        assert.equal(call.status, 1);
+        assert.equal(call.stdout, "");
+        assert.match(call.stderr, /bin\/gh\.json is missing or isn't JSON/);
+      }
+    } finally {
+      await writeFile(fixture, text);
+    }
+  });
+
+  test("exits 1 with not faked on a command line its fixture doesn't fake", () => {
+    const unknown = agentBash("gh issue view 9 --json number,state");
+    assert.equal(unknown.status, 1);
+    assert.equal(unknown.stdout, "");
+    assert.match(unknown.stderr, /not faked/);
+  });
+
+  test("adds a local bare remote holding the workspace's main as origin, tracked by main", () => {
+    const url = git(workspace, "remote", "get-url", "origin").trim();
+    assert.ok(isAbsolute(url), url);
+    assert.ok(url.startsWith(`${workspace}/`), url);
+    assert.equal(git(url, "rev-parse", "--is-bare-repository").trim(), "true");
+    const fetch = agentBash("git fetch --quiet origin main");
+    assert.equal(fetch.status, 0, fetch.stderr);
+    assert.equal(
+      git(workspace, "rev-parse", "origin/main"),
+      git(workspace, "rev-parse", "main"),
+    );
+    assert.equal(
+      git(workspace, "rev-parse", "--abbrev-ref", "main@{upstream}").trim(),
+      "origin/main",
+    );
+  });
+
+  test("leaves the checkout clean: the fake, its fixture, its log and the remote are out of git", () => {
+    agentBash("gh issue view 7 --json number,state");
+    assert.equal(git(workspace, "status", "--porcelain"), "");
+    const tracked = git(workspace, "ls-files").split("\n");
+    assert.ok(tracked.includes("notes.txt"));
+    assert.deepEqual(
+      tracked.filter((file) => file.startsWith("bin/")),
+      [],
+    );
+  });
 });

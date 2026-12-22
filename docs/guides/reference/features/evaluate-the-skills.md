@@ -8,6 +8,7 @@ entry-points:
   - npm run evals -- stale
   - npm run evals -- rehash
   - npm run evals -- scaffold
+  - npm run evals -- fake-gh
   - npm run evals -- run
 tests:
   - file: tests/evals.test.ts
@@ -220,6 +221,30 @@ tests:
     name: "every command prints its usage and exits 0, alone and after a subcommand"
   - file: tests/check.test.ts
     name: "are typecheck, lint, test, check:generated, check:plugin, specs check, docs check and evals check, in that order"
+  - file: tests/eval-case-scaffolds.test.ts
+    name: "puts the fake gh first on PATH through the run's ~/.bashrc"
+  - file: tests/eval-case-scaffolds.test.ts
+    name: "answers a faked command line with its canned JSON and exit code, applying --jq"
+  - file: tests/eval-case-scaffolds.test.ts
+    name: "logs every call it receives in the workspace, faked or not"
+  - file: tests/eval-case-scaffolds.test.ts
+    name: "exits 1 with not faked on a command line its fixture doesn't fake"
+  - file: tests/eval-case-scaffolds.test.ts
+    name: "logs a call with no arguments as an empty list, and strips --jq=<filter> from the command line"
+  - file: tests/eval-case-scaffolds.test.ts
+    name: "exits 1 naming its fixture when bin/gh.json is missing or isn't JSON"
+  - file: tests/evals.test.ts
+    name: "exits 2, changing nothing, on a workspace that already has an origin"
+  - file: tests/eval-case-scaffolds.test.ts
+    name: "adds a local bare remote holding the workspace's main as origin, tracked by main"
+  - file: tests/eval-case-scaffolds.test.ts
+    name: "leaves the checkout clean: the fake, its fixture, its log and the remote are out of git"
+  - file: tests/evals.test.ts
+    name: "on a workspace evals scaffold laid the fake gh in, and its case made a git repo, adds a bare origin holding main and puts bin first on PATH through ~/.bashrc"
+  - file: tests/evals.test.ts
+    name: "exits 2 and says why, changing nothing, on a workspace with no fake gh, or no main"
+  - file: tests/evals.test.ts
+    name: "with no workspace, or more than one, prints its usage and exits 2"
 ---
 
 # Evaluate the skills
@@ -246,6 +271,10 @@ Each case runs in a workspace that `scaffold` lays from the same set the hash re
 
 - `npm run evals -- scaffold <case> <workspace>` lays a case's workspace. It marks the workspace, so `npm run temp -- sweep` ([Raise a PR and clean up](raise-a-pr-and-clean-up.md)) removes it from the system temp folder once nothing in it has changed for an hour. Delete one laid anywhere else by hand.
 
+A case whose skill calls `gh` or fetches from `origin` gets a fake `gh` that never touches GitHub. It declares `evals/fixtures/gh` in `inputs:`, and `scaffold` lays it as `bin/gh`, with a `bin/.gitignore` that keeps the whole folder out of git. The case lays its own `workspace/bin/gh.json`: an object from each command line it fakes, the arguments after `gh` less any `--jq` or `-q` filter, joined by single spaces, to its reply; `--jq=<filter>` is stripped too, `{"stdout": …, "exitCode": …}`. The fake prints the reply's `stdout`, JSON or text as it is, through the `--jq` filter when one is given, and exits with its `exitCode`, 0 when left out. On a command line the fixture doesn't fake, it prints `gh <command line>: not faked` to stderr and exits 1, so an unexpected call fails loudly, and with no readable `bin/gh.json` it says so and exits 1. It appends every call, faked or not, to `bin/gh.log` as a JSON array of its arguments, for graders to read. It fakes only what the cases that use it need.
+
+- `npm run evals -- fake-gh <workspace>` finishes it, run by the case's `scaffold_script` after it has made the workspace a git repo with a `main`: it adds a bare repo at `bin/origin.git`, holding `main`, as `origin` by its absolute path, sets `main` to track `origin/main`, and appends an `export` putting `bin/` first on `PATH` to `$HOME/.bashrc`. In a run `HOME` is the run's temporary home, whose `.bashrc` the agent's Bash reads, since a case can't set `PATH` itself. Run by hand, it changes your own `~/.bashrc`.
+
 - `npm run evals -- run --stale` runs the stale cases and records their results in `evals/ledger.json`. `--case <glob>` runs the cases whose `<skill>/<case>` it matches, alone or with `--stale`; repeat it to run every case any of its globs matches, and `--all` runs every case. With none of them it runs nothing, so a paid run never starts by accident. Each case runs 3 times, the CLI's default. When the result is mixed, 1 or 2 passing runs of 3, `run` calls `claude` again with the same flags and `--runs 2`, so the case gets 5 runs under the same models, CLI, ablation and `--max-cost-usd`; a case with 3 or 0 passing runs of 3 runs no more. Each case runs with the plugin only; `--no-skill-arm` also runs it with no plugin, to score it against a no-skill baseline. That doubles the cost, so only the baseline run uses it. A case tagged `trigger` runs with the plugin only even then, because the CLI leaves graders on the `Skill` tool unscored when there is a second arm.
 
 - `npm run evals -- run --all --runs <n> --no-record` measures instead of recording: it runs each chosen case n times, through the CLI's own `--runs`, with the case's cost ceiling multiplied by n, prints each run's score and each case's mean, and leaves `evals/ledger.json` untouched. It never adds the 2 extra runs a mixed case gets when recording. The canary still runs first, and once. `--runs` needs `--no-record`, even `--runs 1`, so a recorded verdict always comes from 3 or 5 runs; `--no-record` alone runs each case its own number of times.
@@ -266,6 +295,7 @@ The model can't start a skill that sets `disable-model-invocation: true`, such a
 - **From `stale`**: JSON `stale`, each with its `case` and `hash`, and exit 0. It exits 2, saying why, when the ledger or the inputs can't be read, or the CLIs can't be bundled.
 - **From `rehash`**: JSON `moved`, the cases whose hash it moved, and exit 0. It exits 2, naming them, while any case is stale under the previous hash function, and changes nothing.
 - **From `scaffold`**: nothing printed, and exit 0. It exits 2, saying why, on a missing case, a workspace that isn't an empty folder, or when git fails.
+- **From `fake-gh`**: nothing printed, and exit 0. It exits 2, saying why and changing nothing, on a workspace with no `bin/gh`, no `main`, or already an `origin`, so it never runs twice; and exits 2, saying why, when git fails.
 - **From `run`**: JSON `recorded`, each case with its score, `regressed`, each case whose verdict is `fail` with its `passes` and `runs`, and `rerun`, each case with the reason its result wasn't recorded: a run that ended `partial`, skipped its paid graders, ended on an error such as a usage or rate limit, or printed no readable result. Rerun those. Each recorded entry holds the case's `runs`, its `passes`, the passing runs, in which every scored grader passed, deterministic and model-judged alike (a grader the CLI reports as not scored counts neither way), its `verdict`, `pass` at 3 of 3 or at 4 or more of 5 and `fail` otherwise, and the CLI's `score`, the mean across its runs. A case that ran 5 times records both calls: `runs` 5, `passes` across both, `costUsd` their sum and `score` the mean of all 5 runs' scores. When its 2 extra runs end partial, on an error, with skipped paid graders, with a run that has no score, or with no readable result, it is listed to rerun and its entry is unchanged, as for its first 3. A case but the canary whose calls made neither 3 nor 5 runs in all, as when its first call made fewer than 3, is listed to rerun and its entry is unchanged, since a verdict comes only from 3 or 5 runs. A regressed case is reported and doesn't fail the run: on GitHub Actions, `run` also prints `::warning title=Eval regression::<case> passed <passes> of <runs> runs` to stderr for each, so it shows as an annotation on a green job, and prints no such line elsewhere; a regressed `pass-k` case is listed with its `agreement` too, and its line reads `::warning title=Eval regression::<case> had a story agreement of <agreement>, below 0.9`. When a `pass-k` case was scored, the JSON also lists `agreement`, with `--no-record` too: each such case with its `storyAgreement` and its `ledger`, the agreement with the committed story ledger of the spec it declares, read from the repo when it is scored. That holds the ledger's `path`, its `agreement`, the share of stories in the runs or the ledger whose 5-run consensus is the same set of `(part, class)` as the ledger's rows, superseded rows left out, and its `mismatches`, each story's `consensus`, `null` when the runs disagree on it, beside its `ledger` rows; or `unreadable`, saying why, in place of the last two. It is never recorded and never changes the exit code. It exits 1 only when a case is listed to rerun or the canary failed, whatever the verdicts; 2, saying why, with no scope, when `evals check` finds anything, a `--case` glob matches nothing, the pinned CLI isn't installed, or there is no token.
 - **From `run --no-record`**: JSON `measured`, each case with `scores`, one a run, and their `mean`, and `rerun` as above. It exits 1 when any case is listed to rerun or the canary failed, whatever the scores; 2, with its usage, on `--runs` without `--no-record`, or a `--runs` that isn't a whole number above 0.
 - **From `check`**: JSON `findings` and `stale`, and exit 1 when there are any findings: a case with no entry, an entry with no case, a bad tag, a grader whose front matter is missing or isn't YAML, or a bad `inputs:` or `cores:`, a core that blocks model invocation, a routing case grading a core it doesn't declare or declaring one it doesn't grade, or an entry with no `passes` or `verdict`, more passes than runs, a verdict that disagrees with its passes and runs, or, for a case but the canary, runs neither 3 nor 5. For a case tagged `pass-k` it fails instead on an entry with no `agreement`, a verdict that disagrees with its `agreement`, runs other than 5, or `inputs:` naming other than one landed spec, and it fails on any other entry with an `agreement`. Stale cases are listed and don't fail it.

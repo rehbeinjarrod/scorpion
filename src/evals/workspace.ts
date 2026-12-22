@@ -3,10 +3,12 @@ import { join, posix, relative, sep } from "node:path";
 import * as z from "zod";
 import { markWorkspace } from "../git/workspace-mark.ts";
 import type { EvalCase } from "./cases.ts";
+import { ignoreFakeGh } from "./fake-gh.ts";
 import { isMissing } from "./files.ts";
 import {
   caseInputs,
   type Laid,
+  laysFakeGh,
   lockfilePath,
   workspaceFiles,
 } from "./inputs.ts";
@@ -72,4 +74,5 @@ export async function scaffold(
   await copyProductionPackages(root, lockfilePath, "node_modules", workspace);
   for (const { path, to } of laidFrom(evalCase, toolClosure))
     await files.copy(path, join(workspace, to));
+  if (laysFakeGh(caseInputs(evalCase))) await ignoreFakeGh(workspace);
 }
