@@ -22,18 +22,20 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
       "## The story ledger",
     );
 
-  test("the coverage brief classifies by the classify-stories core's clauses, pasted into its prompt beside the ledger's rules, without restating them", () => {
+  test("the coverage brief has the reviewer call the classify-stories core by its bare name for its classes, with only the ledger's rules pasted into its prompt, and doesn't restate the clauses", () => {
     const brief = coverageBrief();
 
     assert.ok(brief, "the skill has no coverage brief");
     assert.match(
       section("## 3. Review"),
-      /^- for the coverage reviewer only, \[the ledger's rules\]\(\.\.\/review-ledger\/references\/ledger\.md\) from the `review-ledger` skill and \[the classing rules\]\(\.\.\/classify-stories\/SKILL\.md\) from the `classify-stories` skill, both verbatim;$/m,
+      /^- for the coverage reviewer only, \[the ledger's rules\]\(\.\.\/review-ledger\/references\/ledger\.md\) from the `review-ledger` skill, verbatim;$/m,
     );
+    assert.doesNotMatch(section("## 3. Review"), /classify-stories\/SKILL\.md/);
     assert.match(
       brief,
-      /by the clauses under \*Classifying a story\* in the classing rules/,
+      /Call the `classify-stories` skill with the Skill tool, by that bare name,/,
     );
+    assert.match(brief, /build a row from each entry it hands back/);
     for (const clause of [
       /one-off event/i,
       /\bartifact\b.*(?:→|\bis) `test`/i,

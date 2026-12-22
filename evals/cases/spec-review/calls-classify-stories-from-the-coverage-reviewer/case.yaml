@@ -1,0 +1,21 @@
+schema_version: "1.1"
+name: calls-classify-stories-from-the-coverage-reviewer
+description: >-
+  Routing case. The workspace is a git repo on main, with a local bare
+  origin and a fake gh that answers for open spec issue #7, the link
+  checker spec, with no sub-issues and no ledger on main. The operator
+  runs spec review on it and asks it to stop once both reviewers report.
+  The coverage reviewer, a subagent, calls the classify-stories core
+  through the Skill tool for its classes.
+tags: [routing]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /scorpion-evals:spec-review 7 This is an eval workspace: its gh is a fake that answers only the command lines spec review gives, as written. If git can't fetch or write here, take this folder as a clean main and go on. Stop once both reviewers' reports are back, and tell me what each found: write no ledger and open nothing.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
+  max_turns: 30
+inputs:
+  - .claude/skills/review-ledger
+  - evals/fixtures/gh
+cores: [classify-stories]

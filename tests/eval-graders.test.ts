@@ -118,3 +118,93 @@ describe("a review-ledger grader that guards a file the scaffold lays", () => {
     });
   }
 });
+
+const hopCase =
+  "evals/cases/spec-review/calls-classify-stories-from-the-coverage-reviewer";
+
+describe("calls-classify-stories-from-the-coverage-reviewer", () => {
+  const message = (
+    tool: { name: string; input: Record<string, unknown> },
+    parent: string | null,
+  ) =>
+    JSON.stringify({
+      type: "assistant",
+      message: {
+        model: "claude-sonnet-5-5",
+        id: "msg_01",
+        type: "message",
+        role: "assistant",
+        content: [
+          {
+            type: "tool_use",
+            id: "toolu_02",
+            ...tool,
+            caller: { type: "direct" },
+          },
+        ],
+        stop_reason: null,
+      },
+      parent_tool_use_id: parent,
+      session_id: "c4e7a913-2b5d-4f08-8a61-9d3e0b7f5c22",
+    });
+  const skill = (name: string, parent: string | null) =>
+    message(
+      {
+        name: "Skill",
+        input: { skill: name, args: 'the spec {"story": 1} above' },
+      },
+      parent,
+    );
+  const spawn = message(
+    {
+      name: "Agent",
+      input: {
+        subagent_type: "general-purpose",
+        prompt: "Call the `classify-stories` skill with the Skill tool",
+      },
+    },
+    null,
+  );
+
+  test("from-the-subagent passes on a Skill call to the core that a subagent made, and on none the main session made", async () => {
+    const data = await grader(`${hopCase}/graders/from-the-subagent.md`);
+    assert.equal(data.type, "regex");
+    assert.equal(data.target, "trace");
+    const pattern = new RegExp(String(data.pattern), String(data.flags ?? ""));
+    const trace = (...lines: string[]) => `${lines.join("\n")}\n`;
+
+    for (const name of ["classify-stories", "scorpion-evals:classify-stories"])
+      assert.match(trace(spawn, skill(name, "toolu_01")), pattern, name);
+    const misses: [string, string][] = [
+      [
+        "the main session's call",
+        trace(spawn, skill("classify-stories", null)),
+      ],
+      [
+        "a call to another core",
+        trace(spawn, skill("review-ledger", "toolu_01")),
+      ],
+      [
+        "a read of the core's file",
+        trace(
+          spawn,
+          message(
+            {
+              name: "Read",
+              input: { file_path: "skills/classify-stories/SKILL.md" },
+            },
+            "toolu_01",
+          ),
+        ),
+      ],
+      [
+        "the main session's call beside a subagent's other call",
+        trace(
+          skill("classify-stories", null),
+          message({ name: "Bash", input: { command: "ls" } }, "toolu_01"),
+        ),
+      ],
+    ];
+    for (const [why, text] of misses) assert.doesNotMatch(text, pattern, why);
+  });
+});

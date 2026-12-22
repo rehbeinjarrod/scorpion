@@ -935,15 +935,20 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "the coverage brief classifies by the classify-stories core's clauses, pasted into its prompt beside the ledger's rules, without restating them"
+          "name": "the coverage brief has the reviewer call the classify-stories core by its bare name for its classes, with only the ledger's rules pasted into its prompt, and doesn't restate the clauses"
         }
       ],
-      "deletion": "spec-review's coverage brief restating the ledger's rules or the classing clauses instead of pasting them from review-ledger's references/ledger.md and classify-stories' SKILL.md, so the ledger review has two copies",
+      "deletion": "spec-review's coverage brief restating the ledger's rules instead of pasting them from review-ledger's references/ledger.md, or restating the classing clauses instead of calling the classify-stories core, so the ledger review has two copies",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "- for the coverage reviewer only, [the ledger's rules](../review-ledger/references/ledger.md) from the `review-ledger` skill and [the classing rules](../classify-stories/SKILL.md) from the `classify-stories` skill, both verbatim;\n",
+          "text": "- for the coverage reviewer only, [the ledger's rules](../review-ledger/references/ledger.md) from the `review-ledger` skill, verbatim;\n",
           "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Call the `classify-stories` skill with the Skill tool, by that bare name, giving it the spec's body above and the working tree as what holds the stories now, and build a row from each entry it hands back, with its story, part, class and clause: one row per story, or per part of a split story.",
+          "replacement": "Class each user story in the spec by these clauses, in order: a one-off event is `done`; an artifact is `test`; code behaviour is `test`; what must hold every time is `enforcer`; judgement is `eval-only`."
         }
       ],
       "evalCase": null
