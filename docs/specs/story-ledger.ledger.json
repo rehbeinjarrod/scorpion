@@ -1056,7 +1056,10 @@
       "tests": [],
       "deletion": "A coverage reviewer classifying by the rule in the specs rules file",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/classify-stories/classes-eval-layer-alike",
+        "evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike"
+      ]
     },
     {
       "story": 33,

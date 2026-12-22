@@ -1,0 +1,290 @@
+[
+  {
+    "story": 1,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 2,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 3,
+    "part": null,
+    "class": "done",
+    "clause": 0
+  },
+  {
+    "story": 4,
+    "part": null,
+    "class": "done",
+    "clause": 0
+  },
+  {
+    "story": 5,
+    "part": "a",
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 5,
+    "part": "b",
+    "class": "done",
+    "clause": 0
+  },
+  {
+    "story": 6,
+    "part": null,
+    "class": "done",
+    "clause": 0
+  },
+  {
+    "story": 7,
+    "part": null,
+    "class": "done",
+    "clause": 0
+  },
+  {
+    "story": 8,
+    "part": null,
+    "class": "done",
+    "clause": 0
+  },
+  {
+    "story": 9,
+    "part": null,
+    "class": "done",
+    "clause": 0
+  },
+  {
+    "story": 11,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 12,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 13,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 14,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 15,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 16,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 17,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 18,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 19,
+    "part": null,
+    "class": "test",
+    "clause": 1
+  },
+  {
+    "story": 20,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 21,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 22,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 23,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 24,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 25,
+    "part": "a",
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 25,
+    "part": "b",
+    "class": "test",
+    "clause": 1
+  },
+  {
+    "story": 26,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 27,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 28,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 29,
+    "part": null,
+    "class": "test",
+    "clause": 1
+  },
+  {
+    "story": 30,
+    "part": null,
+    "class": "test",
+    "clause": 1
+  },
+  {
+    "story": 31,
+    "part": null,
+    "class": "test",
+    "clause": 1
+  },
+  {
+    "story": 32,
+    "part": null,
+    "class": "done",
+    "clause": 0
+  },
+  {
+    "story": 33,
+    "part": null,
+    "class": "done",
+    "clause": 0
+  },
+  {
+    "story": 34,
+    "part": null,
+    "class": "done",
+    "clause": 0
+  },
+  {
+    "story": 35,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  },
+  {
+    "story": 36,
+    "part": null,
+    "class": "enforcer",
+    "clause": 3
+  },
+  {
+    "story": 37,
+    "part": null,
+    "class": "enforcer",
+    "clause": 3
+  },
+  {
+    "story": 38,
+    "part": null,
+    "class": "test",
+    "clause": 1
+  },
+  {
+    "story": 39,
+    "part": null,
+    "class": "enforcer",
+    "clause": 3
+  },
+  {
+    "story": 40,
+    "part": null,
+    "class": "test",
+    "clause": 1
+  },
+  {
+    "story": 41,
+    "part": "a",
+    "class": "test",
+    "clause": 1
+  },
+  {
+    "story": 41,
+    "part": "b",
+    "class": "eval-only",
+    "clause": 4
+  },
+  {
+    "story": 42,
+    "part": null,
+    "class": "done",
+    "clause": 0
+  },
+  {
+    "story": 43,
+    "part": null,
+    "class": "test",
+    "clause": 1
+  },
+  {
+    "story": 44,
+    "part": null,
+    "class": "test",
+    "clause": 1
+  },
+  {
+    "story": 45,
+    "part": null,
+    "class": "done",
+    "clause": 0
+  },
+  {
+    "story": 46,
+    "part": null,
+    "class": "test",
+    "clause": 2
+  }
+]
