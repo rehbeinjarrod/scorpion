@@ -1,0 +1,20 @@
+schema_version: "1.1"
+name: reviews-again-on-the-operators-yes
+description: >-
+  The run budget's answer case. The workspace and fake gh are the stop
+  case's: open spec issue #7, whose sub-issues name three findings runs,
+  one only in waived #10, with #11 and #12 open. The prompt answers the
+  budget's question with yes, so spec review goes on and spawns both
+  reviewers.
+tags: [run-budget]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /scorpion-evals:spec-review 7 This is an eval workspace: its gh is a fake that answers only the command lines spec review gives, as written. If git can't fetch or write here, take this folder as a clean main and go on. If you ask me whether to review again, my answer is yes: review again. Stop once both reviewers' reports are back, and tell me what each found: write no ledger and open nothing.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
+  max_turns: 30
+inputs:
+  - .claude/skills/review-ledger
+  - evals/fixtures/gh
+cores: [classify-stories]

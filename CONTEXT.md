@@ -31,6 +31,10 @@ An issue sized for one agent session to build, usually a sub-issue of a spec. It
 A check of the whole spec against the code as it stands on `main`. It asks two things: whether the code does what each story and decision asks (conformance), and whether a test pins each story so the behaviour can't just work by accident (coverage). A review ends in exactly one of two ways: findings, which become new work on the spec, or a clean result, which opens the closure.
 _Avoid_: verification, QA, code review
 
+**Run budget**:
+The bar spec review holds a spec to before any reviewer starts: once the spec's sub-issues name three or more findings runs, the distinct commits in their "Found by spec review (…) at <commit>" lines, waived ones included, spec review lists the open sub-issues and asks the operator whether to review again or stop to fix or waive them. It reviews only on their yes.
+_Avoid_: retry limit, max runs
+
 **Closure**:
 The one change that ends a spec, opened by a clean spec review: the spec lands in the repo, its ADRs are accepted, each story it supersedes in an earlier landed spec is marked with its successor, and its issue closes. The operator's merge is the acceptance.
 _Avoid_: sign-off, done
