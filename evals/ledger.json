@@ -16,7 +16,7 @@
       "ranOn": "local"
     },
     "evals/cases/classify-stories/artifact-is-a-test": null,
-    "evals/cases/classify-stories/classes-eval-layer-alike": null,
+    "evals/cases/classify-stories/classes-the-eval-layer-spec-alike": null,
     "evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike": null,
     "evals/cases/classify-stories/code-behaviour-is-a-test": null,
     "evals/cases/classify-stories/judgement-is-eval-only": null,

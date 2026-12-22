@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import fc from "fast-check";
 import { scoreRuns } from "../src/evals/agreement.ts";
 import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
+import { storyLedger } from "../src/schemas/ledger.ts";
 import { cleanEnv } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
@@ -30,17 +31,27 @@ async function scaffold(evalCase: string): Promise<string> {
   return workspace;
 }
 
-async function fileGraderPasses(
-  data: Record<string, unknown>,
-  workspace: string,
-): Promise<boolean> {
+function fileGrader(data: Record<string, unknown>): {
+  path: string;
+  pattern: RegExp;
+} {
   const { target, pattern, flags, match } = data;
   assert.ok(isMapping(target) && target.source === "file");
   assert.equal(typeof target.path, "string");
   assert.equal(typeof pattern, "string");
   assert.equal(match ?? "contains", "contains");
-  const text = await readFile(join(workspace, String(target.path)), "utf8");
-  return new RegExp(String(pattern), String(flags ?? "")).test(text);
+  return {
+    path: String(target.path),
+    pattern: new RegExp(String(pattern), String(flags ?? "")),
+  };
+}
+
+async function fileGraderPasses(
+  data: Record<string, unknown>,
+  workspace: string,
+): Promise<boolean> {
+  const { path, pattern } = fileGrader(data);
+  return pattern.test(await readFile(join(workspace, path), "utf8"));
 }
 
 describe("changes-the-wiki-with-edit-or-write", () => {
@@ -212,23 +223,40 @@ describe("calls-classify-stories-from-the-coverage-reviewer", () => {
 });
 
 const passKCases = [
-  "classify-stories/classes-eval-layer-alike",
+  "classify-stories/classes-the-eval-layer-spec-alike",
   "classify-stories/classes-the-spec-lifecycle-spec-alike",
 ];
 
-const recordedEntries = ["eval-layer.json", "spec-lifecycle.json"];
+const classedSpecs = [
+  "eval-layer",
+  "spec-lifecycle-specs-land-when-built-spec-review-and-closure",
+];
 
 async function shapePattern(evalCase: string): Promise<RegExp> {
-  const data = await grader(
-    `evals/cases/${evalCase}/graders/entries-have-the-right-shape.md`,
+  const { path, pattern } = fileGrader(
+    await grader(
+      `evals/cases/${evalCase}/graders/entries-have-the-right-shape.md`,
+    ),
   );
-  assert.ok(isMapping(data.target));
-  assert.deepEqual(data.target, { source: "file", path: "entries.json" });
-  assert.equal(data.match ?? "contains", "contains");
-  return new RegExp(String(data.pattern), String(data.flags ?? ""));
+  assert.equal(path, "entries.json");
+  return pattern;
 }
 
-function scores(text: string): boolean {
+async function ledgerEntries(slug: string): Promise<unknown[]> {
+  const { rows } = storyLedger.parse(
+    JSON.parse(
+      await readFile(join(repoRoot, `docs/specs/${slug}.ledger.json`), "utf8"),
+    ),
+  );
+  return rows.map((row) => ({
+    story: row.story,
+    part: row.part ?? null,
+    class: row.class,
+    clause: row.clause,
+  }));
+}
+
+function evalsRunCanScore(text: string): boolean {
   return scoreRuns([{ text }]).ok;
 }
 
@@ -245,6 +273,14 @@ const malformed: [string, string][] = [
   ["a story as a string", JSON.stringify([{ ...entry, story: "3" }])],
   ["an empty part", JSON.stringify([{ ...entry, part: "" }])],
   ["a part as a number", JSON.stringify([{ ...entry, part: 1 }])],
+  [
+    "a raw newline in a part",
+    '[{"story": 3, "part": "a\nb", "class": "test", "clause": 1}]',
+  ],
+  [
+    "a bad escape in a part",
+    '[{"story": 3, "part": "a\\qb", "class": "test", "clause": 1}]',
+  ],
   [
     "prose before the array",
     `Here are the entries:\n${JSON.stringify([entry])}`,
@@ -271,7 +307,11 @@ for (const missing of keys) {
 
 const validEntry = fc.record({
   story: fc.integer({ min: 1, max: 60 }),
-  part: fc.oneof(fc.constant(null), fc.stringMatching(/^[a-z]$/)),
+  part: fc.oneof(
+    fc.constant(null),
+    fc.stringMatching(/^[a-z]$/),
+    fc.string({ unit: "binary", minLength: 1 }),
+  ),
   class: fc.constantFrom("done", "test", "enforcer", "eval-only"),
   clause: fc.integer({ min: 0, max: 4 }),
 });
@@ -317,20 +357,27 @@ describe("a pass-k case's per-run shape grader", () => {
       );
     });
 
-    test(`${evalCase}'s entries-have-the-right-shape passes each recorded entries file, and fails each malformed one`, async () => {
+    test(`${evalCase}'s entries-have-the-right-shape passes the entries of each classed spec's committed ledger, however laid out, and fails each malformed file`, async () => {
       const pattern = await shapePattern(evalCase);
-      for (const name of recordedEntries) {
-        const text = await readFile(
-          join(repoRoot, "tests/fixtures/classify-stories-entries", name),
-          "utf8",
-        );
-        assert.ok(scores(text), name);
-        assert.match(text, pattern, name);
-        const compact = JSON.stringify(JSON.parse(text));
-        assert.match(compact, pattern, `${name}, compact`);
+      for (const slug of classedSpecs) {
+        const entries = await ledgerEntries(slug);
+        const oneALine = `[\n${entries.map((e) => `  ${JSON.stringify(e)}`).join(",\n")}\n]\n`;
+        for (const text of [
+          `${JSON.stringify(entries, null, 2)}\n`,
+          JSON.stringify(entries),
+          oneALine,
+        ]) {
+          assert.ok(evalsRunCanScore(text), slug);
+          assert.match(text, pattern, slug);
+        }
+      }
+      for (const part of ["{", "}", '"story": 1, "class": "x"', "\u00e9\n"]) {
+        const text = JSON.stringify([{ ...entry, part }]);
+        assert.ok(evalsRunCanScore(text), text);
+        assert.match(text, pattern, text);
       }
       for (const [why, text] of malformed) {
-        assert.equal(scores(text), false, why);
+        assert.equal(evalsRunCanScore(text), false, why);
         assert.doesNotMatch(text, pattern, why);
       }
     });
@@ -343,7 +390,7 @@ describe("a pass-k case's per-run shape grader", () => {
           fc.constantFrom(0, 2, "\t"),
           (entries, indent) => {
             const text = JSON.stringify(entries, null, indent);
-            assert.equal(pattern.test(text), scores(text), text);
+            assert.equal(pattern.test(text), evalsRunCanScore(text), text);
           },
         ),
       );

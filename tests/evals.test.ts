@@ -387,6 +387,45 @@ describe("evals stale", () => {
     );
   });
 
+  test("a pass-k case stays fresh when its spec's committed ledger changes, and goes stale when its spec or its core does", async () => {
+    const recorded = async () => {
+      const root = await makeRepo({
+        ...passKFiles,
+        ".claude/skills/classify-stories/SKILL.md": skill(
+          "classify-stories",
+          "Classes stories.",
+        ),
+      });
+      const current = await stale(root);
+      await write(root, {
+        "evals/ledger.json": ledger(
+          Object.fromEntries(current.map((c) => [c.case, entry(c.hash)])),
+        ),
+      });
+      return root;
+    };
+    const staleOnce = async (change: (root: string) => Promise<void>) => {
+      const root = await recorded();
+      await change(root);
+      return (await stale(root)).map((c) => c.case);
+    };
+    assert.deepEqual(
+      await staleOnce((root) =>
+        edit(root, "docs/specs/a-spec.ledger.json", "[]", '[{"story":1}]'),
+      ),
+      [],
+    );
+    for (const path of [
+      "docs/specs/a-spec.md",
+      ".claude/skills/classify-stories/SKILL.md",
+    ])
+      assert.deepEqual(
+        await staleOnce((root) => edit(root, path, "\n", "\n\n")),
+        [passK],
+        path,
+      );
+  });
+
   test("a change to package.json, the lockfile, or a file either CLI imports makes every case stale", async () => {
     for (const [path, from, to] of [
       ["package-lock.json", "2.9.1", "2.9.2"],
