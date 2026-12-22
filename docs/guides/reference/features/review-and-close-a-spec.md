@@ -60,7 +60,7 @@ Proof that a built spec does what it asked and that tests pin its stories, then 
 
 ## How to use it
 
-On a clean, up-to-date `main`, run `/spec-review <issue number>`. Only the operator can start it. Fix or waive what it finds and run it again, until it opens a closure PR for you to merge. The skill holds the review's rules, and the [specs rules](../../../specs/AGENTS.md) say what a landed spec and its ledger hold.
+On a clean, up-to-date `main`, run `/spec-review <issue number>`. Only the operator can start it. Fix or waive what it finds and run it again, until it opens a closure PR for you to merge. Once the spec's sub-issues name three findings runs, its run budget asks you first: it lists the open sub-issues and reviews again only on your yes. The skill holds the review's rules, and the [specs rules](../../../specs/AGENTS.md) say what a landed spec and its ledger hold.
 
 On a closed spec, `/spec-review <issue number>` reviews its landed ledger again instead, against everything since the ledger last changed. It calls `review-ledger`, a core skill hidden from the menu, which rewrites the rows the change moves, class changes included, each with its reason, runs `specs check` and `specs pinned` on the ledger, and opens each row it leaves unpinned as a `ready-for-agent` issue. It leaves the ledger uncommitted for you. After an implement, agents call `review-ledger` the same way on each ledger `npm run specs -- touched` lists. `review-ledger` classes each row again by calling `classify-stories`, a core skill hidden from the menu that holds the clauses and returns each story's class, and the clause that decides it, as JSON. Spec review's coverage reviewer, a subagent, calls `classify-stories` the same way for its classes, and builds its rows from the entries.
 
@@ -74,5 +74,6 @@ The checks behind it also run alone:
 ## What you should see
 
 - **From the review**: a conformance and a coverage report, then either sub-issues labelled `ready-for-agent` or one closure PR, never both.
+- **On a spec with three or more findings runs**: the open sub-issues and a question, review again or stop, before any reviewer starts. Stop ends the run with nothing reviewed, written, opened or closed.
 - **After you merge the closure PR**: the spec and its ledger in `docs/specs/`, each story it supersedes marked with its successor, its ADRs accepted and its issue closed.
 - **From each command but `touched`**: JSON `findings`, and exit 1 when there are any.

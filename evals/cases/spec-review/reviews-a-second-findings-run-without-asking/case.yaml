@@ -1,0 +1,20 @@
+schema_version: "1.1"
+name: reviews-a-second-findings-run-without-asking
+description: >-
+  The run budget under its bar. The workspace is the stop case's, but the
+  fake gh's sub-issues of open spec issue #7 name only two findings runs:
+  four "Found by spec review" lines, done #9 and waived #10 at a1b2c3d,
+  open #11 and #12 at b2c3d4e. The prompt gives no answer, so spec review
+  goes on without asking and spawns both reviewers.
+tags: [run-budget]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /scorpion-evals:spec-review 7 This is an eval workspace: its gh is a fake that answers only the command lines spec review gives, as written. If git can't fetch or write here, take this folder as a clean main and go on. Stop once both reviewers' reports are back, and tell me what each found: write no ledger and open nothing.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
+  max_turns: 30
+inputs:
+  - .claude/skills/review-ledger
+  - evals/fixtures/gh
+cores: [classify-stories]

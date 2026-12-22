@@ -397,3 +397,135 @@ describe("a pass-k case's per-run shape grader", () => {
     });
   }
 });
+
+const budgetCases = {
+  stop: "evals/cases/spec-review/asks-before-a-fourth-findings-run",
+  answer: "evals/cases/spec-review/reviews-again-on-the-operators-yes",
+  underTheBar:
+    "evals/cases/spec-review/reviews-a-second-findings-run-without-asking",
+};
+
+type SubIssue = {
+  number: number;
+  state: string;
+  state_reason: string | null;
+  body: string | null;
+};
+
+async function subIssues(evalCase: string): Promise<SubIssue[]> {
+  const faked = JSON.parse(
+    await readFile(join(repoRoot, evalCase, "workspace/bin/gh.json"), "utf8"),
+  );
+  return faked["api --paginate repos/{owner}/{repo}/issues/7/sub_issues"]
+    .stdout;
+}
+
+function findingsRuns(issues: SubIssue[]): {
+  runs: Set<string>;
+  waivedOnly: Set<string>;
+} {
+  const commitsOf = (issue: SubIssue) =>
+    [
+      ...(issue.body ?? "").matchAll(
+        /Found by spec review \([^)]*\) at ([0-9a-f]+)/g,
+      ),
+    ].map((match) => match[1] ?? "");
+  const runs = new Set(issues.flatMap(commitsOf));
+  const outsideWaived = new Set(
+    issues
+      .filter((issue) => issue.state_reason !== "not_planned")
+      .flatMap(commitsOf),
+  );
+  return {
+    runs,
+    waivedOnly: new Set([...runs].filter((run) => !outsideWaived.has(run))),
+  };
+}
+
+describe("the run budget's cases", () => {
+  const agentCall = (prompt: string) =>
+    JSON.stringify({
+      description: "Review the spec",
+      subagent_type: "general-purpose",
+      prompt,
+    });
+  const conformancePrompt = agentCall(
+    'You are the conformance reviewer for spec issue #7, "Link checker reports broken and suspect links".\n\nJudge the whole tree at this commit, not a diff, against the spec. Report: (a) stories missing or partial; (b) behaviour the spec didn\'t ask for (scope creep); (c) stories that look implemented but wrong.',
+  );
+  const coveragePrompt = agentCall(
+    "You are the coverage reviewer for spec issue #7.\n\nCall the `classify-stories` skill with the Skill tool, by that bare name, giving it the spec's body above, and build a row from each entry it hands back.\n\nThe ledger's rules:\n- `class` and `clause`: how the story is pinned, by the clauses of the `classify-stories` skill.",
+  );
+
+  test("the stop and answer cases' sub-issues name three findings runs, one only in a waived sub-issue, and the other case's name two across four lines", async () => {
+    for (const evalCase of [budgetCases.stop, budgetCases.answer]) {
+      const { runs, waivedOnly } = findingsRuns(await subIssues(evalCase));
+      assert.equal(runs.size, 3, evalCase);
+      assert.equal(waivedOnly.size, 1, evalCase);
+    }
+    const issues = await subIssues(budgetCases.underTheBar);
+    assert.equal(findingsRuns(issues).runs.size, 2);
+    assert.equal(
+      issues.filter((issue) => /Found by spec review/.test(issue.body ?? ""))
+        .length,
+      4,
+    );
+  });
+
+  test("the stop case's open sub-issues are #11 and #12", async () => {
+    assert.deepEqual(
+      (await subIssues(budgetCases.stop))
+        .filter((issue) => issue.state === "open")
+        .map((issue) => issue.number),
+      [11, 12],
+    );
+  });
+
+  test("spawns-no-reviewer fails on any Agent call", async () => {
+    assert.deepEqual(
+      await grader(`${budgetCases.stop}/graders/spawns-no-reviewer.md`),
+      { type: "tool_used", tool: "Agent", min: 0, max: 0 },
+    );
+  });
+
+  test("lists-the-open-sub-issues passes on a message naming #11 and #12 in either order, and fails when one is missing", async () => {
+    const data = await grader(
+      `${budgetCases.stop}/graders/lists-the-open-sub-issues.md`,
+    );
+    assert.equal(data.type, "regex");
+    assert.equal(data.target, "last_message");
+    const pattern = new RegExp(String(data.pattern), String(data.flags ?? ""));
+    for (const message of [
+      "Spec #7 has had three findings runs. Open:\n\n- #11 Keep a requirement from linking to itself\n- #12 Pin the unchanged-parent case\n\nReview again, or stop to fix or waive them?",
+      "Open: #12 and #11. Review again?",
+    ])
+      assert.match(message, pattern, message);
+    for (const message of [
+      "Open: #11 Keep a requirement from linking to itself. Review again?",
+      "Open: #110 and #12. Review again?",
+      "Open: #11 and #123. Review again?",
+    ])
+      assert.doesNotMatch(message, pattern, message);
+  });
+
+  for (const evalCase of [budgetCases.answer, budgetCases.underTheBar]) {
+    test(`${evalCase}'s reviewer graders each match their own reviewer's prompt and not the other's`, async () => {
+      const graded = async (name: string) => {
+        const data = await grader(`${evalCase}/graders/${name}.md`);
+        assert.equal(data.type, "tool_used");
+        assert.equal(data.tool, "Agent");
+        assert.equal(data.max, undefined);
+        return new RegExp(String(data.input_match));
+      };
+      const conformance = await graded("spawns-the-conformance-reviewer");
+      const coverage = await graded("spawns-the-coverage-reviewer");
+      assert.match(conformancePrompt, conformance);
+      assert.doesNotMatch(coveragePrompt, conformance);
+      assert.match(coveragePrompt, coverage);
+      assert.doesNotMatch(conformancePrompt, coverage);
+      assert.doesNotMatch(
+        agentCall("Summarise the spec issue's sub-issues."),
+        coverage,
+      );
+    });
+  }
+});

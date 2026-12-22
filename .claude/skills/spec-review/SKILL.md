@@ -43,7 +43,15 @@ Sort the sub-issues into three sets:
 
 A sub-issue may carry several findings, listed in its body. Tell the operator the spec's title, the commit, whether it has a ledger on `main`, how many sub-issues are done, open and waived, and how many eval cases have no result.
 
-Done when every sub-issue is in exactly one set.
+Then count the spec's **findings runs**, before any reviewer starts: the distinct commits named in the "Found by spec review (…) at <commit>" line of its sub-issues, waived ones included:
+
+```bash
+gh api --paginate repos/{owner}/{repo}/issues/N/sub_issues --jq '.[].body // "" | capture("Found by spec review \\([^)]*\\) at (?<commit>[0-9a-f]+)"; "g") | .commit' | sort -u | wc -l
+```
+
+This is the **run budget**. At three or more, the spec isn't converging: list its open sub-issues, each as `#S title`, and ask the operator whether to review again or stop to fix or waive them. Start no reviewer until they answer. On stop, end the run there: no review, no ledger, and nothing opened or closed. On yes, go on to step 3, and the run ends in findings or clean like any other. Under three, go on without asking.
+
+Done when every sub-issue is in exactly one set, and the run budget lets the review go on.
 
 ### A closed spec
 
@@ -186,7 +194,7 @@ Then restore the ledger, as in step 4, so the checkout is `main` again.
 
 A closure PR from an earlier clean run is now stale: the spec isn't clean at this commit, so merging it would close the spec early. When `gh pr list --head close-spec-N --state open --json number --jq '.[].number'` prints a PR, close it with a comment that names the issues you opened: `gh pr close <P> --comment "<comment>"`. Its review comments stay on it, and the next clean run reads them.
 
-List the issues you opened, each with its number, title and how many findings it lists, which one carries the ledger, and any closure PR you closed, and stop. The operator runs the review again once they are fixed or waived.
+List the issues you opened, each with its number, title and how many findings it lists, which one carries the ledger, and any closure PR you closed, and stop. The operator runs the review again once they are fixed or waived. From the spec's third findings run, the run budget in step 2 asks them first.
 
 ### Clean
 
