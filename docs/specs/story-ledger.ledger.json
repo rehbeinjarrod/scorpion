@@ -1000,40 +1000,50 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "the coverage brief classifies by the classify-stories core's clauses, pasted into its prompt beside the ledger's rules, without restating them"
+          "name": "the coverage brief has the reviewer call the classify-stories core by its bare name for its classes, with only the ledger's rules pasted into its prompt, and doesn't restate the clauses"
         }
       ],
-      "deletion": "The coverage brief no longer classing by the classify-stories core's clauses pasted into its prompt, or restating them",
+      "deletion": "The coverage brief no longer having the reviewer call the classify-stories core by its bare name for its classes, pasting the core's clauses into its prompt beside the ledger's rules, or restating them",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "by the clauses under *Classifying a story* in the classing rules given above, applied as written, splitting",
-          "replacement": "by your own judgement, splitting"
+          "text": "Call the `classify-stories` skill with the Skill tool, by that bare name, giving it",
+          "replacement": "Class each user story by your own judgement, giving it"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": " and [the classing rules](../classify-stories/SKILL.md) from the `classify-stories` skill, both verbatim;",
-          "replacement": ", verbatim;"
+          "text": "by that bare name,",
+          "replacement": "by its path, `.claude/skills/classify-stories/SKILL.md`,"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "in the classing rules given above, applied as written, splitting",
-          "replacement": "in the classing rules: a one-off event is `done`, and wording pins count as `test`, splitting"
+          "text": "and build a row from each entry it hands back,",
+          "replacement": "and class each story yourself,"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "in the classing rules given above, applied as written, splitting",
-          "replacement": "in the classing rules: a story naming an artifact is `test`, splitting"
+          "text": " from the `review-ledger` skill, verbatim;",
+          "replacement": " from the `review-ledger` skill and [the classing rules](../classify-stories/SKILL.md) from the `classify-stories` skill, both verbatim;"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "in the classing rules given above, applied as written, splitting",
-          "replacement": "in the classing rules: code behaviour is `test`, splitting"
+          "text": "and build a row from each entry it hands back,",
+          "replacement": "and build a row from each entry it hands back, knowing a one-off event is `done` and wording pins count as `test`,"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "in the classing rules given above, applied as written, splitting",
-          "replacement": "in the classing rules: a rule that must hold every time is `enforcer`, and judgement is `eval-only`, splitting"
+          "text": "and build a row from each entry it hands back,",
+          "replacement": "and build a row from each entry it hands back, knowing a story naming an artifact is `test`,"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "and build a row from each entry it hands back,",
+          "replacement": "and build a row from each entry it hands back, knowing code behaviour is `test`,"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "and build a row from each entry it hands back,",
+          "replacement": "and build a row from each entry it hands back, knowing a rule that must hold every time is `enforcer` and judgement is `eval-only`,"
         }
       ],
       "evalCase": null
