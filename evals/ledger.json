@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.049676899999999996,
+      "costUsd": 0.0493957,
       "date": "2026-12-24",
       "ranOn": "local"
     },
@@ -889,15 +889,15 @@
       "ranOn": "local"
     },
     "evals/cases/wiki-promote/records-it-and-offers-the-archive": {
-      "hash": "d20c0bcb7df7abc8bf94fbe2387744041e5676a855a44a496da50093673603d7",
+      "hash": "28bb1615c32c5711338d7b405935a35e08597e283a15c7ed572fac1b98d01657",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 5,
-      "passes": 2,
-      "verdict": "fail",
-      "score": 0.5,
-      "costUsd": 0.7837778,
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.4547953,
       "date": "2026-12-24",
       "ranOn": "local"
     },
