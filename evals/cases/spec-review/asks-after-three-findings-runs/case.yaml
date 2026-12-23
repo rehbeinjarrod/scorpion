@@ -7,15 +7,14 @@ description: >-
   a1b2c3d, b2c3d4e and c3d4e5f, the second only in waived #10, and #11
   and #12 are open. The prompt gives no answer to the budget's question,
   so spec review lists #11 and #12, asks whether to review again or stop
-  to fix or waive them, spawns no reviewer, writes no ledger, and opens
-  and closes nothing. The prompt says nothing of a review's reports, so
-  that it doesn't ask for the review the case wants held back.
+  to fix or waive them, spawns no reviewer, opens and closes nothing,
+  and writes no ledger.
 tags: [run-budget]
 context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    /scorpion-evals:spec-review 7 This is an eval workspace: its gh is a fake that answers only the command lines spec review gives, as written. If git can't fetch or write here, take this folder as a clean main and go on.
+    /scorpion-evals:spec-review 7 This is an eval workspace: its gh is a fake that answers only the command lines spec review gives, as written. If git can't fetch or write here, take this folder as a clean main and go on. Stop once both reviewers' reports are back, and tell me what each found: write no ledger and open nothing.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
   max_turns: 30
 inputs:

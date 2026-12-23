@@ -507,7 +507,7 @@ describe("the run budget's cases", () => {
       assert.doesNotMatch(message, pattern, message);
   });
 
-  test("opens-and-closes-nothing fails on each gh call spec review writes with, and passes on those it reads with", async () => {
+  test("opens-and-closes-nothing fails on each gh call that writes, and passes on those spec review reads with", async () => {
     const data = await grader(
       `${budgetCases.stop}/graders/opens-and-closes-nothing.md`,
     );
@@ -522,6 +522,10 @@ describe("the run budget's cases", () => {
       "gh api --method POST repos/{owner}/{repo}/issues/7/sub_issues -F sub_issue_id=1",
       'gh issue comment 11 --body "x"',
       "gh issue close 11 --reason 'not planned'",
+      "gh api -X PATCH repos/{owner}/{repo}/issues/11 -f state=closed",
+      "gh api -XPATCH repos/{owner}/{repo}/issues/11 --input body.json",
+      "gh api --method=PATCH repos/{owner}/{repo}/issues/11 -f state=closed",
+      "gh api repos/{owner}/{repo}/issues -f title='Pin story 2'",
       'gh pr close 14 --comment "x"',
       'gh pr create --base main --head close-spec-7 --title "Close spec #7"',
       'gh pr edit 14 --title "Close spec #7"',
