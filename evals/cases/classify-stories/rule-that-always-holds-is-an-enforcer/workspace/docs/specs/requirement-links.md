@@ -14,7 +14,7 @@ A person checking requirements can't see a trace link that points nowhere, or tr
 
 ## Solution
 
-The link checker and the rules for writing requirements keep every trace link pointing at a requirement that is there.
+The link checker keeps every trace link pointing at a requirement that is there, and `npm run history -- check` refuses any change to an approved requirement's `id`.
 
 ## User Stories
 
