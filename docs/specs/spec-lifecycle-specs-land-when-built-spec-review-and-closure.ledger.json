@@ -731,9 +731,13 @@
         {
           "file": "tests/spec-review-skill.test.ts",
           "name": "the closure accepts each proposed ADR naming the spec and points its spec at the landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the ADR rules say accepting an ADR sets its status and spec in one edit, and changes no other line of it"
         }
       ],
-      "deletion": "The spec-review closure step no longer switching each accepted ADR's `spec` to the landed spec's path in the same edit that accepts it",
+      "deletion": "The spec-review closure step no longer switching each accepted ADR's `spec` to the landed spec's path in the same edit that accepts it, or the ADR rules no longer saying the two are one edit",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
@@ -744,6 +748,11 @@
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": "- the `spec` line, quoted or not, becomes `spec: ../../specs/<slug>.md`.\n",
           "replacement": ""
+        },
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": " at the landed spec in the same edit, and",
+          "replacement": " at the landed spec, and"
         }
       ],
       "evalCase": null
@@ -815,14 +824,23 @@
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the ADR rules let an agent building the spec amend a proposed ADR"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the ADR rules say accepting an ADR sets its status and spec in one edit, and changes no other line of it"
         }
       ],
-      "deletion": "The ADR rules no longer saying a new ADR stays `proposed` until its spec closes",
+      "deletion": "The ADR rules no longer saying a new ADR stays `proposed` until its spec closes, or that an ADR is accepted only in its spec's closure PR",
       "mutation": [
         {
           "file": "docs/architecture/AGENTS.md",
           "text": "- A new ADR stays `proposed` until its spec closes. ",
           "replacement": "- "
+        },
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": "An ADR is accepted only in its spec's closure PR, which sets",
+          "replacement": "Accepting an ADR sets"
         }
       ],
       "evalCase": null
@@ -1763,9 +1781,13 @@
         {
           "file": "tests/spec-review-skill.test.ts",
           "name": "the closure accepts each proposed ADR naming the spec and points its spec at the landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the ADR rules say accepting an ADR sets its status and spec in one edit, and changes no other line of it"
         }
       ],
-      "deletion": "The closure no longer moving each ADR naming the spec to `accepted` and pointing its `spec` at the landed spec",
+      "deletion": "The closure no longer moving each ADR naming the spec to `accepted` and pointing its `spec` at the landed spec, or the ADR rules no longer saying the closure PR does both and changes no other line of the ADR",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
@@ -1780,6 +1802,11 @@
         {
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": "- the `spec` line, quoted or not, becomes `spec: ../../specs/<slug>.md`.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": ", which sets `status: accepted` and points `spec` at the landed spec in the same edit, and changes no other line of it",
           "replacement": ""
         }
       ],

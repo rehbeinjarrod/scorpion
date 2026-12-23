@@ -774,6 +774,10 @@
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the specs rules say a landed spec never changes, except for a growing requirements list and deleting the sentence that it names none"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the write-adr skill says a settled ADR's number and text are permanent, so it is never renamed, deleted or edited"
         }
       ],
       "deletion": "The specs rules no longer saying a landed spec never changes, or the write-adr skill no longer saying an accepted or rejected ADR's text is permanent",
