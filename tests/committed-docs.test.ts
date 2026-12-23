@@ -757,10 +757,17 @@ describe("committed docs", () => {
         assertLandedExample(specAlone(), "the rule for the spec alone");
       });
 
-      test("text named for another purpose, or only for its topic, and a decision naming no text don't count", () => {
+      test("the whole spec is searched for such a sentence before each story is classed", () => {
         assert.match(
           specAlone(),
-          /A text named for another purpose doesn't count, nor one said only to cover the rule's topic, nor a decision that gives the rule and names no text\./,
+          /Before classing each story, look through the whole spec for such a sentence\./,
+        );
+      });
+
+      test("text named for another purpose, or only for its topic, and a decision naming no text or saying what a skill does, don't count", () => {
+        assert.match(
+          specAlone(),
+          /A text named for another purpose doesn't count, nor one said only to cover the rule's topic, nor a decision that gives the rule and names no text, nor one that says what a skill, command or PR does rather than what a text says\./,
         );
       });
 
@@ -800,7 +807,21 @@ describe("committed docs", () => {
     test("clause 4 never takes a story or part whose text names an artifact and what it must contain, whatever its so-that says an agent does", () => {
       assert.match(
         clause(4),
-        /A story, or part of one, whose text names an artifact and what it must contain is clause 1, never this one, whatever its "so that" says an agent does with it\./,
+        /A story, or part of one, whose own words name an artifact and what it must contain is clause 1, never this one, whatever its "so that" says an agent does with it\./,
+      );
+    });
+
+    test("clause 4's exclusion covers a rules file and what it says, and a folder and what belongs in it", () => {
+      assert.match(
+        clause(4),
+        /That includes a rules file or skill and what it says, and a folder and what belongs in it\./,
+      );
+    });
+
+    test("a story splits only into parts of different classes", () => {
+      assert.match(
+        classifying(),
+        /Split a story only into parts of different classes: one whose parts would all be `test`, by clauses 1 and 2, stays whole, at the first clause that matches\./,
       );
     });
 
