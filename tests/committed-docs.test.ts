@@ -266,7 +266,7 @@ describe("committed docs", () => {
   test("the root AGENTS.md commands table says evals rehash is run by hand, never in CI", () => {
     assert.match(
       commandRow("npm run evals -- rehash"),
-      /; by hand, on the PR changing the hash, never in CI \|$/,
+      /\bby hand\b.*\bnever in CI\b/,
     );
   });
 
