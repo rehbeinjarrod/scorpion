@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0490673,
+      "costUsd": 0.0496088,
       "date": "2026-12-23",
       "ranOn": "local"
     },
@@ -187,15 +187,15 @@
       "ranOn": "local"
     },
     "evals/cases/spec-review/asks-after-three-findings-runs": {
-      "hash": "4683dbb444939908c522986ae754bc8e154656a7cf26af83ed8f2fb4a91dea0a",
+      "hash": "1e89233dfc1928c5b3fc584be36239ede601186d0109aeb1530d6ea6fa7256b7",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 5,
+      "runs": 3,
       "passes": 3,
-      "verdict": "fail",
-      "score": 0.8666666666666666,
-      "costUsd": 0.5403268,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.33811529999999995,
       "date": "2026-12-23",
       "ranOn": "local"
     },
