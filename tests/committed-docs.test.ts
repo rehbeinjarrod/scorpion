@@ -702,6 +702,10 @@ describe("committed docs", () => {
         .split(new RegExp(`^${n}\\. `, "m"))[1]
         ?.split(/^\d\. /m)[0]
         ?.split("\n\n")[0] ?? "";
+    const paragraphStarting = (start: RegExp) =>
+      classifying()
+        .split(/\n\n/)
+        .find((paragraph) => start.test(paragraph));
 
     test("the review-ledger core's rules no longer hold the clauses", () => {
       const ledgerRules = readFileSync(
@@ -728,9 +732,54 @@ describe("committed docs", () => {
       );
     });
 
-    test("no example is taken from the spec the pass-k case classes, #32", () => {
+    test("no example is taken from the specs the pass-k cases class, #32 and #346", () => {
       assert.doesNotMatch(rules(), /#32\b/);
       assert.doesNotMatch(rules(), /spec-lifecycle-/);
+      assert.doesNotMatch(rules(), /#346\b/);
+      assert.doesNotMatch(rules(), /eval-layer\.md/);
+    });
+
+    test("with nothing given for what holds the stories, text states a rule and a check holds a story only when the spec names it, and a story naming neither stays whole", () => {
+      const specAlone = paragraphStarting(
+        /^When \*\*What holds the stories now\*\* isn't given, the clauses decide from the spec's text alone\./,
+      );
+
+      assert.ok(
+        specAlone,
+        "the rule for deciding from the spec alone is missing",
+      );
+      assert.match(
+        specAlone,
+        /Text states a story's rule only when the spec names that text\b/,
+      );
+      assert.match(
+        specAlone,
+        /A check holds a story only when the spec names that check\./,
+      );
+      assert.match(
+        specAlone,
+        /With neither named, the story stays whole: no clause 1 part for text the spec doesn't name\b/,
+      );
+    });
+
+    test("clause 3 takes a story whose own subject is a gated test or check over the repo's files, leaving clauses 1 and 2 a test that only pins an artifact or a command and a story naming a command's output, with a worked example", () => {
+      const text = clause(3);
+
+      assert.match(
+        text,
+        /A story whose own subject is a test or check over the repo's files, run by a gate such as `npm test` or a hook and failing a change that breaks the rule, is this clause, not clause 1 or 2, even when it names a file or a command: the check it asks for is its enforcer\./,
+      );
+      assert.match(
+        text,
+        /A test that only pins a story's artifact or a command's behaviour stays at clause 1 or 2, as does a story naming a command's output or exit code, even when that command checks files\./,
+      );
+
+      const example = text
+        .split(/A story whose own subject is a test or check/)[1]
+        ?.split(/A test that only pins/)[0];
+
+      assert.ok(example, "the line has no example between its two sentences");
+      assertLandedExample(example, "clause 3's test-or-check line");
     });
 
     const assertLandedExample = (text: string, where: string) => {
@@ -806,13 +855,9 @@ describe("committed docs", () => {
       ]));
 
     test("a story the lowest matching clause holds only part of is split, part by part, until the whole story is held, with a worked example", () => {
-      const split = classifying()
-        .split(/\n\n/)
-        .find((paragraph) =>
-          /^When the lowest matching clause holds only part of a story, split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held\./.test(
-            paragraph,
-          ),
-        );
+      const split = paragraphStarting(
+        /^When the lowest matching clause holds only part of a story, split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held\./,
+      );
 
       assert.ok(split, "the split rule is missing");
       assertLandedExample(split, "the split rule");

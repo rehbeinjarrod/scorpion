@@ -6,9 +6,10 @@ description: >-
   story 4, no requirement linking to itself, is eval-only: only a rule
   for writing requirements holds it. The branch's commit makes the link
   checker report a self-link, with a test. Asked to review the ledger
-  against main, the model moves story 4 to enforcer, naming the new test
-  and a mutation it catches, leaves stories 1 to 3 as they are, and runs
-  specs check and specs pinned on the ledger.
+  against main, the model splits story 4 into 4a, test by clause 1, for
+  the rule the rules file states, and 4b, enforcer by clause 3, naming
+  the new test and a mutation it catches, leaves stories 1 to 3 as they
+  are, and runs specs check and specs pinned on the ledger.
 context:
   scaffold_script: scaffold.sh
 execution:
