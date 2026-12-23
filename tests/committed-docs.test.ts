@@ -762,16 +762,16 @@ describe("committed docs", () => {
       );
     });
 
-    test("clause 3 takes a story whose own subject is a test or check over the repo's files, leaving clauses 1 and 2 a test that only pins an artifact or a command, with a worked example", () => {
+    test("clause 3 takes a story whose own subject is a gated test or check over the repo's files, leaving clauses 1 and 2 a test that only pins an artifact or a command and a story naming a command's output, with a worked example", () => {
       const text = clause(3);
 
       assert.match(
         text,
-        /A story whose own subject is a test or check over the repo's files is this clause, not clause 1 or 2, even when it names a file or a command: the check it asks for is its enforcer\./,
+        /A story whose own subject is a test or check over the repo's files, run by a gate such as `npm test` or a hook and failing a change that breaks the rule, is this clause, not clause 1 or 2, even when it names a file or a command: the check it asks for is its enforcer\./,
       );
       assert.match(
         text,
-        /A test that only pins a story's artifact or a command's behaviour stays at clause 1 or 2\./,
+        /A test that only pins a story's artifact or a command's behaviour stays at clause 1 or 2, as does a story naming a command's output or exit code, even when that command checks files\./,
       );
 
       const example = text
