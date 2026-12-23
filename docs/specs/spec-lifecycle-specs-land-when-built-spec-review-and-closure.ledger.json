@@ -244,8 +244,8 @@
     },
     {
       "story": 6,
-      "class": "enforcer",
-      "clause": 3,
+      "class": "test",
+      "clause": 1,
       "tests": [
         {
           "file": "tests/specs-check.test.ts",
@@ -872,31 +872,19 @@
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the ADR rules let an agent building the spec amend a proposed ADR"
-        }
-      ],
-      "deletion": "The ADR rules no longer allowing an agent building the spec to amend a proposed ADR",
-      "mutation": [
-        {
-          "file": "docs/architecture/AGENTS.md",
-          "text": " While it is proposed, any agent building the spec may amend it to record what the build sharpens.",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 20,
-      "part": "b",
-      "class": "test",
-      "clause": 2,
-      "tests": [
+        },
         {
           "file": "tests/history-check.test.ts",
           "name": "a proposed ADR may be edited, as it stays proposed or is rejected"
         }
       ],
-      "deletion": "`history check` refusing an edit to an ADR that stays proposed",
+      "deletion": "The ADR rules no longer allowing an agent building the spec to amend a proposed ADR, or `history check` refusing an edit to an ADR that stays proposed",
       "mutation": [
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": " While it is proposed, any agent building the spec may amend it to record what the build sharpens.",
+          "replacement": ""
+        },
         {
           "file": "src/history/moves.ts",
           "text": "{ from: \"proposed\", to: \"proposed\", mayChange: \"anything\" }",
@@ -907,7 +895,7 @@
     },
     {
       "story": 20,
-      "part": "c",
+      "part": "b",
       "class": "eval-only",
       "clause": 4,
       "tests": [],
@@ -1980,7 +1968,7 @@
     {
       "story": 43,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/wiki-structure.test.ts",
@@ -2019,7 +2007,6 @@
     },
     {
       "story": 45,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -2036,16 +2023,6 @@
           "replacement": ""
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 45,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent not updating the wiki around build steps",
-      "mutation": null,
       "evalCase": null
     },
     {

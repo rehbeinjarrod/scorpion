@@ -307,8 +307,8 @@
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": " Example: [#321 story 2](../../../docs/specs/go-public.md), `package.json` declaring `\"license\": \"Apache-2.0\"` and staying private, is `test`, pinned by a test that fails when either field is deleted.",
-          "replacement": ""
+          "text": " Example: [#321 story 2](../../../docs/specs/go-public.md), `package.json` declaring `\"license\": \"Apache-2.0\"` and staying private, is `test`, pinned by a test that fails when either field is deleted. What every file of a kind must or may contain, or must be named, is this clause too, and the story stays whole, whatever schema or check the spec says reads those files. Examples: [#418 story 35](../../../docs/specs/backfill-requirements-from-the-landed-specs.md), a landed spec's front matter requiring `requirements:`, and [#418 story 4](../../../docs/specs/backfill-requirements-from-the-landed-specs.md), each requirement's file being named `NNNN-<slug>.md`, are each one `test`.",
+          "replacement": " What every file of a kind must or may contain, or must be named, is this clause too, and the story stays whole, whatever schema or check the spec says reads those files."
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
@@ -356,7 +356,7 @@
     {
       "story": 12,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/specs-check.test.ts",
@@ -689,14 +689,23 @@
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the rules say where the ledger lives, that it is mutable, and that spec review writes it"
+        },
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "the rules file and the ledgers may change"
         }
       ],
-      "deletion": "The specs rules no longer saying the ledger is mutable",
+      "deletion": "The specs rules no longer saying the ledger is mutable, or `history check` refusing a change to a ledger",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
           "text": " Unlike the landed spec, the ledger is mutable: later reviews and later slices keep it current after the spec lands.",
           "replacement": ""
+        },
+        {
+          "file": "src/history/lifecycles.ts",
+          "text": "covers: (path) => isNonRulesDocIn(\"docs/specs/\", path),",
+          "replacement": "covers: (path) =>\n    isNonRulesDocIn(\"docs/specs/\", path) || path.endsWith(\".ledger.json\"),"
         }
       ],
       "evalCase": null
@@ -1160,41 +1169,19 @@
         {
           "file": "tests/spec-review-skill.test.ts",
           "name": "the coverage brief returns every row on a first run, and only the changed rows, each with its reason, against a ledger on main"
-        }
-      ],
-      "deletion": "The coverage brief no longer carrying each changed row's reason in its report",
-      "mutation": [
-        {
-          "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "change or remove, each with its reason, and for a class flip say why the class changed.",
-          "replacement": "change or remove."
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 35,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "A review keeping flip reasons in its report and PR rather than the ledger",
-      "mutation": null,
-      "evalCase": null
-    },
-    {
-      "story": 35,
-      "part": "c",
-      "class": "test",
-      "clause": 1,
-      "tests": [
+        },
         {
           "file": "tests/spec-review-skill.test.ts",
           "name": "the review report, the first findings sub-issue and the closure PR keep each changed row's reason"
         }
       ],
-      "deletion": "The spec-review skill's aggregate report, first-sub-issue `## Story ledger` section and closure PR body no longer carrying each changed row's reason",
+      "deletion": "The coverage brief, or the spec-review skill's aggregate report, first-sub-issue `## Story ledger` section and closure PR body, no longer carrying each changed row's reason",
       "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "change or remove, each with its reason, and for a class flip say why the class changed.",
+          "replacement": "change or remove."
+        },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": "or which rows changed, each with its reason.",
@@ -1211,6 +1198,16 @@
           "replacement": "each changed row, or \"unchanged\">"
         }
       ],
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A review keeping flip reasons in its report and PR rather than the ledger",
+      "mutation": null,
       "evalCase": null
     },
     {
