@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.049315700000000004,
+      "costUsd": 0.05051540000000001,
       "date": "2026-12-24",
       "ranOn": "local"
     },
@@ -174,17 +174,17 @@
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
     },
     "evals/cases/review-ledger/skips-a-superseded-row": {
-      "hash": "d0f837b9ecdb2026fceccb4d7a6cde8a2e94367f5173054bcfa8b1417ab6ac05",
+      "hash": "8a4fb7485e8c81282d8dddf953ab4f15fda3265d950ba458fba5a937f0d12b5c",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 5,
+      "runs": 3,
       "passes": 3,
-      "verdict": "fail",
-      "score": 0.9428571428571428,
-      "costUsd": 0.5216616000000001,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51434325676"
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.3019139,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/spec-review/asks-after-three-findings-runs": {
       "hash": "5b8a1aaf773b38333c789313f8641afaec050a258dc90d133ada3ce78f16d607",
