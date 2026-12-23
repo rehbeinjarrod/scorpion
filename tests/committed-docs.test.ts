@@ -700,7 +700,8 @@ describe("committed docs", () => {
     const clause = (n: number) =>
       classifying()
         .split(new RegExp(`^${n}\\. `, "m"))[1]
-        ?.split(/^\d\. /m)[0] ?? "";
+        ?.split(/^\d\. /m)[0]
+        ?.split("\n\n")[0] ?? "";
 
     test("the review-ledger core's rules no longer hold the clauses", () => {
       const ledgerRules = readFileSync(

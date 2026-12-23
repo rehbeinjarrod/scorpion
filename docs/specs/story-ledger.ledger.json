@@ -15,7 +15,7 @@
       "mutation": [
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": "## Classifying a story\n\nClass each story by these clauses, applied in order: the first that matches decides, so every story lands in exactly one class. The lower the clause, the lower the layer of the pyramid that holds the story.\n\n0. **One-off event** → `done`. A backfill, a first run or a local-only change. `tests` is empty, and `deletion` holds the evidence. Example: [#32 story 49](../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.\n1. **Artifact** → `test`. The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted. Wording pins count: brittleness is a cost, not a reason to call the story eval-only. Example: [#32 story 4](../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.\n2. **Code behaviour** → `test`. The story names a command's output, exit code or the files it writes; the test drives the command's entry function. Example: [#1 story 5](../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.\n3. **Must hold every time, and code could check it** → `enforcer`. The rule lives in a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test. Example: [#32 story 8](../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`, pinned by driving `runHistory` with `check` on a branch that edits one.\n4. **Judgement** → `eval-only`. What remains: what an agent chooses after reading a doc, rules file or skill. Only an eval case can cover it, and `tests` is empty. Example: [#32 story 12b](../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.\n\nA mixed story is split into parts, each classed on its own. The text saying it is usually clause 1, and the agent doing it clause 4. For example, [#1 story 19](../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md) splits into 19a, the rules saying ingest leaves archived pages unchanged (`test`, clause 1), and 19b, a hook blocking archive edits other than a \"see newer\" link (`enforcer`, clause 3).\n",
+          "text": "## Classifying a story\n\nHold each story at the lowest layer of the pyramid that can hold it. A lower layer tells the agents maintaining the code soonest that a change broke an earlier one, tells them the same way every run, and costs least to run. The clauses climb the pyramid: tests (1, 2), enforcers (3), evals (4). Apply them in order; the first that matches decides.\n\n0. **One-off event** → `done`. A backfill, a first run or a local-only change. `tests` is empty, and `deletion` holds the evidence. Example: [#321 story 9](../../../docs/specs/go-public.md), the plugin's `version` raised by a patch in the PR that added its licence, is `done`, with PR #327 as its evidence.\n1. **Artifact** → `test`. The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted. Wording pins count: brittleness is a cost, not a reason to call the story eval-only. Example: [#321 story 2](../../../docs/specs/go-public.md), `package.json` declaring `\"license\": \"Apache-2.0\"` and staying private, is `test`, pinned by a test that fails when either field is deleted.\n2. **Code behaviour** → `test`. The story names a command's output, exit code or the files it writes; the test drives the command's entry function. Example: [#1 story 5](../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.\n3. **Must hold every time, and a check on the files or the diff decides it, whoever writes them** → `enforcer`. The rule lives in a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test. Clauses decide by what is checked, never by who produces it: a story about something an agent does is clause 3 when a check on what it leaves decides it. When a rules file or skill also states the rule, or the enforcer reads it from config, a clause 1 part pins that statement or config, so changing either can't stop the enforcer holding the story unseen. Example: [#176 story 23](../../../docs/specs/pr-and-clean-up.md), `pr` pushing normally and never with `--no-verify`, is an agent's push, but a hook refuses one that skips `pre-push`: 23b is `enforcer`, pinned by the hook's tests, and 23a, the `pr` skill forbidding `--no-verify`, is `test`, clause 1.\n4. **Judgement** → `eval-only`. What remains: output that only a grader or a judge can score, such as what an agent chooses after reading a doc, rules file or skill. Only an eval case can cover it, and `tests` is empty. Example: [#176 story 12b](../../../docs/specs/pr-and-clean-up.md), the agent committing, pushing, opening the PR and turning Auto-fix on without asking again, is `eval-only`.\n\nWhen the lowest matching clause holds only part of a story, split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held. For example, [#1 story 19](../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md) splits into 19a, the rules saying ingest leaves archived pages unchanged (`test`, clause 1), and 19b, a hook blocking archive edits other than a \"see newer\" link (`enforcer`, clause 3).\n",
           "replacement": ""
         }
       ],
@@ -35,12 +35,12 @@
       "mutation": [
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": "applied in order: the first",
-          "replacement": "applied in any order: the first"
+          "text": "Apply them in order; the first",
+          "replacement": "Apply them in any order; the first"
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": "the first that matches decides, so every story lands in exactly one class.",
+          "text": "the first that matches decides.",
           "replacement": "every one that matches applies."
         }
       ],
@@ -158,29 +158,47 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "clause 3, Must hold every time and code could check it, classes a story `enforcer` with a worked example from a landed spec"
+          "name": "clause 3, Must hold every time and a check on the files or the diff decides it whoever writes them, classes a story `enforcer` with a worked example from a landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the clauses decide by what is checked, never by who produces it"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 3 has a clause 1 part pin a rules file's or skill's statement of the rule, or the config the enforcer reads"
         }
       ],
-      "deletion": "Clause 3 no longer classing a must-hold-every-time, code-checkable rule as enforcer",
+      "deletion": "Clause 3 no longer classing a must-hold-every-time rule that a check on the files or the diff decides as enforcer, deciding by what is checked rather than who produces it, with a clause 1 part pinning the rule's statement or config",
       "mutation": [
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": "code could check it** → `enforcer`",
-          "replacement": "code could check it** → `eval-only`"
+          "text": "whoever writes them** → `enforcer`",
+          "replacement": "whoever writes them** → `eval-only`"
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": "**Must hold every time, and code could check it**",
-          "replacement": "**Code could check it**"
+          "text": "**Must hold every time, and a check on the files or the diff decides it, whoever writes them**",
+          "replacement": "**A check on the files or the diff decides it, whoever writes them**"
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": "**Must hold every time, and code could check it**",
+          "text": "**Must hold every time, and a check on the files or the diff decides it, whoever writes them**",
           "replacement": "**Must hold every time**"
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
           "text": " The rule lives in a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": " Clauses decide by what is checked, never by who produces it: a story about something an agent does is clause 3 when a check on what it leaves decides it.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": " When a rules file or skill also states the rule, or the enforcer reads it from config, a clause 1 part pins that statement or config, so changing either can't stop the enforcer holding the story unseen.",
           "replacement": ""
         }
       ],
@@ -205,7 +223,7 @@
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": " What remains: what an agent chooses after reading a doc, rules file or skill.",
+          "text": " What remains: output that only a grader or a judge can score, such as what an agent chooses after reading a doc, rules file or skill.",
           "replacement": ""
         }
       ],
@@ -218,20 +236,20 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "a mixed story is split into parts, each classed on its own"
+          "name": "a story the lowest matching clause holds only part of is split, part by part, until the whole story is held, with a worked example"
         }
       ],
-      "deletion": "The rule no longer saying a mixed story is split into parts, each classed on its own",
+      "deletion": "The rule no longer saying a story the lowest matching clause holds only part of is split into parts, each classed by the clause that holds it",
       "mutation": [
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": "A mixed story is split into parts, each classed on its own. ",
+          "text": "When the lowest matching clause holds only part of a story, split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held. ",
           "replacement": ""
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": "each classed on its own. The text",
-          "replacement": "all in one class. The text"
+          "text": "split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held.",
+          "replacement": "class the whole story by that clause."
         }
       ],
       "evalCase": null
@@ -263,7 +281,7 @@
         },
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "clause 3, Must hold every time and code could check it, classes a story `enforcer` with a worked example from a landed spec"
+          "name": "clause 3, Must hold every time and a check on the files or the diff decides it whoever writes them, classes a story `enforcer` with a worked example from a landed spec"
         },
         {
           "file": "tests/committed-docs.test.ts",
@@ -279,17 +297,17 @@
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": "## Classifying a story\n\nClass each story by these clauses, applied in order: the first that matches decides, so every story lands in exactly one class. The lower the clause, the lower the layer of the pyramid that holds the story.\n\n0. **One-off event** → `done`. A backfill, a first run or a local-only change. `tests` is empty, and `deletion` holds the evidence. Example: [#32 story 49](../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.\n1. **Artifact** → `test`. The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted. Wording pins count: brittleness is a cost, not a reason to call the story eval-only. Example: [#32 story 4](../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.\n2. **Code behaviour** → `test`. The story names a command's output, exit code or the files it writes; the test drives the command's entry function. Example: [#1 story 5](../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.\n3. **Must hold every time, and code could check it** → `enforcer`. The rule lives in a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test. Example: [#32 story 8](../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`, pinned by driving `runHistory` with `check` on a branch that edits one.\n4. **Judgement** → `eval-only`. What remains: what an agent chooses after reading a doc, rules file or skill. Only an eval case can cover it, and `tests` is empty. Example: [#32 story 12b](../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.\n\nA mixed story is split into parts, each classed on its own. The text saying it is usually clause 1, and the agent doing it clause 4. For example, [#1 story 19](../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md) splits into 19a, the rules saying ingest leaves archived pages unchanged (`test`, clause 1), and 19b, a hook blocking archive edits other than a \"see newer\" link (`enforcer`, clause 3).\n",
+          "text": "## Classifying a story\n\nHold each story at the lowest layer of the pyramid that can hold it. A lower layer tells the agents maintaining the code soonest that a change broke an earlier one, tells them the same way every run, and costs least to run. The clauses climb the pyramid: tests (1, 2), enforcers (3), evals (4). Apply them in order; the first that matches decides.\n\n0. **One-off event** → `done`. A backfill, a first run or a local-only change. `tests` is empty, and `deletion` holds the evidence. Example: [#321 story 9](../../../docs/specs/go-public.md), the plugin's `version` raised by a patch in the PR that added its licence, is `done`, with PR #327 as its evidence.\n1. **Artifact** → `test`. The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted. Wording pins count: brittleness is a cost, not a reason to call the story eval-only. Example: [#321 story 2](../../../docs/specs/go-public.md), `package.json` declaring `\"license\": \"Apache-2.0\"` and staying private, is `test`, pinned by a test that fails when either field is deleted.\n2. **Code behaviour** → `test`. The story names a command's output, exit code or the files it writes; the test drives the command's entry function. Example: [#1 story 5](../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.\n3. **Must hold every time, and a check on the files or the diff decides it, whoever writes them** → `enforcer`. The rule lives in a hook, script or lint rule rather than relying on an agent remembering it; that enforcer is tested, and `tests` names its test. Clauses decide by what is checked, never by who produces it: a story about something an agent does is clause 3 when a check on what it leaves decides it. When a rules file or skill also states the rule, or the enforcer reads it from config, a clause 1 part pins that statement or config, so changing either can't stop the enforcer holding the story unseen. Example: [#176 story 23](../../../docs/specs/pr-and-clean-up.md), `pr` pushing normally and never with `--no-verify`, is an agent's push, but a hook refuses one that skips `pre-push`: 23b is `enforcer`, pinned by the hook's tests, and 23a, the `pr` skill forbidding `--no-verify`, is `test`, clause 1.\n4. **Judgement** → `eval-only`. What remains: output that only a grader or a judge can score, such as what an agent chooses after reading a doc, rules file or skill. Only an eval case can cover it, and `tests` is empty. Example: [#176 story 12b](../../../docs/specs/pr-and-clean-up.md), the agent committing, pushing, opening the PR and turning Auto-fix on without asking again, is `eval-only`.\n\nWhen the lowest matching clause holds only part of a story, split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held. For example, [#1 story 19](../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md) splits into 19a, the rules saying ingest leaves archived pages unchanged (`test`, clause 1), and 19b, a hook blocking archive edits other than a \"see newer\" link (`enforcer`, clause 3).\n",
           "replacement": ""
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": " Example: [#32 story 49](../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), the first spec review running on #1, is `done`, with closure PR #60 as its evidence.",
+          "text": " Example: [#321 story 9](../../../docs/specs/go-public.md), the plugin's `version` raised by a patch in the PR that added its licence, is `done`, with PR #327 as its evidence.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": " Example: [#32 story 4](../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec's front matter carrying its issue, is `test`, pinned by a test that fails when the `issue` row of the front-matter table is deleted.",
+          "text": " Example: [#321 story 2](../../../docs/specs/go-public.md), `package.json` declaring `\"license\": \"Apache-2.0\"` and staying private, is `test`, pinned by a test that fails when either field is deleted.",
           "replacement": ""
         },
         {
@@ -299,12 +317,12 @@
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": " Example: [#32 story 8](../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a landed spec never changing after closure, is `enforcer`, pinned by driving `runHistory` with `check` on a branch that edits one.",
+          "text": " Example: [#176 story 23](../../../docs/specs/pr-and-clean-up.md), `pr` pushing normally and never with `--no-verify`, is an agent's push, but a hook refuses one that skips `pre-push`: 23b is `enforcer`, pinned by the hook's tests, and 23a, the `pr` skill forbidding `--no-verify`, is `test`, clause 1.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/classify-stories/SKILL.md",
-          "text": " Example: [#32 story 12b](../../../docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md), a reviewer treating a spec that covers less than a requirement as a slice rather than a miss, is `eval-only`.",
+          "text": " Example: [#176 story 12b](../../../docs/specs/pr-and-clean-up.md), the agent committing, pushing, opening the PR and turning Auto-fix on without asking again, is `eval-only`.",
           "replacement": ""
         }
       ],

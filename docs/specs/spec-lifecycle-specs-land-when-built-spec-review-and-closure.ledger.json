@@ -30,10 +30,10 @@
     {
       "story": 1,
       "part": "b",
-      "class": "eval-only",
-      "clause": 4,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [],
-      "deletion": "An agent landing a built spec under docs/specs/ at its closure",
+      "deletion": "A closure that lands no spec under docs/specs/ passing the checks",
       "mutation": null,
       "evalCase": null
     },
@@ -707,25 +707,21 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/doc-front-matter.test.ts",
-          "name": "rejects an accepted or superseded ADR that still names its spec's issue"
-        },
-        {
-          "file": "tests/doc-front-matter.test.ts",
-          "name": "accepts a relative path to a landed spec"
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the closure accepts each proposed ADR naming the spec and points its spec at the landed spec"
         }
       ],
-      "deletion": "Letting an accepted ADR keep its spec's issue URL, or no longer accepting the landed spec's path",
+      "deletion": "The spec-review closure step no longer switching each accepted ADR's `spec` to the landed spec's path in the same edit that accepts it",
       "mutation": [
         {
-          "file": "src/schemas/adr.ts",
-          "text": "/^(?:accepted|superseded by ADR-\\d{4})$/",
-          "replacement": "/^superseded by ADR-\\d{4}$/"
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "In each ADR to accept, change exactly two front-matter lines, in the same edit:",
+          "replacement": "In each ADR to accept, change exactly two front-matter lines:"
         },
         {
-          "file": "src/schemas/adr.ts",
-          "text": "z.union([githubIssueUrl, landedSpecPath])",
-          "replacement": "githubIssueUrl"
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- the `spec` line, quoted or not, becomes `spec: ../../specs/<slug>.md`.\n",
+          "replacement": ""
         }
       ],
       "evalCase": null
@@ -795,16 +791,16 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/doc-front-matter.test.ts",
-          "name": "rejects an accepted or superseded ADR that still names its spec's issue"
+          "file": "tests/committed-docs.test.ts",
+          "name": "the ADR rules let an agent building the spec amend a proposed ADR"
         }
       ],
-      "deletion": "Letting an ADR be accepted while its spec is still in its issue",
+      "deletion": "The ADR rules no longer saying a new ADR stays `proposed` until its spec closes",
       "mutation": [
         {
-          "file": "src/schemas/adr.ts",
-          "text": "/^(?:accepted|superseded by ADR-\\d{4})$/",
-          "replacement": "/^superseded by ADR-\\d{4}$/"
+          "file": "docs/architecture/AGENTS.md",
+          "text": "- A new ADR stays `proposed` until its spec closes. ",
+          "replacement": "- "
         }
       ],
       "evalCase": null
