@@ -263,6 +263,13 @@ describe("committed docs", () => {
     assert.match(commandRow("npm run check"), /`check:plugin`/);
   });
 
+  test("the root AGENTS.md commands table says evals rehash is run by hand, never in CI", () => {
+    assert.match(
+      commandRow("npm run evals -- rehash"),
+      /; by hand, on the PR changing the hash, never in CI \|$/,
+    );
+  });
+
   test("the root AGENTS.md commands table has a row for every npm command the feature map lists", () => {
     const commands = globSync("docs/guides/reference/features/*.md", {
       cwd: repoRoot,
@@ -1054,6 +1061,13 @@ describe("committed docs", () => {
       assert.match(
         where(),
         /^- A landed spec never changes, except for [^.]*\ba link's target when the linked file moves\b/m,
+      );
+    });
+
+    test("the specs rules let a landed spec's Supersedes section grow, only by lines matching a supersededBy already in a ledger", () => {
+      assert.match(
+        where(),
+        /^- A landed spec never changes, except for [^.]*, a `Supersedes` section that grows only by lines matching a `supersededBy` already in a ledger, /m,
       );
     });
 
