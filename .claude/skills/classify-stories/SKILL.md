@@ -20,8 +20,6 @@ When no spec is given, say so and stop.
 
 Hold each story at the lowest layer of the pyramid that can hold it. A lower layer tells the agents maintaining the code soonest that a change broke an earlier one, tells them the same way every run, and costs least to run. The clauses climb the pyramid: tests (1, 2), enforcers (3), evals (4). Apply them in order; the first that matches decides.
 
-When **What holds the stories now** isn't given, the clauses decide from the spec's text alone. Text states a story's rule only when the spec names that text, such as "the rules for writing requirements", a sentence in a skill or a template. A check holds a story only when the spec names that check. With neither named, the story stays whole: no clause 1 part for text the spec doesn't name, and no clause 3 for a check it doesn't name.
-
 0. **One-off event** → `done`. A backfill, a first run or a local-only change. `tests` is empty, and `deletion` holds the evidence. Example: [#321 story 9](../../../docs/specs/go-public.md), the plugin's `version` raised by a patch in the PR that added its licence, is `done`, with PR #327 as its evidence.
 1. **Artifact** → `test`. The story names a file, front-matter field, table row, sentence or template, and what it must contain; a test fails when that content is deleted. Wording pins count: brittleness is a cost, not a reason to call the story eval-only. Example: [#321 story 2](../../../docs/specs/go-public.md), `package.json` declaring `"license": "Apache-2.0"` and staying private, is `test`, pinned by a test that fails when either field is deleted.
 2. **Code behaviour** → `test`. The story names a command's output, exit code or the files it writes; the test drives the command's entry function. Example: [#1 story 5](../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.
@@ -29,6 +27,8 @@ When **What holds the stories now** isn't given, the clauses decide from the spe
 4. **Judgement** → `eval-only`. What remains: output that only a grader or a judge can score, such as what an agent chooses after reading a doc, rules file or skill. Only an eval case can cover it, and `tests` is empty. Example: [#176 story 12b](../../../docs/specs/pr-and-clean-up.md), the agent committing, pushing, opening the PR and turning Auto-fix on without asking again, is `eval-only`.
 
 When the lowest matching clause holds only part of a story, split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held. For example, [#1 story 19](../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md) splits into 19a, the rules saying ingest leaves archived pages unchanged (`test`, clause 1), and 19b, a hook blocking archive edits other than a "see newer" link (`enforcer`, clause 3).
+
+When **What holds the stories now** isn't given, the clauses decide from the spec's text alone. Text states a story's rule only when the spec names that text, such as "the rules for writing requirements", a sentence in a skill or a template. A check holds a story only when the spec names that check. With neither named, the story stays whole: no clause 1 part for text the spec doesn't name.
 
 ## The entries
 

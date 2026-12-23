@@ -702,6 +702,10 @@ describe("committed docs", () => {
         .split(new RegExp(`^${n}\\. `, "m"))[1]
         ?.split(/^\d\. /m)[0]
         ?.split("\n\n")[0] ?? "";
+    const paragraphStarting = (start: RegExp) =>
+      classifying()
+        .split(/\n\n/)
+        .find((paragraph) => start.test(paragraph));
 
     test("the review-ledger core's rules no longer hold the clauses", () => {
       const ledgerRules = readFileSync(
@@ -736,25 +740,24 @@ describe("committed docs", () => {
     });
 
     test("with nothing given for what holds the stories, text states a rule and a check holds a story only when the spec names it, and a story naming neither stays whole", () => {
-      const alone = classifying()
-        .split(/\n\n/)
-        .find((paragraph) =>
-          /^When \*\*What holds the stories now\*\* isn't given, the clauses decide from the spec's text alone\./.test(
-            paragraph,
-          ),
-        );
+      const specAlone = paragraphStarting(
+        /^When \*\*What holds the stories now\*\* isn't given, the clauses decide from the spec's text alone\./,
+      );
 
-      assert.ok(alone, "the rule for deciding from the spec alone is missing");
+      assert.ok(
+        specAlone,
+        "the rule for deciding from the spec alone is missing",
+      );
       assert.match(
-        alone,
+        specAlone,
         /Text states a story's rule only when the spec names that text\b/,
       );
       assert.match(
-        alone,
+        specAlone,
         /A check holds a story only when the spec names that check\./,
       );
       assert.match(
-        alone,
+        specAlone,
         /With neither named, the story stays whole: no clause 1 part for text the spec doesn't name\b/,
       );
     });
@@ -852,13 +855,9 @@ describe("committed docs", () => {
       ]));
 
     test("a story the lowest matching clause holds only part of is split, part by part, until the whole story is held, with a worked example", () => {
-      const split = classifying()
-        .split(/\n\n/)
-        .find((paragraph) =>
-          /^When the lowest matching clause holds only part of a story, split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held\./.test(
-            paragraph,
-          ),
-        );
+      const split = paragraphStarting(
+        /^When the lowest matching clause holds only part of a story, split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held\./,
+      );
 
       assert.ok(split, "the split rule is missing");
       assertLandedExample(split, "the split rule");
