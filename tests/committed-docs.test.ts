@@ -218,6 +218,34 @@ describe("committed docs", () => {
         /^- Only the operator approves\. The approval is a PR changing only `status`, so it can't hide a wording change\./m,
       );
     });
+
+    test("the requirements rules say a draft changes freely, and may be deleted or retired", () => {
+      assert.match(
+        part("## Lifecycle"),
+        /^- A draft changes freely, and may be deleted or retired\.$/m,
+      );
+    });
+
+    test("the requirements rules say what an approved requirement and an approved business rule may change", () => {
+      assert.match(
+        part("## Lifecycle"),
+        /^- An approved requirement changes only its `priority`, `category`, `quality` and `depends-on`, and link targets\. An approved business rule changes only link targets\.$/m,
+      );
+    });
+
+    test("the requirements rules say superseding changes only status and adds superseded-by, and retiring changes only status", () => {
+      assert.match(
+        part("## Lifecycle"),
+        /in the old one change only `status`, to `superseded`, and add `superseded-by`\. Retiring an approved record changes only `status`\.$/m,
+      );
+    });
+
+    test("the requirements rules say a superseded or retired record changes only link targets", () => {
+      assert.match(
+        part("## Lifecycle"),
+        /^- A superseded or retired record changes only link targets\.$/m,
+      );
+    });
   });
 
   test("the root AGENTS.md commands table lists the temp sweep", () => {
@@ -953,6 +981,13 @@ describe("committed docs", () => {
       assert.match(
         where(),
         /^- A spec is written and refined in its GitHub issue\b.*\. It stays there until its closure\./m,
+      );
+    });
+
+    test("the specs rules say a landed spec never changes, except for a growing requirements list and deleting the sentence that it names none", () => {
+      assert.match(
+        where(),
+        /^- A landed spec never changes, except for [^.]*, a `requirements:` list that only grows, [^.]*, and deleting the sentence "It names no requirements\."\./m,
       );
     });
 

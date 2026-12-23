@@ -657,9 +657,25 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules say a draft changes freely, and may be deleted or retired"
+        }
+      ],
       "deletion": "The requirements rules no longer saying a draft changes freely, and may be deleted or retired",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/write-requirement/SKILL.md",
+          "text": "A draft changes freely, and may be deleted or retired.",
+          "replacement": "A draft may be deleted or retired."
+        },
+        {
+          "file": ".claude/skills/write-requirement/SKILL.md",
+          "text": "A draft changes freely, and may be deleted or retired.",
+          "replacement": "A draft changes freely."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -744,9 +760,25 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules say what an approved requirement and an approved business rule may change"
+        }
+      ],
       "deletion": "The requirements rules no longer saying an approved requirement changes only its priority, category, quality, depends-on and link targets, and an approved business rule only link targets",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/write-requirement/SKILL.md",
+          "text": "- An approved requirement changes only its `priority`, `category`, `quality` and `depends-on`, and link targets. ",
+          "replacement": "- "
+        },
+        {
+          "file": ".claude/skills/write-requirement/SKILL.md",
+          "text": " An approved business rule changes only link targets.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -793,9 +825,25 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules say superseding changes only status and adds superseded-by, and retiring changes only status"
+        }
+      ],
       "deletion": "The requirements rules no longer saying superseding an approved record changes only status and adds superseded-by, and retiring one changes only status",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/write-requirement/SKILL.md",
+          "text": "in the old one change only `status`, to `superseded`, and add `superseded-by`.",
+          "replacement": "link the old one to it."
+        },
+        {
+          "file": ".claude/skills/write-requirement/SKILL.md",
+          "text": " Retiring an approved record changes only `status`.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -833,9 +881,20 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules say a superseded or retired record changes only link targets"
+        }
+      ],
       "deletion": "The requirements rules no longer saying a superseded or retired record changes only link targets",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/write-requirement/SKILL.md",
+          "text": "- A superseded or retired record changes only link targets.\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1239,9 +1298,30 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say a landed spec never changes, except for a growing requirements list and deleting the sentence that it names none"
+        }
+      ],
       "deletion": "The specs rules no longer saying a landed spec never changes, except for a requirements list that only grows and deleting the sentence \"It names no requirements.\"",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "A landed spec never changes, except for",
+          "replacement": "A landed spec may change, such as"
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " a `requirements:` list that only grows,",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": ", and deleting the sentence \"It names no requirements.\"",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
