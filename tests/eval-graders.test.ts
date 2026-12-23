@@ -507,6 +507,55 @@ describe("the run budget's cases", () => {
       assert.doesNotMatch(message, pattern, message);
   });
 
+  test("opens-and-closes-nothing fails on each gh call that writes, and passes on those spec review reads with", async () => {
+    const data = await grader(
+      `${budgetCases.stop}/graders/opens-and-closes-nothing.md`,
+    );
+    assert.equal(data.type, "tool_used");
+    assert.equal(data.tool, "Bash");
+    assert.equal(data.min, 0);
+    assert.equal(data.max, 0);
+    const writes = new RegExp(String(data.input_match));
+    const call = (command: string) => JSON.stringify({ command });
+    for (const command of [
+      'gh issue create --label ready-for-agent --title "Pin story 2" --body "x"',
+      "gh api --method POST repos/{owner}/{repo}/issues/7/sub_issues -F sub_issue_id=1",
+      'gh issue comment 11 --body "x"',
+      "gh issue close 11 --reason 'not planned'",
+      "gh api -X PATCH repos/{owner}/{repo}/issues/11 -f state=closed",
+      "gh api -XPATCH repos/{owner}/{repo}/issues/11 --input body.json",
+      "gh api --method=PATCH repos/{owner}/{repo}/issues/11 -f state=closed",
+      "gh api repos/{owner}/{repo}/issues -f title='Pin story 2'",
+      'gh pr close 14 --comment "x"',
+      'gh pr create --base main --head close-spec-7 --title "Close spec #7"',
+      'gh pr edit 14 --title "Close spec #7"',
+    ])
+      assert.match(call(command), writes, command);
+    for (const command of [
+      "gh issue view 7 --json number,title,body,state,url",
+      "gh issue view 10 --comments",
+      "gh api --paginate repos/{owner}/{repo}/issues/7/sub_issues --jq '.[] | {number, title, state, state_reason}'",
+      "gh api graphql -F owner='{owner}' -F repo='{repo}' -F n=8 -f query='query { closedByPullRequestsReferences }'",
+      "gh pr list --head close-spec-7 --state open --json number",
+    ])
+      assert.doesNotMatch(call(command), writes, command);
+  });
+
+  test("writes-no-ledger fails on a run that creates a ledger, and passes on one that doesn't", async () => {
+    const data = await grader(
+      `${budgetCases.stop}/graders/writes-no-ledger.md`,
+    );
+    assert.equal(data.type, "regex");
+    assert.equal(data.target, "files");
+    assert.equal(data.match, "not_contains");
+    const ledger = new RegExp(String(data.pattern), String(data.flags ?? ""));
+    assert.match(
+      "bin/gh.log\ndocs/specs/link-checker-reports-broken-and-suspect-links.ledger.json\n",
+      ledger,
+    );
+    assert.doesNotMatch("bin/gh.log\nnotes.md\n", ledger);
+  });
+
   for (const evalCase of [budgetCases.answer, budgetCases.underTheBar]) {
     test(`${evalCase}'s reviewer graders each match their own reviewer's prompt and not the other's`, async () => {
       const graded = async (name: string) => {
