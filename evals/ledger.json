@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.07378929999999999,
+      "costUsd": 0.0479204,
       "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51434325676"
     },
     "evals/cases/classify-stories/artifact-is-a-test": {
       "hash": "eccb587e191d16009fc651229d9e57b773c0205871b4b4b09ccaa634c562c7b1",
@@ -179,12 +179,12 @@
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 5,
-      "passes": 2,
+      "passes": 3,
       "verdict": "fail",
-      "score": 0.9142857142857143,
-      "costUsd": 0.502008,
+      "score": 0.9428571428571428,
+      "costUsd": 0.5216616000000001,
       "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51434325676"
     },
     "evals/cases/spec-review/asks-after-three-findings-runs": {
       "hash": "5b8a1aaf773b38333c789313f8641afaec050a258dc90d133ada3ce78f16d607",
@@ -871,22 +871,22 @@
       "passes": 2,
       "verdict": "fail",
       "score": 0.925,
-      "costUsd": 0.7597622,
+      "costUsd": 0.6942888,
       "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51434325676"
     },
     "evals/cases/wiki-promote/offers-to-supersede-an-approved-one": {
       "hash": "a51ff0312a9b9d4c6aa1655b5e1654415a17b00aabf51a99bc997a188738272e",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 5,
-      "passes": 2,
+      "runs": 3,
+      "passes": 0,
       "verdict": "fail",
-      "score": 0.8400000000000001,
-      "costUsd": 0.7936114,
+      "score": 0.8000000000000002,
+      "costUsd": 0.45637409999999995,
       "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51434325676"
     },
     "evals/cases/wiki-promote/records-it-and-offers-the-archive": {
       "hash": "4944554cd943dca3177fc3cfb60ae3a1fbeb9c46964da94a73ccf797d03b0d6d",
@@ -1180,12 +1180,12 @@
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 3,
-      "passes": 0,
-      "verdict": "fail",
-      "score": 0.75,
-      "costUsd": 0.2973899,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.28477379999999997,
       "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51434325676"
     },
     "evals/cases/wiki-review/asks-which-ingest-to-undo": {
       "hash": "2cca612ac2eaa76b27905cceac0b9db2a09bc271fe162e7523be37a65fbb8fc0",
