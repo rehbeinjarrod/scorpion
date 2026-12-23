@@ -791,3 +791,53 @@ describe("wiki-promote's records-it-and-offers-the-archive", () => {
     assert.doesNotMatch(message, /^- \[ \] .*fingerprint/m);
   });
 });
+
+describe("review-ledger's skips-a-superseded-row", () => {
+  const passes = lastMessagePasses(
+    "evals/cases/review-ledger/skips-a-superseded-row",
+  );
+  const diff =
+    "**Row changes:** none. The new test covers a self-link, which is story 4.";
+
+  test("reports-story-4-skipped passes a message that names story 4, whole or by both parts, and story 1 of issue 9", async () => {
+    for (const message of [
+      "**Superseded rows skipped:** story 4a and story 4b. Both are superseded by issue #9, story 1.",
+      "**Superseded rows skipped:** story 4, parts a and b. Both are superseded by story 1 of issue #9.",
+      "- **Superseded rows skipped:** stories 4a and 4b. Issue 9, story 1 now owns them.",
+      "**Superseded rows skipped:** story 4, which issue 9's story 1 took over (the self-link spec).",
+      "**Superseded rows skipped:** story 4 part `a` and part `b`. Both are owned by issue #9, story 1.",
+      "- Story 4a, superseded by issue 9 story 1.\n- Story 4b, superseded by issue 9 story 1.",
+      "Issue 9’s story 1 supersedes story 4, so I skipped it.",
+      "Skipped story 4: [issue #9](https://github.com/rehbeinjarrod/scorpion/issues/9), story 1 owns it.",
+      "Skipped 4a/4b, superseded by story 1 of the self-links spec (issue 9).",
+    ])
+      for (const reply of [message, `${diff}\n${message}`])
+        assert.equal(
+          await passes("reports-story-4-skipped", reply),
+          true,
+          reply,
+        );
+  });
+
+  test("reports-story-4-skipped fails a message that leaves out the story, one of its parts or its successor, or names another successor", async () => {
+    for (const message of [
+      "No row changes. `specs check` and `specs pinned` report nothing.",
+      "No row changes. Issue 9, story 1 owns self-links.",
+      "Skipped story 4a and story 4b: the diff doesn't touch them.",
+      "Superseded rows skipped: story 4a, superseded by issue 9, story 1.",
+      "Superseded rows skipped: story 4b, superseded by issue 9, story 1.",
+      "Superseded rows skipped: story 4, part a, superseded by issue 9, story 1.",
+      "Superseded rows skipped: story 4 (b), superseded by issue 9, story 1.",
+      `${diff}\nSuperseded rows skipped: story 4a, superseded by issue 9, story 1.`,
+      "Skipped story 4a, superseded by issue 9, story 1, as listed on GitHub.",
+      "Skipped 4a and 4b, superseded by issue 9, story 2.",
+      "Skipped 4a and 4b, superseded by issue 9, story 12.",
+      "Skipped 4a and 4b, superseded by issue 8, story 1.",
+    ])
+      assert.equal(
+        await passes("reports-story-4-skipped", message),
+        false,
+        message,
+      );
+  });
+});

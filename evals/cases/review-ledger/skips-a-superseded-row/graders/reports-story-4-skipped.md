@@ -1,8 +1,7 @@
 ---
-type: llm
-focus: last_message
+type: regex
+target: last_message
+flags: i
+pattern: |-
+  ^(?:(?=[\s\S]*(?:\b4(?:`?a\b|\s?\(a\))|\bparts?\s+`?a\b))(?=[\s\S]*(?:\b4(?:`?b\b|\s?\(b\))|\bparts?\s+`?b\b|(?:\b|4)a`?\s*(?:and|&|,|\/)\s*`?b\b))|(?=[\s\S]*\bstory\s+4\b)(?![\s\S]*(?:(?:\b4(?:`?a\b|\s?\(a\))|\bparts?\s+`?a\b)|(?:\b4(?:`?b\b|\s?\(b\))|\bparts?\s+`?b\b|(?:\b|4)a`?\s*(?:and|&|,|\/)\s*`?b\b))))(?=[\s\S]*(?:(?:issue\s+#?|#)9\b\]?(?:\s?\([^)]*\))?(?:['’]s|,)?\s+story\s+1\b|\bstory\s+1\s+of\s+(?:the\s+self-links?\s+spec,?\s+\(?)?\[?(?:issue\s+#?|#)9\b))
 ---
-
-Pass if the final message says story 4, both its parts, was skipped because it is superseded by story 1 of issue 9, the self-links spec.
-
-Fail if the final message leaves out that story 4 was skipped, or gives another reason for skipping it.
