@@ -261,15 +261,20 @@
       "story": 10,
       "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/evals.test.ts",
           "name": "exits 2 and says why when the inputs can't be read, and prints its usage and exits 2 given an argument"
         }
       ],
-      "deletion": "`evals rehash` running when given an argument it doesn't take, instead of printing its usage and exiting 2",
+      "deletion": "AGENTS.md no longer saying `evals rehash` is run by hand and never in CI, or `evals rehash` running when given an argument it doesn't take, instead of printing its usage and exiting 2",
       "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "by hand, on the PR changing the hash, never in CI",
+          "replacement": "by hand, on the PR changing the hash"
+        },
         {
           "file": "src/evals/cli.ts",
           "text": "if (command !== \"scaffold\" && rest.length > 0)",
@@ -714,29 +719,64 @@
       "class": "eval-only",
       "clause": 4,
       "tests": [],
-      "deletion": "The guard core, run in full, no longer stopping with no wiki, letting an agent answer the operator's question, or changing the wiki other than with Edit and Write",
-      "mutation": null,
-      "evalCase": [
-        "evals/cases/wiki-guard/agent-answer-is-not-the-operators",
-        "evals/cases/wiki-guard/changes-the-wiki-with-edit-or-write",
-        "evals/cases/wiki-guard/stops-with-no-wiki"
-      ]
-    },
-    {
-      "story": 26,
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "A wiki skill no longer calling wiki-guard through the Skill tool",
+      "deletion": "The guard core, run in full, no longer stopping with no wiki, letting an agent answer the operator's question, or changing the wiki other than with Edit and Write, or a wiki skill no longer calling it through the Skill tool",
       "mutation": null,
       "evalCase": [
         "evals/cases/wiki-capture/calls-the-guard",
+        "evals/cases/wiki-guard/agent-answer-is-not-the-operators",
+        "evals/cases/wiki-guard/changes-the-wiki-with-edit-or-write",
+        "evals/cases/wiki-guard/stops-with-no-wiki",
         "evals/cases/wiki-ingest/calls-the-guard",
         "evals/cases/wiki-lint/calls-the-guard",
         "evals/cases/wiki-promote/calls-the-guard",
         "evals/cases/wiki-query/calls-the-guard",
         "evals/cases/wiki-review/calls-the-guard"
       ]
+    },
+    {
+      "story": 26,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        }
+      ],
+      "deletion": "A wiki skill's routing case no longer grading its call to wiki-guard with a `tool_used` grader on `Skill`",
+      "mutation": [
+        {
+          "file": "evals/cases/wiki-capture/calls-the-guard/graders/calls-the-guard.md",
+          "text": "tool: Skill\n",
+          "replacement": "tool: Bash\n"
+        },
+        {
+          "file": "evals/cases/wiki-ingest/calls-the-guard/graders/calls-the-guard.md",
+          "text": "tool: Skill\n",
+          "replacement": "tool: Bash\n"
+        },
+        {
+          "file": "evals/cases/wiki-lint/calls-the-guard/graders/calls-the-guard.md",
+          "text": "tool: Skill\n",
+          "replacement": "tool: Bash\n"
+        },
+        {
+          "file": "evals/cases/wiki-promote/calls-the-guard/graders/calls-the-guard.md",
+          "text": "tool: Skill\n",
+          "replacement": "tool: Bash\n"
+        },
+        {
+          "file": "evals/cases/wiki-query/calls-the-guard/graders/calls-the-guard.md",
+          "text": "tool: Skill\n",
+          "replacement": "tool: Bash\n"
+        },
+        {
+          "file": "evals/cases/wiki-review/calls-the-guard/graders/calls-the-guard.md",
+          "text": "tool: Skill\n",
+          "replacement": "tool: Bash\n"
+        }
+      ],
+      "evalCase": null
     },
     {
       "story": 27,
@@ -1320,16 +1360,37 @@
     },
     {
       "story": 51,
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "review-ledger's class-change and no-change judgement, or spec-review's call to it on a closed spec, no longer graded",
-      "mutation": null,
-      "evalCase": [
-        "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move",
-        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces",
-        "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec"
-      ]
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "every ledger's eval cases and every tagged case agree, both ways"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        }
+      ],
+      "deletion": "No review-ledger case tagged for a diff that changes a row's class, or for one that changes nothing, or spec-review's closed-spec routing case no longer grading its call to review-ledger",
+      "mutation": [
+        {
+          "file": "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces/case.yaml",
+          "text": "story:41b, ",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move/case.yaml",
+          "text": "story:44b, ",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec/graders/calls-review-ledger.md",
+          "text": "tool: Skill\n",
+          "replacement": "tool: Bash\n"
+        }
+      ],
+      "evalCase": null
     },
     {
       "story": 52,
@@ -1522,6 +1583,27 @@
     {
       "story": 59,
       "part": "b",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "every eval-only row of a spec that lands after Eval layer names an eval case"
+        }
+      ],
+      "deletion": "docs/specs/AGENTS.md no longer saying every `eval-only` row of a spec that lands after Eval layer names a case",
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "every `eval-only` row names a case.",
+          "replacement": "an `eval-only` row may name no case."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 59,
+      "part": "c",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -1647,6 +1729,17 @@
     },
     {
       "story": 63,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The specs rules no longer saying a landed spec's Supersedes section grows only by lines matching a supersededBy already in a ledger",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 63,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -1685,6 +1778,33 @@
     },
     {
       "story": 65,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "closure's scope is stated once, in the skill's closure step, and the specs rules only point to it and its CI check"
+        }
+      ],
+      "deletion": "The spec-review closure step no longer saying a closure PR touches no landed spec, and in another spec's ledger only the rows its Supersedes section names",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "no landed spec, no requirement, nothing in the research wiki",
+          "replacement": "no requirement, nothing in the research wiki"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": ", and in another spec's ledger only the rows its `Supersedes` section names, each by gaining `supersededBy` and dropping its tests, `mutation` and `evalCase`",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 65,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [

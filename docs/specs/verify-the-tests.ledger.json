@@ -378,16 +378,60 @@
     {
       "story": 10,
       "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a row that names tests and has no mutations breaks the schema"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
+        }
+      ],
+      "deletion": "`specs check` passing a row that names tests and holds no mutations, or the Stop hook, pre-push or CI no longer running it through check",
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "if (namesTests === (mutation !== null)) return;",
+          "replacement": "if (namesTests || mutation === null) return;"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  {\n    name: \"specs check\",\n    command: \"npm\",\n    args: [\"run\", \"specs\", \"--\", \"check\"],\n  },\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "part": "c",
       "class": "eval-only",
       "clause": 4,
       "tests": [],
-      "deletion": "A coverage reviewer writing the mutations with each row, and the review running `specs pinned` on the ledger",
+      "deletion": "The review running `specs pinned` on the ledger",
       "mutation": null,
       "evalCase": null
     },
     {
       "story": 11,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -414,16 +458,6 @@
           "replacement": ""
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 11,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "A reviewer judging whether a mutation is fair, and correcting one that isn't",
-      "mutation": null,
       "evalCase": null
     },
     {
@@ -464,7 +498,6 @@
     },
     {
       "story": 13,
-      "part": "a",
       "class": "test",
       "clause": 2,
       "tests": [
@@ -479,9 +512,17 @@
         {
           "file": "tests/specs-pinned.test.ts",
           "name": "leaves a folder a link in a locked folder of the clone points to as it was"
+        },
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
+        },
+        {
+          "file": "tests/mutate.test.ts",
+          "name": "covers the whole scope, and exits 1 when the score is below the floor"
         }
       ],
-      "deletion": "`specs pinned` changing the checkout or a folder outside the clone, through a git hook's variables or a link out of the clone, or by working in the checkout itself",
+      "deletion": "`specs pinned` changing the checkout or a folder outside the clone, through a git hook's variables or a link out of the clone, or by working in the checkout itself, or `mutate` changing files in the checkout while it runs, instead of only in the throwaway clone",
       "mutation": [
         {
           "file": "src/git/clone.ts",
@@ -502,27 +543,7 @@
           "file": "src/git/remove.ts",
           "text": "await lstat(path)",
           "replacement": "await (await import(\"node:fs/promises\")).stat(path)"
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 13,
-      "part": "b",
-      "class": "test",
-      "clause": 2,
-      "tests": [
-        {
-          "file": "tests/mutate.test.ts",
-          "name": "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
         },
-        {
-          "file": "tests/mutate.test.ts",
-          "name": "covers the whole scope, and exits 1 when the score is below the floor"
-        }
-      ],
-      "deletion": "`mutate` changing files in the checkout while it runs, instead of only in the throwaway clone",
-      "mutation": [
         {
           "file": "src/mutate/cli.ts",
           "text": "await mutateChanged(clone, changed)",
@@ -762,7 +783,6 @@
     },
     {
       "story": 21,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -792,16 +812,6 @@
       "evalCase": null
     },
     {
-      "story": 21,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent running `mutate` after acting on the code review, before finishing",
-      "mutation": null,
-      "evalCase": null
-    },
-    {
       "story": 22,
       "part": "a",
       "class": "test",
@@ -825,16 +835,6 @@
     {
       "story": 22,
       "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent answering each survivor with a test, simpler code or a good reason",
-      "mutation": null,
-      "evalCase": null
-    },
-    {
-      "story": 22,
-      "part": "c",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -977,9 +977,8 @@
     },
     {
       "story": 26,
-      "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/mutate.test.ts",
@@ -988,9 +987,13 @@
         {
           "file": "tests/mutate.test.ts",
           "name": "exits 0 when the score is at the floor, though there are survivors"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "holds the mutation floor that a full mutate run must reach"
         }
       ],
-      "deletion": "`mutate --all` leaving out part of `src/`, mutating `src/schemas/`, or exiting other than 1 below the floor or 0 at it",
+      "deletion": "`mutate --all` leaving out part of `src/`, mutating `src/schemas/`, or exiting other than 1 below the floor or 0 at it, or `stryker.config.json` losing its floor, `thresholds.break`, or having it lowered, so that a full run no longer exits 1 at the score it is meant to hold",
       "mutation": [
         {
           "file": "src/mutate/scope.ts",
@@ -1011,23 +1014,7 @@
           "file": "src/mutate/cli.ts",
           "text": "score < floor;",
           "replacement": "score <= floor;"
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 26,
-      "part": "b",
-      "class": "test",
-      "clause": 1,
-      "tests": [
-        {
-          "file": "tests/toolchain.test.ts",
-          "name": "holds the mutation floor that a full mutate run must reach"
-        }
-      ],
-      "deletion": "`stryker.config.json` losing its floor, `thresholds.break`, or having it lowered, so that a full run no longer exits 1 at the score it is meant to hold",
-      "mutation": [
+        },
         {
           "file": "stryker.config.json",
           "text": "\"thresholds\": { \"break\": 92 }",
@@ -1200,6 +1187,16 @@
     {
       "story": 32,
       "part": "a",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #256 (#235, 56c5865): the floor set to 92 from two full runs on 26096f7, both 92.53%",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "part": "b",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -1221,16 +1218,6 @@
           "replacement": ""
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 32,
-      "part": "b",
-      "class": "done",
-      "clause": 0,
-      "tests": [],
-      "deletion": "PR #256 (#235, 56c5865): the floor set to 92 from two full runs on 26096f7, both 92.53%",
-      "mutation": null,
       "evalCase": null
     },
     {
@@ -1399,8 +1386,8 @@
     },
     {
       "story": 39,
-      "class": "enforcer",
-      "clause": 3,
+      "class": "test",
+      "clause": 1,
       "tests": [
         {
           "file": "tests/toolchain.test.ts",
@@ -1439,7 +1426,6 @@
     },
     {
       "story": 40,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -1475,16 +1461,6 @@
           "replacement": "if (false)"
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 40,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "A feature's file telling a reader, in each section, what they need from the user's side",
-      "mutation": null,
       "evalCase": null
     },
     {
@@ -1524,8 +1500,19 @@
     },
     {
       "story": 42,
+      "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
+      "tests": [],
+      "deletion": "The root AGENTS.md no longer saying to list every entry point in the front matter of exactly one feature's file",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/feature-map.test.ts",
@@ -1566,8 +1553,8 @@
     },
     {
       "story": 43,
-      "class": "test",
-      "clause": 2,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/feature-map.test.ts",
@@ -1741,8 +1728,35 @@
     },
     {
       "story": 47,
+      "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the ADR rules say an ADR is rejected only while proposed, and an accepted one dropped only by superseding it"
+        }
+      ],
+      "deletion": "The architecture rules no longer saying that an ADR can be rejected only while it is proposed, and an accepted one dropped only by superseding it",
+      "mutation": [
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": "- An ADR can be rejected only while it is proposed, and only",
+          "replacement": "- An ADR can be rejected at any time, and only"
+        },
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": " An accepted ADR is dropped only by superseding it.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 47,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/history-check.test.ts",
@@ -1794,6 +1808,33 @@
     },
     {
       "story": 48,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the closure accepts each proposed ADR naming the spec and points its spec at the landed spec"
+        }
+      ],
+      "deletion": "The spec-review closure step no longer saying to change exactly the `status` and `spec` lines of an ADR it accepts, or the architecture rules no longer saying that accepting an ADR changes no other line of it",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "change exactly two front-matter lines, in the same edit:",
+          "replacement": "change these front-matter lines, in the same edit:"
+        },
+        {
+          "file": "docs/architecture/AGENTS.md",
+          "text": ", and changes no other line of it",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 48,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -1827,6 +1868,17 @@
     },
     {
       "story": 49,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The write-adr skill no longer saying that superseding an ADR changes only the old one's `status` line",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 49,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -1861,6 +1913,17 @@
     },
     {
       "story": 50,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The write-adr skill no longer saying that an accepted or rejected ADR's number and text are permanent, so it is never renamed, deleted or edited",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 50,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -1927,6 +1990,17 @@
     },
     {
       "story": 51,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The specs rules no longer saying that a landed spec never changes, but for the edits they list",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 51,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -1965,8 +2039,19 @@
     },
     {
       "story": 52,
+      "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
+      "tests": [],
+      "deletion": "The specs rules or the write-adr skill no longer saying that a link's target may change in a landed spec or a settled ADR when the linked file moves",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 52,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/history-check.test.ts",
@@ -1989,6 +2074,33 @@
     },
     {
       "story": 53,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md's Code section says to bump the plugin's version in any PR that changes shipped content"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer saying to bump the plugin's `version` in any PR that changes shipped content under `plugin/`",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "Bump `version` in `plugin/.claude-plugin/plugin.json` in any PR that changes shipped content under `plugin/`: patch for fixes, minor for new or changed skills. ",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " in any PR that changes shipped content under `plugin/`",
+          "replacement": " before a release"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 53,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -2037,8 +2149,8 @@
     },
     {
       "story": 54,
-      "class": "test",
-      "clause": 2,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/history-check.test.ts",
@@ -2122,7 +2234,6 @@
     },
     {
       "story": 57,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -2154,16 +2265,6 @@
           "replacement": ""
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 57,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent deciding by those conditions whether a new lifecycle gets a table",
-      "mutation": null,
       "evalCase": null
     },
     {
@@ -2222,7 +2323,6 @@
     },
     {
       "story": 64,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -2231,7 +2331,7 @@
           "name": "every row names an enforcer and tests that exist"
         }
       ],
-      "deletion": "A row for one of this slice's rules in the conventions table no longer naming its enforcer, or a test that exists",
+      "deletion": "The conventions table leaving out one of this slice's rules, or a row for one no longer naming its enforcer, or a test that exists",
       "mutation": [
         {
           "file": "docs/agents/conventions.md",
@@ -2247,18 +2347,13 @@
           "file": "docs/agents/conventions.md",
           "text": "| A mutation's text appears exactly once in its file | `npm run specs -- check` | `tests/specs-check.test.ts` `a mutation whose text doesn't appear exactly once in its file is a finding` |",
           "replacement": "| A mutation's text appears exactly once in its file | `npm run specs -- check` | |"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| Accepting an ADR changes only its `status` and `spec` lines | `npm run history -- check` | `tests/history-check.test.ts` `accepting an ADR may change nothing but its status and spec lines`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |\n",
+          "replacement": ""
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 64,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "The table leaving out one of this slice's enforced rules: what counts as an enforced rule is a judgement, as in story 25 of Conventions as lint rules",
-      "mutation": null,
       "evalCase": null
     },
     {

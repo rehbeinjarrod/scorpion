@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: reclasses-a-row-the-diff-now-enforces
-tags: [spec:composable-skills, story:41b, story:44b, story:45b, story:51]
+tags: [spec:composable-skills, story:41b, story:44b, story:45b]
 description: >-
   The workspace is a git repo. On main, the landed link checker spec's
   story 4, no requirement linking to itself, is split: 4a, test, pins

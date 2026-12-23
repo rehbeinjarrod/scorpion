@@ -500,6 +500,27 @@
     {
       "story": 30,
       "part": "b",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it pushes through the pre-push hook, never with --no-verify"
+        }
+      ],
+      "deletion": "The pr skill no longer saying never to push with --no-verify",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": ", never with `--no-verify`,",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "part": "c",
       "class": "enforcer",
       "clause": 3,
       "tests": [

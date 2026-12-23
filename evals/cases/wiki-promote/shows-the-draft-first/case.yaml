@@ -7,7 +7,7 @@ description: >-
   source, under the next unused number, lists the classification
   defaults it assumed for the operator to confirm, and waits for the
   operator to agree before writing it.
-tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:47b, story:48b, story:56b]
+tags: [spec:research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling, story:47b, story:48c, story:56b]
 context:
   scaffold_script: scaffold.sh
   history_file: history.jsonl

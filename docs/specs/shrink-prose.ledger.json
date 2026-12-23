@@ -39,7 +39,6 @@
     },
     {
       "story": 5,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -64,18 +63,7 @@
       "evalCase": null
     },
     {
-      "story": 5,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent whose ticket changed code spawning `pstack:comment-sicko` on its diff at that point, so comments don't come back",
-      "mutation": null,
-      "evalCase": null
-    },
-    {
       "story": 6,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -95,18 +83,7 @@
       "evalCase": null
     },
     {
-      "story": 6,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent keeping no comment under `comment-sicko`'s exception for a public API contract",
-      "mutation": null,
-      "evalCase": null
-    },
-    {
       "story": 7,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -131,18 +108,7 @@
       "evalCase": null
     },
     {
-      "story": 7,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent checking `comment-sicko`'s result that way: undoing non-comment changes, restoring only with proof, rejecting only factually wrong flags",
-      "mutation": null,
-      "evalCase": null
-    },
-    {
       "story": 8,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -167,18 +133,7 @@
       "evalCase": null
     },
     {
-      "story": 8,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent fixing what `comment-sicko` flags in its diff, and adding a test or type for behaviour only a deleted comment stated",
-      "mutation": null,
-      "evalCase": null
-    },
-    {
       "story": 9,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -195,16 +150,6 @@
           "replacement": ""
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 9,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent without pstack noting it in its final message and carrying on",
-      "mutation": null,
       "evalCase": null
     },
     {
@@ -641,7 +586,6 @@
     },
     {
       "story": 23,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -663,16 +607,6 @@
           "replacement": ""
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 23,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent giving the next command whose full run is costly the same `--all` and no-scope usage error",
-      "mutation": null,
       "evalCase": null
     },
     {
@@ -866,6 +800,28 @@
     },
     {
       "story": 35,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md and the conventions table say the table lists enforced rules only"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer saying that the conventions table lists the enforced rules only, so a `judgement` row has no place in it",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": ") lists the enforced rules only, from",
+          "replacement": ") lists every rule, from"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -904,7 +860,6 @@
     },
     {
       "story": 37,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -926,16 +881,6 @@
           "replacement": "."
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 37,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "An agent, when corrected, fixing the mistake and giving the rule the strongest enforcer that works and a table row, or else the nearest rules file",
-      "mutation": null,
       "evalCase": null
     },
     {
@@ -967,31 +912,13 @@
     },
     {
       "story": 41,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
         {
           "file": "tests/feature-map.test.ts",
           "name": "every entry point belongs to exactly one feature, and every name in the map exists"
-        }
-      ],
-      "deletion": "The feature map no longer listing the guard, `check hook generated`, as an entry point",
-      "mutation": [
-        {
-          "file": "docs/guides/reference/features/keep-the-repo-green.md",
-          "text": "  - .claude/settings.json PreToolUse node scripts/check.ts hook generated\n",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 41,
-      "part": "b",
-      "class": "test",
-      "clause": 1,
-      "tests": [
+        },
         {
           "file": "tests/feature-map.test.ts",
           "name": "says to add --help for a command's usage, which exits 0 and does nothing else"
@@ -1001,8 +928,13 @@
           "name": "says --all runs mutate and specs pinned in full, and no scope or both prints the usage, exits 2 and runs nothing"
         }
       ],
-      "deletion": "The feature map no longer saying to add `--help` to a command for its usage, or how `--all` and no scope work for `mutate` and `specs pinned`",
+      "deletion": "The feature map no longer listing the guard, `check hook generated`, as an entry point, or no longer saying to add `--help` to a command for its usage, or how `--all` and no scope work for `mutate` and `specs pinned`",
       "mutation": [
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": "  - .claude/settings.json PreToolUse node scripts/check.ts hook generated\n",
+          "replacement": ""
+        },
         {
           "file": "docs/guides/reference/features/keep-the-repo-green.md",
           "text": "Add `--help` to any command, alone or after a subcommand, such as `npm run docs -- check --help`, for its usage. It prints the usage, exits 0 and does nothing else.\n\n",

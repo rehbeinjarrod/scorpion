@@ -4,7 +4,7 @@
     {
       "story": 1,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/evals.test.ts",
@@ -37,7 +37,7 @@
     {
       "story": 2,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/evals.test.ts",
@@ -94,6 +94,16 @@
     {
       "story": 5,
       "part": "a",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #381 (#363, 9b28c19): the 12 trigger cases for capture, ingest and query, tagged `story:55b` and `trigger`, graded by `tool_used` on `Skill`",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "part": "b",
       "class": "test",
       "clause": 2,
       "tests": [
@@ -110,16 +120,6 @@
           "replacement": "options.noSkillArm"
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 5,
-      "part": "b",
-      "class": "done",
-      "clause": 0,
-      "tests": [],
-      "deletion": "PR #381 (#363, 9b28c19): the 12 trigger cases for capture, ingest and query, tagged `story:55b` and `trigger`, graded by `tool_used` on `Skill`",
-      "mutation": null,
       "evalCase": null
     },
     {
@@ -174,7 +174,7 @@
     {
       "story": 11,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/evals.test.ts",
@@ -679,9 +679,8 @@
     },
     {
       "story": 25,
-      "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/evals.test.ts",
@@ -690,24 +689,7 @@
         {
           "file": "tests/evals.test.ts",
           "name": "--stale runs only the stale cases, and --all every case, the canary once and first"
-        }
-      ],
-      "deletion": "`evals run` no longer running the canary first",
-      "mutation": [
-        {
-          "file": "src/evals/run.ts",
-          "text": "  for (const hashed of canaries) {",
-          "replacement": "  for (const hashed of canaries.filter(() => false)) {"
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 25,
-      "part": "b",
-      "class": "test",
-      "clause": 1,
-      "tests": [
+        },
         {
           "file": "tests/evals.test.ts",
           "name": "is committed, tagged canary with no story or spec tag, and grades Bash running the wiki's lint and writing a file"
@@ -717,8 +699,13 @@
           "name": "passes a trace in which npm run wiki -- lint printed its findings, and fails one in which npm wasn't found"
         }
       ],
-      "deletion": "The canary case no longer running `npm run wiki -- lint`, no longer graded by `file_exists` on the file it writes, or its lint grader passing a trace where lint didn't print",
+      "deletion": "`evals run` no longer running the canary first; or the canary case no longer running `npm run wiki -- lint`, no longer graded by `file_exists` on the file it writes, or its lint grader passing a trace where lint didn't print",
       "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "  for (const hashed of canaries) {",
+          "replacement": "  for (const hashed of canaries.filter(() => false)) {"
+        },
         {
           "file": "evals/cases/canary/bash-works/case.yaml",
           "text": "Run `npm run wiki -- lint` in the current folder",
@@ -1003,6 +990,28 @@
     },
     {
       "story": 36,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "an eval-only row's evalCase lists the eval cases tagged with its spec and story, or is null"
+        }
+      ],
+      "deletion": "`docs/specs/AGENTS.md` no longer saying that the case folders a row's `evalCase` lists are those carrying its spec and story tags",
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " that carry the tags `spec:<spec-slug>` and `story:<n><part>` in their `case.yaml` or `prompt.md` front matter",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -1104,6 +1113,28 @@
     },
     {
       "story": 39,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "every eval-only row of a spec that lands after Eval layer names an eval case"
+        }
+      ],
+      "deletion": "docs/specs/AGENTS.md no longer saying every `eval-only` row of a spec that lands after Eval layer names a case",
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "every `eval-only` row names a case.",
+          "replacement": "an `eval-only` row may name no case."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [

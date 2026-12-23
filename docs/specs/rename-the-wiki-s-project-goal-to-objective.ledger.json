@@ -278,6 +278,16 @@
     {
       "story": 12,
       "part": "a",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #425 (#422, 38f6e52): plugin.json's version raised from 0.1.19 to 0.2.0 with the rebuilt plugin/dist/wiki.mjs",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "part": "b",
       "class": "test",
       "clause": 2,
       "tests": [
@@ -294,16 +304,6 @@
           "replacement": "goal:typeof f==\"string\"?f:null"
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 12,
-      "part": "b",
-      "class": "done",
-      "clause": 0,
-      "tests": [],
-      "deletion": "PR #425 (#422, 38f6e52): plugin.json's version raised from 0.1.19 to 0.2.0 with the rebuilt plugin/dist/wiki.mjs",
-      "mutation": null,
       "evalCase": null
     },
     {
@@ -569,8 +569,8 @@
     },
     {
       "story": 20,
-      "class": "test",
-      "clause": 1,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
@@ -581,7 +581,7 @@
           "name": "the wiki's rules leave archiving a project whose objective is met or dropped to the operator's weekly review"
         }
       ],
-      "deletion": "The rules, the filing core the ingest and query skills call, or the lint or review skill no longer defining objective as one fixed link, or the rules no longer leaving archiving a project whose objective is met or dropped to the weekly review",
+      "deletion": "npm test passing when the wiki's rules, the filing core the ingest and query skills call, or the lint or review skill no longer define objective as one fixed link, or the rules no longer leave archiving a project whose objective is met or dropped to the weekly review",
       "mutation": [
         {
           "file": "docs/research/AGENTS.md",
@@ -767,6 +767,17 @@
     },
     {
       "story": 29,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The specs rules no longer saying a landed spec never changes, or the write-adr skill no longer saying an accepted or rejected ADR's text is permanent",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [

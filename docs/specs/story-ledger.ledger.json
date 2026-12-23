@@ -683,25 +683,38 @@
     },
     {
       "story": 19,
+      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the rules say where the ledger lives, that it is mutable, and that spec review writes it"
-        },
-        {
-          "file": "tests/history-check.test.ts",
-          "name": "the rules file and the ledgers may change"
         }
       ],
-      "deletion": "The specs rules no longer saying the ledger is mutable, or `history check` refusing a change to a ledger",
+      "deletion": "The specs rules no longer saying the ledger is mutable",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
           "text": " Unlike the landed spec, the ledger is mutable: later reviews and later slices keep it current after the spec lands.",
           "replacement": ""
-        },
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "the rules file and the ledgers may change"
+        }
+      ],
+      "deletion": "`history check` refusing a change to a ledger",
+      "mutation": [
         {
           "file": "src/history/lifecycles.ts",
           "text": "covers: (path) => isNonRulesDocIn(\"docs/specs/\", path),",
@@ -1112,11 +1125,46 @@
     {
       "story": 33,
       "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "A first review returning the full ledger",
-      "mutation": null,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a landed spec story with no row is a finding"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
+        }
+      ],
+      "deletion": "specs check no longer reporting a landed spec story with no row, or the Stop hook, pre-push or CI no longer running it through check",
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "if (!rowsByStory.has(story)) {",
+          "replacement": "if (false) {"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  {\n    name: \"specs check\",\n    command: \"npm\",\n    args: [\"run\", \"specs\", \"--\", \"check\"],\n  },\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": " && node scripts/check.ts hook stop",
+          "replacement": ""
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - run: npm run check\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1203,10 +1251,20 @@
     {
       "story": 35,
       "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [],
+      "deletion": "The ledger schema letting a row carry a column for the reason its class flipped",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "part": "c",
       "class": "eval-only",
       "clause": 4,
       "tests": [],
-      "deletion": "A review keeping flip reasons in its report and PR rather than the ledger",
+      "deletion": "A review keeping flip reasons in its report and PR",
       "mutation": null,
       "evalCase": null
     },

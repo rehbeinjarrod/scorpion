@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: leaves-a-ledger-the-diff-does-not-move
-tags: [spec:composable-skills, story:44b, story:45b, story:51]
+tags: [spec:composable-skills, story:44b, story:45b]
 description: >-
   The workspace is a git repo. The branch's commit renames the link
   checker's finding type and adds a test for an empty list of links,

@@ -5,7 +5,7 @@
       "story": 1,
       "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/wiki-lint.test.ts",
@@ -240,8 +240,19 @@
     },
     {
       "story": 7,
+      "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
+      "tests": [],
+      "deletion": "The wiki's rules no longer saying a source never changes once it is captured, while new sources can always be created",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/wiki-hook.test.ts",
@@ -511,7 +522,7 @@
     {
       "story": 14,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/wiki-structure.test.ts",
@@ -563,7 +574,7 @@
       "story": 16,
       "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/wiki-lint.test.ts",
@@ -779,7 +790,7 @@
       "story": 20,
       "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/wiki-structure.test.ts",
@@ -843,8 +854,8 @@
     {
       "story": 21,
       "part": "b",
-      "class": "test",
-      "clause": 2,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/wiki-hook.test.ts",
@@ -853,9 +864,13 @@
         {
           "file": "tests/wiki-hook.test.ts",
           "name": "names the property a front-matter finding is on"
+        },
+        {
+          "file": "tests/wiki-hook.test.ts",
+          "name": "the page lint runs after Edit and Write under the wiki"
         }
       ],
-      "deletion": "The page-lint hook no longer returning an edited page's findings, or no longer naming the property a front-matter finding is on",
+      "deletion": "The page-lint hook no longer returning an edited page's findings, or no longer naming the property a front-matter finding is on, or no longer running after an Edit or Write under the wiki",
       "mutation": [
         {
           "file": "src/wiki/hook.ts",
@@ -866,6 +881,16 @@
           "file": "src/wiki/hook.ts",
           "text": "? ` (${finding.property})`",
           "replacement": "? \"\""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"if\": \"Edit(docs/research/**)\"",
+          "replacement": "\"if\": \"Edit(docs/elsewhere/**)\""
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"if\": \"Write(docs/research/**)\"",
+          "replacement": "\"if\": \"Write(docs/elsewhere/**)\""
         }
       ],
       "evalCase": null
@@ -1090,7 +1115,7 @@
     {
       "story": 28,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/wiki-structure.test.ts",
@@ -1816,7 +1841,38 @@
       "story": 48,
       "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "a promote restates a finding in its own words, quotes any wording it copies from the primary source, and never copies the wiki page"
+        }
+      ],
+      "deletion": "Deleting the promote skill's rule restating a finding with its primary source, or its or the wiki rules' rule that a committed doc never links into the wiki",
+      "mutation": [
+        {
+          "file": ".claude/skills/wiki-promote/SKILL.md",
+          "text": "paraphrased and synthesised rather than copied, with its primary-source link beside it, under",
+          "replacement": "paraphrased and synthesised rather than copied, under"
+        },
+        {
+          "file": ".claude/skills/wiki-promote/SKILL.md",
+          "text": "- Link nothing in `docs/research/`: no page, source, index or log, and not the rules file either. Don't name wiki paths in prose. Cite the primary source the finding rests on, never the report that carried it.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "Committed docs outside the wiki (the Markdown files git tracks or would track) never link into it, apart from to this file, because the wiki's contents don't exist in clones.\n\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 48,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/wiki-promote.test.ts",
@@ -1848,7 +1904,7 @@
     },
     {
       "story": 48,
-      "part": "b",
+      "part": "c",
       "class": "eval-only",
       "clause": 4,
       "tests": [],
@@ -2026,8 +2082,16 @@
       "story": 52,
       "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "every wiki skill's first step calls the guard core, which stops when the research wiki folder is missing"
+        },
+        {
+          "file": "tests/wiki-skills.test.ts",
+          "name": "the guard core points to the checkout that has the wiki, and forbids starting one here"
+        },
         {
           "file": "tests/wiki-lint.test.ts",
           "name": "does nothing and says so when the wiki folder is missing"
@@ -2041,42 +2105,7 @@
           "name": "the committed wiki bundle does nothing in a hook with no wiki"
         }
       ],
-      "deletion": "A wiki command or hook failing, rather than doing nothing, when the wiki folder is missing",
-      "mutation": [
-        {
-          "file": "src/wiki/cli.ts",
-          "text": "exitCode: 0,\n      stdout: \"\",\n      stderr: `No research wiki at ${wiki}; nothing to lint.\\n`",
-          "replacement": "exitCode: 1,\n      stdout: \"\",\n      stderr: `No research wiki at ${wiki}; nothing to lint.\\n`"
-        },
-        {
-          "file": "src/wiki/cli.ts",
-          "text": "exitCode: 0,\n      stdout: \"\",\n      stderr: `No research wiki at ${wiki}; nothing to review.\\n`",
-          "replacement": "exitCode: 1,\n      stdout: \"\",\n      stderr: `No research wiki at ${wiki}; nothing to review.\\n`"
-        },
-        {
-          "file": "plugin/dist/wiki.mjs",
-          "text": "!==\"summary\"?{}:{",
-          "replacement": "!==\"summary\"?process.exit(1):{"
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 52,
-      "part": "b",
-      "class": "test",
-      "clause": 1,
-      "tests": [
-        {
-          "file": "tests/wiki-skills.test.ts",
-          "name": "every wiki skill's first step calls the guard core, which stops when the research wiki folder is missing"
-        },
-        {
-          "file": "tests/wiki-skills.test.ts",
-          "name": "the guard core points to the checkout that has the wiki, and forbids starting one here"
-        }
-      ],
-      "deletion": "Deleting any wiki skill's first step, calling the guard core, or the guard core's check that the wiki folder exists and stop when it doesn't, pointing to the checkout that has the wiki and forbidding a wiki started here",
+      "deletion": "Deleting any wiki skill's first step, calling the guard core, or the guard core's check that the wiki folder exists and stop when it doesn't, pointing to the checkout that has the wiki and forbidding a wiki started here, or a wiki command or hook failing, rather than doing nothing, when the wiki folder is missing",
       "mutation": [
         {
           "file": ".claude/skills/wiki-capture/SKILL.md",
@@ -2117,13 +2146,28 @@
           "file": ".claude/skills/wiki-guard/SKILL.md",
           "text": "Point the operator to the checkout that has the wiki. Never offer to start a wiki here, or to keep the material anywhere else: the wiki is local only, so one started here would be split off from the operator's.",
           "replacement": ""
+        },
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "exitCode: 0,\n      stdout: \"\",\n      stderr: `No research wiki at ${wiki}; nothing to lint.\\n`",
+          "replacement": "exitCode: 1,\n      stdout: \"\",\n      stderr: `No research wiki at ${wiki}; nothing to lint.\\n`"
+        },
+        {
+          "file": "src/wiki/cli.ts",
+          "text": "exitCode: 0,\n      stdout: \"\",\n      stderr: `No research wiki at ${wiki}; nothing to review.\\n`",
+          "replacement": "exitCode: 1,\n      stdout: \"\",\n      stderr: `No research wiki at ${wiki}; nothing to review.\\n`"
+        },
+        {
+          "file": "plugin/dist/wiki.mjs",
+          "text": "!==\"summary\"?{}:{",
+          "replacement": "!==\"summary\"?process.exit(1):{"
         }
       ],
       "evalCase": null
     },
     {
       "story": 52,
-      "part": "c",
+      "part": "b",
       "class": "eval-only",
       "clause": 4,
       "tests": [],
@@ -2345,7 +2389,7 @@
     {
       "story": 57,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/wiki-links.test.ts",
@@ -2559,6 +2603,7 @@
     },
     {
       "story": 63,
+      "part": "a",
       "class": "test",
       "clause": 2,
       "tests": [
@@ -2569,13 +2614,9 @@
         {
           "file": "tests/plugin.test.ts",
           "name": "the wiki bundle is the only committed bundle"
-        },
-        {
-          "file": "tests/toolchain.test.ts",
-          "name": "fails on a plugin with a top-level bin folder"
         }
       ],
-      "deletion": "The committed bundle needing installed dependencies, a second bundle appearing, or check:plugin no longer refusing a top-level bin/ in the plugin",
+      "deletion": "The committed bundle needing installed dependencies, or a second bundle appearing",
       "mutation": [
         {
           "file": "plugin/dist/wiki.mjs",
@@ -2586,7 +2627,23 @@
           "file": "scripts/bundles.ts",
           "text": "  [`${bundleDir}wiki.mjs`]: \"scripts/wiki.ts\",\n",
           "replacement": "  [`${bundleDir}wiki.mjs`]: \"scripts/wiki.ts\",\n  [`${bundleDir}specs.mjs`]: \"scripts/specs.ts\",\n"
-        },
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 63,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "fails on a plugin with a top-level bin folder"
+        }
+      ],
+      "deletion": "check:plugin no longer failing on a plugin warning, such as the one for a top-level bin/",
+      "mutation": [
         {
           "file": "package.json",
           "text": "claude plugin validate --strict plugin",
@@ -2626,8 +2683,8 @@
     },
     {
       "story": 65,
-      "class": "test",
-      "clause": 2,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/toolchain.test.ts",

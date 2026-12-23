@@ -426,38 +426,25 @@
     },
     {
       "story": 16,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
         {
           "file": "tests/evals.test.ts",
           "name": "is committed, tagged canary with no story or spec tag, and grades Bash running the wiki's lint and writing a file"
-        }
-      ],
-      "deletion": "The canary case no longer making one run: `runs: 1` gone from evals/cases/canary/bash-works/case.yaml",
-      "mutation": [
-        {
-          "file": "evals/cases/canary/bash-works/case.yaml",
-          "text": "runs: 1\n",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 16,
-      "part": "b",
-      "class": "test",
-      "clause": 2,
-      "tests": [
+        },
         {
           "file": "tests/evals.test.ts",
           "name": "on a failed canary, runs nothing else, records nothing and exits 1"
         }
       ],
-      "deletion": "`evals run` accepting a canary that scores below 1, or recording a canary that failed",
+      "deletion": "The canary case no longer making one run, `runs: 1` gone from evals/cases/canary/bash-works/case.yaml, or `evals run` accepting a canary that scores below 1, or recording a canary that failed",
       "mutation": [
+        {
+          "file": "evals/cases/canary/bash-works/case.yaml",
+          "text": "runs: 1\n",
+          "replacement": ""
+        },
         {
           "file": "src/evals/run.ts",
           "text": "    if (!outcome.ok || outcome.score < 1)",
@@ -713,7 +700,6 @@
     },
     {
       "story": 26,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -724,9 +710,21 @@
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the evals feature reference says a regressed case doesn't fail a run, and what does"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help that a regressed case is only reported, and what fails a run"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help that a mixed case runs 2 more times, and how the entry covers all 5"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help that a case's verdict is pass at 3 of 3 or at 4 or more of 5"
         }
       ],
-      "deletion": "The `evals` feature reference no longer stating the verdict rule or what fails a run",
+      "deletion": "The `evals` feature reference no longer stating the verdict rule or what fails a run, or `evals run --help` no longer saying a case's verdict is pass at 3 of 3 or at 4 or more of 5, that a regressed case is only reported and what fails a run, or that a mixed case runs 2 more times",
       "mutation": [
         {
           "file": "docs/guides/reference/features/evaluate-the-skills.md",
@@ -742,31 +740,7 @@
           "file": "docs/guides/reference/features/evaluate-the-skills.md",
           "text": "It exits 1 only when a case is listed to rerun or the canary failed, whatever the verdicts; 2, saying why,",
           "replacement": "It exits 2, saying why,"
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 26,
-      "part": "b",
-      "class": "test",
-      "clause": 1,
-      "tests": [
-        {
-          "file": "tests/evals.test.ts",
-          "name": "says in its help that a regressed case is only reported, and what fails a run"
         },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "says in its help that a mixed case runs 2 more times, and how the entry covers all 5"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "says in its help that a case's verdict is pass at 3 of 3 or at 4 or more of 5"
-        }
-      ],
-      "deletion": "`evals run --help` no longer saying a case's verdict is pass at 3 of 3 or at 4 or more of 5, that a regressed case is only reported and what fails a run, or that a mixed case runs 2 more times",
-      "mutation": [
         {
           "file": "src/evals/cli.ts",
           "text": "          A regressed case, one with a verdict of fail, is listed under\n          regressed and doesn't fail the run; on GitHub Actions it also\n",
