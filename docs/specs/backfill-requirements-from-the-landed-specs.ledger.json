@@ -1667,9 +1667,13 @@
         {
           "file": "tests/conventions.test.ts",
           "name": "every row names an enforcer and tests that exist"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "the rules Backfill requirements gave an enforcer each have a row naming it"
         }
       ],
-      "deletion": "A conventions-table row for one of this spec's enforcers no longer naming its enforcer or a test that exists",
+      "deletion": "A conventions-table row for one of this spec's enforcers missing, or no longer naming its enforcer or a test that exists",
       "mutation": [
         {
           "file": "docs/agents/conventions.md",
@@ -1680,6 +1684,21 @@
           "file": "docs/agents/conventions.md",
           "text": "`reports a cycle in depends-on, including a requirement that depends on itself` |",
           "replacement": "`reports a cycle in depends-on` |"
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| A requirement's `depends-on` forms no cycle | `npm run docs -- check` | `tests/docs-check.test.ts` `reports a cycle in depends-on, including a requirement that depends on itself` |\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| Approving a requirement or business rule changes only its `status` | `npm run history -- check` | `tests/history-check.test.ts` `approving a draft record may change nothing but its status line`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| A requirement's `depends-on` forms no cycle | `npm run docs -- check` |",
+          "replacement": "| A requirement's `depends-on` forms no cycle | `npm run history -- check` |"
         }
       ],
       "evalCase": null

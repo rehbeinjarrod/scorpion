@@ -124,6 +124,39 @@ describe("specs closure", () => {
     assert.equal(result.exitCode, 0);
   });
 
+  test("reports a closure branch that lands no spec in docs/specs/", async () => {
+    const { "docs/specs/thing.md": _, ...landsNoSpec } = landing;
+    const changes: [string, Record<string, string>][] = [
+      ["nothing changed", {}],
+      ["only its ledger and an ADR", landsNoSpec],
+      [
+        "a new ledger beside no spec",
+        { "docs/specs/other.ledger.json": ledgerText(oldLedger) },
+      ],
+      [
+        "a doc in a folder under docs/specs/",
+        { ...landsNoSpec, "docs/specs/notes/thing.md": "spec\n" },
+      ],
+    ];
+    for (const [change, files] of changes) {
+      const cwd = await closureRepo(files);
+      const result = await closure(cwd, "--base", "main");
+      assert.equal(result.exitCode, 1, change);
+      assert.deepEqual(
+        result.findings.filter((f) => f.rule === "closure-no-spec"),
+        [
+          {
+            rule: "closure-no-spec",
+            file: "docs/specs/",
+            message:
+              "A closure lands its spec as a new file, docs/specs/<slug>.md; this branch adds none since its merge base with main.",
+          },
+        ],
+        change,
+      );
+    }
+  });
+
   test("reports a changed requirement, a research-wiki file and a source file", async () => {
     const cwd = await closureRepo({
       ...landing,
@@ -158,7 +191,7 @@ describe("specs closure", () => {
   });
 
   test("reports a file moved into an allowed folder from outside", async () => {
-    const cwd = await closureRepo({});
+    const cwd = await closureRepo(landing);
     git(cwd, "mv", "src/thing.ts", "docs/specs/thing.ts");
     git(cwd, "commit", "--quiet", "-m", "move");
     const result = await closure(cwd, "--base", "main");
@@ -169,7 +202,10 @@ describe("specs closure", () => {
   });
 
   test("a folder whose name only starts like an allowed one is not allowed", async () => {
-    const cwd = await closureRepo({ "docs/specs-old/x.md": "x\n" });
+    const cwd = await closureRepo({
+      ...landing,
+      "docs/specs-old/x.md": "x\n",
+    });
     const result = await closure(cwd, "--base", "main");
     assert.deepEqual(
       result.findings.map((f) => f.file),

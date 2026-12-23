@@ -53,7 +53,12 @@ type SupersedesFinding = WholeFileFinding<
 >;
 
 type ClosureFinding =
-  | WholeFileFinding<"closure-path" | "closure-landed-spec" | "closure-ledger">
+  | WholeFileFinding<
+      | "closure-no-spec"
+      | "closure-path"
+      | "closure-landed-spec"
+      | "closure-ledger"
+    >
   | {
       rule: "closure-ledger-row";
       file: string;

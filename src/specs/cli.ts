@@ -72,7 +72,8 @@ Commands:
                         ledger or --all, and takes only one. Not a step of
                         check: the weekly workflow runs it with --all.
   closure --base <ref>  Check a closure branch: diff HEAD against its merge
-                        base with <ref> and report each changed path
+                        base with <ref> and report a branch that adds
+                        no spec to docs/specs/, each changed path
                         outside ${closureFolders.join(" and ")}, each
                         changed or deleted file already in docs/specs/ but
                         a ledger, such as a landed spec, and each change to

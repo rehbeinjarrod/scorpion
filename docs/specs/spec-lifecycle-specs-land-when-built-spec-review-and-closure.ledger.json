@@ -32,9 +32,39 @@
       "part": "b",
       "class": "enforcer",
       "clause": 3,
-      "tests": [],
-      "deletion": "A closure that lands no spec under docs/specs/ passing the checks",
-      "mutation": null,
+      "tests": [
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "reports a closure branch that lands no spec in docs/specs/"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "runs specs closure against origin/main only on a close-spec- branch, with full history"
+        }
+      ],
+      "deletion": "A closure PR that lands no spec under docs/specs/ passing the checks, or CI no longer running specs closure on closure branches",
+      "mutation": [
+        {
+          "file": "src/specs/closure.ts",
+          "text": "    ...missingSpec(closure),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[...added].some(isSpec)",
+          "replacement": "added.size > 0"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "`${posix.dirname(path)}/` === specsFolder",
+          "replacement": "path.startsWith(specsFolder)"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - if: startsWith(github.head_ref, 'close-spec-')\n        run: npm run specs -- closure --base origin/main\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1740,9 +1770,17 @@
         {
           "file": "tests/check.test.ts",
           "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "reports a closure branch that lands no spec in docs/specs/"
+        },
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "runs specs closure against origin/main only on a close-spec- branch, with full history"
         }
       ],
-      "deletion": "docs check no longer reporting a landed spec whose front matter breaks the spec schema, specs check no longer reporting one not named after its title, or the Stop hook, pre-push or CI no longer running check",
+      "deletion": "specs closure no longer reporting a closure that lands no spec under docs/specs/, or CI no longer running it on closure branches; docs check no longer reporting a landed spec whose front matter breaks the spec schema, specs check no longer reporting one not named after its title, or the Stop hook, pre-push or CI no longer running check",
       "mutation": [
         {
           "file": "src/docs/front-matter.ts",
@@ -1767,6 +1805,16 @@
         {
           "file": ".github/workflows/ci.yml",
           "text": "      - run: npm run check\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "    ...missingSpec(closure),\n",
+          "replacement": ""
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "      - if: startsWith(github.head_ref, 'close-spec-')\n        run: npm run specs -- closure --base origin/main\n",
           "replacement": ""
         }
       ],

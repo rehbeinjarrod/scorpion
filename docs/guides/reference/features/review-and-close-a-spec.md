@@ -68,7 +68,7 @@ The checks behind it also run alone:
 
 - `npm run specs -- check` checks every ledger against its spec and the tests it names. [Keep the repo green](keep-the-repo-green.md) runs it too.
 - `npm run specs -- pinned <ledger>` breaks the code as each row describes, in a throwaway clone, and checks that the row's tests notice. `npm run specs -- pinned --all` does it for every ledger, as the weekly workflow in GitHub Actions does. With neither a ledger nor `--all`, or with both, it prints its usage, exits 2 and runs nothing.
-- `npm run specs -- closure --base <ref>` checks that a closure branch changes only specs and ADRs, changes no landed spec, and changes another spec's ledger only by marking rows superseded. CI runs it on closure PRs.
+- `npm run specs -- closure --base <ref>` checks that a closure branch lands a spec, changes only specs and ADRs, changes no landed spec, and changes another spec's ledger only by marking rows superseded. CI runs it on closure PRs.
 - `npm run specs -- touched --base <ref>` lists, as JSON `touched`, each landed ledger whose rows may need review again: those the diff from the merge base changes, and those with a row naming a test file or mutation file it changes. It exits 0 whether or not it lists any, and 2 on bad usage or an unknown ref. It is not a step of `npm run check`.
 
 ## What you should see
