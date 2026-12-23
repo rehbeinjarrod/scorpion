@@ -1692,17 +1692,7 @@
         },
         {
           "file": "docs/agents/conventions.md",
-          "text": "| Open a requirement with the requirement front matter, and a business rule with the business-rule front matter, which has no classification | `npm run docs -- check` | `tests/docs-check.test.ts` `passes a valid requirement and business rule, each with every optional field, and leaves out the rules file`<br>`tests/docs-check.test.ts` `reports a requirement that breaks the requirement schema, naming each property at fault`<br>`tests/docs-check.test.ts` `reports a business rule that breaks the business-rule schema, or carries a classification` |\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/agents/conventions.md",
           "text": "| Approving a requirement or business rule changes only its `status` | `npm run history -- check` | `tests/history-check.test.ts` `approving a draft record may change nothing but its status line`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/agents/conventions.md",
-          "text": "| A landed spec never changes, except for a link's target, a `requirements:` list that only grows, a `Supersedes` section that grows only by lines matching a `supersededBy` at the merge base, and deleting the sentence \"It names no requirements.\" | `npm run history -- check` | `tests/history-check.test.ts` `editing a landed spec is a finding`<br>`tests/history-check.test.ts` `a landed spec may gain a Supersedes section, or lines in one, that match a supersededBy at the merge base`<br>`tests/history-check.test.ts` `a Supersedes line that matches no supersededBy at the merge base is a finding`<br>`tests/history-check.test.ts` `a supersededBy added on the branch doesn't let a landed spec claim it`<br>`tests/history-check.test.ts` `a Supersedes section may only grow by whole lines, where it is`<br>`tests/history-check.test.ts` `a ledger at the merge base that can't be read is skipped, and any other may hold the match`<br>`tests/history-check.test.ts` `a landed spec with no issue in its front matter can't claim a Supersedes line`<br>`tests/history-check.test.ts` `a Supersedes section that holds more than lines may stay as it is while the spec gains requirements`<br>`tests/history-check.test.ts` `a landed spec may gain requirements and delete the sentence saying it names none`<br>`tests/history-check.test.ts` `a landed spec's requirements list may only grow`<br>`tests/history-check.test.ts` `any other change to a landed spec gaining requirements is a finding`<br>`tests/history-check.test.ts` `deleting or renaming a landed spec is a finding`<br>`tests/history-check.test.ts` `runs history check against origin/main on pull requests only, with full history` |\n",
           "replacement": ""
         },
         {
