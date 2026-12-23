@@ -547,6 +547,16 @@ describe("committed docs", () => {
     assert.match(rules, /no build step starts a wiki operation/i);
   });
 
+  test("the wiki's rules say a source never changes once it is captured, while new sources can always be created", () => {
+    const sources = markdownSection(
+      readFileSync(join(repoRoot, "docs/research/AGENTS.md"), "utf8"),
+      "## Sources",
+    );
+
+    assert.match(sources, /^Never change a source once it is captured\./m);
+    assert.match(sources, /\bNew sources can always be created\./);
+  });
+
   const objectiveDefinitions: [path: string, find: (text: string) => string][] =
     [
       ["docs/research/AGENTS.md", (text) => sectionOf(text, "### Objectives")],

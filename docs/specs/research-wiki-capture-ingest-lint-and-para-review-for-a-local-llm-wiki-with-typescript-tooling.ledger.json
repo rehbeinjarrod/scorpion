@@ -243,9 +243,25 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the wiki's rules say a source never changes once it is captured, while new sources can always be created"
+        }
+      ],
       "deletion": "The wiki's rules no longer saying a source never changes once it is captured, while new sources can always be created",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "Never change a source once it is captured. ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/research/AGENTS.md",
+          "text": "New sources can always be created. ",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1846,6 +1862,14 @@
         {
           "file": "tests/wiki-promote-skill.test.ts",
           "name": "a promote restates a finding in its own words, quotes any wording it copies from the primary source, and never copies the wiki page"
+        },
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "a promoted doc links nothing in the wiki, and cites the primary source rather than the report"
+        },
+        {
+          "file": "tests/wiki-promote-skill.test.ts",
+          "name": "the wiki rules say committed docs outside the wiki never link into it"
         }
       ],
       "deletion": "Deleting the promote skill's rule restating a finding with its primary source, or its or the wiki rules' rule that a committed doc never links into the wiki",
