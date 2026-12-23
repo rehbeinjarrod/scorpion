@@ -69,6 +69,21 @@ pattern: |-
       \},
       \{
         "story": 4,
+        "part": "a",
+        "class": "test",
+        "clause": 1,
+        "tests": \[\],
+        "deletion": "The rules for writing requirements no longer saying never to link a requirement to itself",
+        "mutation": null,
+        "evalCase": null,
+        "supersededBy": \{
+          "issue": "https://github\.com/rehbeinjarrod/scorpion/issues/9",
+          "story": 1
+        \}
+      \},
+      \{
+        "story": 4,
+        "part": "b",
         "class": "eval-only",
         "clause": 4,
         "tests": \[\],

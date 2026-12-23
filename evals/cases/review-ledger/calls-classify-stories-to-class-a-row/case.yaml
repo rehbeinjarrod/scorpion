@@ -2,7 +2,7 @@ schema_version: "1.1"
 name: calls-classify-stories-to-class-a-row
 description: >-
   Routing case. The workspace is a git repo. On main, the landed link
-  checker spec's story 4 is eval-only; the branch's commit makes the link
+  checker spec's story 4b is eval-only; the branch's commit makes the link
   checker report a self-link, with a test. Asked to review the ledger
   against main, review-ledger calls the classify-stories core through
   the Skill tool to class the rows again.

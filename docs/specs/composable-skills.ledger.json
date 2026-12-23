@@ -84,7 +84,7 @@
     {
       "story": 3,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/evals.test.ts",
@@ -326,8 +326,8 @@
     },
     {
       "story": 12,
-      "class": "enforcer",
-      "clause": 3,
+      "class": "test",
+      "clause": 1,
       "tests": [
         {
           "file": "tests/evals.test.ts",
@@ -402,9 +402,8 @@
     },
     {
       "story": 16,
-      "part": "a",
-      "class": "enforcer",
-      "clause": 3,
+      "class": "test",
+      "clause": 1,
       "tests": [
         {
           "file": "tests/evals.test.ts",
@@ -423,7 +422,7 @@
           "name": "write-requirement is a core: model-invocable and hidden from the operator's menu"
         }
       ],
-      "deletion": "A core skill's SKILL.md no longer setting `user-invocable: false`, so the core shows in the operator's menu",
+      "deletion": "A core skill's SKILL.md no longer setting `user-invocable: false`, so the core shows in the operator's menu, or setting `disable-model-invocation: true`, blocking the orchestrator's call",
       "mutation": [
         {
           "file": ".claude/skills/write-adr/SKILL.md",
@@ -464,27 +463,7 @@
           "file": "src/evals/check.ts",
           "text": "    if (fields[\"user-invocable\"] !== false)\n",
           "replacement": "    if (false)\n"
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 16,
-      "part": "b",
-      "class": "enforcer",
-      "clause": 3,
-      "tests": [
-        {
-          "file": "tests/evals.test.ts",
-          "name": "passes this repo"
         },
-        {
-          "file": "tests/wiki-promote-skill.test.ts",
-          "name": "write-adr is a core: model-invocable and hidden from the operator's menu"
-        }
-      ],
-      "deletion": "A core skill setting `disable-model-invocation: true`, blocking the orchestrator's call",
-      "mutation": [
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
           "text": "user-invocable: false\n",
@@ -1355,7 +1334,7 @@
     {
       "story": 52,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/specs-check.test.ts",
@@ -1563,9 +1542,8 @@
     },
     {
       "story": 60,
-      "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/specs-check.test.ts",
@@ -1574,9 +1552,13 @@
         {
           "file": "tests/specs-check.test.ts",
           "name": "a line that doesn't read link, story and by story, in that form, is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "the spec template's Supersedes line, filled in, lists the row it supersedes"
         }
       ],
-      "deletion": "`specs check` no longer reading a spec's `## Supersedes` section after User Stories, or passing a line not in the form `- [<spec title>](<issue URL>) story n[, part a]: by story m[, part b]`",
+      "deletion": "`specs check` no longer reading a spec's `## Supersedes` section after User Stories, or passing a line not in the form `- [<spec title>](<issue URL>) story n[, part a]: by story m[, part b]`, or the spec template losing its `## Supersedes` heading",
       "mutation": [
         {
           "file": "src/markdown/supersedes.ts",
@@ -1587,23 +1569,7 @@
           "file": "src/specs/check.ts",
           "text": "    if (!claim) {\n      findings.push({",
           "replacement": "    if (!claim) {\n      void ({"
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 60,
-      "part": "b",
-      "class": "test",
-      "clause": 1,
-      "tests": [
-        {
-          "file": "tests/specs-check.test.ts",
-          "name": "the spec template's Supersedes line, filled in, lists the row it supersedes"
-        }
-      ],
-      "deletion": "The spec template losing its `## Supersedes` heading",
-      "mutation": [
+        },
         {
           "file": "docs/templates/docs/spec.md",
           "text": "## Supersedes\n\n",

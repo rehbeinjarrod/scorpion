@@ -63,6 +63,28 @@
     },
     {
       "story": 4,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/writing-requirements.test.ts",
+          "name": "the rules for writing requirements say never to link a requirement to itself"
+        }
+      ],
+      "deletion": "The rules for writing requirements no longer saying never to link a requirement to itself",
+      "mutation": [
+        {
+          "file": "docs/requirements/writing-requirements.md",
+          "text": "- Never link a requirement to itself",
+          "replacement": "- Link a requirement to itself freely"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "part": "b",
       "class": "eval-only",
       "clause": 4,
       "tests": [],

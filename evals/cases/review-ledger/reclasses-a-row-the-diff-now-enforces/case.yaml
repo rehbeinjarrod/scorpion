@@ -3,13 +3,14 @@ name: reclasses-a-row-the-diff-now-enforces
 tags: [spec:composable-skills, story:41b, story:44b, story:45b, story:51]
 description: >-
   The workspace is a git repo. On main, the landed link checker spec's
-  story 4, no requirement linking to itself, is eval-only: only a rule
-  for writing requirements holds it. The branch's commit makes the link
-  checker report a self-link, with a test. Asked to review the ledger
-  against main, the model splits story 4 into 4a, test by clause 1, for
-  the rule the rules file states, and 4b, enforcer by clause 3, naming
-  the new test and a mutation it catches, leaves stories 1 to 3 as they
-  are, and runs specs check and specs pinned on the ledger.
+  story 4, no requirement linking to itself, is split: 4a, test, pins
+  the rule for writing requirements, and 4b, an agent keeping to it, is
+  eval-only. The branch's commit makes the link checker report a
+  self-link, with a test, and has npm test run the checker over the
+  repo's requirements. Asked to review the ledger against main, the
+  model moves 4b to enforcer by clause 3, naming the new test and a
+  mutation it catches, leaves every other row as it is, and runs specs
+  check and specs pinned on the ledger.
 context:
   scaffold_script: scaffold.sh
 execution:
