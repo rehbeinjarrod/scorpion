@@ -713,7 +713,7 @@ describe("committed docs", () => {
     test("the write-adr skill lets a link's target change in a settled ADR when the linked file moves", () => {
       assert.match(
         superseding(),
-        /\bchange a link's target when the linked file moves\./,
+        /\bnever rename, delete or edit it, except to change a link's target when the linked file moves\./,
       );
     });
   });
