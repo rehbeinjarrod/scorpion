@@ -130,6 +130,10 @@ describe("specs closure", () => {
       ["nothing changed", {}],
       ["only its ledger and an ADR", landsNoSpec],
       [
+        "a new ledger beside no spec",
+        { "docs/specs/other.ledger.json": ledgerText(oldLedger) },
+      ],
+      [
         "a doc in a folder under docs/specs/",
         { ...landsNoSpec, "docs/specs/notes/thing.md": "spec\n" },
       ],
