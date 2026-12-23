@@ -493,6 +493,16 @@ describe("committed docs", () => {
     );
   });
 
+  test("the root AGENTS.md says to list every entry point in the front matter of exactly one feature's file", () => {
+    assert.match(
+      markdownSection(
+        readFileSync(join(repoRoot, "AGENTS.md"), "utf8"),
+        "## Docs",
+      ),
+      /^- List every entry point in the front matter of exactly one file in `docs\/guides\/reference\/features\/`/m,
+    );
+  });
+
   test("the root AGENTS.md links the conventions table", () => {
     const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
 
@@ -661,10 +671,49 @@ describe("committed docs", () => {
       );
     });
 
+    test("the ADR rules say accepting an ADR sets its status and spec in one edit, and changes no other line of it", () => {
+      assert.match(
+        adrsAndSpecs(),
+        /^- An ADR is accepted only in its spec's closure PR, which sets `status: accepted` and points `spec` at the landed spec in the same edit, and changes no other line of it\./m,
+      );
+    });
+
     test("the ADR rules say an ADR is rejected only while proposed, and an accepted one dropped only by superseding it", () => {
       assert.match(
         adrsAndSpecs(),
         /^- An ADR can be rejected only while it is proposed, and only the operator moves it to `rejected`;.* An accepted ADR is dropped only by superseding it\.$/m,
+      );
+    });
+  });
+
+  describe("the write-adr skill's rules for a settled ADR", () => {
+    const superseding = () =>
+      markdownSection(
+        readFileSync(
+          join(repoRoot, ".claude/skills/write-adr/SKILL.md"),
+          "utf8",
+        ),
+        "## Superseding one",
+      );
+
+    test("the write-adr skill says superseding an ADR changes only the old one's status line", () => {
+      assert.match(
+        superseding(),
+        /When a new ADR replaces an accepted one, change only the old one's `status` line, to `superseded by ADR-NNNN`\./,
+      );
+    });
+
+    test("the write-adr skill says a settled ADR's number and text are permanent, so it is never renamed, deleted or edited", () => {
+      assert.match(
+        superseding(),
+        /^Once accepted or rejected, an ADR's number and text are permanent: never rename, delete or edit it\b/m,
+      );
+    });
+
+    test("the write-adr skill lets a link's target change in a settled ADR when the linked file moves", () => {
+      assert.match(
+        superseding(),
+        /\bchange a link's target when the linked file moves\./,
       );
     });
   });
@@ -988,6 +1037,13 @@ describe("committed docs", () => {
       assert.match(
         where(),
         /^- A landed spec never changes, except for [^.]*, a `requirements:` list that only grows, [^.]*, and deleting the sentence "It names no requirements\."\./m,
+      );
+    });
+
+    test("the specs rules let a link's target change in a landed spec when the linked file moves", () => {
+      assert.match(
+        where(),
+        /^- A landed spec never changes, except for [^.]*\ba link's target when the linked file moves\b/m,
       );
     });
 

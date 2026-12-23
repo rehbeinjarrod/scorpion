@@ -99,6 +99,55 @@ describe("the conventions table", () => {
     assert.deepEqual(problems, []);
   });
 
+  test("the rules Verify the tests gave an enforcer each have a row naming it", () => {
+    const rows = readFileSync(
+      join(repoRoot, "docs/agents/conventions.md"),
+      "utf8",
+    )
+      .split("\n")
+      .map((line) => line.split(" | "));
+    const enforcers = {
+      "A row that names tests has mutations, and no other row does":
+        "`npm run specs -- check`",
+      "A mutation's text appears exactly once in its file":
+        "`npm run specs -- check`",
+      "A row's named tests catch each of its mutations, and each test at least one":
+        "`npm run specs -- pinned`",
+      "Bump the plugin's `version` in any PR that changes shipped content":
+        "`npm run history -- check`",
+      "An accepted, rejected or superseded ADR is never renamed, deleted or edited, except for a link's target":
+        "`npm run history -- check`",
+      "Superseding an ADR changes only its `status` line":
+        "`npm run history -- check`",
+      "A new ADR starts as `proposed`": "`npm run history -- check`",
+      "Accepting an ADR changes only its `status` and `spec` lines":
+        "`npm run history -- check`",
+      "An ADR is rejected only while it is proposed, and an accepted one dropped only by superseding it":
+        "`npm run history -- check`",
+      "A promoted ADR starts as `proposed`": "`npm run history -- check`",
+      "A landed spec never changes, except for a link's target":
+        "`npm run history -- check`",
+      "Keep the mutation score of the whole scope at or above its floor":
+        "`npm run mutate -- --all`",
+      "The weekly workflow runs `mutate` and `specs pinned` with `--all`, and runs on no pull request or push":
+        "`npm test`",
+      "Open a feature's file with the feature front matter: its entry points and the tests that pin it":
+        "`npm run docs -- check`",
+      "List every entry point under exactly one feature": "`npm test`",
+      "A feature's file names only entry points and tests that exist":
+        "`npm test`",
+      "A feature's file that names another feature's entry point links to that feature":
+        "`npm test`",
+      "A feature's file says what the user gets, how they use it and what they should see, under those headings":
+        "`npm test`",
+    };
+    for (const [rule, enforcer] of Object.entries(enforcers)) {
+      const row = rows.find(([cell]) => cell?.startsWith(`| ${rule}`));
+      assert.ok(row, `no row for: ${rule}`);
+      assert.equal(row[1], enforcer, rule);
+    }
+  });
+
   test("the rows on a project's objective name objective, not goal", () => {
     const table = readFileSync(
       join(repoRoot, "docs/agents/conventions.md"),
