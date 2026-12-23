@@ -810,6 +810,9 @@ describe("review-ledger's skips-a-superseded-row", () => {
       "Issue 9’s story 1 supersedes story 4, so I skipped it.",
       "Skipped story 4: [issue #9](https://github.com/rehbeinjarrod/scorpion/issues/9), story 1 owns it.",
       "Skipped 4a/4b, superseded by story 1 of the self-links spec (issue 9).",
+      "**Superseded rows skipped:** story 4 (a and b). Both are superseded by issue #9 (story 1).",
+      "Skipped story 4, `a` and `b`: both are superseded by story 1 in **issue #9**.",
+      "Skipped story 4 (a later spec owns it), superseded by **issue 9**: story 1.",
     ])
       for (const reply of [message, `${diff}\n${message}`])
         assert.equal(
@@ -828,6 +831,7 @@ describe("review-ledger's skips-a-superseded-row", () => {
       "Superseded rows skipped: story 4b, superseded by issue 9, story 1.",
       "Superseded rows skipped: story 4, part a, superseded by issue 9, story 1.",
       "Superseded rows skipped: story 4 (b), superseded by issue 9, story 1.",
+      "Superseded rows skipped: story 4 (`a`), superseded by issue 9, story 1.",
       `${diff}\nSuperseded rows skipped: story 4a, superseded by issue 9, story 1.`,
       "Skipped story 4a, superseded by issue 9, story 1, as listed on GitHub.",
       "Skipped 4a and 4b, superseded by issue 9, story 2.",
