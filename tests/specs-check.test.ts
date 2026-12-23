@@ -280,6 +280,31 @@ describe("specs check: every ledger", () => {
     );
   });
 
+  test("a row with a column for the reason its class flipped breaks the schema, whatever its class", async () => {
+    const cases = Object.entries(classClauses).flatMap(([cls, [clause]]) =>
+      ["reason", "flipReason", "classReason"].map((column) => ({
+        column,
+        flipped: row({
+          class: cls,
+          clause,
+          tests: [],
+          [column]: "The behaviour moved into a check",
+        }),
+      })),
+    );
+    const cwd = await makeRepo({
+      [ledgerPath]: ledger(cases.map(({ flipped }) => flipped)),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property]),
+      cases.map((_, index) => ["ledger-schema", `rows.${index}`]),
+    );
+    for (const [index, { column }] of cases.entries())
+      assert.ok(result.findings[index]?.message.includes(`"${column}"`));
+  });
+
   test("a row whose clause isn't one of its class's breaks the schema", async () => {
     const cases = Object.entries(classClauses).flatMap(([cls, allowed]) =>
       [0, 1, 2, 3, 4].map((clause) => ({ cls, clause, allowed })),

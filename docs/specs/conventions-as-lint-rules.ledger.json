@@ -1415,9 +1415,30 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says the conventions table lists each rule with the enforcer that holds it and the tests that prove it"
+        }
+      ],
       "deletion": "AGENTS.md no longer saying that the conventions table lists each rule with the enforcer that holds it and the tests that prove it",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": ", each with the enforcer that holds it and the tests that prove it",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "the enforcer that holds it and the tests that prove it",
+          "replacement": "the tests that prove it"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "the enforcer that holds it and the tests that prove it",
+          "replacement": "the enforcer that holds it"
+        }
+      ],
       "evalCase": null
     },
     {

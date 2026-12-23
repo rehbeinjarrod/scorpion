@@ -1253,9 +1253,25 @@
       "part": "b",
       "class": "enforcer",
       "clause": 3,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a row with a column for the reason its class flipped breaks the schema, whatever its class"
+        }
+      ],
       "deletion": "The ledger schema letting a row carry a column for the reason its class flipped",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "const rowColumns = {\n",
+          "replacement": "const rowColumns = {\n  reason: z.string().optional(),\n"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "    class: z.literal(\"eval-only\"),\n",
+          "replacement": "    class: z.literal(\"eval-only\"),\n    flipReason: z.string().optional(),\n"
+        }
+      ],
       "evalCase": null
     },
     {

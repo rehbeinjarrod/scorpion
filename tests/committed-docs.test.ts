@@ -536,6 +536,15 @@ describe("committed docs", () => {
     );
   });
 
+  test("the root AGENTS.md says the conventions table lists each rule with the enforcer that holds it and the tests that prove it", () => {
+    const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
+
+    assert.match(
+      markdownSection(agents, "## Conventions"),
+      /^\[The conventions table\]\(docs\/agents\/conventions\.md\) lists [^.]*\beach with the enforcer that holds it and the tests that prove it\./m,
+    );
+  });
+
   test("the root AGENTS.md says to fix a correction and give its rule an enforcer and a table row, or else the nearest rules file", () => {
     const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
 

@@ -45,6 +45,22 @@ function titlesIn(file: string): Set<string> {
     : new Set<string>();
 }
 
+function assertRowsNaming(rulesByEnforcer: Record<string, string[]>): void {
+  const rows = readFileSync(
+    join(repoRoot, "docs/agents/conventions.md"),
+    "utf8",
+  )
+    .split("\n")
+    .map((line) => line.split(" | "));
+  for (const [enforcer, rules] of Object.entries(rulesByEnforcer)) {
+    for (const rule of rules) {
+      const row = rows.find(([cell]) => cell?.startsWith(`| ${rule}`));
+      assert.ok(row, `no row for: ${rule}`);
+      assert.equal(row[1], enforcer, rule);
+    }
+  }
+}
+
 const header = ["Rule", "Enforcer", "Test"];
 
 function checkConventions(text: string): { rows: number; problems: string[] } {
@@ -100,13 +116,7 @@ describe("the conventions table", () => {
   });
 
   test("the rules Verify the tests gave an enforcer each have a row naming it", () => {
-    const rows = readFileSync(
-      join(repoRoot, "docs/agents/conventions.md"),
-      "utf8",
-    )
-      .split("\n")
-      .map((line) => line.split(" | "));
-    const rulesByEnforcer = {
+    assertRowsNaming({
       "`npm run specs -- check`": [
         "A row that names tests has mutations, and no other row does",
         "A mutation's text appears exactly once in its file",
@@ -137,14 +147,36 @@ describe("the conventions table", () => {
       "`npm run docs -- check`": [
         "Open a feature's file with the feature front matter: its entry points and the tests that pin it",
       ],
-    };
-    for (const [enforcer, rules] of Object.entries(rulesByEnforcer)) {
-      for (const rule of rules) {
-        const row = rows.find(([cell]) => cell?.startsWith(`| ${rule}`));
-        assert.ok(row, `no row for: ${rule}`);
-        assert.equal(row[1], enforcer, rule);
-      }
-    }
+    });
+  });
+
+  test("the rules Backfill requirements gave an enforcer each have a row naming it", () => {
+    assertRowsNaming({
+      "`npm run docs -- check`": [
+        "Open a requirement with the requirement front matter, and a business rule with the business-rule front matter",
+        "A requirement has a `category` exactly when at `solution` or `transition` level, and a `quality` exactly when non-functional",
+        "A requirement or business rule has `superseded-by` exactly when it is superseded",
+        "Name a requirement or business rule `NNNN-<slug>.md`, with `REQ-NNNN` or `BR-NNNN` as its `id`",
+        "A requirement's `derives-from` links to requirements or ADRs, its `depends-on` to requirements and its `rules` to business rules",
+        "A record's `superseded-by` names another record of the same kind",
+        "A requirement's `depends-on` forms no cycle",
+        "A constraint names its source",
+        "A requirement or business rule never names a spec",
+        "A landed spec names at least one requirement",
+      ],
+      "`npm run history -- check`": [
+        "A new requirement or business rule starts as `draft`, and a settled one is never renamed or deleted",
+        "A draft requirement or business rule changes freely, and may be deleted or retired",
+        "Approving a requirement or business rule changes only its `status`",
+        "An approved requirement changes only its `priority`, `category`, `quality` and `depends-on`, and link targets; an approved business rule only link targets",
+        "Superseding an approved record changes only its `status` and adds `superseded-by`; retiring one changes only its `status`",
+        "A superseded or retired record changes only link targets",
+        "A landed spec never changes, except for a link's target, a `requirements:` list that only grows",
+      ],
+      "`npm run specs -- check`": [
+        "A superseded row's `supersededBy` names a GitHub issue URL and a story, and the row names no tests and has no mutation or eval case",
+      ],
+    });
   });
 
   test("the rows on a project's objective name objective, not goal", () => {

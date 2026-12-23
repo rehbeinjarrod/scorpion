@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { branchChanges, fileAt } from "../git/changes.ts";
 import type { RepoPath } from "../git/repo-path.ts";
@@ -55,7 +56,21 @@ export async function checkClosure(
     since: `since its merge base with ${base}`,
     added: addedPaths(changes),
   };
-  return changes.flatMap((change) => judge(change, closure));
+  return [
+    ...missingSpec(closure),
+    ...changes.flatMap((change) => judge(change, closure)),
+  ];
+}
+
+function missingSpec({ since, added }: Closure): Finding[] {
+  if ([...added].some(isSpec)) return [];
+  return [
+    {
+      rule: "closure-no-spec",
+      file: specsFolder,
+      message: `A closure lands its spec as a new file, ${specsFolder}<slug>.md; this branch adds none ${since}.`,
+    },
+  ];
 }
 
 function judge(change: Change, closure: Closure): Finding[] {
@@ -89,6 +104,10 @@ function judge(change: Change, closure: Closure): Finding[] {
 }
 
 const specsFolder = "docs/specs/";
+
+function isSpec(path: string): boolean {
+  return `${posix.dirname(path)}/` === specsFolder && path.endsWith(".md");
+}
 
 function isLedger(path: RepoPath): boolean {
   return path.startsWith(specsFolder) && path.endsWith(ledgerSuffix);

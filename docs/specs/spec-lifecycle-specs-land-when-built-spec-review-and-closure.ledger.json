@@ -32,9 +32,30 @@
       "part": "b",
       "class": "enforcer",
       "clause": 3,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/specs-closure.test.ts",
+          "name": "reports a closure branch that lands no spec in docs/specs/"
+        }
+      ],
       "deletion": "A closure that lands no spec under docs/specs/ passing the checks",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "src/specs/closure.ts",
+          "text": "    ...missingSpec(closure),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "[...added].some(isSpec)",
+          "replacement": "added.size > 0"
+        },
+        {
+          "file": "src/specs/closure.ts",
+          "text": "`${posix.dirname(path)}/` === specsFolder",
+          "replacement": "path.startsWith(specsFolder)"
+        }
+      ],
       "evalCase": null
     },
     {
