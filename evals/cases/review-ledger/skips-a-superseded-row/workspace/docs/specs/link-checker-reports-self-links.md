@@ -24,7 +24,8 @@ The link checker reports a link from a requirement to itself, and `scripts/check
 
 ## Supersedes
 
-- [Link checker reports broken and suspect links](https://github.com/rehbeinjarrod/scorpion/issues/7) story 4: by story 1
+- [Link checker reports broken and suspect links](https://github.com/rehbeinjarrod/scorpion/issues/7) story 4, part a: by story 1
+- [Link checker reports broken and suspect links](https://github.com/rehbeinjarrod/scorpion/issues/7) story 4, part b: by story 1
 
 ## Out of Scope
 

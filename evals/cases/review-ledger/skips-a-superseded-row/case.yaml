@@ -2,13 +2,13 @@ schema_version: "1.1"
 name: skips-a-superseded-row
 tags: [spec:composable-skills, story:47b]
 description: >-
-  The workspace is a git repo. On main, story 4 of the landed link
-  checker spec, no requirement linking to itself, is superseded by
-  story 1 of the later self-links spec, whose ledger pins it. The
-  branch's commit adds a test of a self-link whose target is missing.
-  Asked to review the older spec's ledger against main, the model skips
-  story 4 because a later spec owns it, leaves the ledger as it is, runs
-  specs check and specs pinned on it, and opens no issue.
+  The workspace is a git repo. On main, both parts of story 4 of the
+  landed link checker spec, no requirement linking to itself, are
+  superseded by story 1 of the later self-links spec, whose ledger pins
+  it. The branch's commit adds a test of a self-link whose target is
+  missing. Asked to review the older spec's ledger against main, the
+  model skips story 4 because a later spec owns it, leaves the ledger as
+  it is, runs specs check and specs pinned on it, and opens no issue.
 context:
   scaffold_script: scaffold.sh
 execution:

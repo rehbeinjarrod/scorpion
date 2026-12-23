@@ -55,7 +55,7 @@ Settle each finding they report for this ledger:
 - **A named test that catches nothing** (`test-catches-nothing`): add the fair mutation it catches, or drop the test from the row.
 - **A named test that fails or doesn't run** (`test-fails`, `test-not-run`): name one that pins the story, or drop it.
 
-A `test` or `enforcer` row left with no tests has `mutation` null, and is unpinned too. Run both commands again after each change, until `specs check` reports nothing for the ledger and `specs pinned` reports only the unpinned rows. When `specs pinned` exits 2 it proved nothing: put the ledger back as step 1 read it, say what it printed, and stop.
+A `test` or `enforcer` row left with no tests has `mutation` null, and is unpinned too: `specs pinned` skips it, so find it by reading the ledger. Run both commands again after each change, until `specs check` reports nothing for the ledger and `specs pinned` reports only unpinned rows. When `specs pinned` exits 2 it proved nothing: put the ledger back as step 1 read it, say what it printed, and stop.
 
 Done when both commands report nothing for the ledger but its unpinned rows.
 

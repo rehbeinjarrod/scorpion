@@ -63,6 +63,13 @@ describe("the review-ledger skill", () => {
     );
   });
 
+  test("it finds a test or enforcer row left with no tests by reading the ledger, since specs pinned skips it", () => {
+    assert.match(
+      section("## 3. Apply and check"),
+      /A `test` or `enforcer` row left with no tests has `mutation` null, and is unpinned too: `specs pinned` skips it, so find it by reading the ledger\./,
+    );
+  });
+
   test("it opens each unpinned row as a ready-for-agent issue that links the spec", () => {
     const open = section("## 4. Open the unpinned rows");
 

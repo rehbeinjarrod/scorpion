@@ -739,7 +739,7 @@ describe("committed docs", () => {
       assert.doesNotMatch(rules(), /eval-layer\.md/);
     });
 
-    test("with nothing given for what holds the stories, text states a rule and a check holds a story only when the spec names it, and a story naming neither stays whole", () => {
+    test("with nothing given for what holds the stories, text states a rule only when the spec says it states this story's rule, a check holds a story only when the spec names it, and a story with neither stays whole, with a worked example no fixture words", () => {
       const specAlone = paragraphStarting(
         /^When \*\*What holds the stories now\*\* isn't given, the clauses decide from the spec's text alone\./,
       );
@@ -750,7 +750,15 @@ describe("committed docs", () => {
       );
       assert.match(
         specAlone,
-        /Text states a story's rule only when the spec names that text\b/,
+        /Text states a story's rule only when the spec says, anywhere in it, Implementation Decisions included, that a named text states this story's rule\./,
+      );
+      assert.match(
+        specAlone,
+        /The story then splits, unless clause 1 already holds all of it: a clause 1 part for that statement, and the rest by the clause that holds it\./,
+      );
+      assert.match(
+        specAlone,
+        /Text the spec names for another purpose doesn't count\b/,
       );
       assert.match(
         specAlone,
@@ -758,7 +766,36 @@ describe("committed docs", () => {
       );
       assert.match(
         specAlone,
-        /With neither named, the story stays whole: no clause 1 part for text the spec doesn't name\b/,
+        /With neither, the story stays whole: no clause 1 part for text the spec doesn't say states its rule\b/,
+      );
+      assert.doesNotMatch(specAlone, /the rules for writing requirements/);
+      assertLandedExample(specAlone, "the rule for the spec alone");
+    });
+
+    test("clause 1 takes what every file of a kind must contain or be named, whole, whatever check reads those files, with a worked example, leaving clause 3 a story about the check itself or about a change", () => {
+      const line = clause(1).split(
+        /What every file of a kind must contain or be named is this clause too, and the story stays whole, whatever schema or check the spec says reads those files\./,
+      )[1];
+
+      assert.ok(line, "clause 1's every-file line is missing");
+      assertLandedExample(line, "clause 1's every-file line");
+      assert.match(
+        line,
+        /Such a check makes a story clause 3 only when the story's own subject is the check, or its rule is about a change to the files, such as one never changing once it lands\./,
+      );
+    });
+
+    test("clause 4 never takes a story or part whose text names an artifact and what it must contain, whatever its so-that says an agent does", () => {
+      assert.match(
+        clause(4),
+        /A story, or part of one, whose text names an artifact and what it must contain is clause 1, never this one, whatever its "so that" says an agent does with it\./,
+      );
+    });
+
+    test("a split story's parts are labelled lowest clause first", () => {
+      assert.match(
+        sectionOf(rules(), "## The entries\n"),
+        /one per part of a split story, labelled `a`, `b`, … from the lowest clause to the highest\./,
       );
     });
 
