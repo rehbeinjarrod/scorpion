@@ -835,8 +835,8 @@
       "mutation": [
         {
           "file": ".claude/skills/write-requirement/SKILL.md",
-          "text": "in the old one change only `status`, to `superseded`, and add `superseded-by`.",
-          "replacement": "link the old one to it."
+          "text": ", and in the old one change only `status`, to `superseded`, and add `superseded-by`",
+          "replacement": ""
         },
         {
           "file": ".claude/skills/write-requirement/SKILL.md",

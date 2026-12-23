@@ -236,7 +236,7 @@ describe("committed docs", () => {
     test("the requirements rules say superseding changes only status and adds superseded-by, and retiring changes only status", () => {
       assert.match(
         part("## Lifecycle"),
-        /in the old one change only `status`, to `superseded`, and add `superseded-by`\. Retiring an approved record changes only `status`\.$/m,
+        /^- To change anything else in an approved record, supersede it: write a new record, and in the old one change only `status`, to `superseded`, and add `superseded-by`\. Retiring an approved record changes only `status`\.$/m,
       );
     });
 
