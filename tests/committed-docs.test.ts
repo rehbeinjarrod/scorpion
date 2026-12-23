@@ -738,13 +738,12 @@ describe("committed docs", () => {
           text,
         );
 
+      const spec = example?.[1];
+
+      assert.ok(spec, `${where} has no worked example linking a landed spec`);
       assert.ok(
-        example,
-        `${where} has no worked example linking a landed spec`,
-      );
-      assert.ok(
-        existsSync(join(repoRoot, example[1] ?? "")),
-        `${where}'s example links ${example[1]}, which isn't a landed spec`,
+        existsSync(join(repoRoot, spec.replace(/\.md$/, ".ledger.json"))),
+        `${where}'s example links ${spec}, which isn't a landed spec with a ledger`,
       );
     };
 
@@ -796,27 +795,25 @@ describe("committed docs", () => {
 
     test("the clauses decide by what is checked, never by who produces it", () => {
       assert.match(
-        classifying(),
+        clause(3),
         /Clauses decide by what is checked, never by who produces it\b/,
       );
     });
     test("clause 4, Judgement, classes a story `eval-only` with a worked example from a landed spec", () =>
       assertClause(4, "Judgement", "eval-only", [
-        /What remains: what an agent chooses/,
+        /What remains: output that only a grader or a judge can score\b/,
       ]));
 
     test("a story the lowest matching clause holds only part of is split, part by part, until the whole story is held, with a worked example", () => {
       const split = classifying()
-        .split(
-          /^When the lowest matching clause holds only part of a story/m,
-        )[1]
-        ?.split(/\n\n/)[0];
+        .split(/\n\n/)
+        .find((paragraph) =>
+          /^When the lowest matching clause holds only part of a story, split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held\./.test(
+            paragraph,
+          ),
+        );
 
       assert.ok(split, "the split rule is missing");
-      assert.match(
-        split,
-        /^, split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held\./,
-      );
       assertLandedExample(split, "the split rule");
       assert.doesNotMatch(classifying(), /exactly one class/);
     });
