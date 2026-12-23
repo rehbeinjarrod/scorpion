@@ -318,6 +318,28 @@
     },
     {
       "story": 8,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say a landed spec never changes, except for a growing requirements list and deleting the sentence that it names none"
+        }
+      ],
+      "deletion": "The specs rules file no longer saying a landed spec never changes, but for the edits it lists",
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "A landed spec never changes, except for",
+          "replacement": "A landed spec may change, such as"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
