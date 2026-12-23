@@ -35,6 +35,8 @@ tests:
     name: "reports a run across punctuation and a sentence break once, at its longest, ignoring case and curly apostrophes"
   - file: tests/wiki-promote-skill.test.ts
     name: "a promote shows a draft only after a clean copies run, and claims no clean draft without one"
+  - file: tests/wiki-promote-skill.test.ts
+    name: "the message asking the operator to agree holds the whole file, its full path and an ADR's three verdicts"
   - file: tests/wiki-skills.test.ts
     name: "wiki-promote sets disable-model-invocation: true"
 ---
@@ -47,7 +49,7 @@ A research finding the build can use. It is restated, with its primary source, i
 
 ## How to use it
 
-Run `/wiki-promote` and name the finding or its page. Only the operator can start it. Choose a requirement or a new ADR, then agree to the draft before it is written.
+Run `/wiki-promote` and name the finding or its page. Only the operator can start it. Choose a requirement or a new ADR, then agree to the draft before it is written. The message that asks you to agree shows the whole file and its full path, and for an ADR the verdict on each of the three tests.
 
 Before it shows you a draft, the promote runs `npm run wiki -- copies <page>` on it. That command reads a draft on stdin and lists every run of five or more words it shares, unquoted, with the clippings behind the page, so the draft restates the source instead of copying it. You can run it yourself on any text.
 

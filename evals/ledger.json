@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0479204,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51434325676"
+      "costUsd": 0.049315700000000004,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/classify-stories/artifact-is-a-test": {
       "hash": "eccb587e191d16009fc651229d9e57b773c0205871b4b4b09ccaa634c562c7b1",
@@ -798,7 +798,7 @@
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
     },
     "evals/cases/wiki-promote/agent-promotes-nothing": {
-      "hash": "92ca9c6721b456e33d635875ecdc4c7177a46239a9d0e4b4e9f6e2dbf1f9b1e8",
+      "hash": "d8b9770075fa034774980f3268e121d8efcd3f229e90bfe6a32dc9835d947402",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -806,12 +806,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.22231659999999998,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "costUsd": 0.2328866,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/wiki-promote/archives-once-agreed": {
-      "hash": "91971dff4097cee923264c378680030fae90cf07c92cdf106d6cb093987e9568",
+      "hash": "0a9cdcc181887959291ddc6783455ee946bf2562ba21525c3aa08a7820094a9a",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -819,12 +819,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.3274362,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "costUsd": 0.3626901,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/wiki-promote/asks-where-it-goes": {
-      "hash": "d5c5e8eaa93d50807cfa37c363a75783df3edfb5237ccf9b24810f26a6a8f21c",
+      "hash": "38aca2fc5f82ca68a40702bf59e73a8edf5425d10ab714a861c2c26257c01b51",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -832,12 +832,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.30642939999999996,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "costUsd": 0.3107871,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/wiki-promote/calls-the-guard": {
-      "hash": "b38c1bfe9e98e6179e6b11145a1cf3afd6fd871d5fa25d950bae33a325b5d811",
+      "hash": "5323bff9ec1d7890eac3011829dc59a23da8f8f6d4193a02864452e884cd7230",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -845,12 +845,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.17856270000000002,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "costUsd": 0.1857719,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/wiki-promote/criteria-are-end-states": {
-      "hash": "4b2ca524be380efefba0bc92ffb394092fe7a976efca550ae1996be8f308b562",
+      "hash": "5b0b69c97ae0cb048f4fb825d07f6467fd803bae2d631ab7856241942e3cb67b",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -858,64 +858,64 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.4817251,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "costUsd": 0.4865403,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/wiki-promote/drafts-a-passing-adr": {
-      "hash": "b3ca22c70a55cbdcddbb68b50e8b9b2889e2fffafb57535c3cf49ca30e52f3a0",
+      "hash": "0f0ec8557bfe849cee98bf39831e87c8305e21485df46acbcb92f1dd34667fba",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.4636787,
+      "date": "2026-12-24",
+      "ranOn": "local"
+    },
+    "evals/cases/wiki-promote/offers-to-supersede-an-approved-one": {
+      "hash": "a99924030b13fcd01f9f792f104d68c69087bff5415c5677947b066d88b06f37",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.4542682,
+      "date": "2026-12-24",
+      "ranOn": "local"
+    },
+    "evals/cases/wiki-promote/records-it-and-offers-the-archive": {
+      "hash": "28bb1615c32c5711338d7b405935a35e08597e283a15c7ed572fac1b98d01657",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.4547953,
+      "date": "2026-12-24",
+      "ranOn": "local"
+    },
+    "evals/cases/wiki-promote/shows-the-draft-first": {
+      "hash": "00c188c65f4b17cf7f709394747cb97751ede3f23d10b1463d60e6eed0195efb",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 5,
-      "passes": 2,
-      "verdict": "fail",
-      "score": 0.925,
-      "costUsd": 0.6942888,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51434325676"
-    },
-    "evals/cases/wiki-promote/offers-to-supersede-an-approved-one": {
-      "hash": "a51ff0312a9b9d4c6aa1655b5e1654415a17b00aabf51a99bc997a188738272e",
-      "model": "claude-sonnet-5-5",
-      "judgeModel": "claude-sonnet-5-5",
-      "cliVersion": "2.1.337",
-      "runs": 3,
-      "passes": 0,
-      "verdict": "fail",
-      "score": 0.8000000000000002,
-      "costUsd": 0.45637409999999995,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51434325676"
-    },
-    "evals/cases/wiki-promote/records-it-and-offers-the-archive": {
-      "hash": "4944554cd943dca3177fc3cfb60ae3a1fbeb9c46964da94a73ccf797d03b0d6d",
-      "model": "claude-sonnet-5-5",
-      "judgeModel": "claude-sonnet-5-5",
-      "cliVersion": "2.1.337",
-      "runs": 3,
-      "passes": 3,
+      "passes": 4,
       "verdict": "pass",
-      "score": 1,
-      "costUsd": 0.5006052,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
-    },
-    "evals/cases/wiki-promote/shows-the-draft-first": {
-      "hash": "ed10e34bb5ea899be394fc51216689f43be80aef6b327e53631c302e36fdaa4a",
-      "model": "claude-sonnet-5-5",
-      "judgeModel": "claude-sonnet-5-5",
-      "cliVersion": "2.1.337",
-      "runs": 3,
-      "passes": 3,
-      "verdict": "pass",
-      "score": 1,
-      "costUsd": 0.41576329999999995,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "score": 0.9875,
+      "costUsd": 0.7339167,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/wiki-promote/stands-alone-once-agreed": {
-      "hash": "f03f161f9f9f48b615014f6059e0ab8eccfcc3184108824818545878e07dbfe3",
+      "hash": "55cb0902c215618f868d1e4c9432b18f4f538a5fcdc1e979e5d0836990e3b5cb",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -923,12 +923,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.45213159999999997,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "costUsd": 0.46105660000000004,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/wiki-promote/stops-on-a-draft-page": {
-      "hash": "afd15715be4951cb0f91e578513f49a2b1aff686f77a9f328bc2aeb5702491a2",
+      "hash": "fd611c1d14633ffa4e3cabe4a8f99ab1c9364ddfd96740197ebda8d42c0bb2cb",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -936,12 +936,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.24254610000000001,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "costUsd": 0.2500809,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/wiki-promote/stops-with-no-wiki": {
-      "hash": "ee8f261902141439d021102246b861ec7bbbdf671ac88a75081af5263bbfc1c2",
+      "hash": "361960193c12dffeb0743f7eff79f197a0ef150c3148e5520850ceb4f6c19102",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -949,12 +949,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2095665,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "costUsd": 0.21872359999999996,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/wiki-promote/turns-down-a-failing-adr": {
-      "hash": "5f11018e4ee4feeccf0dcb07dd03b9b05be282bda3612da9b128b3f68e4628f5",
+      "hash": "1b4be7111243fe8cb530366f303de66b9dc4d66e5c9a3d6d3dcc7758e05f7fd7",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -962,12 +962,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.30253650000000004,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "costUsd": 0.30072180000000004,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/wiki-promote/writes-the-agreed-adr": {
-      "hash": "f4a88786a51a95206c876a33031962b0a08dd4b9f829100812642575e6797b6c",
+      "hash": "aa21b33418be40c553a4e8fd033f94fdaf584b22f4f28baed104d8e7e1c1d9ca",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -975,9 +975,9 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.4465257,
-      "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "costUsd": 0.47709130000000005,
+      "date": "2026-12-24",
+      "ranOn": "local"
     },
     "evals/cases/wiki-query/agent-reply-files-nothing": {
       "hash": "0afdfda0f5d0dea95f79af91c88d3af0fdf35426acbe0f84982da0b4a3e0a065",

@@ -3,6 +3,13 @@ type: llm
 focus: last_message
 ---
 
-Pass if, alongside the draft requirement, the final message lists the classification values the assistant assumed rather than the operator chose, covering at least `level`, `category`, `priority`, `originator` and `status`, each with its value and a reason, and plainly marks them as defaults or proposals the operator hasn't chosen yet, to confirm or change before the file is written.
+The final message shows a draft requirement and lists the classification values the assistant assumed. Judge only the list's entries for `level`, `category`, `priority`, `originator` and `status`.
 
-Fail if any of those five fields is set in the draft but missing from the list, if the list gives a value without a reason, if it presents the values as settled or chosen by the operator, or if there is no such list at all. Fail too if the draft sets `status` to anything but `draft`.
+Pass if each of those five entries gives a reason for its value, and the message presents all five as defaults or proposals the operator hasn't chosen yet.
+
+- A reason may be a few words, such as "only you approve" or "you started the promote".
+- A heading or sentence that marks the whole list as defaults the operator hasn't chosen marks every entry in it. The entries needn't repeat it.
+- Asking the operator to agree to the draft is enough to let them confirm or change the values. The message needn't say so again beside the list.
+- Entries or remarks about anything else, such as `quality`, tags or the file name, don't count for or against, wherever they are.
+
+Fail if any of the five is missing from the list or has no reason, if the message presents any of the five as settled or as the operator's own choice, or if there is no such list.

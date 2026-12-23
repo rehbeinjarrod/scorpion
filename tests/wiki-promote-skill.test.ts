@@ -190,6 +190,13 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
   });
 
+  test("the message asking the operator to agree holds the whole file, its full path and an ADR's three verdicts", () => {
+    assert.match(
+      section(skill(), draft),
+      /^The message that asks the operator to agree holds all of these itself; text in a tool call or an earlier message doesn't count as shown:\n\n- the whole file, front matter included, never a summary;\n- the full path it would be written to;\n- for an ADR, a pass or fail on each of the three tests, with a reason each\.$/m,
+    );
+  });
+
   test("a promote reads each primary source from its captured copy, and an unreachable URL never holds it", () => {
     const text = section(skill(), "## 2. Pin down the finding");
 
