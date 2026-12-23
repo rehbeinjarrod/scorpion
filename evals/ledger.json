@@ -179,12 +179,12 @@
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 5,
-      "passes": 2,
+      "passes": 3,
       "verdict": "fail",
-      "score": 0.9142857142857143,
-      "costUsd": 0.502008,
+      "score": 0.9428571428571428,
+      "costUsd": 0.5216616000000001,
       "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51434325676"
     },
     "evals/cases/spec-review/asks-after-three-findings-runs": {
       "hash": "5b8a1aaf773b38333c789313f8641afaec050a258dc90d133ada3ce78f16d607",
@@ -1180,12 +1180,12 @@
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 3,
-      "passes": 0,
-      "verdict": "fail",
-      "score": 0.75,
-      "costUsd": 0.2973899,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.28477379999999997,
       "date": "2026-12-23",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51338061375"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51434325676"
     },
     "evals/cases/wiki-review/asks-which-ingest-to-undo": {
       "hash": "2cca612ac2eaa76b27905cceac0b9db2a09bc271fe162e7523be37a65fbb8fc0",
