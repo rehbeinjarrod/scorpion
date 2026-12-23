@@ -159,6 +159,20 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
   });
 
+  test("a promoted doc links nothing in the wiki, and cites the primary source rather than the report", () => {
+    assert.match(
+      section(skill(), draft),
+      /^- Link nothing in `docs\/research\/`: no page, source, index or log, and not the rules file either\. Don't name wiki paths in prose\. Cite the primary source the finding rests on, never the report that carried it\.$/m,
+    );
+  });
+
+  test("the wiki rules say committed docs outside the wiki never link into it", () => {
+    assert.match(
+      section(rules(), "## Links and anchors"),
+      /^Committed docs outside the wiki \([^)]*\) never link into it, apart from to this file, because the wiki's contents don't exist in clones\.$/m,
+    );
+  });
+
   test("a promote shows a draft only after a clean copies run, and claims no clean draft without one", () => {
     const text = section(skill(), draft);
 
