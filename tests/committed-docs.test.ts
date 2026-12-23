@@ -713,9 +713,40 @@ describe("committed docs", () => {
       assert.doesNotMatch(ledgerRules, /mixed story is split into parts/i);
     });
 
-    test("the clauses are applied in order, with the first match deciding", () => {
-      assert.match(classifying(), /in order: the first that matches decides,/i);
+    test("the section opens with the aim: hold each story at the lowest layer of the pyramid that can hold it, as the clauses climb it", () => {
+      assert.match(
+        classifying(),
+        /^Hold each story at the lowest layer of the pyramid that can hold it\. A lower layer tells the agents maintaining the code soonest that a change broke an earlier one, tells them the same way every run, and costs least to run\. The clauses climb the pyramid: tests \(1, 2\), enforcers \(3\), evals \(4\)\./m,
+      );
     });
+
+    test("the clauses are applied in order, with the first match deciding", () => {
+      assert.match(
+        classifying(),
+        /Apply them in order; the first that matches decides\./,
+      );
+    });
+
+    test("no example is taken from the spec the pass-k case classes, #32", () => {
+      assert.doesNotMatch(rules(), /#32\b/);
+      assert.doesNotMatch(rules(), /spec-lifecycle-/);
+    });
+
+    const assertLandedExample = (text: string, where: string) => {
+      const example =
+        /\[#\d+ story \d+[a-c]?\]\(\.\.\/\.\.\/\.\.\/(docs\/specs\/[a-z0-9-]+\.md)\)/.exec(
+          text,
+        );
+
+      assert.ok(
+        example,
+        `${where} has no worked example linking a landed spec`,
+      );
+      assert.ok(
+        existsSync(join(repoRoot, example[1] ?? "")),
+        `${where}'s example links ${example[1]}, which isn't a landed spec`,
+      );
+    };
 
     const assertClause = (
       n: number,
@@ -730,11 +761,7 @@ describe("committed docs", () => {
         `clause ${n} is missing or doesn't read "**${name}** → \`${cls}\`"`,
       );
       for (const pattern of says) assert.match(text, pattern);
-      assert.match(
-        text,
-        /Example: \[#(?:1|32) story \d+[a-c]?\]\(\.\.\/\.\.\/\.\.\/docs\/specs\/(?:research-wiki|spec-lifecycle)-[a-z0-9-]+\.md\)/,
-        `clause ${n} has no worked example linking a landed spec`,
-      );
+      assertLandedExample(text, `clause ${n}`);
     };
 
     test("clause 0, One-off event, classes a story `done` with its evidence and a worked example from a landed spec", () =>
@@ -752,23 +779,46 @@ describe("committed docs", () => {
         /names a command's output, exit code or the files it writes/,
         /drives the command's entry function/,
       ]));
-    test("clause 3, Must hold every time and code could check it, classes a story `enforcer` with a worked example from a landed spec", () =>
+    test("clause 3, Must hold every time and a check on the files or the diff decides it whoever writes them, classes a story `enforcer` with a worked example from a landed spec", () =>
       assertClause(
         3,
-        "Must hold every time, and code could check it",
+        "Must hold every time, and a check on the files or the diff decides it, whoever writes them",
         "enforcer",
         [/hook, script or lint rule/i],
       ));
+
+    test("clause 3 has a clause 1 part pin a rules file's or skill's statement of the rule, or the config the enforcer reads", () => {
+      assert.match(
+        clause(3),
+        /When a rules file or skill also states the rule, or the enforcer reads it from config, a clause 1 part pins that statement or config, so changing either can't stop the enforcer holding the story unseen\./,
+      );
+    });
+
+    test("the clauses decide by what is checked, never by who produces it", () => {
+      assert.match(
+        classifying(),
+        /Clauses decide by what is checked, never by who produces it\b/,
+      );
+    });
     test("clause 4, Judgement, classes a story `eval-only` with a worked example from a landed spec", () =>
       assertClause(4, "Judgement", "eval-only", [
         /What remains: what an agent chooses/,
       ]));
 
-    test("a mixed story is split into parts, each classed on its own", () => {
+    test("a story the lowest matching clause holds only part of is split, part by part, until the whole story is held, with a worked example", () => {
+      const split = classifying()
+        .split(
+          /^When the lowest matching clause holds only part of a story/m,
+        )[1]
+        ?.split(/\n\n/)[0];
+
+      assert.ok(split, "the split rule is missing");
       assert.match(
-        classifying(),
-        /mixed story is split into parts, each classed on its own/i,
+        split,
+        /^, split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held\./,
       );
+      assertLandedExample(split, "the split rule");
+      assert.doesNotMatch(classifying(), /exactly one class/);
     });
   });
 
