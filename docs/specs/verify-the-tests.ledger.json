@@ -1993,9 +1993,20 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules say a landed spec never changes, except for a growing requirements list and deleting the sentence that it names none"
+        }
+      ],
       "deletion": "The specs rules no longer saying that a landed spec never changes, but for the edits they list",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "A landed spec never changes, except for",
+          "replacement": "A landed spec may change, such as"
+        }
+      ],
       "evalCase": null
     },
     {
