@@ -190,16 +190,6 @@
       "evalCase": null
     },
     {
-      "story": 4,
-      "part": "c",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "The agent choosing a patch bump for fixes and a minor bump for new or changed skills",
-      "mutation": null,
-      "evalCase": null
-    },
-    {
       "story": 5,
       "class": "test",
       "clause": 1,
@@ -294,9 +284,8 @@
     },
     {
       "story": 9,
-      "part": "a",
-      "class": "test",
-      "clause": 2,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/docs-check.test.ts",
@@ -329,9 +318,13 @@
         {
           "file": "tests/docs-check.test.ts",
           "name": "checks images and link reference definitions too"
+        },
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "leaves out research-wiki content git tracks"
         }
       ],
-      "deletion": "check no longer running docs check, or docs check no longer reporting a relative link in a tracked Markdown file, the research rules file included, whose target is missing or isn't tracked by git",
+      "deletion": "check no longer running docs check, or docs check no longer reporting a relative link in a tracked Markdown file, the research rules file included, whose target is missing or isn't tracked by git, or reporting a broken link in research-wiki content git tracks",
       "mutation": [
         {
           "file": "src/check/cli.ts",
@@ -377,23 +370,7 @@
           "file": "src/markdown/parse.ts",
           "text": " ||\n      node.type === \"definition\"\n    ) {",
           "replacement": "\n    ) {"
-        }
-      ],
-      "evalCase": null
-    },
-    {
-      "story": 9,
-      "part": "b",
-      "class": "test",
-      "clause": 2,
-      "tests": [
-        {
-          "file": "tests/docs-check.test.ts",
-          "name": "leaves out research-wiki content git tracks"
-        }
-      ],
-      "deletion": "docs check reporting a broken link in research-wiki content git tracks",
-      "mutation": [
+        },
         {
           "file": "src/docs/files.ts",
           "text": " && !isResearchWikiContent(path)",
@@ -404,8 +381,8 @@
     },
     {
       "story": 10,
-      "class": "test",
-      "clause": 2,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/docs-check.test.ts",
@@ -496,7 +473,7 @@
     {
       "story": 13,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/docs-check.test.ts",
@@ -574,7 +551,7 @@
     {
       "story": 14,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/docs-check.test.ts",
@@ -701,19 +678,16 @@
     },
     {
       "story": 18,
+      "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/toolchain.test.ts",
           "name": "is measured over src and scripts, with floors for lines, branches and functions"
-        },
-        {
-          "file": "tests/toolchain.test.ts",
-          "name": "below a floor makes npm test exit 1, though every test passes"
         }
       ],
-      "deletion": "The test script losing or changing its 97% line, 89% branch or 98% function floor, or npm test passing below a floor",
+      "deletion": "The test script losing or changing its 97% line, 89% branch or 98% function floor",
       "mutation": [
         {
           "file": "package.json",
@@ -744,11 +718,27 @@
           "file": "package.json",
           "text": "--test-coverage-functions=98",
           "replacement": "--test-coverage-functions=97"
-        },
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "below a floor makes npm test exit 1, though every test passes"
+        }
+      ],
+      "deletion": "npm test no longer measuring coverage, so it passes below a floor",
+      "mutation": [
         {
           "file": "package.json",
-          "text": "\\\"tests/**/*.test.ts\\\"",
-          "replacement": "\\\"tests/**/*.test.ts\\\" || true"
+          "text": " --experimental-test-coverage",
+          "replacement": ""
         }
       ],
       "evalCase": null
@@ -756,6 +746,16 @@
     {
       "story": 19,
       "part": "a",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #185 (#170, 5c34b94): measured on Node 22.18.0 and 24.18.0 with the same totals, 97.82% lines, 90.21% branches and 98.93% functions, so no floor was lowered",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "part": "b",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -811,16 +811,6 @@
           "replacement": ""
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 19,
-      "part": "b",
-      "class": "done",
-      "clause": 0,
-      "tests": [],
-      "deletion": "PR #185 (#170, 5c34b94): measured on Node 22.18.0 and 24.18.0 with the same totals, 97.82% lines, 90.21% branches and 98.93% functions, so no floor was lowered",
-      "mutation": null,
       "evalCase": null
     },
     {

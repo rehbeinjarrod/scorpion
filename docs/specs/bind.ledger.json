@@ -956,6 +956,28 @@
     },
     {
       "story": 26,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it pushes through the pre-push hook, never with --no-verify"
+        }
+      ],
+      "deletion": "The pr skill no longer forbidding --no-verify",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": ", never with `--no-verify`, and never force.",
+          "replacement": ", and never force."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [

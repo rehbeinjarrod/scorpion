@@ -442,6 +442,7 @@
     },
     {
       "story": 15,
+      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -461,26 +462,60 @@
       "evalCase": null
     },
     {
+      "story": 15,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "a settled record can't be renamed, but a draft can"
+        }
+      ],
+      "deletion": "history check letting a settled requirement's file be renamed, so its number changes",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "    { from: \"approved\", to: \"approved\", mayChange: approvedMayChange },\n",
+          "replacement": "    { from: \"approved\", to: \"approved\", mayChange: approvedMayChange },\n    { from: \"approved\", to: \"deleted\", mayChange: \"anything\" },\n    { from: \"new\", to: \"approved\", mayChange: \"anything\" },\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
       "story": 16,
+      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the requirements rules say a requirement never names a spec"
-        },
-        {
-          "file": "tests/docs-check.test.ts",
-          "name": "reports a requirement or business rule linking to a landed spec or a spec's issue, in front matter or body"
         }
       ],
-      "deletion": "The rules no longer saying a requirement never names a spec, or docs check passing a requirement that links to one",
+      "deletion": "The rules no longer saying a requirement never names a spec",
       "mutation": [
         {
           "file": ".claude/skills/write-requirement/SKILL.md",
           "text": "A requirement never names a spec, landed or in its issue: not in any front-matter field, its Sources or anywhere else in its body. ",
           "replacement": ""
-        },
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/docs-check.test.ts",
+          "name": "reports a requirement or business rule linking to a landed spec or a spec's issue, in front matter or body"
+        }
+      ],
+      "deletion": "docs check passing a requirement that links to a spec",
+      "mutation": [
         {
           "file": "src/docs/records.ts",
           "text": "if (this.#specIssues === undefined) return;",
@@ -567,29 +602,21 @@
     },
     {
       "story": 19,
-      "class": "enforcer",
-      "clause": 3,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
       "tests": [
-        {
-          "file": "tests/history-check.test.ts",
-          "name": "only the record moves in the spec's table pass, of every pair of statuses, new and deleted included"
-        },
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the requirements rules say only the operator approves, by a PR changing only status"
         }
       ],
-      "deletion": "history check letting a superseded or retired record move back, or the rules no longer saying the two are final",
+      "deletion": "The requirements rules no longer giving the lifecycle's order, or no longer saying superseded and retired are final",
       "mutation": [
         {
-          "file": "src/history/moves.ts",
-          "text": "    { from: \"superseded\", to: \"superseded\", mayChange: recordLinkTargets },\n",
-          "replacement": "    { from: \"superseded\", to: \"superseded\", mayChange: recordLinkTargets },\n    { from: \"superseded\", to: \"approved\", mayChange: \"anything\" },\n"
-        },
-        {
-          "file": "src/history/moves.ts",
-          "text": "    { from: \"retired\", to: \"retired\", mayChange: recordLinkTargets },\n",
-          "replacement": "    { from: \"retired\", to: \"retired\", mayChange: recordLinkTargets },\n    { from: \"retired\", to: \"draft\", mayChange: \"anything\" },\n"
+          "file": ".claude/skills/write-requirement/SKILL.md",
+          "text": "Requirements and business rules move `draft` → `approved` → `superseded` or `retired`.",
+          "replacement": "Requirements and business rules have a lifecycle."
         },
         {
           "file": ".claude/skills/write-requirement/SKILL.md",
@@ -600,7 +627,44 @@
       "evalCase": null
     },
     {
+      "story": 19,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/history-check.test.ts",
+          "name": "only the record moves in the spec's table pass, of every pair of statuses, new and deleted included"
+        }
+      ],
+      "deletion": "history check letting a superseded or retired record move back",
+      "mutation": [
+        {
+          "file": "src/history/moves.ts",
+          "text": "    { from: \"superseded\", to: \"superseded\", mayChange: recordLinkTargets },\n",
+          "replacement": "    { from: \"superseded\", to: \"superseded\", mayChange: recordLinkTargets },\n    { from: \"superseded\", to: \"approved\", mayChange: \"anything\" },\n"
+        },
+        {
+          "file": "src/history/moves.ts",
+          "text": "    { from: \"retired\", to: \"retired\", mayChange: recordLinkTargets },\n",
+          "replacement": "    { from: \"retired\", to: \"retired\", mayChange: recordLinkTargets },\n    { from: \"retired\", to: \"draft\", mayChange: \"anything\" },\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
       "story": 20,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The requirements rules no longer saying a draft changes freely, and may be deleted or retired",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -635,6 +699,28 @@
     },
     {
       "story": 21,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the requirements rules say only the operator approves, by a PR changing only status"
+        }
+      ],
+      "deletion": "The requirements rules no longer saying an approval changes only status",
+      "mutation": [
+        {
+          "file": ".claude/skills/write-requirement/SKILL.md",
+          "text": " The approval is a PR changing only `status`, so it can't hide a wording change.",
+          "replacement": " The approval is a PR."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -655,6 +741,17 @@
     },
     {
       "story": 22,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The requirements rules no longer saying an approved requirement changes only its priority, category, quality, depends-on and link targets, and an approved business rule only link targets",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -693,6 +790,17 @@
     },
     {
       "story": 23,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The requirements rules no longer saying superseding an approved record changes only status and adds superseded-by, and retiring one changes only status",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -722,6 +830,17 @@
     },
     {
       "story": 24,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The requirements rules no longer saying a superseded or retired record changes only link targets",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -831,7 +950,7 @@
     {
       "story": 28,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/docs-check.test.ts",
@@ -1117,6 +1236,17 @@
     },
     {
       "story": 38,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The specs rules no longer saying a landed spec never changes, except for a requirements list that only grows and deleting the sentence \"It names no requirements.\"",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "part": "b",
       "class": "enforcer",
       "clause": 3,
       "tests": [
@@ -1231,7 +1361,7 @@
     {
       "story": 41,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/specs-check.test.ts",
@@ -1264,7 +1394,7 @@
     {
       "story": 42,
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/specs-check.test.ts",

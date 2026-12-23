@@ -336,8 +336,9 @@
     },
     {
       "story": 8,
+      "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/code-conventions.test.ts",
@@ -356,13 +357,8 @@
           "name": "passes code that keeps every convention"
         }
       ],
-      "deletion": "lint passing an import between command folders, from a shared folder to a command folder or from src/ to scripts/ or plugin/dist/, or failing one from the file's own folder, src/schemas/, src/markdown/ or a package",
+      "deletion": "The boundary's allow-list in biome.json letting src/ import a command folder, scripts/, plugin/dist/ or src/ by a path that leaves it, or no longer letting it import its own folder, src/schemas/, src/markdown/ or a package",
       "mutation": [
-        {
-          "file": "biome.json",
-          "text": "\"includes\": [\"src/**\"],\n      \"linter\": {\n        \"rules\": {\n          \"style\": {\n            \"noRestrictedImports\": {\n              \"level\": \"error\"",
-          "replacement": "\"includes\": [\"src/**\"],\n      \"linter\": {\n        \"rules\": {\n          \"style\": {\n            \"noRestrictedImports\": {\n              \"level\": \"off\""
-        },
         {
           "file": "biome.json",
           "text": "                      \"!../git/**\"\n",
@@ -397,21 +393,6 @@
           "file": "biome.json",
           "text": "                      \"!../git/**\"\n",
           "replacement": "                      \"!../git/**\",\n                      \"!../wiki/**\"\n"
-        },
-        {
-          "file": "biome.json",
-          "text": "\"includes\": [\"src/**\"]",
-          "replacement": "\"includes\": [\"src/**\", \"!src/check/**\"]"
-        },
-        {
-          "file": "biome.json",
-          "text": "\"includes\": [\"src/**\"]",
-          "replacement": "\"includes\": [\"src/**\", \"!src/markdown/**\"]"
-        },
-        {
-          "file": "biome.json",
-          "text": "\"includes\": [\"src/**\"]",
-          "replacement": "\"includes\": [\"src/**\", \"!src/schemas/**\"]"
         },
         {
           "file": "biome.json",
@@ -457,16 +438,66 @@
       "evalCase": null
     },
     {
+      "story": 8,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a command folder importing another, and says where to move shared code"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on a shared folder importing a command folder"
+        },
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on src importing from outside src, or through a path that leaves it"
+        }
+      ],
+      "deletion": "lint passing an import between command folders, from a shared folder to a command folder or from src/ to scripts/ or plugin/dist/",
+      "mutation": [
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\"],\n      \"linter\": {\n        \"rules\": {\n          \"style\": {\n            \"noRestrictedImports\": {\n              \"level\": \"error\"",
+          "replacement": "\"includes\": [\"src/**\"],\n      \"linter\": {\n        \"rules\": {\n          \"style\": {\n            \"noRestrictedImports\": {\n              \"level\": \"off\""
+        },
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\"]",
+          "replacement": "\"includes\": [\"src/**\", \"!src/check/**\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\"]",
+          "replacement": "\"includes\": [\"src/**\", \"!src/markdown/**\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "\"includes\": [\"src/**\"]",
+          "replacement": "\"includes\": [\"src/**\", \"!src/schemas/**\"]"
+        },
+        {
+          "file": "biome.json",
+          "text": "      \"src/**\",\n      \"scripts/**\",\n",
+          "replacement": "      \"scripts/**\",\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
       "story": 9,
+      "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
       "tests": [
         {
           "file": "tests/code-conventions.test.ts",
           "name": "fails on an import across the boundary of a src folder no config lists"
         }
       ],
-      "deletion": "The import rule no longer holding a src/ folder that no config lists",
+      "deletion": "The import rule in biome.json listing the src/ folders it holds, or the folders it refuses, instead of matching any",
       "mutation": [
         {
           "file": "biome.json",
@@ -477,6 +508,27 @@
           "file": "biome.json",
           "text": "                      \"../**\",\n",
           "replacement": "                      \"../check/**\",\n                      \"../docs/**\",\n                      \"../git/**\",\n                      \"../history/**\",\n                      \"../markdown/**\",\n                      \"../mutate/**\",\n                      \"../schemas/**\",\n                      \"../specs/**\",\n                      \"../temp/**\",\n                      \"../wiki/**\",\n                      \"../../**\",\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/code-conventions.test.ts",
+          "name": "fails on an import across the boundary of a src folder no config lists"
+        }
+      ],
+      "deletion": "lint passing an import across the boundary of a src/ folder that no config lists",
+      "mutation": [
+        {
+          "file": "biome.json",
+          "text": "      \"src/**\",\n      \"scripts/**\",\n",
+          "replacement": "      \"src/check/**\",\n      \"src/docs/**\",\n      \"src/evals/**\",\n      \"src/git/**\",\n      \"src/history/**\",\n      \"src/markdown/**\",\n      \"src/mutate/**\",\n      \"src/schemas/**\",\n      \"src/specs/**\",\n      \"src/temp/**\",\n      \"src/wiki/**\",\n      \"scripts/**\",\n"
         }
       ],
       "evalCase": null
@@ -842,8 +894,30 @@
     },
     {
       "story": 16,
+      "part": "a",
       "class": "test",
-      "clause": 2,
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "it pushes through the pre-push hook, never with --no-verify"
+        }
+      ],
+      "deletion": "The pr skill no longer forbidding --no-verify",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": ", never with `--no-verify`, and never force.",
+          "replacement": ", and never force."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/check-push-hook.test.ts",
@@ -909,8 +983,8 @@
     },
     {
       "story": 17,
-      "class": "test",
-      "clause": 2,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/check-push-hook.test.ts",
@@ -934,8 +1008,8 @@
     },
     {
       "story": 18,
-      "class": "test",
-      "clause": 2,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/check-push-hook.test.ts",
@@ -969,8 +1043,8 @@
     },
     {
       "story": 19,
-      "class": "test",
-      "clause": 2,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/check-push-hook.test.ts",
@@ -1254,7 +1328,6 @@
     },
     {
       "story": 25,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -1303,18 +1376,7 @@
       "evalCase": null
     },
     {
-      "story": 25,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "The table leaving out a rule that an enforcer holds, in AGENTS.md or a rules file: what counts as an enforced rule is a judgement",
-      "mutation": null,
-      "evalCase": null
-    },
-    {
       "story": 26,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -1349,19 +1411,20 @@
       "evalCase": null
     },
     {
-      "story": 26,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
+      "story": 27,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
       "tests": [],
-      "deletion": "An agent naming a test that doesn't prove its row's enforcer fails on a violation",
+      "deletion": "AGENTS.md no longer saying that the conventions table lists each rule with the enforcer that holds it and the tests that prove it",
       "mutation": null,
       "evalCase": null
     },
     {
       "story": 27,
-      "class": "test",
-      "clause": 2,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/conventions.test.ts",
@@ -1457,7 +1520,6 @@
     },
     {
       "story": 29,
-      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -1499,16 +1561,6 @@
           "replacement": "Fix"
         }
       ],
-      "evalCase": null
-    },
-    {
-      "story": 29,
-      "part": "b",
-      "class": "eval-only",
-      "clause": 4,
-      "tests": [],
-      "deletion": "A corrected agent fixing the mistake and choosing the strongest enforcer that works and a table row, or the nearest rules file when no check can hold the rule",
-      "mutation": null,
       "evalCase": null
     },
     {
@@ -1564,8 +1616,8 @@
     {
       "story": 31,
       "part": "b",
-      "class": "test",
-      "clause": 1,
+      "class": "enforcer",
+      "clause": 3,
       "tests": [
         {
           "file": "tests/code-conventions.test.ts",
