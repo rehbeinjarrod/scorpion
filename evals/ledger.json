@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0493957,
+      "costUsd": 0.049315700000000004,
       "date": "2026-12-24",
       "ranOn": "local"
     },
@@ -902,15 +902,15 @@
       "ranOn": "local"
     },
     "evals/cases/wiki-promote/shows-the-draft-first": {
-      "hash": "efb4207414be07949e46c269870291fba71211fa55e8698dd5bfaa8a5ed99324",
+      "hash": "00c188c65f4b17cf7f709394747cb97751ede3f23d10b1463d60e6eed0195efb",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 5,
-      "passes": 3,
-      "verdict": "fail",
-      "score": 0.9666666666666666,
-      "costUsd": 0.7574297000000001,
+      "passes": 4,
+      "verdict": "pass",
+      "score": 0.9875,
+      "costUsd": 0.7339167,
       "date": "2026-12-24",
       "ranOn": "local"
     },
