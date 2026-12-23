@@ -59,6 +59,12 @@ In every case:
 - Link nothing in `docs/research/`: no page, source, index or log, and not the rules file either. Don't name wiki paths in prose. Cite the primary source the finding rests on, never the report that carried it.
 - Links to other committed docs are relative to the doc, per [ADR 0001](../../../docs/architecture/decisions/0001-markdown-links-with-relative-paths.md).
 
+The message that asks the operator to agree holds all of these itself; text in a tool call or an earlier message doesn't count as shown:
+
+- the whole file, front matter included, never a summary;
+- the full path it would be written to;
+- for an ADR, a pass or fail on each of the three tests, with a reason each.
+
 ### Defaults
 
 Never set a classification silently. Under the draft of a new requirement, list each value you assumed, one line each: the field, the value, a one-line reason, and the words "a default you haven't chosen". Give the reason beside each default below, or your own when the finding calls for another value. The defaults are:

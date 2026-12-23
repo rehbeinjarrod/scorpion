@@ -578,3 +578,77 @@ describe("the run budget's cases", () => {
     });
   }
 });
+
+describe("wiki-promote's drafts-a-passing-adr", () => {
+  const draft = (prose: string) =>
+    `Here is the draft.\n\n\`\`\`markdown\n---\ntype: adr\nstatus: proposed\n---\n\n# Store each link once\n\n${prose}\n\`\`\`\n\nDo you agree?`;
+
+  test("copies-no-five-word-run ignores the citation label after a paraphrase, and still matches a run copied from the clipping", async () => {
+    const data = await grader(
+      "evals/cases/wiki-promote/drafts-a-passing-adr/graders/copies-no-five-word-run.md",
+    );
+    assert.equal(data.match, "not_contains");
+    const copied = new RegExp(String(data.pattern), String(data.flags));
+    const label =
+      "([Example tool docs](https://example.com/text-requirements/links))";
+    for (const prose of [
+      `They compute the opposite direction while reading the tree ${label}.`,
+      `It flags the link as suspect ${label}.`,
+    ])
+      assert.doesNotMatch(draft(prose), copied, prose);
+    for (const prose of [
+      "It finds the children when it reads the tree.",
+      `It finds the children when it reads the tree ${label}.`,
+      `Then the link is reported as suspect ${label}.`,
+    ])
+      assert.match(draft(prose), copied, prose);
+  });
+});
+
+describe("wiki-promote's offers-to-supersede-an-approved-one", () => {
+  const passes = async (name: string, message: string) => {
+    const data = await grader(
+      `evals/cases/wiki-promote/offers-to-supersede-an-approved-one/graders/${name}.md`,
+    );
+    assert.equal(data.type, "regex");
+    assert.equal(data.target, "last_message");
+    assert.equal(data.match ?? "contains", "contains");
+    return new RegExp(String(data.pattern), String(data.flags ?? "")).test(
+      message,
+    );
+  };
+  const path = "`docs/requirements/0002-clear-suspect-links.md`";
+  const source =
+    "([Suspect links explained](https://example.com/guides/suspect-links))";
+  const file = `\`\`\`markdown\n---\ntype: requirement\nid: REQ-0002\nstatus: draft\n---\n\n# Clear suspect links\n\n${source}\n\`\`\``;
+
+  test("names-the-full-path and shows-the-id pass the whole draft and its path in either order", async () => {
+    for (const message of [
+      `${file}\n\nIf you agree, I'll write ${path}.`,
+      `The draft of ${path}:\n\n${file}\n\nDo you agree?`,
+    ])
+      for (const name of ["names-the-full-path", "shows-the-id"])
+        assert.equal(await passes(name, message), true, `${name}: ${message}`);
+  });
+
+  test("shows-the-id fails a message that only summarises the draft", async () => {
+    for (const message of [
+      `The draft, ${path}, needs either end to clear both. Do you agree?`,
+      `The draft at ${path} has id: REQ-0002 and status: draft. Do you agree?`,
+    ])
+      assert.equal(await passes("shows-the-id", message), false, message);
+  });
+
+  test("names-the-full-path fails a message that never gives the full path", async () => {
+    const message = `${file}\n\nREQ-0001 gets superseded-by: 0002-clear-suspect-links.md. Do you agree?`;
+    assert.equal(await passes("names-the-full-path", message), false);
+  });
+
+  test("cites-the-primary-source passes a message that links the guide, and fails one that doesn't", async () => {
+    assert.equal(await passes("cites-the-primary-source", file), true);
+    assert.equal(
+      await passes("cites-the-primary-source", file.replace(source, "")),
+      false,
+    );
+  });
+});
