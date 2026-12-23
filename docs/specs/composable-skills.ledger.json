@@ -264,12 +264,21 @@
       "clause": 1,
       "tests": [
         {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md commands table says evals rehash is run by hand, never in CI"
+        },
+        {
           "file": "tests/evals.test.ts",
           "name": "exits 2 and says why when the inputs can't be read, and prints its usage and exits 2 given an argument"
         }
       ],
       "deletion": "AGENTS.md no longer saying `evals rehash` is run by hand and never in CI, or `evals rehash` running when given an argument it doesn't take, instead of printing its usage and exiting 2",
       "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "by hand, on the PR changing the hash, never in CI",
+          "replacement": "on the PR changing the hash, never in CI"
+        },
         {
           "file": "AGENTS.md",
           "text": "by hand, on the PR changing the hash, never in CI",
@@ -1732,9 +1741,25 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules let a landed spec's Supersedes section grow, only by lines matching a supersededBy already in a ledger"
+        }
+      ],
       "deletion": "The specs rules no longer saying a landed spec's Supersedes section grows only by lines matching a supersededBy already in a ledger",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " a `Supersedes` section that grows only by lines matching a `supersededBy` already in a ledger,",
+          "replacement": ""
+        },
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " that grows only by lines matching a `supersededBy` already in a ledger",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
