@@ -1503,9 +1503,20 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says to list every entry point in the front matter of exactly one feature's file"
+        }
+      ],
       "deletion": "The root AGENTS.md no longer saying to list every entry point in the front matter of exactly one feature's file",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "List every entry point in the front matter of exactly one file in `docs/guides/reference/features/`, under its main feature.",
+          "replacement": "List an entry point under its main feature."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1815,6 +1826,10 @@
         {
           "file": "tests/spec-review-skill.test.ts",
           "name": "the closure accepts each proposed ADR naming the spec and points its spec at the landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the ADR rules say accepting an ADR sets its status and spec in one edit, and changes no other line of it"
         }
       ],
       "deletion": "The spec-review closure step no longer saying to change exactly the `status` and `spec` lines of an ADR it accepts, or the architecture rules no longer saying that accepting an ADR changes no other line of it",
@@ -1871,9 +1886,20 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the write-adr skill says superseding an ADR changes only the old one's status line"
+        }
+      ],
       "deletion": "The write-adr skill no longer saying that superseding an ADR changes only the old one's `status` line",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/write-adr/SKILL.md",
+          "text": "change only the old one's `status` line, to",
+          "replacement": "mark the old one"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -1916,9 +1942,20 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the write-adr skill says a settled ADR's number and text are permanent, so it is never renamed, deleted or edited"
+        }
+      ],
       "deletion": "The write-adr skill no longer saying that an accepted or rejected ADR's number and text are permanent, so it is never renamed, deleted or edited",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": ".claude/skills/write-adr/SKILL.md",
+          "text": "Once accepted or rejected, an ADR's number and text are permanent: never rename, delete or edit it, except to change",
+          "replacement": "Change"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -2053,9 +2090,29 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the specs rules let a link's target change in a landed spec when the linked file moves"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the write-adr skill lets a link's target change in a settled ADR when the linked file moves"
+        }
+      ],
       "deletion": "The specs rules or the write-adr skill no longer saying that a link's target may change in a landed spec or a settled ADR when the linked file moves",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": "except for a link's target when the linked file moves, a `requirements:`",
+          "replacement": "except for a `requirements:`"
+        },
+        {
+          "file": ".claude/skills/write-adr/SKILL.md",
+          "text": ", except to change a link's target when the linked file moves",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -2340,6 +2397,10 @@
         {
           "file": "tests/conventions.test.ts",
           "name": "every row names an enforcer and tests that exist"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "the rules Verify the tests gave an enforcer each have a row naming it"
         }
       ],
       "deletion": "The conventions table leaving out one of this slice's rules, or a row for one no longer naming its enforcer, or a test that exists",
