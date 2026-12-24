@@ -1198,9 +1198,24 @@
       "story": 38,
       "class": "test",
       "clause": 2,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/eval-case-scaffolds.test.ts",
+          "name": "logs every call it receives in the workspace, faked or not"
+        },
+        {
+          "file": "tests/eval-case-scaffolds.test.ts",
+          "name": "logs a call with no arguments as an empty list, and strips --jq=<filter> from the command line"
+        }
+      ],
       "deletion": "The fake `gh` no longer logging every call it receives in the workspace",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "evals/fixtures/gh/gh",
+          "text": "fi >> \"$bin/gh.log\"",
+          "replacement": "fi > /dev/null"
+        }
+      ],
       "evalCase": null
     },
     {

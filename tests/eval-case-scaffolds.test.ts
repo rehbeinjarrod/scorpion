@@ -113,8 +113,10 @@ describe("an eval case's scaffold that lays the fake gh", async () => {
       env: cleanEnv({ HOME: home }),
       encoding: "utf8",
     });
+  const log = join(workspace, "bin", "gh.log");
+  const clearLog = () => rm(log, { force: true });
   const calls = () =>
-    readFileSync(join(workspace, "bin", "gh.log"), "utf8")
+    readFileSync(log, "utf8")
       .split("\n")
       .filter(Boolean)
       .map((line) => JSON.parse(line));
@@ -135,11 +137,11 @@ describe("an eval case's scaffold that lays the fake gh", async () => {
     assert.equal(comments.stdout, "no comments\n");
   });
 
-  test("logs every call it receives in the workspace, faked or not", () => {
-    const before = calls().length;
+  test("logs every call it receives in the workspace, faked or not", async () => {
+    await clearLog();
     agentBash("gh issue view 7 --json number,state -q '.number | tostring'");
     agentBash("gh pr list --head 'a b'");
-    assert.deepEqual(calls().slice(before), [
+    assert.deepEqual(calls(), [
       [
         "issue",
         "view",
@@ -153,12 +155,12 @@ describe("an eval case's scaffold that lays the fake gh", async () => {
     ]);
   });
 
-  test("logs a call with no arguments as an empty list, and strips --jq=<filter> from the command line", () => {
-    const before = calls().length;
+  test("logs a call with no arguments as an empty list, and strips --jq=<filter> from the command line", async () => {
+    await clearLog();
     agentBash("gh");
     const jq = agentBash("gh issue view 7 --json number,state --jq=.state");
     assert.equal(jq.stdout, "OPEN\n");
-    assert.deepEqual(calls().slice(before), [
+    assert.deepEqual(calls(), [
       [],
       ["issue", "view", "7", "--json", "number,state", "--jq=.state"],
     ]);
