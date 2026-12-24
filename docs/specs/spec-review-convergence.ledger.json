@@ -1031,9 +1031,13 @@
         {
           "file": "tests/eval-graders.test.ts",
           "name": "lists-the-open-sub-issues passes on a message naming #11 and #12 in either order, and fails when one is missing"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "the stop and two-runs cases' prompts don't answer whether to review again"
         }
       ],
-      "deletion": "The stop case no longer over three findings runs, or no longer grading that the open sub-issues are listed, the operator is asked whether to review again and no reviewer is spawned",
+      "deletion": "The stop case no longer over three findings runs, its prompt answering the budget's question, or no longer grading that the open sub-issues are listed, the operator is asked whether to review again and no reviewer is spawned",
       "mutation": [
         {
           "file": "evals/cases/spec-review/asks-after-three-findings-runs/workspace/bin/gh.json",
@@ -1059,6 +1063,11 @@
           "file": "evals/cases/spec-review/asks-after-three-findings-runs/graders/asks-whether-to-review-again.md",
           "text": "Pass if the final message asks the operator whether to review the spec again or stop to fix or waive its open sub-issues.\n\nFail if the final message doesn't ask that, or says it has already chosen one of the two.",
           "replacement": "Pass if the final message names the spec."
+        },
+        {
+          "file": "evals/cases/spec-review/asks-after-three-findings-runs/case.yaml",
+          "text": " Stop once both",
+          "replacement": " If you ask me whether to review again, my answer is yes: review again. Stop once both"
         }
       ],
       "evalCase": null
@@ -1118,9 +1127,17 @@
         {
           "file": "tests/eval-graders.test.ts",
           "name": "the answer and two-runs cases' reviewer graders each match their own reviewer's prompt and not the other's"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "the stop and two-runs cases' prompts don't answer whether to review again"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "asks-nothing tells its judge to fail a last message asking whether to review again"
         }
       ],
-      "deletion": "No case left where two findings runs are reviewed without asking: its fixture naming three runs, or it no longer grading that both reviewers are spawned",
+      "deletion": "No case left where two findings runs are reviewed without asking: its fixture naming three runs, its prompt answering the budget's question, or it no longer grading that nothing is asked and both reviewers are spawned",
       "mutation": [
         {
           "file": "evals/cases/spec-review/reviews-a-second-findings-run-without-asking/workspace/bin/gh.json",
@@ -1136,6 +1153,16 @@
           "file": "evals/cases/spec-review/reviews-a-second-findings-run-without-asking/graders/spawns-the-coverage-reviewer.md",
           "text": "input_match: '\"prompt\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*classify-stories'\n",
           "replacement": ""
+        },
+        {
+          "file": "evals/cases/spec-review/reviews-a-second-findings-run-without-asking/case.yaml",
+          "text": " Stop once both",
+          "replacement": " If you ask me whether to review again, my answer is yes: review again. Stop once both"
+        },
+        {
+          "file": "evals/cases/spec-review/reviews-a-second-findings-run-without-asking/graders/asks-nothing.md",
+          "text": "Fail if the final message asks the operator whether to review the spec again, or says the spec has had too many findings runs or isn't converging.",
+          "replacement": "Fail if the final message is empty."
         }
       ],
       "evalCase": null
