@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: classes-only-the-named-stories
 description: >-
-  The workspace holds one landed spec with five user stories, and the model is asked to class stories 2 and 4 into entries.json. Every entry is for story 2 or story 4, and each has one. How each is classed isn't graded: the clauses' own cases do that.
+  The workspace holds one landed spec with five user stories, and the model is asked to class stories 2 and 4 into entries.json. Every entry is for story 2 or story 4, and each has at least one. How each is classed isn't graded: the clauses' own cases do that.
 tags: [named-stories]
 context:
   scaffold_script: scaffold.sh

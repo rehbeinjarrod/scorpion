@@ -28,6 +28,10 @@ tests:
     name: "it opens each unpinned row as a ready-for-agent issue that links the spec"
   - file: tests/committed-docs.test.ts
     name: "the clauses are applied in order, with the first match deciding"
+  - file: tests/committed-docs.test.ts
+    name: "the core takes, optionally, the stories to class, and hands back entries for those alone"
+  - file: tests/committed-docs.test.ts
+    name: "without the list, the core classes every story of the spec"
   - file: tests/specs-check.test.ts
     name: "a ledger matching the schema, naming tests that exist, has no findings and exits 0"
   - file: tests/specs-check.test.ts
