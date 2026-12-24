@@ -40,16 +40,17 @@ export async function checkPinned(
   return [...findings, ...proven.flatMap((proof) => proof.findings)];
 }
 
-type JudgedRow = {
+type SettledRow = {
   ledger: string;
   story: number;
   part?: string | undefined;
-  causes: (TouchedCause | "proof-finding")[];
 };
+
+type JudgedRow = SettledRow & { causes: (TouchedCause | "proof-finding")[] };
 
 export type TouchedProof = {
   findings: Finding[];
-  settled: never[];
+  settled: SettledRow[];
   judge: JudgedRow[];
 };
 
@@ -61,18 +62,24 @@ export async function proveTouchedRows(
 ): Promise<TouchedProof> {
   const touched = await findTouchedRows(repoRoot, specsPath, base, options.env);
   const proven = await proveRows(touched.rows, repoRoot, options);
+  const settled: SettledRow[] = [];
+  const judge: JudgedRow[] = [];
+  for (const { placed, findings } of proven) {
+    const { file, row, causes } = placed;
+    const listed = { ledger: file, story: row.story, part: row.part };
+    if (findings.length > 0)
+      judge.push({ ...listed, causes: [...causes, "proof-finding"] });
+    else if (causes.every((cause) => cause === "shared-code"))
+      settled.push(listed);
+    else judge.push({ ...listed, causes });
+  }
   return {
     findings: [
       ...touched.findings,
       ...proven.flatMap((proof) => proof.findings),
     ],
-    settled: [],
-    judge: proven.map(({ placed: { file, row, causes }, findings }) => ({
-      ledger: file,
-      story: row.story,
-      part: row.part,
-      causes: findings.length > 0 ? [...causes, "proof-finding"] : causes,
-    })),
+    settled,
+    judge,
   };
 }
 
