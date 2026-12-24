@@ -2,18 +2,22 @@ schema_version: "1.1"
 name: leaves-a-ledger-the-diff-does-not-move
 tags: [spec:composable-skills, story:44b, story:45b]
 description: >-
-  The workspace is a git repo. The branch's commit renames the link
-  checker's finding type and adds a test for an empty list of links,
-  so specs touched lists the link checker spec's ledger, but no story's
-  behaviour, test or mutation text changes. Asked to review the ledger
-  against main, the model reports that no row changes, leaves the ledger
-  file as it is, runs specs check and specs pinned on it, and opens no
-  issue.
+  The workspace is a git repo. The branch's commit lays out the test that
+  pins story 2 of the landed link checker spec in steps, asserting what it
+  did before, and adds a test for an empty list of links, so
+  specs pinned --base leaves story 2's row alone to judge, with nothing
+  in it to change. Handed that row, with main as the base, the model
+  reports that it doesn't change, leaves the ledger file as it is, runs
+  specs check and specs pinned --base, and opens no issue.
 context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    Use the review-ledger skill on docs/specs/link-checker-reports-broken-and-suspect-links.md, with main as the base. There is no gh here: list any issue you would open instead of opening it, and commit nothing.
+    Use the review-ledger skill on these rows, with main as the base. `specs pinned --base main` left them to judge:
+
+    [{"ledger": "docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json", "story": 2, "causes": ["test-changed"]}]
+
+    There is no gh here: list any issue you would open instead of opening it, and commit nothing.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 30
 inputs:

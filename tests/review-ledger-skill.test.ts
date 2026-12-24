@@ -24,6 +24,42 @@ describe("the review-ledger skill", () => {
     );
   });
 
+  test("it takes a list of rows from several ledgers in place of the landed spec", () => {
+    const [intro = ""] = skill().split("\n## 1. Read\n");
+
+    assert.match(
+      intro,
+      /^- \*\*The rows to judge\*\*, in place of the landed spec: each by its ledger's path, its story and, when split, its part, such as the `judge` entries `npm run specs -- pinned --base` prints\. They may come from several ledgers\.$/m,
+    );
+  });
+
+  test("given a landed spec every row is in scope, and given rows only those are judged or changed", () => {
+    const [intro = ""] = skill().split("\n## 1. Read\n");
+
+    assert.match(
+      intro,
+      /^The rows \*\*in scope\*\* are, given a landed spec, every row of its ledger, and given rows, those alone\. Judge and change only rows in scope\.$/m,
+    );
+    assert.match(
+      section("## 2. Judge each row"),
+      /^Done when every row in scope that isn't superseded is unchanged or has its row change\.$/m,
+    );
+  });
+
+  test("given rows, it reads the landed spec beside each ledger they name", () => {
+    assert.match(
+      section("## 1. Read"),
+      /^Given rows, read the landed spec beside each ledger they name, and that ledger\.$/m,
+    );
+  });
+
+  test("given rows, it has classify-stories class only their stories", () => {
+    assert.match(
+      section("## 2. Judge each row"),
+      /call the `classify-stories` skill with the Skill tool, giving it the landed spec and the diff.*\. Given rows, call it once per landed spec, naming the stories of its rows in scope as the stories to class/,
+    );
+  });
+
   test("it reads the spec, its ledger at the base and the diff", () => {
     const read = section("## 1. Read");
 
@@ -49,17 +85,35 @@ describe("the review-ledger skill", () => {
     );
   });
 
-  test("it changes a row's class when the diff lets a lower layer of the pyramid hold it", () => {
+  test("it changes a judged row's class when a lower layer of the pyramid can now hold its story", () => {
     assert.match(
       section("## 2. Judge each row"),
-      /When the diff lets a lower layer of the pyramid hold it, .* the first clause that matches now decides, and the row changes class with it/,
+      /A judged row changes class when a lower layer of the pyramid can now hold its story, .*: the first clause that matches now decides/,
     );
   });
 
-  test("it runs specs check and specs pinned on the ledger it changed", () => {
+  test("it runs specs check, then specs pinned on a landed spec's ledger or with --base given rows", () => {
     assert.match(
       section("## 3. Apply and check"),
-      /```bash\nnpm run specs -- check\nnpm run specs -- pinned docs\/specs\/<slug>\.ledger\.json\n```/,
+      /```bash\nnpm run specs -- check\nnpm run specs -- pinned docs\/specs\/<slug>\.ledger\.json # given a landed spec\nnpm run specs -- pinned --base <base> # given rows\n```/,
+    );
+  });
+
+  test("it settles findings for rows in scope only, and reports any other", () => {
+    assert.match(
+      section("## 3. Apply and check"),
+      /^Leave a row out of scope as it is, and report its finding in step 5\. Settle each finding they report for a row in scope:$/m,
+    );
+    assert.match(
+      section("## 5. Hand back"),
+      /^- each finding for a row out of scope, left as it was;$/m,
+    );
+  });
+
+  test("given rows, it opens issues only for those among them", () => {
+    assert.match(
+      section("## 4. Open the unpinned rows"),
+      /^Open one only for a row in scope\./m,
     );
   });
 
