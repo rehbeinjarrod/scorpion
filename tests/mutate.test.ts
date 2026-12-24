@@ -6,9 +6,9 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runMutate } from "../src/mutate/cli.ts";
 import type { Survivor } from "../src/mutate/survivors.ts";
-import { testTitles } from "../src/specs/test-titles.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
+import { hasTest } from "./helpers/test-titles.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
@@ -501,8 +501,10 @@ describe("the repo's StrykerJS configuration", () => {
       tests.map(([, title]) => `/^${title}$/`),
     );
     for (const [file, title] of tests) {
-      const titles = testTitles(readFileSync(join(repoRoot, file), "utf8"));
-      assert.ok(titles.has(title), `${file} has no test "${title}"`);
+      assert.ok(
+        hasTest(join(repoRoot, file), title),
+        `${file} has no test "${title}"`,
+      );
     }
     const { scripts } = JSON.parse(
       readFileSync(join(repoRoot, "package.json"), "utf8"),

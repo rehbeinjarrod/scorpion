@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { Nodes, TableCell } from "mdast";
 import { toString as textOf } from "mdast-util-to-string";
 import { parseMarkdown } from "../src/markdown/parse.ts";
-import { testTitles } from "../src/specs/test-titles.ts";
+import { hasTest } from "./helpers/test-titles.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
@@ -36,13 +36,6 @@ function citesIssueComment(node: Nodes | undefined): boolean {
   if (!node) return false;
   if (node.type === "link") return issueComment.test(node.url);
   return "children" in node && node.children.some(citesIssueComment);
-}
-
-function titlesIn(file: string): Set<string> {
-  const path = join(repoRoot, file);
-  return existsSync(path)
-    ? testTitles(readFileSync(path, "utf8"))
-    : new Set<string>();
 }
 
 function assertRowsNaming(rulesByEnforcer: Record<string, string[]>): void {
@@ -81,7 +74,7 @@ function checkConventions(text: string): { rows: number; problems: string[] } {
     if (tests.length === 0 && !citesIssueComment(cells[2]))
       problems.push(`${rule}: no test`);
     for (const { file, title } of tests) {
-      if (!titlesIn(file).has(title))
+      if (!hasTest(join(repoRoot, file), title))
         problems.push(`${rule}: no test "${title}" in ${file}`);
     }
   };

@@ -407,6 +407,39 @@ describe("specs check: every ledger", () => {
     assert.match(result.findings[0]?.message ?? "", /"the thing"/);
   });
 
+  test("a named test whose file can't be parsed is a finding with the reason, not a missing title", async () => {
+    const file = "tests/thing.test.ts";
+    const cwd = await makeRepo({
+      [file]: 'test("the thing works", () => {});\nconst = 1;\n',
+      [ledgerPath]: ledger([
+        row(),
+        row({ story: 2, tests: [{ file, name: "gone" }] }),
+      ]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings,
+      [1, 2].map((story, index) => ({
+        rule: "test-syntax",
+        file: ledgerPath,
+        property: `rows.${index}.tests.0.file`,
+        message: `Story ${story} names a test in ${file}, which can't be parsed: Unexpected token (2:6)`,
+      })),
+    );
+  });
+
+  test("a title is found in a file that parses but breaks a rule of the language", async () => {
+    const title = 'test("found", () => {});';
+    assert.deepEqual(
+      await withoutTitle([
+        `const a = 1; const a = 2; ${title}`,
+        `${title} return;`,
+      ]),
+      [],
+    );
+  });
+
   async function withoutTitle(sources: string[], title = "found") {
     const files = sources.map((_, index) => `tests/${index}.test.ts`);
     const cwd = await makeRepo({
@@ -424,8 +457,7 @@ describe("specs check: every ledger", () => {
 
   test("a title is found after code that holds a quote or a slash", async () => {
     const title = 'test("found", () => {});';
-    const keywords =
-      "return typeof instanceof in of new delete void throw case do else yield await";
+    const keywords = "return typeof new delete void throw await";
     const sources = [
       `// it's \`\n${title}`,
       `/* it's \` */ ${title}`,
@@ -445,6 +477,13 @@ describe("specs check: every ledger", () => {
       `f(/[\\]/\`]/); ${title}`,
       `f(/[a]/, "/"); ${title}`,
       ...keywords.split(" ").map((word) => `${word} /\`/; ${title}`),
+      `x instanceof /\`/; ${title}`,
+      `x in /\`/; ${title}`,
+      `for (const a of /\`/) f(a); ${title}`,
+      `switch (x) { case /\`/: } ${title}`,
+      `do /\`/; while (x); ${title}`,
+      `if (x) f(); else /\`/; ${title}`,
+      `function* f() { yield /\`/; } ${title}`,
       `${title} // the last line`,
       "test ( 'found' )",
       "it(`found`)",
@@ -453,7 +492,7 @@ describe("specs check: every ledger", () => {
     assert.deepEqual(await withoutTitle(sources), []);
   });
 
-  test("a regular expression after `)` is read as a division, so its quote opens a string that ends with its line", async () => {
+  test("a title is found after a regular expression that follows `)` and holds a quote", async () => {
     const title = 'test("found", () => {});';
     assert.deepEqual(await withoutTitle([`if (x) /'/.exec(x);\n${title}`]), []);
   });
@@ -475,6 +514,19 @@ describe("specs check: every ledger", () => {
       "test(found)",
     ];
     assert.deepEqual(await withoutTitle(sources), sources);
+  });
+
+  test("a member call's title is found only when test follows a plain name", async () => {
+    const missed = [
+      'f().test("found");',
+      'a[b].test("found");',
+      'a[test]("found");',
+      'a.other("found");',
+    ];
+    assert.deepEqual(
+      await withoutTitle(['a.b.test("found");', ...missed]),
+      missed,
+    );
   });
 
   test("a title's escapes are decoded", async () => {
