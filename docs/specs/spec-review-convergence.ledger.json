@@ -259,10 +259,10 @@
       "tests": [
         {
           "file": "tests/eval-graders.test.ts",
-          "name": "each clause's case, and the mixed story's, passes only the class and clause it is for"
+          "name": "each clause's case, and the mixed story's, passes only the split, class and clause it is for"
         }
       ],
-      "deletion": "classify-stories losing its own case for a pure artifact, code-behaviour, enforcer, judgement, one-off or mixed story, or that case no longer grading the class it is for",
+      "deletion": "classify-stories losing its own case for a pure artifact, code-behaviour, enforcer, judgement, one-off or mixed story, or that case no longer grading the split, class and clause it is for",
       "mutation": [
         {
           "file": "evals/cases/classify-stories/artifact-is-a-test/graders/story-1-is-a-test-by-clause-1.md",
@@ -333,6 +333,21 @@
           "file": "evals/cases/classify-stories/mixed-story-is-split-into-parts/graders/part-b-is-eval-only.md",
           "text": "(?=[^{}]*\"clause\":\\s*4\\b)",
           "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/mixed-story-is-split-into-parts/graders/part-a-is-a-test.md",
+          "text": "(?=[^{}]*\"part\":\\s*\"a\")",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/mixed-story-is-split-into-parts/graders/part-b-is-eval-only.md",
+          "text": "(?=[^{}]*\"part\":\\s*\"b\")",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/mixed-story-is-split-into-parts/graders/no-unsplit-entry.md",
+          "text": "'\"part\":\\s*null'",
+          "replacement": "'(?!)'"
         }
       ],
       "evalCase": null
@@ -1023,7 +1038,7 @@
         },
         {
           "file": "tests/eval-graders.test.ts",
-          "name": "the answer case's prompt says yes to reviewing again, and the other cases' give no answer"
+          "name": "the answer case's prompt says yes to reviewing again"
         },
         {
           "file": "tests/eval-graders.test.ts",

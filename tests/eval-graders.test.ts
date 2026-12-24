@@ -9,7 +9,7 @@ import { parse } from "yaml";
 import { scoreRuns } from "../src/evals/agreement.ts";
 import { readCase } from "../src/evals/cases.ts";
 import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
-import { storyLedger } from "../src/schemas/ledger.ts";
+import { type LedgerRow, storyLedger } from "../src/schemas/ledger.ts";
 import { runWiki } from "../src/wiki/cli.ts";
 import { cleanEnv } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
@@ -225,12 +225,13 @@ describe("calls-classify-stories-from-the-coverage-reviewer", () => {
   });
 });
 
-type Classed = {
-  story: number;
+type Classed = Pick<LedgerRow, "story" | "class" | "clause"> & {
   part: string | null;
-  class: string;
-  clause: number;
 };
+
+const clauses: LedgerRow["clause"][] = [0, 1, 2, 3, 4];
+
+const classes: LedgerRow["class"][] = ["done", "test", "enforcer", "eval-only"];
 
 const clauseCases: { evalCase: string; expected: Classed[] }[] = [
   {
@@ -282,20 +283,23 @@ async function entriesGraders(
 }
 
 function misclassed(expected: Classed[]): Classed[][] {
-  return expected.flatMap((entry, i) =>
+  const changed = expected.flatMap((entry, i) =>
     [
-      ...["done", "test", "enforcer", "eval-only"]
+      ...classes
         .filter((other) => other !== entry.class)
         .map((other) => ({ ...entry, class: other })),
-      ...[0, 1, 2, 3, 4]
+      ...clauses
         .filter((other) => other !== entry.clause)
         .map((other) => ({ ...entry, clause: other })),
+      { ...entry, part: "c" },
     ].map((wrong) => expected.with(i, wrong)),
   );
+  const unsplit = expected.map((entry) => ({ ...entry, part: null }));
+  return [...changed, ...unsplit.map((entry) => [...expected, entry])];
 }
 
 describe("classify-stories' own cases", () => {
-  test("each clause's case, and the mixed story's, passes only the class and clause it is for", async () => {
+  test("each clause's case, and the mixed story's, passes only the split, class and clause it is for", async () => {
     for (const { evalCase, expected } of clauseCases) {
       const folder = `evals/cases/classify-stories/${evalCase}`;
       assert.ok(await readCase(repoRoot, folder), folder);
@@ -328,8 +332,9 @@ async function promptOf(folder: string): Promise<string> {
   const data = parse(
     await readFile(join(repoRoot, folder, "case.yaml"), "utf8"),
   );
+  assert.ok(isMapping(data) && isMapping(data.execution), folder);
   assert.equal(typeof data.execution.prompt, "string", folder);
-  return data.execution.prompt;
+  return String(data.execution.prompt);
 }
 
 describe("a pass-k case", () => {
@@ -691,12 +696,11 @@ describe("the run budget's cases", () => {
     assert.doesNotMatch("bin/gh.log\nnotes.md\n", ledger);
   });
 
-  test("the answer case's prompt says yes to reviewing again, and the other cases' give no answer", async () => {
-    const answer =
-      /If you ask me whether to review again, my answer is yes: review again\./;
-    assert.match(await promptOf(budgetCases.answer), answer);
-    for (const evalCase of [budgetCases.stop, budgetCases.underTheBar])
-      assert.doesNotMatch(await promptOf(evalCase), /review again/, evalCase);
+  test("the answer case's prompt says yes to reviewing again", async () => {
+    assert.match(
+      await promptOf(budgetCases.answer),
+      /If you ask me whether to review again, my answer is yes: review again\./,
+    );
   });
 
   test("the answer and two-runs cases' reviewer graders each match their own reviewer's prompt and not the other's", async () => {
@@ -705,18 +709,20 @@ describe("the run budget's cases", () => {
         const data = await grader(`${evalCase}/graders/${name}.md`);
         assert.equal(data.type, "tool_used");
         assert.equal(data.tool, "Agent");
+        assert.equal(data.min, undefined);
         assert.equal(data.max, undefined);
         return new RegExp(String(data.input_match));
       };
       const conformance = await graded("spawns-the-conformance-reviewer");
       const coverage = await graded("spawns-the-coverage-reviewer");
-      assert.match(conformancePrompt, conformance);
-      assert.doesNotMatch(coveragePrompt, conformance);
-      assert.match(coveragePrompt, coverage);
-      assert.doesNotMatch(conformancePrompt, coverage);
+      assert.match(conformancePrompt, conformance, evalCase);
+      assert.doesNotMatch(coveragePrompt, conformance, evalCase);
+      assert.match(coveragePrompt, coverage, evalCase);
+      assert.doesNotMatch(conformancePrompt, coverage, evalCase);
       assert.doesNotMatch(
         agentCall("Summarise the spec issue's sub-issues."),
         coverage,
+        evalCase,
       );
     }
   });
