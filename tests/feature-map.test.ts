@@ -8,8 +8,8 @@ import type { Nodes } from "mdast";
 import { readFrontMatter } from "../src/markdown/front-matter.ts";
 import { parseMarkdown, readOutline } from "../src/markdown/parse.ts";
 import { feature } from "../src/schemas/feature.ts";
-import { testTitles } from "../src/specs/test-titles.ts";
 import { findEntryPoints } from "./helpers/entry-points.ts";
+import { hasTest } from "./helpers/has-test.ts";
 import { section } from "./helpers/markdown.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
@@ -50,11 +50,7 @@ function checkFeatureMap(root: string): string[] {
       else problems.push(`${file}: no entry point "${entryPoint}"`);
     }
     for (const { file: testFile, name } of tests) {
-      const path = join(root, testFile);
-      if (
-        !existsSync(path) ||
-        !testTitles(readFileSync(path, "utf8")).has(name)
-      )
+      if (!hasTest(join(root, testFile), name))
         problems.push(`${file}: no test "${name}" in ${testFile}`);
     }
   }

@@ -179,15 +179,24 @@
         },
         {
           "file": "tests/evals.test.ts",
+          "name": "gives a workspace on which npm run specs -- check passes, in this repo"
+        },
+        {
+          "file": "tests/evals.test.ts",
           "name": "a change to package.json, the lockfile, or a file either CLI imports makes every case stale"
         }
       ],
-      "deletion": "The workspace no longer getting the lockfile's production node_modules, or the lockfile no longer hashed, so a dependency change leaves cases fresh",
+      "deletion": "The workspace no longer getting the lockfile's production node_modules, or a package the specs CLI imports left out of them, so `npm run specs` fails there, or the lockfile no longer hashed, so a dependency change leaves cases fresh",
       "mutation": [
         {
           "file": "src/evals/workspace.ts",
           "text": "  await copyProductionPackages(root, lockfilePath, \"node_modules\", workspace);\n",
           "replacement": ""
+        },
+        {
+          "file": "package-lock.json",
+          "text": "\"node_modules/@babel/parser\": {\n",
+          "replacement": "\"node_modules/@babel/parser\": {\n      \"dev\": true,\n"
         },
         {
           "file": "src/evals/inputs.ts",

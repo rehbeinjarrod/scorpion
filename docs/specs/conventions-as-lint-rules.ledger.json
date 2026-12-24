@@ -1482,14 +1482,14 @@
           "replacement": ""
         },
         {
-          "file": "tests/conventions.test.ts",
-          "text": "if (!titlesIn(file).has(title))",
-          "replacement": "if (!existsSync(join(repoRoot, file)))"
+          "file": "tests/helpers/has-test.ts",
+          "text": "return read.tests.some((test) => test.title === title);",
+          "replacement": "return true;"
         },
         {
-          "file": "tests/conventions.test.ts",
-          "text": "if (!titlesIn(file).has(title))",
-          "replacement": "if (existsSync(join(repoRoot, file)) && !titlesIn(file).has(title))"
+          "file": "tests/helpers/has-test.ts",
+          "text": "if (!existsSync(path)) return false;",
+          "replacement": "if (!existsSync(path)) return true;"
         },
         {
           "file": "tests/conventions.test.ts",

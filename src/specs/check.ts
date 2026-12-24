@@ -11,7 +11,7 @@ import {
   staleMutation,
   storyLabel,
 } from "./ledger.ts";
-import { testTitles } from "./test-titles.ts";
+import { readTestFile, type TestFile } from "./test-file.ts";
 
 export type Finding =
   | LedgerFinding
@@ -23,6 +23,7 @@ type LedgerFinding = {
   rule:
     | "ledger-schema"
     | "test-file"
+    | "test-syntax"
     | "test-title"
     | "ledger-name"
     | "story-missing"
@@ -335,23 +336,31 @@ async function checkLedger(
 ): Promise<{ findings: Finding[]; ledger?: StoryLedger }> {
   const { ledger, findings } = await readLedger(path, file);
   if (!ledger) return { findings };
-  const titlesByFile = new Map<string, Set<string> | null>();
+  const testFiles = new Map<string, TestFile | null>();
   for (const [r, row] of ledger.rows.entries()) {
     for (const [t, named] of row.tests.entries()) {
       const property = `rows.${r}.tests.${t}`;
-      let titles = titlesByFile.get(named.file);
-      if (titles === undefined) {
-        titles = await readTitles(resolve(cwd, named.file));
-        titlesByFile.set(named.file, titles);
+      let testFile = testFiles.get(named.file);
+      if (testFile === undefined) {
+        const source = await readIfFile(resolve(cwd, named.file));
+        testFile = source === null ? null : readTestFile(source);
+        testFiles.set(named.file, testFile);
       }
-      if (titles === null) {
+      if (testFile === null) {
         findings.push({
           rule: "test-file",
           file,
           property: `${property}.file`,
           message: `Story ${storyLabel(row)} names a test in ${named.file}, which doesn't exist`,
         });
-      } else if (!titles.has(named.name)) {
+      } else if (!testFile.ok) {
+        findings.push({
+          rule: "test-syntax",
+          file,
+          property: `${property}.file`,
+          message: `Story ${storyLabel(row)} names a test in ${named.file}, which can't be parsed: ${testFile.message}`,
+        });
+      } else if (!testFile.tests.some(({ title }) => title === named.name)) {
         findings.push({
           rule: "test-title",
           file,
@@ -374,9 +383,4 @@ async function checkLedger(
 
 function ledgerName(spec: LandedSpec): string {
   return `${spec.name.slice(0, -specSuffix.length)}${ledgerSuffix}`;
-}
-
-async function readTitles(path: string): Promise<Set<string> | null> {
-  const source = await readIfFile(path);
-  return source === null ? null : testTitles(source);
 }

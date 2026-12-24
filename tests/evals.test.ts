@@ -1835,7 +1835,7 @@ describe("evals scaffold", () => {
     );
   });
 
-  test("gives a wiki on which npm run wiki -- lint passes, in this repo", async () => {
+  async function makeRepoFromThisOne(): Promise<string> {
     const root = await makeTempFolder("evals-repo");
     git(root, "init", "--quiet");
     for (const path of [
@@ -1852,6 +1852,11 @@ describe("evals scaffold", () => {
           [file]: await readFile(join(repoRoot, file), "utf8"),
         });
     await symlink(join(repoRoot, "node_modules"), join(root, "node_modules"));
+    return root;
+  }
+
+  test("gives a wiki on which npm run wiki -- lint passes, in this repo", async () => {
+    const root = await makeRepoFromThisOne();
     const evalCase = "evals/cases/wiki-lint/clean";
     await write(root, {
       [`${evalCase}/case.yaml`]:
@@ -1872,6 +1877,27 @@ describe("evals scaffold", () => {
         Object.keys(laid).some((file) => file.startsWith(`${folder}/`)),
         folder,
       );
+  });
+
+  test("gives a workspace on which npm run specs -- check passes, in this repo", async () => {
+    const root = await makeRepoFromThisOne();
+    const evalCase = "evals/cases/review-ledger/clean";
+    await write(root, {
+      [`${evalCase}/case.yaml`]: 'schema_version: "1.1"\ninputs: []\n',
+      [`${evalCase}/workspace/docs/specs/README.md`]: "# Specs\n",
+    });
+    const workspace = await scaffold(root, evalCase);
+    const check = spawnSync(
+      "npm",
+      ["run", "--silent", "specs", "--", "check"],
+      {
+        cwd: workspace,
+        env: cleanEnv({ NODE_ENV: "production" }),
+        encoding: "utf8",
+      },
+    );
+    assert.equal(check.status, 0, `${check.stdout}${check.stderr}`);
+    assert.deepEqual(JSON.parse(check.stdout), { findings: [] });
   });
 
   test("exits 2 and says why on a missing or unreadable case, or a workspace that isn't an empty folder", async () => {

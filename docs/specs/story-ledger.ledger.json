@@ -836,18 +836,27 @@
         {
           "file": "tests/specs-check.test.ts",
           "name": "a named test whose title isn't a test( or it( title in its file is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a named test whose file can't be parsed is a finding with the reason, not a missing title"
         }
       ],
-      "deletion": "The check no longer reporting a named test whose file or title is missing",
+      "deletion": "The check no longer reporting a named test whose file or title is missing, or whose file can't be parsed to find the title",
       "mutation": [
         {
           "file": "src/specs/check.ts",
-          "text": "if (titles === null) {",
-          "replacement": "if (titles === null) continue;\n      if (false) {"
+          "text": "if (testFile === null) {",
+          "replacement": "if (testFile === null) continue;\n      if (false) {"
         },
         {
           "file": "src/specs/check.ts",
-          "text": "} else if (!titles.has(named.name)) {",
+          "text": "} else if (!testFile.ok) {",
+          "replacement": "} else if (!testFile.ok) {\n        continue;\n      } else if (false) {"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "} else if (!testFile.tests.some(({ title }) => title === named.name)) {",
           "replacement": "} else if (false) {"
         }
       ],
@@ -1527,9 +1536,13 @@
         {
           "file": "tests/specs-check.test.ts",
           "name": "a named test whose title isn't a test( or it( title in its file is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a named test whose file can't be parsed is a finding with the reason, not a missing title"
         }
       ],
-      "deletion": "specs check no longer rejecting a ledger that breaks its schema or names a missing test, or the Stop hook, pre-push or CI no longer running it through check",
+      "deletion": "specs check no longer rejecting a ledger that breaks its schema or names a test that is missing or in a file that can't be parsed, or the Stop hook, pre-push or CI no longer running it through check",
       "mutation": [
         {
           "file": "src/specs/ledger.ts",
@@ -1538,12 +1551,17 @@
         },
         {
           "file": "src/specs/check.ts",
-          "text": "if (titles === null) {",
-          "replacement": "if (titles === null) continue;\n      if (false) {"
+          "text": "if (testFile === null) {",
+          "replacement": "if (testFile === null) continue;\n      if (false) {"
         },
         {
           "file": "src/specs/check.ts",
-          "text": "} else if (!titles.has(named.name)) {",
+          "text": "} else if (!testFile.ok) {",
+          "replacement": "} else if (!testFile.ok) {\n        continue;\n      } else if (false) {"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "} else if (!testFile.tests.some(({ title }) => title === named.name)) {",
           "replacement": "} else if (false) {"
         },
         {
