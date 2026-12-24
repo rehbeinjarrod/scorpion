@@ -382,19 +382,28 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
   test("lists a row whose mutation is of a code file that can't be parsed, and leaves alone one of any other file", async () => {
     const readme = { file: "README.md", text: "Adds", replacement: "Takes" };
     const typed = { file: "src/typed.ts", text: "sum", replacement: "total" };
+    const data = { file: "data.json", text: "sum", replacement: "total" };
+    const module = { ...typed, file: "src/typed.mjs" };
     const cwd = await makeBranch({
       "README.md": "Adds = ;\n",
+      "data.json": '{ "sum": 0 }\n',
       "src/typed.ts": "export const sum = 0;\n",
-      [alpha]: ledger(pinnedRow(1, { mutation: [breakAdd, readme] })),
-      [beta]: ledger(pinnedRow(1, { mutation: [breakAdd, typed] })),
+      "src/typed.mjs": "export const sum = 0;\n",
+      [alpha]: ledger(pinnedRow(1, { mutation: [breakAdd, readme, data] })),
+      [beta]: ledger(
+        pinnedRow(1, { mutation: [breakAdd, typed] }),
+        pinnedRow(2, { mutation: [breakAdd, module] }),
+      ),
     });
     await writeFiles(cwd, {
       "README.md": "Adds = ;\n\nMore.\n",
       "src/typed.ts": `export const sum = 0;\n${unparseable}`,
+      "src/typed.mjs": `export const sum = 0;\n${unparseable}`,
     });
     const { json } = await pinnedBase(cwd);
     assert.deepEqual(json.judge, [
       judged(beta, 1, "file-unparsed", "proof-finding"),
+      judged(beta, 2, "file-unparsed", "proof-finding"),
     ]);
   });
 

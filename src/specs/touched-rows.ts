@@ -44,10 +44,7 @@ export async function findTouchedRows(
     const oldText = await then.textOf(file);
     const read = parseLedger(text, file);
     if (text !== oldText) findings.push(...read.findings);
-    const unmatched =
-      oldText === null
-        ? []
-        : [...(parseLedger(oldText, file).ledger?.rows ?? [])];
+    const unmatched = parseLedger(oldText ?? "", file).ledger?.rows ?? [];
     for (const [index, row] of (read.ledger?.rows ?? []).entries()) {
       const same = unmatched.findIndex((old) => isDeepStrictEqual(old, row));
       if (same !== -1) unmatched.splice(same, 1);
