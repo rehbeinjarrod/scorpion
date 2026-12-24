@@ -15,22 +15,26 @@ export type TestCall = {
 };
 
 export type TestFile =
-  | { ok: true; tests: TestCall[] }
+  | { ok: true; hasSyntaxErrors: boolean; tests: TestCall[] }
   | { ok: false; message: string };
 
 export function readTestFile(source: string): TestFile {
-  let program: Program;
+  let parsed: ParseResult;
   try {
-    ({ program } = parse(source, {
+    parsed = parse(source, {
       sourceType: "module",
       plugins: ["typescript"],
       errorRecovery: true,
-    }));
+    });
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
     return { ok: false, message: error.message };
   }
-  return { ok: true, tests: [...testCalls(program)] };
+  return {
+    ok: true,
+    hasSyntaxErrors: parsed.errors.length > 0,
+    tests: [...testCalls(parsed.program)],
+  };
 }
 
 function* testCalls(node: object): Generator<TestCall> {

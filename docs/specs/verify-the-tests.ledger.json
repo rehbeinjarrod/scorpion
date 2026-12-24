@@ -276,13 +276,13 @@
         },
         {
           "file": "src/specs/ledger.ts",
-          "text": "if (first !== -1 && source.indexOf(mutation.text, first + 1) === -1) return;",
-          "replacement": "if (first !== -1) return;"
+          "text": "return first !== -1 && source.indexOf(text, first + 1) === -1;",
+          "replacement": "return first !== -1;"
         },
         {
           "file": "src/specs/ledger.ts",
-          "text": "if (first !== -1 && source.indexOf(mutation.text, first + 1) === -1) return;",
-          "replacement": "if (source.indexOf(mutation.text, first + 1) === -1) return;"
+          "text": "return first !== -1 && source.indexOf(text, first + 1) === -1;",
+          "replacement": "return source.indexOf(text, first + 1) === -1;"
         },
         {
           "file": "src/specs/ledger.ts",

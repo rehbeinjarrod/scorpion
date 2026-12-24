@@ -112,11 +112,14 @@ function pinnedBaseWithoutClone(cwd: string) {
 
 const nothing = { findings: [], settled: [], judge: [] };
 
-const edited = (path: string, story: number) => ({
+const judged = (path: string, story: number, ...causes: string[]) => ({
   ledger: path,
   story,
-  causes: ["row-edited"],
+  causes,
 });
+
+const edited = (path: string, story: number) =>
+  judged(path, story, "row-edited");
 
 describe("specs pinned --base: the rows it lists", () => {
   test("lists a row the diff adds or edits, committed, uncommitted or untracked, and no other", async () => {
@@ -216,6 +219,223 @@ describe("specs pinned --base: the rows it lists", () => {
       ...nothing,
       judge: [edited(alpha, 2), edited(alpha, 3)],
     });
+  });
+});
+
+const addTests = base["tests/add.test.js"];
+const addSource = base["src/add.js"];
+const unparseable = "const = ;\n";
+
+const everyPinnedRow = (...causes: string[]) => [
+  judged(alpha, 1, ...causes),
+  judged(alpha, 2, ...causes),
+  judged(beta, 1, ...causes),
+];
+
+describe("specs pinned --base: the causes a row's pin gives", () => {
+  for (const [change, tests] of [
+    [
+      "options changed",
+      addTests.replace('"adds", ', '"adds", { only: true }, '),
+    ],
+    ["became test.skip", addTests.replace("test(", "test.skip(")],
+    ["was renamed", addTests.replace('"adds"', '"sums"')],
+    ["is gone", addTests.replace(/^test\(.*\n/m, "")],
+  ] as const) {
+    test(`lists a row when the test it names ${change}`, async () => {
+      const cwd = await makeBranch();
+      assert.notEqual(tests, addTests);
+      await writeFiles(cwd, { "tests/add.test.js": tests });
+      const { json } = await pinnedBase(cwd);
+      assert.deepEqual(
+        json.judge.map(({ causes }: { causes: string[] }) => causes[0]),
+        ["test-changed", "test-changed", "test-changed"],
+      );
+    });
+  }
+
+  test("lists a row when the body of the test it names changed, though its proof passes", async () => {
+    const cwd = await makeBranch();
+    await writeFiles(cwd, {
+      "tests/add.test.js": addTests.replace("add(1, 2), 3", "add(1, 3), 4"),
+    });
+    const result = await pinnedBase(cwd);
+    assert.deepEqual(result.json, {
+      ...nothing,
+      judge: everyPinnedRow("test-changed"),
+    });
+    assert.equal(result.exitCode, 0, result.stderr);
+  });
+
+  test("lists a row when the file of a test it names is deleted", async () => {
+    const cwd = await makeBranch();
+    await rm(join(cwd, "tests/add.test.js"));
+    const { json } = await pinnedBase(cwd);
+    assert.deepEqual(
+      json.judge,
+      everyPinnedRow("test-changed", "proof-finding"),
+    );
+  });
+
+  test("lists a row when either of two tests with the title it names changed", async () => {
+    const twin = `${addTests}test("adds", () => assert.equal(add(2, 2), 4));\n`;
+    const cwd = await makeBranch({ "tests/add.test.js": twin });
+    await writeFiles(cwd, {
+      "tests/add.test.js": twin.replace("add(2, 2), 4", "add(2, 3), 5"),
+    });
+    const { json } = await pinnedBase(cwd);
+    assert.deepEqual(json.judge, everyPinnedRow("test-changed"));
+  });
+
+  test("leaves a row alone when another test in the file is added, changed or removed, or its own only moves", async () => {
+    const other = 'test("other", () => {});\n';
+    const cwd = await makeBranch({ "tests/add.test.js": addTests + other });
+    for (const tests of [
+      addTests.replace('test("adds"', 'test("new", () => {});\ntest("adds"'),
+      addTests + other.replace("{}", "{ add(0, 0); }"),
+      addTests,
+    ]) {
+      await writeFiles(cwd, { "tests/add.test.js": tests });
+      const result = await pinnedBaseWithoutClone(cwd);
+      assert.equal(result.exitCode, 0, result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout), nothing);
+    }
+  });
+
+  test("lists a row when a mutation's text goes missing, becomes repeated, or loses its file", async () => {
+    const cwd = await makeBranch();
+    const source = join(cwd, "src/add.js");
+    for (const change of [
+      () => writeFile(source, addSource.replace("a + b", "b + a")),
+      () =>
+        writeFile(source, `${addSource}export const sum = (a, b) => a + b;\n`),
+      () => rm(source),
+    ]) {
+      await change();
+      const { json } = await pinnedBase(cwd);
+      assert.deepEqual(
+        json.judge,
+        everyPinnedRow("mutation-text", "proof-finding"),
+      );
+    }
+  });
+
+  test("leaves a row alone when a mutation's text still appears once in a changed file, or didn't at the merge base", async () => {
+    const stale = { mutation: [breakAdd, { ...missed, text: "nowhere" }] };
+    const cwd = await makeBranch({ [beta]: ledger(pinnedRow(1, stale)) });
+    await writeFiles(cwd, {
+      "src/add.js": addSource.replace("unused = 0", "unused = 1"),
+    });
+    const result = await pinnedBaseWithoutClone(cwd);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), nothing);
+  });
+
+  test("lists a row whose test file can't be parsed now, at the merge base, or at both", async () => {
+    const broken = { "tests/add.test.js": addTests + unparseable };
+    const nowOnly = await makeBranch();
+    await writeFiles(nowOnly, broken);
+    assert.deepEqual(
+      (await pinnedBase(nowOnly)).json.judge,
+      everyPinnedRow("file-unparsed", "proof-finding"),
+    );
+    const both = await makeBranch(broken);
+    assert.deepEqual(
+      (await pinnedBase(both)).json.judge,
+      everyPinnedRow("file-unparsed", "proof-finding"),
+    );
+    await writeFiles(both, { "tests/add.test.js": addTests });
+    assert.deepEqual(
+      (await pinnedBase(both)).json.judge,
+      everyPinnedRow("file-unparsed"),
+    );
+  });
+
+  test("lists a row whose test file has an error a parser can recover from", async () => {
+    const cwd = await makeBranch();
+    for (const invalid of [
+      "const x = 1; const x = 2;\n",
+      "function f() { await f(); }\n",
+      "let y = 1 1;\n",
+    ]) {
+      await writeFiles(cwd, { "tests/add.test.js": addTests + invalid });
+      const { json } = await pinnedBase(cwd);
+      assert.deepEqual(
+        json.judge,
+        everyPinnedRow("file-unparsed", "proof-finding"),
+        invalid,
+      );
+    }
+  });
+
+  test("lists the text cause of an edited row whose new text its file lacks", async () => {
+    const cwd = await makeBranch();
+    const lacking = { mutation: [{ ...missed, text: "nowhere" }] };
+    await writeFiles(cwd, {
+      [alpha]: ledger(pinnedRow(1), pinnedRow(2, lacking), doneRow(3)),
+    });
+    assert.deepEqual((await pinnedBase(cwd)).json.judge, [
+      judged(alpha, 2, "row-edited", "mutation-text", "proof-finding"),
+    ]);
+  });
+
+  test("lists a row whose mutation is of a code file that can't be parsed, and leaves alone one of any other file", async () => {
+    const readme = { file: "README.md", text: "Adds", replacement: "Takes" };
+    const typed = { file: "src/typed.ts", text: "sum", replacement: "total" };
+    const data = { file: "data.json", text: "sum", replacement: "total" };
+    const module = { ...typed, file: "src/typed.mjs" };
+    const cwd = await makeBranch({
+      "README.md": "Adds = ;\n",
+      "data.json": '{ "sum": 0 }\n',
+      "src/typed.ts": "export const sum = 0;\n",
+      "src/typed.mjs": "export const sum = 0;\n",
+      [alpha]: ledger(pinnedRow(1, { mutation: [breakAdd, readme, data] })),
+      [beta]: ledger(
+        pinnedRow(1, { mutation: [breakAdd, typed] }),
+        pinnedRow(2, { mutation: [breakAdd, module] }),
+      ),
+    });
+    await writeFiles(cwd, {
+      "README.md": "Adds = ;\n\nMore.\n",
+      "src/typed.ts": `export const sum = 0;\n${unparseable}`,
+      "src/typed.mjs": `export const sum = 0;\n${unparseable}`,
+    });
+    const { json } = await pinnedBase(cwd);
+    assert.deepEqual(json.judge, [
+      judged(beta, 1, "file-unparsed", "proof-finding"),
+      judged(beta, 2, "file-unparsed", "proof-finding"),
+    ]);
+  });
+
+  test("lists every cause that applies to a row, each once", async () => {
+    const other = { file: "tests/other.test.js", name: "other" };
+    const row = pinnedRow(1, {
+      tests: [{ file: "tests/add.test.js", name: "adds" }, other],
+      mutation: [breakAdd, missed],
+    });
+    const cwd = await makeBranch({
+      "tests/other.test.js": 'test("other", () => {});\n',
+      [alpha]: ledger(row, doneRow(3)),
+      [beta]: ledger(doneRow(1)),
+    });
+    await writeFiles(cwd, {
+      "src/add.js": "export const nothing = 0;\n",
+      "tests/add.test.js": addTests.replace("1, 2", "2, 1"),
+      "tests/other.test.js": unparseable,
+      [alpha]: ledger({ ...row, deletion: "Adding halts" }, doneRow(3)),
+    });
+    const { json } = await pinnedBase(cwd);
+    assert.deepEqual(json.judge, [
+      judged(
+        alpha,
+        1,
+        "row-edited",
+        "test-changed",
+        "mutation-text",
+        "file-unparsed",
+        "proof-finding",
+      ),
+    ]);
   });
 });
 

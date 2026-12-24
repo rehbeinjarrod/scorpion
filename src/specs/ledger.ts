@@ -74,14 +74,19 @@ export function staleMutation(
       message: `Story ${story} has a mutation of ${mutation.file}, which isn't a file in the repo`,
     };
   }
-  const first = source.indexOf(mutation.text);
-  if (first !== -1 && source.indexOf(mutation.text, first + 1) === -1) return;
+  if (appearsOnce(mutation.text, source)) return;
   return {
     rule: "mutation-text",
     file,
     property: `${property}.text`,
-    message: `Story ${story} has a mutation whose text must appear exactly once in ${mutation.file}, but it ${first === -1 ? "doesn't appear" : "appears more than once"}`,
+    message: `Story ${story} has a mutation whose text must appear exactly once in ${mutation.file}, but it ${source.includes(mutation.text) ? "appears more than once" : "doesn't appear"}`,
   };
+}
+
+export function appearsOnce(text: string, source: string | null): boolean {
+  if (source === null) return false;
+  const first = source.indexOf(text);
+  return first !== -1 && source.indexOf(text, first + 1) === -1;
 }
 
 export async function readIfFile(path: string): Promise<string | null> {
