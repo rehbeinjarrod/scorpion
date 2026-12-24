@@ -227,7 +227,7 @@ describe("specs pinned --base: what it proves", () => {
       [alpha]: ledger(
         pinnedRow(1, { deletion: "Adding halts" }),
         pinnedRow(2, uncaught),
-        doneRow(3),
+        doneRow(3, { deletion: "Done in PR 2" }),
       ),
     });
     const result = await pinnedBase(cwd);
@@ -245,6 +245,7 @@ describe("specs pinned --base: what it proves", () => {
       judge: [
         edited(alpha, 1),
         { ledger: alpha, story: 2, causes: ["row-edited", "proof-finding"] },
+        edited(alpha, 3),
       ],
     });
     assert.equal(result.exitCode, 1);

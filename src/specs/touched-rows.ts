@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { fileAt, mergeBaseOf } from "../git/changes.ts";
@@ -27,9 +28,9 @@ export async function findTouchedRows(
   for (const name of await ledgerNames(join(repoRoot, specsPath))) {
     const file = `${specsPath}/${name}`;
     if ((await readIfFile(join(repoRoot, specBeside(file)))) === null) continue;
-    const now = await readIfFile(join(repoRoot, file));
+    const now = await readFile(join(repoRoot, file), "utf8");
     const before = await fileAt(repoRoot, mergeBase, repoPath(file), gitEnv);
-    if (now === null || now === before) continue;
+    if (now === before) continue;
     const read = parseLedger(now, file);
     findings.push(...read.findings);
     const unmatched =
