@@ -28,6 +28,7 @@
       "date": "2026-12-24",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51522400952"
     },
+    "evals/cases/classify-stories/classes-only-the-named-stories": null,
     "evals/cases/classify-stories/classes-the-eval-layer-spec-alike": {
       "hash": "11c0fe660d854a7897231b29d7f0a9793269e3707099b83f9d589e19bd6ed103",
       "model": "claude-sonnet-5-5",

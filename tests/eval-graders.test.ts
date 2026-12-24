@@ -319,6 +319,48 @@ describe("classify-stories' own cases", () => {
         );
     }
   });
+
+  test("the named stories' case passes entries for every story its prompt names and no other, whatever their split, class or clause", async () => {
+    const folder =
+      "evals/cases/classify-stories/classes-only-the-named-stories";
+    const evalCase = await readCase(repoRoot, folder);
+    assert.ok(evalCase, folder);
+    const text = await readFile(join(repoRoot, folder, "case.yaml"), "utf8");
+    assert.match(text, /to class stories 2 and 4,/);
+    const spec = await readFile(
+      join(repoRoot, folder, "workspace/docs/specs/requirement-links.md"),
+      "utf8",
+    );
+    const stories = [...spec.matchAll(/^(\d+)\. As /gm)].map(([, n]) =>
+      Number(n),
+    );
+    assert.deepEqual(stories, [1, 2, 3, 4, 5]);
+
+    const passes = await entriesGraders(folder);
+    const whole = (story: number): Classed => ({
+      story,
+      part: null,
+      class: "test",
+      clause: 2,
+    });
+    const split = (story: number): Classed[] => [
+      { story, part: "a", class: "test", clause: 1 },
+      { story, part: "b", class: "eval-only", clause: 4 },
+    ];
+
+    assert.equal(passes([whole(2), whole(4)]), true);
+    assert.equal(passes([...split(2), whole(4)]), true);
+    assert.equal(passes([]), false);
+    assert.equal(passes([whole(2)]), false);
+    assert.equal(passes([whole(4)]), false);
+    assert.equal(passes(stories.map(whole)), false);
+    for (const other of [1, 3, 5, 6, 20, 42])
+      assert.equal(
+        passes([whole(2), whole(4), whole(other)]),
+        false,
+        `story ${other}`,
+      );
+  });
 });
 
 const passKCases = [
