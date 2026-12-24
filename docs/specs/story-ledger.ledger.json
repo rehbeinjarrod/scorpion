@@ -842,12 +842,12 @@
       "mutation": [
         {
           "file": "src/specs/check.ts",
-          "text": "if (titles === null) {",
-          "replacement": "if (titles === null) continue;\n      if (false) {"
+          "text": "if (testFile === null) {",
+          "replacement": "if (testFile === null) continue;\n      if (false) {"
         },
         {
           "file": "src/specs/check.ts",
-          "text": "} else if (!titles.has(named.name)) {",
+          "text": "} else if (!testFile.tests.some(({ title }) => title === named.name)) {",
           "replacement": "} else if (false) {"
         }
       ],
@@ -1538,12 +1538,12 @@
         },
         {
           "file": "src/specs/check.ts",
-          "text": "if (titles === null) {",
-          "replacement": "if (titles === null) continue;\n      if (false) {"
+          "text": "if (testFile === null) {",
+          "replacement": "if (testFile === null) continue;\n      if (false) {"
         },
         {
           "file": "src/specs/check.ts",
-          "text": "} else if (!titles.has(named.name)) {",
+          "text": "} else if (!testFile.tests.some(({ title }) => title === named.name)) {",
           "replacement": "} else if (false) {"
         },
         {

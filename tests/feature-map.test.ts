@@ -9,9 +9,9 @@ import { readFrontMatter } from "../src/markdown/front-matter.ts";
 import { parseMarkdown, readOutline } from "../src/markdown/parse.ts";
 import { feature } from "../src/schemas/feature.ts";
 import { findEntryPoints } from "./helpers/entry-points.ts";
+import { hasTest } from "./helpers/has-test.ts";
 import { section } from "./helpers/markdown.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
-import { hasTest } from "./helpers/test-titles.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 

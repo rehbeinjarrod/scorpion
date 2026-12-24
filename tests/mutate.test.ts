@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import { runMutate } from "../src/mutate/cli.ts";
 import type { Survivor } from "../src/mutate/survivors.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
+import { hasTest } from "./helpers/has-test.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
-import { hasTest } from "./helpers/test-titles.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 

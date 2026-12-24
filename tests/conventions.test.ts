@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import type { Nodes, TableCell } from "mdast";
 import { toString as textOf } from "mdast-util-to-string";
 import { parseMarkdown } from "../src/markdown/parse.ts";
-import { hasTest } from "./helpers/test-titles.ts";
+import { hasTest } from "./helpers/has-test.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
