@@ -10,7 +10,6 @@ type Call = Extract<Expression, { type: "CallExpression" }>;
 
 export type TestCall = {
   title: string;
-  /** Offsets of the whole `test(` or `it(` call in the source. */
   start: number;
   end: number;
 };
