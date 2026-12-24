@@ -1651,21 +1651,15 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/spec-review-skill.test.ts",
-          "name": "the skill says the review runs again once its findings are fixed or waived"
-        }
-      ],
+      "tests": [],
       "deletion": "The skill no longer saying the review runs again once its findings are fixed or waived",
-      "mutation": [
-        {
-          "file": ".claude/skills/spec-review/SKILL.md",
-          "text": " The operator runs the review again once they are fixed or waived.",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/421",
+        "story": 32,
+        "part": "a"
+      }
     },
     {
       "story": 35,
@@ -1675,7 +1669,12 @@
       "tests": [],
       "deletion": "The operator re-running the review until it is clean",
       "mutation": null,
-      "evalCase": null
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/421",
+        "story": 32,
+        "part": "b"
+      }
     },
     {
       "story": 36,
