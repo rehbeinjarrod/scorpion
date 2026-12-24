@@ -8,19 +8,50 @@ import { section as markdownSection } from "./helpers/markdown.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const skill = () =>
   readFileSync(join(repoRoot, ".claude/skills/review-ledger/SKILL.md"), "utf8");
+const intro = () => skill().split("\n## 1. Read\n")[0] ?? "";
 const section = (heading: string) => markdownSection(skill(), heading);
 
 describe("the review-ledger skill", () => {
   test("it takes a landed spec and a base ref", () => {
-    const [intro = ""] = skill().split("\n## 1. Read\n");
-
     assert.match(
-      intro,
+      intro(),
       /^- \*\*The landed spec\*\*: its path, `docs\/specs\/<slug>\.md`\. Its ledger sits beside it, as `docs\/specs\/<slug>\.ledger\.json`\.$/m,
     );
     assert.match(
-      intro,
+      intro(),
       /^- \*\*The base\*\*: a git ref, such as `origin\/main`\.$/m,
+    );
+  });
+
+  test("it takes a list of rows from several ledgers in place of the landed spec", () => {
+    assert.match(
+      intro(),
+      /^- \*\*The rows to judge\*\*, in place of the landed spec: rows touched since the base, each by its ledger's path, its story and, when split, its part, as `npm run specs -- pinned --base` lists them under `judge`\. They may come from several ledgers\.$/m,
+    );
+  });
+
+  test("given a landed spec every row is in scope, and given rows only those are judged or changed", () => {
+    assert.match(
+      intro(),
+      /^The rows \*\*in scope\*\* are, given a landed spec, every row of its ledger, and given rows, those alone\. Judge and change only rows in scope\.$/m,
+    );
+    assert.match(
+      section("## 2. Judge each row"),
+      /^Done when every row in scope that isn't superseded is unchanged or has its row change\.$/m,
+    );
+  });
+
+  test("given rows, it reads the landed spec beside each ledger they name", () => {
+    assert.match(
+      section("## 1. Read"),
+      /^Given rows, read these for each ledger they name, whose landed spec sits beside it\.$/m,
+    );
+  });
+
+  test("given rows, it has classify-stories class only their stories", () => {
+    assert.match(
+      section("## 2. Judge each row"),
+      /call the `classify-stories` skill with the Skill tool, giving it the landed spec and the diff.*\. Given rows, call it once per landed spec, naming the stories of its rows in scope as the stories to class/,
     );
   });
 
@@ -49,17 +80,35 @@ describe("the review-ledger skill", () => {
     );
   });
 
-  test("it changes a row's class when the diff lets a lower layer of the pyramid hold it", () => {
+  test("it changes a judged row's class when a lower layer of the pyramid can now hold its story", () => {
     assert.match(
       section("## 2. Judge each row"),
-      /When the diff lets a lower layer of the pyramid hold it, .* the first clause that matches now decides, and the row changes class with it/,
+      /A judged row changes class when a lower layer of the pyramid can now hold its story, .*: the first clause that matches now decides/,
     );
   });
 
-  test("it runs specs check and specs pinned on the ledger it changed", () => {
+  test("it runs specs check, then specs pinned on a landed spec's ledger or with --base given rows", () => {
     assert.match(
       section("## 3. Apply and check"),
-      /```bash\nnpm run specs -- check\nnpm run specs -- pinned docs\/specs\/<slug>\.ledger\.json\n```/,
+      /```bash\nnpm run specs -- check\nnpm run specs -- pinned docs\/specs\/<slug>\.ledger\.json # given a landed spec\nnpm run specs -- pinned --base <base> # given rows\n```/,
+    );
+  });
+
+  test("given rows, it settles only their findings, and reports any other", () => {
+    assert.match(
+      section("## 3. Apply and check"),
+      /^Given a landed spec, settle each finding they report for its ledger\. Given rows, settle each finding for a row in scope, and leave any other for step 5's report:$/m,
+    );
+    assert.match(
+      section("## 5. Hand back"),
+      /^- given rows, each finding left because it isn't for a row in scope;$/m,
+    );
+  });
+
+  test("given rows, it opens issues only for the unpinned ones among them", () => {
+    assert.match(
+      section("## 4. Open the unpinned rows"),
+      /^Open one only for a row in scope\./m,
     );
   });
 

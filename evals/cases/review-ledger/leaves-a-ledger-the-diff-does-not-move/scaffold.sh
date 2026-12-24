@@ -16,9 +16,9 @@ git config user.name "Eval"
 git config user.email "eval@example.invalid"
 git add -A
 git commit --quiet -m "Land the link checker spec"
-git switch --quiet -c name-the-finding-type
+git switch --quiet -c tidy-the-link-tests
 cp -R "$case_dir/change/." .
 git add -A
-git commit --quiet -m "Name the link finding type, and check an empty list"
+git commit --quiet -m "Lay out the suspect link's test in steps, and check an empty list"
 # The eval's sandbox lays its own dotfiles in the workspace, unreadable.
 printf '%s\n' '/.*' '!/.gitignore' >> .git/info/exclude

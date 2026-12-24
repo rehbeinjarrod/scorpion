@@ -1002,10 +1002,10 @@
         },
         {
           "file": "tests/review-ledger-skill.test.ts",
-          "name": "it changes a row's class when the diff lets a lower layer of the pyramid hold it"
+          "name": "it changes a judged row's class when a lower layer of the pyramid can now hold its story"
         }
       ],
-      "deletion": "review-ledger no longer saying a row changes class when the diff lets a lower layer hold it, or pr's PR body no longer giving each row change with its reason",
+      "deletion": "review-ledger no longer saying a row changes class when a lower layer can now hold its story, or pr's PR body no longer giving each row change with its reason",
       "mutation": [
         {
           "file": ".claude/skills/pr/SKILL.md",
@@ -1014,7 +1014,7 @@
         },
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": " When the diff lets a lower layer of the pyramid hold it, such as a new check or test that now holds a story only an agent's judgement held, the first clause that matches now decides, and the row changes class with it: name the tests that pin it, write its mutations and set `evalCase` as the new class needs.",
+          "text": " A judged row changes class when a lower layer of the pyramid can now hold its story, such as by a new check or test that holds what only an agent's judgement held: the first clause that matches now decides. When it changes class, name the tests that pin it, write its mutations and set `evalCase` as the new class needs.",
           "replacement": ""
         }
       ],
@@ -1153,7 +1153,12 @@
       "mutation": [
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "It takes two things:\n\n- **The landed spec**: its path, `docs/specs/<slug>.md`. Its ledger sits beside it, as `docs/specs/<slug>.ledger.json`.\n- **The base**: a git ref, such as `origin/main`.\n\n",
+          "text": "- **The landed spec**: its path, `docs/specs/<slug>.md`. Its ledger sits beside it, as `docs/specs/<slug>.ledger.json`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "- **The base**: a git ref, such as `origin/main`.\n",
           "replacement": ""
         },
         {
@@ -1200,14 +1205,19 @@
       "tests": [
         {
           "file": "tests/review-ledger-skill.test.ts",
-          "name": "it runs specs check and specs pinned on the ledger it changed"
+          "name": "it runs specs check, then specs pinned on a landed spec's ledger or with --base given rows"
         }
       ],
       "deletion": "review-ledger's SKILL.md no longer running `specs check` and `specs pinned` on the ledger it changed",
       "mutation": [
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "Then, either way, run:\n\n```bash\nnpm run specs -- check\nnpm run specs -- pinned docs/specs/<slug>.ledger.json\n```\n\n",
+          "text": "npm run specs -- check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "npm run specs -- pinned docs/specs/<slug>.ledger.json # given a landed spec\n",
           "replacement": ""
         }
       ],

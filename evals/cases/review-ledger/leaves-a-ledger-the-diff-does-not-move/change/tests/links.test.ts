@@ -15,10 +15,11 @@ test("names each link whose target doesn't exist, with its file", () => {
 });
 
 test("reports a link as suspect once its parent changes after its last review", () => {
-  assert.deepEqual(
-    checkLinks([{ from: "reqs/a.md", to: "reqs/b.md", reviewed: 7 }], changedAt),
-    [{ kind: "suspect", from: "reqs/a.md", to: "reqs/b.md" }],
-  );
+  const link = { from: "reqs/a.md", to: "reqs/b.md", reviewed: 7 };
+  const findings = checkLinks([link], changedAt);
+  assert.deepEqual(findings, [
+    { kind: "suspect", from: "reqs/a.md", to: "reqs/b.md" },
+  ]);
 });
 
 test("leaves out a link whose parent hasn't changed since its last review", () => {

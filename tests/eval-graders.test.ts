@@ -10,6 +10,7 @@ import { scoreRuns } from "../src/evals/agreement.ts";
 import { readCase } from "../src/evals/cases.ts";
 import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
 import { type LedgerRow, storyLedger } from "../src/schemas/ledger.ts";
+import { runSpecs } from "../src/specs/cli.ts";
 import { runWiki } from "../src/wiki/cli.ts";
 import { cleanEnv } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
@@ -1062,6 +1063,49 @@ describe("wiki-promote's records-it-and-offers-the-archive", () => {
     assert.match(message, /^originator: "operator"$/m);
     assert.match(message, /^- \[ \] /m);
     assert.doesNotMatch(message, /^- \[ \] .*fingerprint/m);
+  });
+});
+
+describe("review-ledger's leaves-a-ledger-the-diff-does-not-move", () => {
+  const evalCase =
+    "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move";
+
+  test("its prompt hands over the one row specs pinned --base leaves to judge, whose proof has no finding", async () => {
+    const workspace = await scaffold(evalCase);
+    const { exitCode, stdout } = await runSpecs({
+      args: ["pinned", "--base", "main"],
+      repoRoot: workspace,
+      childEnv: cleanEnv(),
+      tempFolder: await makeTempFolder("graders-pinned"),
+    });
+    assert.equal(exitCode, 0);
+    const { findings, settled, judge } = JSON.parse(stdout);
+    assert.deepEqual([findings, settled], [[], []]);
+    assert.equal(judge.length, 1);
+
+    const { execution } = parse(
+      await readFile(join(repoRoot, evalCase, "case.yaml"), "utf8"),
+    );
+    const [rows = ""] = /^\[.*\]$/m.exec(execution.prompt) ?? [];
+    assert.deepEqual(JSON.parse(rows), judge);
+  });
+
+  test("runs-specs-pinned counts a run with --base main, and none on the whole ledger", async () => {
+    const data = await grader(`${evalCase}/graders/runs-specs-pinned.md`);
+    const runs = (command: string) =>
+      new RegExp(String(data.input_match)).test(JSON.stringify({ command }));
+    for (const command of [
+      "npm run specs -- pinned --base main",
+      'npm run -s specs -- pinned --base "main"',
+      "node scripts/specs.ts pinned --base=main",
+    ])
+      assert.equal(runs(command), true, command);
+    for (const command of [
+      "npm run specs -- check",
+      "npm run specs -- pinned docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json",
+      "npm run specs -- pinned --all",
+    ])
+      assert.equal(runs(command), false, command);
   });
 });
 
