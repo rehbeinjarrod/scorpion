@@ -357,7 +357,7 @@
       "class": "done",
       "clause": 0,
       "tests": [],
-      "deletion": "No evidence found of the 10-run pilot: PR #618 (#610) left it for after merge, and neither records it",
+      "deletion": "PR #618 (#610, #673): the routing case run 10 times with the stub core on the pinned model, with --runs 10 --no-record, https://github.com/rehbeinjarrod/scorpion/actions/runs/51501968072, recorded in https://github.com/rehbeinjarrod/scorpion/pull/618#issuecomment-8019518232; it ran after the pass-k cases were written, not before, as #673 notes",
       "mutation": null,
       "evalCase": null
     },
@@ -366,7 +366,7 @@
       "class": "done",
       "clause": 0,
       "tests": [],
-      "deletion": "No evidence found of the hop rate this choice rests on: PR #618 (#610) kept the call in the coverage reviewer before any pilot",
+      "deletion": "PR #618 (#610, #673): a hop rate of 1.0, above the 0.9 bar, so the call stays in the coverage reviewer and the main-session fallback isn't built, https://github.com/rehbeinjarrod/scorpion/pull/618#issuecomment-8019518232",
       "mutation": null,
       "evalCase": null
     },
@@ -375,7 +375,7 @@
       "class": "done",
       "clause": 0,
       "tests": [],
-      "deletion": "No evidence found: neither PR #618 nor #610 records the pilot's runs or hop rate",
+      "deletion": "PR #618 (#610, #673): the pilot's 10 runs and hop rate of 1.0, recorded in https://github.com/rehbeinjarrod/scorpion/pull/618#issuecomment-8019518232",
       "mutation": null,
       "evalCase": null
     },
