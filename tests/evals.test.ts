@@ -3842,6 +3842,22 @@ describe("evals run on a pass-k case", () => {
     }
   });
 
+  test("counts a story as agreeing when its runs differ only in a clause", async () => {
+    const classing = [
+      classed(1),
+      classed(2, "test", "a"),
+      classed(2, "eval-only", "b"),
+    ];
+    const otherClauses = classing.map((e) => ({ ...e, clause: 2 }));
+    const root = await makePassKRunRepo({
+      entries: [classing, classing, classing, classing, otherClauses],
+    });
+    const result = await run(root, passKScope);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const recorded = (await ledgerCases(root))[passK] as { agreement: number };
+    assert.equal(recorded.agreement, 1);
+  });
+
   test("counts a story as agreeing whatever order a run lists its parts in, and as disagreeing when only its part labels differ", async () => {
     const split = [classed(1, "test", "a"), classed(1, "test", "b")];
     const flipped = [classed(1, "test", "b"), classed(1, "test", "a")];
