@@ -625,8 +625,8 @@
         },
         {
           "file": "src/evals/agreement.ts",
-          "text": "agrees && first.length > 0 ? first : null",
-          "replacement": "agrees ? first : null"
+          "text": "sets.find((set) => set.length > 0) ?? null",
+          "replacement": "sets[0] ?? null"
         }
       ],
       "evalCase": null

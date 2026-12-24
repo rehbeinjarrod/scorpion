@@ -3693,7 +3693,7 @@ function runsDisagreeingOn(count: number, disagreeing: number): Entry[][] {
 
 function specWithStories(count: number): string {
   const stories = storiesUpTo(count).map((e) => `${e.story}. As a user.\n`);
-  return `# A spec\n\n## User Stories\n\n${stories.join("")}`;
+  return `# A spec\n\nUser Stories\n\n## User Stories\n\n- As a note.\n\n${stories.join("")}`;
 }
 
 function evalOnlyRow(story: number, part?: string) {

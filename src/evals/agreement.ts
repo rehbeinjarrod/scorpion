@@ -93,8 +93,8 @@ export function scoreRuns(
       distinctSorted(run.filter((e) => e.story === story)),
     );
     const agrees = new Set(sets.map(setKey)).size === 1;
-    const [first = []] = sets;
-    consensus.set(story, agrees && first.length > 0 ? first : null);
+    const classed = sets.find((set) => set.length > 0) ?? null;
+    consensus.set(story, agrees ? classed : null);
   }
   const agreed = [...consensus.values()].filter((c) => c !== null).length;
   return { ok: true, agreement: agreed / stories.size, consensus };
