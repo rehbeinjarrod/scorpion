@@ -2,14 +2,17 @@ import { realpath, writeFile } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { type ThrowawayClone, withClone } from "../git/clone.ts";
 import { displayPath } from "../markdown/links.ts";
-import type {
-  LedgerMutation,
-  LedgerRow,
-  StoryLedger,
-} from "../schemas/ledger.ts";
+import type { LedgerMutation, LedgerRow } from "../schemas/ledger.ts";
 import type { Finding } from "./check.ts";
-import { readIfFile, readLedger, staleMutation, storyLabel } from "./ledger.ts";
+import {
+  type PlacedRow,
+  readIfFile,
+  readLedger,
+  staleMutation,
+  storyLabel,
+} from "./ledger.ts";
 import { type Outcome, runTests } from "./run-tests.ts";
+import { findTouchedRows, type TouchedCause } from "./touched-rows.ts";
 
 export type PinnedOptions = {
   env: NodeJS.ProcessEnv;
@@ -25,23 +28,75 @@ export async function checkPinned(
   options: PinnedOptions,
 ): Promise<Finding[]> {
   const findings: Finding[] = [];
-  const ledgers: { file: string; ledger: StoryLedger }[] = [];
+  const rows: PlacedRow[] = [];
   for (const path of paths) {
     const file = displayPath(cwd, path);
     const read = await readLedger(path, file);
     findings.push(...read.findings);
-    if (read.ledger) ledgers.push({ file, ledger: read.ledger });
+    for (const [index, row] of (read.ledger?.rows ?? []).entries())
+      rows.push({ file, index, row });
   }
-  await withClone(cwd, options.env, options.tempFolder, async (clone) => {
-    for (const { file, ledger } of ledgers) {
-      for (const [index, row] of ledger.rows.entries()) {
-        if (!hasMutations(row)) continue;
-        const place = { file, property: `rows.${index}` };
-        findings.push(...(await checkRow(clone, row, place, options.timeout)));
-      }
+  const proven = await proveRows(rows, cwd, options);
+  return [...findings, ...proven.flatMap((proof) => proof.findings)];
+}
+
+type JudgedRow = {
+  ledger: string;
+  story: number;
+  part?: string | undefined;
+  causes: (TouchedCause | "proof-finding")[];
+};
+
+export type TouchedProof = {
+  findings: Finding[];
+  settled: never[];
+  judge: JudgedRow[];
+};
+
+export async function checkTouched(
+  repoRoot: string,
+  specsPath: string,
+  base: string,
+  options: PinnedOptions,
+): Promise<TouchedProof> {
+  const touched = await findTouchedRows(repoRoot, specsPath, base, options.env);
+  const proven = await proveRows(touched.rows, repoRoot, options);
+  return {
+    findings: [
+      ...touched.findings,
+      ...proven.flatMap((proof) => proof.findings),
+    ],
+    settled: [],
+    judge: proven.map(({ placed: { file, row, causes }, findings }) => ({
+      ledger: file,
+      story: row.story,
+      part: row.part,
+      causes: findings.length > 0 ? [...causes, "proof-finding"] : causes,
+    })),
+  };
+}
+
+type RowProof<Placed> = { placed: Placed; findings: Finding[] };
+
+async function proveRows<Placed extends PlacedRow>(
+  rows: readonly Placed[],
+  cwd: string,
+  options: PinnedOptions,
+): Promise<RowProof<Placed>[]> {
+  if (!rows.some(({ row }) => hasMutations(row)))
+    return rows.map((placed) => ({ placed, findings: [] }));
+  return withClone(cwd, options.env, options.tempFolder, async (clone) => {
+    const proven: RowProof<Placed>[] = [];
+    for (const placed of rows) {
+      const { file, index, row } = placed;
+      const place = { file, property: `rows.${index}` };
+      const findings = hasMutations(row)
+        ? await checkRow(clone, row, place, options.timeout)
+        : [];
+      proven.push({ placed, findings });
     }
+    return proven;
   });
-  return findings;
 }
 
 function hasMutations(row: LedgerRow): row is MutatedRow {

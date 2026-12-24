@@ -8,7 +8,7 @@ import { GitError } from "../git/run.ts";
 import { checkSpecs, type Finding } from "./check.ts";
 import { checkClosure, closureFolders } from "./closure.ts";
 import { ledgerNames } from "./ledger.ts";
-import { checkPinned } from "./pinned.ts";
+import { checkPinned, checkTouched } from "./pinned.ts";
 import { touchedLedgers } from "./touched.ts";
 
 export type SpecsInput = {
@@ -56,9 +56,10 @@ Commands:
                         name it back. A static read; nothing is run.
                         Prints JSON findings and exits 1 when there are
                         any. --specs defaults to ${defaultSpecsPath}.
-  pinned (<ledger> | --all)
-                        Prove that the rows of one ledger, or with --all of
-                        every ledger in ${defaultSpecsPath}, are pinned: run
+  pinned (<ledger> | --base <ref> | --all)
+                        Prove that the rows of one ledger, with --base of
+                        each row a change touches, or with --all of every
+                        ledger in ${defaultSpecsPath}, are pinned: run
                         each row's named tests, which must pass, then apply
                         its mutations one at a time and run them again.
                         Reports a mutation none of them catches, and a test
@@ -70,8 +71,21 @@ Commands:
                         included, but not ignored ones, so the checkout
                         never changes. Prints JSON findings and exits 1
                         when there are any; exits 2 when git fails. Needs a
-                        ledger or --all, and takes only one. Not a step of
-                        check: the weekly workflow runs it with --all.
+                        ledger, --base or --all, and takes only one. Not a
+                        step of check: the weekly workflow runs it with
+                        --all.
+                        With --base, a touched row is one added or edited
+                        since HEAD's merge base with <ref>, uncommitted and
+                        untracked work included, in a ledger beside its
+                        landed spec, and not superseded. The JSON also holds
+                        settled, the touched rows the proof settles, which
+                        is always empty for now, and judge, the touched rows
+                        left to judge, those that name no tests included.
+                        Each has its ledger, story, part when split, and
+                        causes: row-edited, and proof-finding when its proof
+                        has a finding. Rows left to judge don't change the
+                        exit code. Makes no clone when no touched row names
+                        tests.
   closure --base <ref>  Check a closure branch: diff HEAD against its merge
                         base with <ref> and report a branch that adds
                         no spec to docs/specs/, each changed path
@@ -137,23 +151,32 @@ async function pinned(args: string[], input: SpecsInput): Promise<SpecsOutput> {
   const { repoRoot } = input;
   let named: string[];
   let all: boolean | undefined;
+  let base: string | undefined;
   try {
     const parsed = parseArgs({
       args,
       allowPositionals: true,
-      options: { all: { type: "boolean" } },
+      options: { all: { type: "boolean" }, base: { type: "string" } },
     });
     named = parsed.positionals;
-    all = parsed.values.all;
+    ({ all, base } = parsed.values);
   } catch (error) {
     return usageError(error instanceof Error ? error.message : String(error));
   }
-  if (named.length > 1) return usageError("pinned takes one ledger, or --all");
-  if (named.length === 1 && all)
-    return usageError("pinned takes a ledger or --all, not both");
-  if (named.length === 0 && !all)
-    return usageError("pinned needs a ledger, or --all for every ledger");
-  let paths: string[];
+  const scopes = [named.length > 0, base !== undefined, all].filter(Boolean);
+  if (scopes.length === 0)
+    return usageError(
+      "pinned needs a ledger, --base <ref>, or --all for every ledger",
+    );
+  if (scopes.length > 1)
+    return usageError("pinned takes only one of a ledger, --base and --all");
+  if (named.length > 1) return usageError("pinned takes only one ledger");
+  const options = {
+    env: input.childEnv ?? process.env,
+    tempFolder: input.tempFolder ?? tmpdir(),
+    timeout: input.testTimeout ?? defaultTestTimeout,
+  };
+  let paths: string[] = [];
   if (named[0] !== undefined) {
     const path = resolve(repoRoot, named[0]);
     if (!(await statIfExists(path))?.isFile())
@@ -163,15 +186,21 @@ async function pinned(args: string[], input: SpecsInput): Promise<SpecsOutput> {
     const specs = resolve(repoRoot, defaultSpecsPath);
     if (!(await statIfExists(specs))?.isDirectory())
       return usageError(`No specs folder at ${specs}`);
-    paths = (await ledgerNames(specs)).map((name) => join(specs, name));
+    if (base === undefined)
+      paths = (await ledgerNames(specs)).map((name) => join(specs, name));
   }
   try {
-    const findings = await checkPinned(paths, repoRoot, {
-      env: input.childEnv ?? process.env,
-      tempFolder: input.tempFolder ?? tmpdir(),
-      timeout: input.testTimeout ?? defaultTestTimeout,
-    });
-    return report(findings);
+    if (base !== undefined) {
+      const proof = await checkTouched(
+        repoRoot,
+        defaultSpecsPath,
+        base,
+        options,
+      );
+      const stdout = `${JSON.stringify(proof, null, 2)}\n`;
+      return { ...report(proof.findings), stdout };
+    }
+    return report(await checkPinned(paths, repoRoot, options));
   } catch (error) {
     return runFailure(error);
   }

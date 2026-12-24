@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import {
   type LedgerMutation,
+  type LedgerRow,
   ledgerSuffix,
   type StoryLedger,
   storyLedger,
@@ -13,13 +14,21 @@ export async function ledgerNames(specsDir: string): Promise<string[]> {
     .sort();
 }
 
+export type PlacedRow = { file: string; index: number; row: LedgerRow };
+
+type ReadLedger = { ledger?: StoryLedger; findings: Finding[] };
+
 export async function readLedger(
   path: string,
   file: string,
-): Promise<{ ledger?: StoryLedger; findings: Finding[] }> {
+): Promise<ReadLedger> {
+  return parseLedger(await readFile(path, "utf8"), file);
+}
+
+export function parseLedger(text: string, file: string): ReadLedger {
   let data: unknown;
   try {
-    data = JSON.parse(await readFile(path, "utf8"));
+    data = JSON.parse(text);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return {

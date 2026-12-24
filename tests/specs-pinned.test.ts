@@ -454,12 +454,19 @@ describe("specs pinned: the ledgers it runs on", () => {
       assert.deepEqual([f.rule, f.file], ["ledger-schema", otherPath]);
   });
 
-  test("with neither a ledger nor --all, or with both, prints its usage, exits 2 and makes no clone", async () => {
+  test("with none of a ledger, --all and --base, or more than one, prints its usage, exits 2 and makes no clone", async () => {
     const cwd = await makeRepo(uncaught);
+    const needsOne =
+      "pinned needs a ledger, --base <ref>, or --all for every ledger";
+    const takesOne = "pinned takes only one of a ledger, --base and --all";
     for (const [args, reason] of [
-      [[], "pinned needs a ledger, or --all for every ledger"],
-      [[ledgerPath, "--all"], "pinned takes a ledger or --all, not both"],
-      [["--all", ledgerPath], "pinned takes a ledger or --all, not both"],
+      [[], needsOne],
+      [[ledgerPath, "--all"], takesOne],
+      [["--all", ledgerPath], takesOne],
+      [[ledgerPath, "--base", "main"], takesOne],
+      [["--base", "main", "--all"], takesOne],
+      [[ledgerPath, "--base", "main", "--all"], takesOne],
+      [[ledgerPath, ledgerPath], "pinned takes only one ledger"],
     ] as const) {
       const result = await pinned(cwd, [...args]);
       assert.equal(result.exitCode, 2, args.join(" "));
