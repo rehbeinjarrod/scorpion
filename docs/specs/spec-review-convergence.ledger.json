@@ -141,14 +141,23 @@
         {
           "file": "tests/committed-docs.test.ts",
           "name": "the review-ledger core's rules no longer hold the clauses"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "given rows, it has classify-stories class only their stories"
         }
       ],
-      "deletion": "review-ledger's rules file holding the classing clauses again",
+      "deletion": "review-ledger's rules file holding the classing clauses again, or its SKILL.md no longer calling classify-stories for a row's class",
       "mutation": [
         {
           "file": ".claude/skills/review-ledger/references/ledger.md",
           "text": "## A fair mutation\n",
           "replacement": "## Classifying a story\n\n0. **One-off event** → `done`.\n\n## A fair mutation\n"
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "call the `classify-stories` skill with the Skill tool, giving it the landed spec and the diff, and take the row's class and clause from its entry for the story and part.",
+          "replacement": "class the story again by your own judgement."
         }
       ],
       "evalCase": null
