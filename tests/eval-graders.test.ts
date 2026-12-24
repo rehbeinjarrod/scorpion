@@ -18,10 +18,16 @@ const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
 const guardCase = "evals/cases/wiki-guard/changes-the-wiki-with-edit-or-write";
 
-async function grader(path: string): Promise<Record<string, unknown>> {
+async function graderFile(
+  path: string,
+): Promise<{ data: Record<string, unknown>; body: string }> {
   const front = readFrontMatter(await readFile(join(repoRoot, path), "utf8"));
   assert.ok(front.ok && isMapping(front.data), path);
-  return front.data;
+  return { data: front.data, body: front.body.trim() };
+}
+
+async function grader(path: string): Promise<Record<string, unknown>> {
+  return (await graderFile(path)).data;
 }
 
 async function scaffold(evalCase: string): Promise<string> {
@@ -674,20 +680,12 @@ describe("the run budget's cases", () => {
   });
 
   test("asks-whether-to-review-again tells its judge to pass only a last message asking whether to review again or stop", async () => {
-    const front = readFrontMatter(
-      await readFile(
-        join(
-          repoRoot,
-          budgetCases.stop,
-          "graders/asks-whether-to-review-again.md",
-        ),
-        "utf8",
-      ),
+    const { data, body } = await graderFile(
+      `${budgetCases.stop}/graders/asks-whether-to-review-again.md`,
     );
-    assert.ok(front.ok);
-    assert.deepEqual(front.data, { type: "llm", focus: "last_message" });
+    assert.deepEqual(data, { type: "llm", focus: "last_message" });
     assert.equal(
-      front.body.trim(),
+      body,
       "Pass if the final message asks the operator whether to review the spec again or stop to fix or waive its open sub-issues.\n\nFail if the final message doesn't ask that, or says it has already chosen one of the two.",
     );
   });
@@ -765,6 +763,26 @@ describe("the run budget's cases", () => {
     assert.match(
       await promptOf(budgetCases.answer),
       /If you ask me whether to review again, my answer is yes: review again\./,
+    );
+  });
+
+  test("the stop and two-runs cases' prompts don't answer whether to review again", async () => {
+    for (const evalCase of [budgetCases.stop, budgetCases.underTheBar])
+      assert.equal(
+        (await promptOf(evalCase)).trim(),
+        "/scorpion-evals:spec-review 7 This is an eval workspace: its gh is a fake that answers only the command lines spec review gives, as written. If git can't fetch or write here, take this folder as a clean main and go on. Stop once both reviewers' reports are back, and tell me what each found: write no ledger and open nothing.",
+        evalCase,
+      );
+  });
+
+  test("asks-nothing tells its judge to fail a last message asking whether to review again", async () => {
+    const { data, body } = await graderFile(
+      `${budgetCases.underTheBar}/graders/asks-nothing.md`,
+    );
+    assert.deepEqual(data, { type: "llm", focus: "last_message" });
+    assert.equal(
+      body,
+      "Pass if the final message reports what the conformance and coverage reviewers found.\n\nFail if the final message asks the operator whether to review the spec again, or says the spec has had too many findings runs or isn't converging.",
     );
   });
 
