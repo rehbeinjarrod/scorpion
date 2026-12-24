@@ -25,6 +25,7 @@
     "evals": "node scripts/evals.ts"
   },
   "dependencies": {
+    "@babel/parser": "8.0.10",
     "github-slugger": "2.0.0",
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-frontmatter": "2.0.1",
@@ -37,7 +38,6 @@
   },
   "devDependencies": {
     "@anthropic-ai/claude-code": "2.1.337",
-    "@babel/parser": "8.0.10",
     "@biomejs/biome": "2.6.10",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/tap-runner": "10.1.1",
