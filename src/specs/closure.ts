@@ -9,7 +9,7 @@ import {
   storyLedger,
 } from "../schemas/ledger.ts";
 import type { Finding } from "./check.ts";
-import { storyLabel } from "./ledger.ts";
+import { specBeside, storyLabel } from "./ledger.ts";
 
 export const closureFolders = ["docs/specs/", "docs/architecture/decisions/"];
 
@@ -119,10 +119,6 @@ function addedPaths(changes: Change[]): Set<string> {
       .filter(({ before }) => before === undefined)
       .map(({ path }) => path),
   );
-}
-
-function specBeside(ledger: RepoPath): string {
-  return `${ledger.slice(0, -ledgerSuffix.length)}.md`;
 }
 
 function judgeOtherLedger(change: Change, { since }: Closure): Finding[] {

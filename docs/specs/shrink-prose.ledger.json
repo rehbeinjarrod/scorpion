@@ -495,7 +495,7 @@
       "tests": [
         {
           "file": "tests/specs-pinned.test.ts",
-          "name": "with neither a ledger nor --all, or with both, prints its usage, exits 2 and makes no clone"
+          "name": "with none of a ledger, --all and --base, or more than one, prints its usage, exits 2 and makes no clone"
         },
         {
           "file": "tests/specs-pinned.test.ts",
@@ -506,11 +506,11 @@
           "name": "runs with only its arguments and folder, as the command line does"
         }
       ],
-      "deletion": "`specs pinned` with neither a ledger nor `--all` no longer printing its usage and exiting 2, or `--all` not accepted or not covering every ledger",
+      "deletion": "`specs pinned` with none of a ledger, `--base` and `--all` no longer printing its usage and exiting 2, or `--all` not accepted or not covering every ledger",
       "mutation": [
         {
           "file": "src/specs/cli.ts",
-          "text": "  if (named.length === 0 && !all)\n    return usageError(\"pinned needs a ledger, or --all for every ledger\");\n",
+          "text": "  if (scopes.length === 0)\n    return usageError(\n      \"pinned needs a ledger, --base <ref>, or --all for every ledger\",\n    );\n",
           "replacement": ""
         },
         {
@@ -520,8 +520,8 @@
         },
         {
           "file": "src/specs/cli.ts",
-          "text": "options: { all: { type: \"boolean\" } },",
-          "replacement": "options: {},"
+          "text": "options: { all: { type: \"boolean\" }, base: { type: \"string\" } },",
+          "replacement": "options: { base: { type: \"string\" } },"
         }
       ],
       "evalCase": null
@@ -537,7 +537,7 @@
         },
         {
           "file": "tests/specs-pinned.test.ts",
-          "name": "with neither a ledger nor --all, or with both, prints its usage, exits 2 and makes no clone"
+          "name": "with none of a ledger, --all and --base, or more than one, prints its usage, exits 2 and makes no clone"
         }
       ],
       "deletion": "`mutate` given `--all` with `--base`, or `specs pinned` given `--all` with a ledger, picking one instead of being a usage error",
@@ -549,7 +549,7 @@
         },
         {
           "file": "src/specs/cli.ts",
-          "text": "  if (named.length === 1 && all)\n    return usageError(\"pinned takes a ledger or --all, not both\");\n",
+          "text": "  if (scopes.length > 1)\n    return usageError(\"pinned takes only one of a ledger, --base and --all\");\n",
           "replacement": ""
         }
       ],
@@ -947,7 +947,7 @@
         },
         {
           "file": "docs/guides/reference/features/review-and-close-a-spec.md",
-          "text": " With neither a ledger nor `--all`, or with both, it prints its usage, exits 2 and runs nothing.",
+          "text": " With none of a ledger, `--base` and `--all`, or more than one, it prints its usage, exits 2 and runs nothing.",
           "replacement": ""
         },
         {

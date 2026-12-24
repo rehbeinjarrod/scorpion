@@ -198,7 +198,7 @@
         {
           "file": "src/specs/cli.ts",
           "text": "paths = [path];",
-          "replacement": "paths = (await ledgerNames(resolve(cwd, defaultSpecsPath))).map((name) =>\n      join(cwd, defaultSpecsPath, name),\n    );"
+          "replacement": "paths = (await ledgerNames(resolve(repoRoot, defaultSpecsPath))).map((name) =>\n      join(repoRoot, defaultSpecsPath, name),\n    );"
         },
         {
           "file": "src/specs/cli.ts",
@@ -547,12 +547,12 @@
         {
           "file": "src/mutate/cli.ts",
           "text": "await mutateChanged(clone, changed)",
-          "replacement": "await mutateChanged({ ...clone, realRoot: cwd }, changed)"
+          "replacement": "await mutateChanged({ ...clone, realRoot: repoRoot }, changed)"
         },
         {
           "file": "src/mutate/cli.ts",
           "text": "await runStryker(clone, wholeScope)",
-          "replacement": "await runStryker({ ...clone, realRoot: cwd }, wholeScope)"
+          "replacement": "await runStryker({ ...clone, realRoot: repoRoot }, wholeScope)"
         }
       ],
       "evalCase": null

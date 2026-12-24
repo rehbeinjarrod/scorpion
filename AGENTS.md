@@ -44,7 +44,7 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 | `npm run check:generated` | Fails when the committed generated files differ from a fresh build |
 | `npm run check:plugin` | Runs `claude plugin validate --strict` on `plugin/` |
 | `npm run specs -- check` | Checks every story ledger in `docs/specs/`, and that every landed spec has one |
-| `npm run specs -- pinned <ledger>` or `--all` | Proves a ledger's rows are pinned, by applying each mutation and running the row's tests; the weekly workflow runs it with `--all` |
+| `npm run specs -- pinned <ledger>`, `--base <ref>` or `--all` | Proves a ledger's rows, or those a change edits, are pinned, by applying each mutation and running the row's tests; the weekly workflow runs `--all` |
 | `npm run specs -- closure --base <ref>` | Reports a closure that lands no spec, or changes anything but its spec, ledger, ADRs and rows marked superseded; CI runs it on `close-spec-` branches |
 | `npm run specs -- touched --base <ref>` | Lists each landed ledger the diff from the merge base changes, or whose rows name a test or mutation file it changes |
 | `npm run history -- check --base <ref>` | Reports each forbidden change to an ADR, a requirement, a business rule, a landed spec or the plugin's `version`; CI runs it on every PR |

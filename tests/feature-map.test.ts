@@ -257,7 +257,7 @@ describe("the feature map", () => {
       );
       assert.match(
         howToUse("review-and-close-a-spec"),
-        /`npm run specs -- pinned --all` does it for every ledger.* With neither a ledger nor `--all`, or with both, it prints its usage, exits 2 and runs nothing\./,
+        /`npm run specs -- pinned --all` does it for every ledger.* With none of a ledger, `--base` and `--all`, or more than one, it prints its usage, exits 2 and runs nothing\./,
       );
     });
 
