@@ -47,6 +47,14 @@ _Avoid_: traceability matrix, coverage report
 A story is pinned when a named deterministic test fails if what the story names is deleted.
 _Avoid_: tested, covered (an eval case covers; only a test pins)
 
+**Pin**:
+The tests and mutations a story ledger's row names, which together hold its story. A row that names no tests has no pin.
+_Avoid_: evidence (a `done` row's evidence is the PR, issue or commit that shows it happened)
+
+**Touched row**:
+A row of a landed spec's story ledger that a diff edits, or whose pin it changes, so it is judged again. A touched ledger is one with a touched row.
+_Avoid_: stale row, affected row
+
 **Eval-only story**:
 A story, or part of one, that only an agent's judgement satisfies, so only an eval case can cover it. A story with an eval case is "covered by an eval", never "pinned".
 _Avoid_: untestable story

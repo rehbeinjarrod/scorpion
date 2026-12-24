@@ -26,7 +26,7 @@ A story nothing pins can regress without notice. A record that only claims a tes
 - [ ] A check proves each pinned story's tests fail when its behaviour is removed.
 - [ ] A story pinned by judgement names the eval case that covers it.
 - [ ] A story a later spec replaced is recorded with the spec that replaced it, and needs nothing to pin it.
-- [ ] When a change touches what pins a built spec's story, that spec's record is reviewed again and stays pinned.
+- [ ] When a change touches what pins a built spec's story, that story's pinning is proven again, and judged again where the proof can't settle it, and it stays pinned.
 
 ## Sources
 
