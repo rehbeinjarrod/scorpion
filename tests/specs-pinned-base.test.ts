@@ -407,6 +407,15 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
     ]);
   });
 
+  test("lists a row whose mutated file couldn't be parsed at the merge base, and can now", async () => {
+    const cwd = await makeBranch({ "src/add.js": addSource + unparseable });
+    await writeFiles(cwd, { "src/add.js": addSource });
+    assert.deepEqual(
+      (await pinnedBase(cwd)).json.judge,
+      everyPinnedRow("file-unparsed"),
+    );
+  });
+
   test("lists every cause that applies to a row, each once", async () => {
     const other = { file: "tests/other.test.js", name: "other" };
     const row = pinnedRow(1, {
@@ -981,6 +990,13 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
       "It adds two numbers.",
       "None.",
       "Some.",
+    ],
+    [
+      "a Markdown section that starts where its text ends",
+      "README.md",
+      "Intro.\n\n",
+      "## Rules",
+      "## Habits",
     ],
     [
       "a Markdown subsection of its section",

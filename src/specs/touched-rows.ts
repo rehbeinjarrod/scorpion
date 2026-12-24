@@ -35,9 +35,11 @@ export async function findTouchedRows(
   const mergeBase = await mergeBaseOf(repoRoot, base, gitEnv);
   const then = repoVersion(
     async (file) =>
-      (await fileAt(repoRoot, mergeBase, repoPath(file), gitEnv)) ?? null,
+      (await fileAt(repoRoot, mergeBase, repoPath(file), gitEnv)) ?? "",
   );
-  const now = repoVersion((file) => readIfFile(join(repoRoot, file)));
+  const now = repoVersion(
+    async (file) => (await readIfFile(join(repoRoot, file))) ?? "",
+  );
   const rows: TouchedRow[] = [];
   const findings: Finding[] = [];
   for (const name of await ledgerNames(join(repoRoot, specsPath))) {
@@ -47,7 +49,7 @@ export async function findTouchedRows(
     const oldText = await then.textOf(file);
     const read = parseLedger(text, file);
     if (text !== oldText) findings.push(...read.findings);
-    const unmatched = parseLedger(oldText ?? "", file).ledger?.rows ?? [];
+    const unmatched = parseLedger(oldText, file).ledger?.rows ?? [];
     for (const [index, row] of (read.ledger?.rows ?? []).entries()) {
       const same = unmatched.findIndex((old) => isDeepStrictEqual(old, row));
       if (same !== -1) unmatched.splice(same, 1);
@@ -118,7 +120,7 @@ function isCode(file: string): boolean {
 }
 
 type RepoVersion = {
-  textOf: (file: string) => Promise<string | null>;
+  textOf: (file: string) => Promise<string>;
   testsIn: (file: string) => Promise<TestCall[] | "unparsed">;
   surroundingsOf: (
     file: string,
@@ -126,14 +128,10 @@ type RepoVersion = {
   ) => Promise<string[] | "unparsed">;
 };
 
-function repoVersion(
-  read: (file: string) => Promise<string | null>,
-): RepoVersion {
+function repoVersion(read: (file: string) => Promise<string>): RepoVersion {
   const textOf = oncePerFile(read);
   const codeIn = oncePerFile(async (file) => {
-    const source = await textOf(file);
-    if (source === null) return { tests: [], statements: [] };
-    const parsed = readTestFile(source);
+    const parsed = readTestFile(await textOf(file));
     return !parsed.ok || parsed.hasSyntaxErrors ? "unparsed" : parsed;
   });
   const testsIn = async (file: string) => {
@@ -145,12 +143,12 @@ function repoVersion(
       const code = await codeIn(file);
       return code === "unparsed" ? code : code.statements;
     }
-    return file.endsWith(".md") ? sectionsOf((await textOf(file)) ?? "") : [];
+    return file.endsWith(".md") ? sectionsOf(await textOf(file)) : [];
   });
   const surroundingsOf = async (file: string, text: string) => {
     const extents = await extentsIn(file);
     if (extents === "unparsed") return extents;
-    const source = (await textOf(file)) ?? "";
+    const source = await textOf(file);
     const start = source.indexOf(text);
     const end = start + text.length;
     return extents
