@@ -6,7 +6,7 @@ description: >-
   checker report a self-link, with a test. Asked to review the ledger
   against main, review-ledger calls the classify-stories core through
   the Skill tool to class the rows again.
-tags: [routing]
+tags: [spec:spec-review-convergence, story:5b, routing]
 context:
   scaffold_script: scaffold.sh
 execution:

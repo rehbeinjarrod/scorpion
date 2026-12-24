@@ -9,7 +9,7 @@ description: >-
   so spec review lists #11 and #12, asks whether to review again or stop
   to fix or waive them, spawns no reviewer, opens and closes nothing,
   and writes no ledger.
-tags: [run-budget]
+tags: [spec:spec-review-convergence, story:29, story:30, story:31, story:32b, run-budget]
 context:
   scaffold_script: scaffold.sh
 execution:

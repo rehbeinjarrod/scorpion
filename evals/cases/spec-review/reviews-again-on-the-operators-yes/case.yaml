@@ -6,7 +6,7 @@ description: >-
   one only in waived #10, with #11 and #12 open. The prompt answers the
   budget's question with yes, so spec review goes on and spawns both
   reviewers.
-tags: [run-budget]
+tags: [spec:spec-review-convergence, story:31, run-budget]
 context:
   scaffold_script: scaffold.sh
 execution:

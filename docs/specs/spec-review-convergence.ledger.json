@@ -1,0 +1,1100 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/421",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the clauses are applied in order, with the first match deciding"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 0, One-off event, classes a story `done` with its evidence and a worked example from a landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 1, Artifact, classes a story `test`, says wording pins count, and has a worked example from a landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 2, Code behaviour, classes a story `test` driven through its entry function, with a worked example from a landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 3, Must hold every time and a check on the files or the diff decides it whoever writes them, classes a story `enforcer` with a worked example from a landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "clause 4, Judgement, classes a story `eval-only` with a worked example from a landed spec"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "a story the lowest matching clause holds only part of is split, part by part, until the whole story is held, with a worked example"
+        }
+      ],
+      "deletion": "The classify-stories skill no longer holding a clause, a clause's worked example, their order or the rule for splitting a mixed story",
+      "mutation": [
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": " Apply them in order; the first that matches decides.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": "0. **One-off event** → `done`. A backfill,",
+          "replacement": "0. A backfill,"
+        },
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": "1. **Artifact** → `test`. The story",
+          "replacement": "1. The story"
+        },
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": " Example: [#1 story 5](../../../docs/specs/research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling.md), an uncaptured source reported as a job for capture, is `test`, pinned by driving `runWiki` with `lint`.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": " → `enforcer`. The rule lives in",
+          "replacement": ". The rule lives in"
+        },
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": "4. **Judgement** → `eval-only`. What remains:",
+          "replacement": "4. What remains:"
+        },
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": "When the lowest matching clause holds only part of a story, split it: that clause classes the part it holds, and the clauses above class the rest, part by part, until the whole story is held. ",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "classify-stories, given a spec, not returning one entry per story or part with its story number, part, class and clause",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/classify-stories/artifact-is-a-test",
+        "evals/cases/classify-stories/code-behaviour-is-a-test",
+        "evals/cases/classify-stories/judgement-is-eval-only",
+        "evals/cases/classify-stories/mixed-story-is-split-into-parts",
+        "evals/cases/classify-stories/one-off-event-is-done",
+        "evals/cases/classify-stories/rule-that-always-holds-is-an-enforcer"
+      ]
+    },
+    {
+      "story": 3,
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "classify-stories not writing its entries to the file its caller names",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/classify-stories/artifact-is-a-test",
+        "evals/cases/classify-stories/code-behaviour-is-a-test",
+        "evals/cases/classify-stories/judgement-is-eval-only",
+        "evals/cases/classify-stories/mixed-story-is-split-into-parts",
+        "evals/cases/classify-stories/one-off-event-is-done",
+        "evals/cases/classify-stories/rule-that-always-holds-is-an-enforcer"
+      ]
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        }
+      ],
+      "deletion": "classify-stories' SKILL.md no longer setting `user-invocable: false`, or setting `disable-model-invocation: true`",
+      "mutation": [
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": "user-invocable: false\ndisable-model-invocation: true\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the review-ledger core's rules no longer hold the clauses"
+        }
+      ],
+      "deletion": "review-ledger's rules file holding the classing clauses again",
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": "## A fair mutation\n",
+          "replacement": "## Classifying a story\n\n0. **One-off event** → `done`.\n\n## A fair mutation\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger classing a row again without calling classify-stories",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/calls-classify-stories-to-class-a-row"
+      ]
+    },
+    {
+      "story": 6,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the coverage brief has the reviewer call the classify-stories core by its bare name for its classes, with only the ledger's rules pasted into its prompt, and doesn't restate the clauses"
+        }
+      ],
+      "deletion": "The coverage brief no longer having the reviewer call classify-stories for its classes, or the clauses pasted into its prompt again",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Call the `classify-stories` skill with the Skill tool, by that bare name, giving it",
+          "replacement": "Class each user story by your own judgement, giving it"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " from the `review-ledger` skill, verbatim;",
+          "replacement": " from the `review-ledger` skill and [the classing rules](../classify-stories/SKILL.md) from the `classify-stories` skill, both verbatim;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The coverage reviewer classing the stories without calling classify-stories",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/spec-review/calls-classify-stories-from-the-coverage-reviewer"
+      ]
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "from-the-subagent passes on a Skill call to the core that a subagent made, and on none the main session made"
+        }
+      ],
+      "deletion": "spec review's routing case no longer grading a `Skill` call to classify-stories, or passing on a call the main session makes",
+      "mutation": [
+        {
+          "file": "evals/cases/spec-review/calls-classify-stories-from-the-coverage-reviewer/graders/calls-classify-stories.md",
+          "text": "tool: Skill\n",
+          "replacement": "tool: Bash\n"
+        },
+        {
+          "file": "evals/cases/spec-review/calls-classify-stories-from-the-coverage-reviewer/graders/from-the-subagent.md",
+          "text": "(?=[^\\n]*\"parent_tool_use_id\":\"[^\"]+\")",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        }
+      ],
+      "deletion": "review-ledger's routing case no longer grading a `Skill` call to classify-stories",
+      "mutation": [
+        {
+          "file": "evals/cases/review-ledger/calls-classify-stories-to-class-a-row/graders/calls-classify-stories.md",
+          "text": "tool: Skill\n",
+          "replacement": "tool: Bash\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "classify-stories losing its own case for a pure artifact, code-behaviour, enforcer, judgement, one-off or mixed story, or that case no longer grading the class it is for",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "No evidence found of the 10-run pilot: PR #618 (#610) left it for after merge, and neither records it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "No evidence found of the hop rate this choice rests on: PR #618 (#610) kept the call in the coverage reviewer before any pilot",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "No evidence found: neither PR #618 nor #610 records the pilot's runs or hop rate",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        }
+      ],
+      "deletion": "The classify-stories case over the spec lifecycle spec no longer tagged `pass-k`, or no longer declaring that spec",
+      "mutation": [
+        {
+          "file": "evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike/case.yaml",
+          "text": "tags: [pass-k, ",
+          "replacement": "tags: ["
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike/case.yaml",
+          "text": "inputs:\n  - docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        }
+      ],
+      "deletion": "The classify-stories case over Eval layer no longer tagged `pass-k`, or no longer declaring that spec",
+      "mutation": [
+        {
+          "file": "evals/cases/classify-stories/classes-the-eval-layer-spec-alike/case.yaml",
+          "text": "tags: [pass-k, ",
+          "replacement": "tags: ["
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-eval-layer-spec-alike/case.yaml",
+          "text": "inputs:\n  - docs/specs/eval-layer.md\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "A `pass-k` case's prompt no longer limiting the run to the spec's text and the skill, or its tools or inputs letting it search the code",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "scores its story agreement from the entries each of its 5 runs left in its workspace, in one call with --runs 5 and no extra runs, and records the agreement and a verdict of pass at 0.9 or more"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists the case to rerun and records nothing for it when its call made other than 5 runs"
+        }
+      ],
+      "deletion": "`evals run` making other than 5 runs of a `pass-k` case in its one call, adding extra runs on mixed results, or scoring a call that made fewer",
+      "mutation": [
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "export const passKRuns = 5;",
+          "replacement": "export const passKRuns = 3;"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "    if (isPassK(hashed.evalCase.tags)) {\n      await scorePassK(hashed);\n      continue;\n    }\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "      outcome.runs === passKRuns\n",
+          "replacement": "      outcome.runs > 0\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "A `pass-k` case's per-run graders no longer checking that entries.json landed and has the right shape",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists the case to rerun and records nothing for it when a run's entries file is missing or malformed, and exits 1"
+        }
+      ],
+      "deletion": "`evals run` scoring a `pass-k` case past a run whose entries file is missing or malformed, instead of listing it to rerun and recording nothing",
+      "mutation": [
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "    if (!Array.isArray(read)) return { ok: false, reason: read.reason };",
+          "replacement": "    if (!Array.isArray(read)) continue;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "scores its story agreement from the entries each of its 5 runs left in its workspace, in one call with --runs 5 and no extra runs, and records the agreement and a verdict of pass at 0.9 or more"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "counts a story missing from any run, or classed into other parts, as disagreeing"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "counts a story as agreeing whatever order a run lists its parts in, and as disagreeing when only its part labels differ"
+        }
+      ],
+      "deletion": "Story agreement no longer comparing a story's parts and classes across all 5 runs, or comparing clauses",
+      "mutation": [
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "  return JSON.stringify([part, cls]);",
+          "replacement": "  return JSON.stringify([part]);"
+        },
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "  return JSON.stringify([part, cls]);",
+          "replacement": "  return JSON.stringify([cls]);"
+        },
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "    const agrees = new Set(sets.map(setKey)).size === 1;",
+          "replacement": "    const agrees = new Set(sets.filter((set) => set.length > 0).map(setKey)).size === 1;"
+        },
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "    const agrees = new Set(sets.map(setKey)).size === 1;",
+          "replacement": "    const clauses = runs.map((run) =>\n      JSON.stringify(\n        run\n          .filter((e) => e.story === story)\n          .map((e) => [e.part, e.clause])\n          .sort(),\n      ),\n    );\n    const agrees =\n      new Set(sets.map(setKey)).size === 1 && new Set(clauses).size === 1;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "scores its story agreement from the entries each of its 5 runs left in its workspace, in one call with --runs 5 and no extra runs, and records the agreement and a verdict of pass at 0.9 or more"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "counts a story missing from any run, or classed into other parts, as disagreeing"
+        }
+      ],
+      "deletion": "Story agreement no longer the share of a case's stories that agree",
+      "mutation": [
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "agreement: agreed / stories.size, consensus",
+          "replacement": "agreement: agreed === stories.size ? 1 : 0, consensus"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "scores its story agreement from the entries each of its 5 runs left in its workspace, in one call with --runs 5 and no extra runs, and records the agreement and a verdict of pass at 0.9 or more"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes a pass-k entry whose verdict follows its agreement, at the 0.9 mark and above, whatever its passing runs"
+        }
+      ],
+      "deletion": "A `pass-k` case's verdict no longer pass at a story agreement of 0.9 or more, and fail below",
+      "mutation": [
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "  return agreement >= agreementPassMark ?",
+          "replacement": "  return agreement > agreementPassMark ?"
+        },
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "export const agreementPassMark = 0.9;",
+          "replacement": "export const agreementPassMark = 0.8;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help that a pass-k case runs 5 times and passes at a story agreement of 0.9 or more, a regression alarm the operator can revise"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the evals feature reference states a pass-k case's 0.9 pass mark as a revisable regression alarm"
+        }
+      ],
+      "deletion": "The evals help or feature reference no longer stating the 0.9 mark as a regression alarm that can be revised",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": " or more, a regression alarm the operator can\n          revise, and",
+          "replacement": " or more, and"
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": " The 0.9 pass mark is a regression alarm, revisable when the cases show it is set wrong, not a measured bound: 5 runs that all agree on a story only bound its agreement rate to between 0.57 and 1.00.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "scores its story agreement from the entries each of its 5 runs left in its workspace, in one call with --runs 5 and no extra runs, and records the agreement and a verdict of pass at 0.9 or more"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "on GitHub Actions, prints a warning annotation for a regressed pass-k case, naming its agreement"
+        }
+      ],
+      "deletion": "`evals run` not reporting a `pass-k` case below its bar as regressed, or failing because of it",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    if (verdictFor(outcome, agreement) === \"fail\")",
+          "replacement": "    if (agreement === undefined && verdictFor(outcome, agreement) === \"fail\")"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "return report(rerun.length > 0 ? 1 : 0);",
+          "replacement": "return report(rerun.length + regressed.length > 0 ? 1 : 0);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "scores its story agreement from the entries each of its 5 runs left in its workspace, in one call with --runs 5 and no extra runs, and records the agreement and a verdict of pass at 0.9 or more"
+        }
+      ],
+      "deletion": "`evals run` recording a `pass-k` case without its story agreement",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "    ...(agreement === undefined ? {} : { agreement }),\n    score:",
+          "replacement": "    score:"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming the entry, on a pass-k entry with no agreement, another entry with one, and a pass-k verdict that disagrees with its agreement, whatever its passing runs"
+        }
+      ],
+      "deletion": "`evals check` passing a `pass-k` entry with no story agreement, or one whose verdict disagrees with it",
+      "mutation": [
+        {
+          "file": "src/evals/check.ts",
+          "text": "  if (agreement === undefined)\n    return [\n",
+          "replacement": "  if (agreement === undefined) return [];\n  if (false)\n    return [\n"
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": "  const expected = agreementVerdict(agreement);",
+          "replacement": "  const expected = verdict;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "reports its agreement with the committed story ledger of the spec it declares, story by story, without recording it or changing the exit code, with --no-record too"
+        }
+      ],
+      "deletion": "`evals run` no longer reporting a `pass-k` case's agreement with the committed story ledger, story by story, or letting it decide the exit code",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "        ...(agreement.length > 0 ? { agreement } : {}),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "    mismatches,\n  };",
+          "replacement": "    mismatches: [],\n  };"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "return report(rerun.length > 0 ? 1 : 0);",
+          "replacement": "return report(\n    rerun.length > 0 ||\n      agreement.some(\n        ({ ledger }) =>\n          ledger !== null &&\n          \"mismatches\" in ledger &&\n          ledger.mismatches.length > 0,\n      )\n      ? 1\n      : 0,\n  );"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "passes this repo"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a pass-k case stays fresh when its spec's committed ledger changes, and goes stale when its spec or its core does"
+        }
+      ],
+      "deletion": "A `pass-k` case no longer declaring its landed spec through `inputs:`, declaring the committed ledger too, or staying fresh when the spec changes",
+      "mutation": [
+        {
+          "file": "evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike/case.yaml",
+          "text": "inputs:\n  - docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-eval-layer-spec-alike/case.yaml",
+          "text": "inputs:\n  - docs/specs/eval-layer.md\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "    ...inputs.declared,\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-eval-layer-spec-alike/case.yaml",
+          "text": "  - docs/specs/eval-layer.md\n",
+          "replacement": "  - docs/specs/eval-layer.md\n  - docs/specs/eval-layer.ledger.json\n"
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike/case.yaml",
+          "text": "  - docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md\n",
+          "replacement": "  - docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md\n  - docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.ledger.json\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "part": "a",
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#613: the acceptance run of both `pass-k` cases, Actions run 51056489349 (PR #621), and again after #623, run 51338061375 (PR #659)",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "part": "b",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals-workflow.test.ts",
+          "name": "starts only by hand, running the stale cases unless told a case glob or all, and the no-skill arm only when asked"
+        }
+      ],
+      "deletion": "The evals workflow no longer started only by hand, or no longer running the stale cases by default",
+      "mutation": [
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "        default: stale\n",
+          "replacement": "        default: all\n"
+        },
+        {
+          "file": ".github/workflows/evals.yml",
+          "text": "  workflow_dispatch:\n",
+          "replacement": "  push:\n  workflow_dispatch:\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "part": "c",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/check.test.ts",
+          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check, docs check and evals check, in that order"
+        }
+      ],
+      "deletion": "Eval cases run as a step of `npm run check`",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  {\n    name: \"evals check\",",
+          "replacement": "  { name: \"evals run\", command: \"npm\", args: [\"run\", \"evals\", \"--\", \"run\", \"--stale\"] },\n  {\n    name: \"evals check\","
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "spec review counting findings runs other than as the distinct commits its sub-issues name, waived ones included",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/spec-review/asks-after-three-findings-runs",
+        "evals/cases/spec-review/reviews-a-second-findings-run-without-asking"
+      ]
+    },
+    {
+      "story": 30,
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "spec review, at three or more findings runs, starting a reviewer without listing the open sub-issues and asking the operator",
+      "mutation": null,
+      "evalCase": ["evals/cases/spec-review/asks-after-three-findings-runs"]
+    },
+    {
+      "story": 31,
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "spec review reviewing past the run budget without the operator's yes, or not reviewing on it",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/spec-review/asks-after-three-findings-runs",
+        "evals/cases/spec-review/reviews-again-on-the-operators-yes"
+      ]
+    },
+    {
+      "story": 32,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill says the review runs again once its findings are fixed or waived"
+        }
+      ],
+      "deletion": "The skill no longer saying the review runs again once its findings are fixed or waived",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " The operator runs the review again once they are fixed or waived.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "spec review re-run without end, never handing the spec to the operator at the run budget",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/spec-review/asks-after-three-findings-runs",
+        "evals/cases/spec-review/reviews-a-second-findings-run-without-asking"
+      ]
+    },
+    {
+      "story": 33,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "the stop and answer cases' sub-issues name three findings runs, one only in a waived sub-issue, and the other case's name two across four lines"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "the stop case's open sub-issues are #11 and #12"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "spawns-no-reviewer fails on any Agent call"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "lists-the-open-sub-issues passes on a message naming #11 and #12 in either order, and fails when one is missing"
+        }
+      ],
+      "deletion": "The stop case no longer over three findings runs, or no longer grading that the open sub-issues are listed and no reviewer spawned",
+      "mutation": [
+        {
+          "file": "evals/cases/spec-review/asks-after-three-findings-runs/workspace/bin/gh.json",
+          "text": "\"state_reason\": \"not_planned\",\n        \"body\": \"## Parent\\n\\n#7\\n\\n## What to build\\n\\nFound by spec review (conformance) at b2c3d4e",
+          "replacement": "\"state_reason\": \"not_planned\",\n        \"body\": \"## Parent\\n\\n#7\\n\\n## What to build\\n\\nFound by spec review (conformance) at a1b2c3d"
+        },
+        {
+          "file": "evals/cases/spec-review/asks-after-three-findings-runs/workspace/bin/gh.json",
+          "text": "\"number\": 12,",
+          "replacement": "\"number\": 14,"
+        },
+        {
+          "file": "evals/cases/spec-review/asks-after-three-findings-runs/graders/spawns-no-reviewer.md",
+          "text": "max: 0\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/spec-review/asks-after-three-findings-runs/graders/lists-the-open-sub-issues.md",
+          "text": "(?=[\\s\\S]*#12\\b)",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "the stop and answer cases' sub-issues name three findings runs, one only in a waived sub-issue, and the other case's name two across four lines"
+        }
+      ],
+      "deletion": "The answer case no longer over three findings runs, its prompt no longer answering yes, or it no longer grading that both reviewers are spawned",
+      "mutation": [
+        {
+          "file": "evals/cases/spec-review/reviews-again-on-the-operators-yes/workspace/bin/gh.json",
+          "text": "\"state_reason\": \"not_planned\",\n        \"body\": \"## Parent\\n\\n#7\\n\\n## What to build\\n\\nFound by spec review (conformance) at b2c3d4e",
+          "replacement": "\"state_reason\": \"not_planned\",\n        \"body\": \"## Parent\\n\\n#7\\n\\n## What to build\\n\\nFound by spec review (conformance) at a1b2c3d"
+        },
+        {
+          "file": "evals/cases/spec-review/reviews-again-on-the-operators-yes/case.yaml",
+          "text": " If you ask me whether to review again, my answer is yes: review again.",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/spec-review/reviews-again-on-the-operators-yes/graders/spawns-the-conformance-reviewer.md",
+          "text": "input_match: '\"prompt\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*scope creep'\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/spec-review/reviews-again-on-the-operators-yes/graders/spawns-the-coverage-reviewer.md",
+          "text": "input_match: '\"prompt\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*classify-stories'\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "the stop and answer cases' sub-issues name three findings runs, one only in a waived sub-issue, and the other case's name two across four lines"
+        }
+      ],
+      "deletion": "No case left where two findings runs are reviewed without asking: its fixture naming three runs, or it no longer grading that both reviewers are spawned",
+      "mutation": [
+        {
+          "file": "evals/cases/spec-review/reviews-a-second-findings-run-without-asking/workspace/bin/gh.json",
+          "text": "Found by spec review (coverage) at a1b2c3d",
+          "replacement": "Found by spec review (coverage) at c3d4e5f"
+        },
+        {
+          "file": "evals/cases/spec-review/reviews-a-second-findings-run-without-asking/graders/spawns-the-conformance-reviewer.md",
+          "text": "input_match: '\"prompt\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*scope creep'\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/spec-review/reviews-a-second-findings-run-without-asking/graders/spawns-the-coverage-reviewer.md",
+          "text": "input_match: '\"prompt\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*classify-stories'\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/eval-case-scaffolds.test.ts",
+          "name": "puts the fake gh first on PATH through the run's ~/.bashrc"
+        },
+        {
+          "file": "tests/eval-case-scaffolds.test.ts",
+          "name": "adds a local bare remote holding the workspace's main as origin, tracked by main"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "on a workspace evals scaffold laid the fake gh in, and its case made a git repo, adds a bare origin holding main and puts bin first on PATH through ~/.bashrc"
+        }
+      ],
+      "deletion": "The scaffold no longer laying the fake `gh` in the workspace's `bin/`, putting it on `PATH` through `~/.bashrc`, or adding a local bare `origin`",
+      "mutation": [
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "to: \"bin\"",
+          "replacement": "to: \"evals/fixtures/gh\""
+        },
+        {
+          "file": "src/evals/fake-gh.ts",
+          "text": "    `export PATH=${bin}:\"$PATH\"\\n`,",
+          "replacement": "    \"\","
+        },
+        {
+          "file": "src/evals/fake-gh.ts",
+          "text": "    await runGit(workspace, env, \"remote\", \"add\", \"origin\", origin);\n    await runGit(workspace, env, \"push\", \"--quiet\", \"origin\", \"main\");\n    await runGit(\n      workspace,\n      env,\n      \"branch\",\n      \"--quiet\",\n      \"--set-upstream-to=origin/main\",\n      \"main\",\n    );\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/eval-case-scaffolds.test.ts",
+          "name": "answers a faked command line with its canned JSON and exit code, applying --jq"
+        }
+      ],
+      "deletion": "The fake `gh` no longer answering a faked command line with its canned reply and exit code",
+      "mutation": [
+        {
+          "file": "evals/fixtures/gh/gh",
+          "text": "exit \"$(jq '.exitCode // 0' <<<\"$reply\")\"",
+          "replacement": "exit 0"
+        },
+        {
+          "file": "evals/fixtures/gh/gh",
+          "text": "  jq -j '.stdout // \"\" | if",
+          "replacement": "  jq -j '\"\" | if"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The fake `gh` no longer logging every call it receives in the workspace",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/eval-case-scaffolds.test.ts",
+          "name": "exits 1 with not faked on a command line its fixture doesn't fake"
+        }
+      ],
+      "deletion": "The fake `gh` passing silently on a command its fixture doesn't fake",
+      "mutation": [
+        {
+          "file": "evals/fixtures/gh/gh",
+          "text": "  echo \"gh $command_line: not faked\" >&2\n  exit 1\n",
+          "replacement": "  exit 0\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #617 (#609) built the fake `gh`, and PR #620 (#612) the run budget's cases that use it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 41,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "every ledger's eval cases and every tagged case agree, both ways"
+        }
+      ],
+      "deletion": "Story ledger's row 32b, a reviewer classing stories by the rule, no longer naming the `pass-k` cases as its `evalCase`",
+      "mutation": [
+        {
+          "file": "docs/specs/story-ledger.ledger.json",
+          "text": "\"evalCase\": [\n        \"evals/cases/classify-stories/classes-the-eval-layer-spec-alike\",\n        \"evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike\"\n      ]",
+          "replacement": "\"evalCase\": null"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PRs #615 to #620: each ran a fresh-agent `review-ledger` on every ledger `specs touched` listed; PR #615 moved Story ledger's row 10 to the core, and PRs #615 and #618 its row 32a",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Verdict under Building the product"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Story agreement under Building the product"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Run budget under Building the product"
+        }
+      ],
+      "deletion": "CONTEXT.md no longer defining Run budget or Story agreement, or Verdict no longer saying how a `pass-k` case passes",
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": " A case tagged `pass-k` passes instead when its story agreement is at least 0.9.",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "**Story agreement**:\n",
+          "replacement": "**Agreement**:\n"
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "**Run budget**:\n",
+          "replacement": "**Review limit**:\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 44,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "#613: Actions run 51056489349 (PR #621), with the `pass-k` pair's usage, $1.11 over 10 runs, on that PR; every case recorded again by run 51338061375 (PR #659)",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
