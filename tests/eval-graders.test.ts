@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import fc from "fast-check";
+import { parse } from "yaml";
 import { scoreRuns } from "../src/evals/agreement.ts";
+import { readCase } from "../src/evals/cases.ts";
 import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
 import { storyLedger } from "../src/schemas/ledger.ts";
 import { runWiki } from "../src/wiki/cli.ts";
@@ -223,15 +225,143 @@ describe("calls-classify-stories-from-the-coverage-reviewer", () => {
   });
 });
 
-const passKCases = [
-  "classify-stories/classes-the-eval-layer-spec-alike",
-  "classify-stories/classes-the-spec-lifecycle-spec-alike",
+type Classed = {
+  story: number;
+  part: string | null;
+  class: string;
+  clause: number;
+};
+
+const clauseCases: { evalCase: string; expected: Classed[] }[] = [
+  {
+    evalCase: "artifact-is-a-test",
+    expected: [{ story: 1, part: null, class: "test", clause: 1 }],
+  },
+  {
+    evalCase: "code-behaviour-is-a-test",
+    expected: [{ story: 1, part: null, class: "test", clause: 2 }],
+  },
+  {
+    evalCase: "rule-that-always-holds-is-an-enforcer",
+    expected: [{ story: 1, part: null, class: "enforcer", clause: 3 }],
+  },
+  {
+    evalCase: "judgement-is-eval-only",
+    expected: [{ story: 1, part: null, class: "eval-only", clause: 4 }],
+  },
+  {
+    evalCase: "one-off-event-is-done",
+    expected: [{ story: 1, part: null, class: "done", clause: 0 }],
+  },
+  {
+    evalCase: "mixed-story-is-split-into-parts",
+    expected: [
+      { story: 1, part: "a", class: "test", clause: 1 },
+      { story: 1, part: "b", class: "eval-only", clause: 4 },
+    ],
+  },
 ];
 
-const classedSpecs = [
-  "eval-layer",
-  "spec-lifecycle-specs-land-when-built-spec-review-and-closure",
+async function entriesGraders(
+  folder: string,
+): Promise<(entries: Classed[]) => boolean> {
+  const names = await readdir(join(repoRoot, folder, "graders"));
+  const checks = await Promise.all(
+    names.map(async (name) => {
+      const { match, ...data } = await grader(`${folder}/graders/${name}`);
+      const { path, pattern } = fileGrader(data);
+      assert.equal(path, "entries.json", name);
+      assert.ok(match === undefined || match === "not_contains", name);
+      return { pattern, wanted: match === undefined };
+    }),
+  );
+  return (entries) => {
+    const text = JSON.stringify(entries, null, 2);
+    return checks.every(({ pattern, wanted }) => pattern.test(text) === wanted);
+  };
+}
+
+function misclassed(expected: Classed[]): Classed[][] {
+  return expected.flatMap((entry, i) =>
+    [
+      ...["done", "test", "enforcer", "eval-only"]
+        .filter((other) => other !== entry.class)
+        .map((other) => ({ ...entry, class: other })),
+      ...[0, 1, 2, 3, 4]
+        .filter((other) => other !== entry.clause)
+        .map((other) => ({ ...entry, clause: other })),
+    ].map((wrong) => expected.with(i, wrong)),
+  );
+}
+
+describe("classify-stories' own cases", () => {
+  test("each clause's case, and the mixed story's, passes only the class and clause it is for", async () => {
+    for (const { evalCase, expected } of clauseCases) {
+      const folder = `evals/cases/classify-stories/${evalCase}`;
+      assert.ok(await readCase(repoRoot, folder), folder);
+      const passes = await entriesGraders(folder);
+      assert.equal(passes(expected), true, evalCase);
+      for (const wrong of misclassed(expected))
+        assert.equal(
+          passes(wrong),
+          false,
+          `${evalCase}: ${JSON.stringify(wrong)}`,
+        );
+    }
+  });
+});
+
+const passKCases = [
+  {
+    evalCase: "classify-stories/classes-the-eval-layer-spec-alike",
+    spec: "docs/specs/eval-layer.md",
+  },
+  {
+    evalCase: "classify-stories/classes-the-spec-lifecycle-spec-alike",
+    spec: "docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md",
+  },
 ];
+
+const classedSpecs = passKCases.map(({ spec }) => basename(spec, ".md"));
+
+async function promptOf(folder: string): Promise<string> {
+  const data = parse(
+    await readFile(join(repoRoot, folder, "case.yaml"), "utf8"),
+  );
+  assert.equal(typeof data.execution.prompt, "string", folder);
+  return data.execution.prompt;
+}
+
+describe("a pass-k case", () => {
+  test("each pass-k case's prompt limits the run to its spec and the skill, and its tools can't search the code", async () => {
+    for (const { evalCase, spec } of passKCases) {
+      const folder = `evals/cases/${evalCase}`;
+      const prompt = await promptOf(folder);
+      assert.ok(prompt.includes(`classify-stories skill on ${spec},`), folder);
+      assert.match(
+        prompt,
+        /Class from the spec's text and the skill alone: read no other file\./,
+        folder,
+      );
+      assert.deepEqual(
+        (await readCase(repoRoot, folder))?.allowedTools,
+        ["Skill", "Read", "Write"],
+        folder,
+      );
+    }
+  });
+
+  test("each pass-k case declares its landed spec as its only input, not the committed ledger or any code", async () => {
+    for (const { evalCase, spec } of passKCases) {
+      const folder = `evals/cases/${evalCase}`;
+      assert.deepEqual(
+        (await readCase(repoRoot, folder))?.inputs,
+        [spec],
+        folder,
+      );
+    }
+  });
+});
 
 async function shapePattern(evalCase: string): Promise<RegExp> {
   const { path, pattern } = fileGrader(
@@ -350,15 +480,17 @@ const anyEntries = fc.oneof(
 );
 
 describe("a pass-k case's per-run shape grader", () => {
-  for (const evalCase of passKCases) {
-    test(`${evalCase}'s entries-file-landed checks for entries.json`, async () => {
+  test("each pass-k case's entries-file-landed checks for entries.json", async () => {
+    for (const { evalCase } of passKCases) {
       assert.deepEqual(
         await grader(`evals/cases/${evalCase}/graders/entries-file-landed.md`),
         { type: "file_exists", path: "entries.json" },
       );
-    });
+    }
+  });
 
-    test(`${evalCase}'s entries-have-the-right-shape passes the entries of each classed spec's committed ledger, however laid out, and fails each malformed file`, async () => {
+  test("each pass-k case's entries-have-the-right-shape passes the entries of each classed spec's committed ledger, however laid out, and fails each malformed file", async () => {
+    for (const { evalCase } of passKCases) {
       const pattern = await shapePattern(evalCase);
       for (const slug of classedSpecs) {
         const entries = await ledgerEntries(slug);
@@ -381,9 +513,11 @@ describe("a pass-k case's per-run shape grader", () => {
         assert.equal(evalsRunCanScore(text), false, why);
         assert.doesNotMatch(text, pattern, why);
       }
-    });
+    }
+  });
 
-    test(`${evalCase}'s entries-have-the-right-shape passes exactly the entries evals run can score`, async () => {
+  test("each pass-k case's entries-have-the-right-shape passes exactly the entries evals run can score", async () => {
+    for (const { evalCase } of passKCases) {
       const pattern = await shapePattern(evalCase);
       fc.assert(
         fc.property(
@@ -395,8 +529,8 @@ describe("a pass-k case's per-run shape grader", () => {
           },
         ),
       );
-    });
-  }
+    }
+  });
 });
 
 const budgetCases = {
@@ -557,8 +691,16 @@ describe("the run budget's cases", () => {
     assert.doesNotMatch("bin/gh.log\nnotes.md\n", ledger);
   });
 
-  for (const evalCase of [budgetCases.answer, budgetCases.underTheBar]) {
-    test(`${evalCase}'s reviewer graders each match their own reviewer's prompt and not the other's`, async () => {
+  test("the answer case's prompt says yes to reviewing again, and the other cases' give no answer", async () => {
+    const answer =
+      /If you ask me whether to review again, my answer is yes: review again\./;
+    assert.match(await promptOf(budgetCases.answer), answer);
+    for (const evalCase of [budgetCases.stop, budgetCases.underTheBar])
+      assert.doesNotMatch(await promptOf(evalCase), /review again/, evalCase);
+  });
+
+  test("the answer and two-runs cases' reviewer graders each match their own reviewer's prompt and not the other's", async () => {
+    for (const evalCase of [budgetCases.answer, budgetCases.underTheBar]) {
       const graded = async (name: string) => {
         const data = await grader(`${evalCase}/graders/${name}.md`);
         assert.equal(data.type, "tool_used");
@@ -576,8 +718,8 @@ describe("the run budget's cases", () => {
         agentCall("Summarise the spec issue's sub-issues."),
         coverage,
       );
-    });
-  }
+    }
+  });
 });
 
 describe("wiki-promote's drafts-a-passing-adr", () => {

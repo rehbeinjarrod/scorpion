@@ -256,9 +256,85 @@
       "story": 9,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each clause's case, and the mixed story's, passes only the class and clause it is for"
+        }
+      ],
       "deletion": "classify-stories losing its own case for a pure artifact, code-behaviour, enforcer, judgement, one-off or mixed story, or that case no longer grading the class it is for",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "evals/cases/classify-stories/artifact-is-a-test/graders/story-1-is-a-test-by-clause-1.md",
+          "text": "(?=[^{}]*\"class\":\\s*\"test\")",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/artifact-is-a-test/graders/story-1-is-a-test-by-clause-1.md",
+          "text": "(?=[^{}]*\"clause\":\\s*1\\b)",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/code-behaviour-is-a-test/graders/story-1-is-a-test-by-clause-2.md",
+          "text": "(?=[^{}]*\"class\":\\s*\"test\")",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/code-behaviour-is-a-test/graders/story-1-is-a-test-by-clause-2.md",
+          "text": "(?=[^{}]*\"clause\":\\s*2\\b)",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/rule-that-always-holds-is-an-enforcer/graders/story-1-is-an-enforcer.md",
+          "text": "(?=[^{}]*\"class\":\\s*\"enforcer\")",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/rule-that-always-holds-is-an-enforcer/graders/story-1-is-an-enforcer.md",
+          "text": "(?=[^{}]*\"clause\":\\s*3\\b)",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/judgement-is-eval-only/graders/story-1-is-eval-only.md",
+          "text": "(?=[^{}]*\"class\":\\s*\"eval-only\")",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/judgement-is-eval-only/graders/story-1-is-eval-only.md",
+          "text": "(?=[^{}]*\"clause\":\\s*4\\b)",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/one-off-event-is-done/graders/story-1-is-done.md",
+          "text": "(?=[^{}]*\"class\":\\s*\"done\")",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/one-off-event-is-done/graders/story-1-is-done.md",
+          "text": "(?=[^{}]*\"clause\":\\s*0\\b)",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/mixed-story-is-split-into-parts/graders/part-a-is-a-test.md",
+          "text": "(?=[^{}]*\"class\":\\s*\"test\")",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/mixed-story-is-split-into-parts/graders/part-a-is-a-test.md",
+          "text": "(?=[^{}]*\"clause\":\\s*1\\b)",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/mixed-story-is-split-into-parts/graders/part-b-is-eval-only.md",
+          "text": "(?=[^{}]*\"class\":\\s*\"eval-only\")",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/mixed-story-is-split-into-parts/graders/part-b-is-eval-only.md",
+          "text": "(?=[^{}]*\"clause\":\\s*4\\b)",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
@@ -342,9 +418,49 @@
       "story": 15,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each pass-k case's prompt limits the run to its spec and the skill, and its tools can't search the code"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each pass-k case declares its landed spec as its only input, not the committed ledger or any code"
+        }
+      ],
       "deletion": "A `pass-k` case's prompt no longer limiting the run to the spec's text and the skill, or its tools or inputs letting it search the code",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "evals/cases/classify-stories/classes-the-eval-layer-spec-alike/case.yaml",
+          "text": " Class from the spec's text and the skill alone: read no other file.",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-eval-layer-spec-alike/case.yaml",
+          "text": "allowed_tools: [Skill, Read, Write]",
+          "replacement": "allowed_tools: [Skill, Read, Glob, Grep, Bash, Write]"
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-eval-layer-spec-alike/case.yaml",
+          "text": "  - docs/specs/eval-layer.md\n",
+          "replacement": "  - docs/specs/eval-layer.md\n  - src\n"
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike/case.yaml",
+          "text": " Class from the spec's text and the skill alone: read no other file.",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike/case.yaml",
+          "text": "allowed_tools: [Skill, Read, Write]",
+          "replacement": "allowed_tools: [Skill, Read, Glob, Grep, Bash, Write]"
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike/case.yaml",
+          "text": "  - docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md\n",
+          "replacement": "  - docs/specs/spec-lifecycle-specs-land-when-built-spec-review-and-closure.md\n  - src\n"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -385,9 +501,43 @@
       "story": 17,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each pass-k case's entries-file-landed checks for entries.json"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each pass-k case's entries-have-the-right-shape passes the entries of each classed spec's committed ledger, however laid out, and fails each malformed file"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each pass-k case's entries-have-the-right-shape passes exactly the entries evals run can score"
+        }
+      ],
       "deletion": "A `pass-k` case's per-run graders no longer checking that entries.json landed and has the right shape",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "evals/cases/classify-stories/classes-the-eval-layer-spec-alike/graders/entries-file-landed.md",
+          "text": "path: entries.json",
+          "replacement": "path: docs/specs"
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-eval-layer-spec-alike/graders/entries-have-the-right-shape.md",
+          "text": "pattern: '^",
+          "replacement": "pattern: '^\\s*\\[|^"
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike/graders/entries-file-landed.md",
+          "text": "path: entries.json",
+          "replacement": "path: docs/specs"
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike/graders/entries-have-the-right-shape.md",
+          "text": "pattern: '^",
+          "replacement": "pattern: '^\\s*\\[|^"
+        }
+      ],
       "evalCase": null
     },
     {
@@ -426,6 +576,10 @@
         {
           "file": "tests/evals.test.ts",
           "name": "counts a story as agreeing whatever order a run lists its parts in, and as disagreeing when only its part labels differ"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "counts a story as agreeing when its runs differ only in a clause"
         }
       ],
       "deletion": "Story agreement no longer comparing a story's parts and classes across all 5 runs, or comparing clauses",
@@ -651,6 +805,10 @@
         {
           "file": "tests/evals.test.ts",
           "name": "a pass-k case stays fresh when its spec's committed ledger changes, and goes stale when its spec or its core does"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each pass-k case declares its landed spec as its only input, not the committed ledger or any code"
         }
       ],
       "deletion": "A `pass-k` case no longer declaring its landed spec through `inputs:`, declaring the committed ledger too, or staying fresh when the spec changes",
@@ -862,6 +1020,14 @@
         {
           "file": "tests/eval-graders.test.ts",
           "name": "the stop and answer cases' sub-issues name three findings runs, one only in a waived sub-issue, and the other case's name two across four lines"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "the answer case's prompt says yes to reviewing again, and the other cases' give no answer"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "the answer and two-runs cases' reviewer graders each match their own reviewer's prompt and not the other's"
         }
       ],
       "deletion": "The answer case no longer over three findings runs, its prompt no longer answering yes, or it no longer grading that both reviewers are spawned",
@@ -897,6 +1063,10 @@
         {
           "file": "tests/eval-graders.test.ts",
           "name": "the stop and answer cases' sub-issues name three findings runs, one only in a waived sub-issue, and the other case's name two across four lines"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "the answer and two-runs cases' reviewer graders each match their own reviewer's prompt and not the other's"
         }
       ],
       "deletion": "No case left where two findings runs are reviewed without asking: its fixture naming three runs, or it no longer grading that both reviewers are spawned",
