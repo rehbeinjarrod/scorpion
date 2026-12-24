@@ -1038,6 +1038,28 @@ describe("committed docs", () => {
     });
   });
 
+  describe("the classify-stories core's list of stories to class", () => {
+    const skill = () =>
+      readFileSync(
+        join(repoRoot, ".claude/skills/classify-stories/SKILL.md"),
+        "utf8",
+      );
+
+    test("the core takes, optionally, the stories to class, and hands back entries for those alone", () => {
+      assert.match(
+        skill(),
+        /^- \*\*The stories to class\*\*, optional: their numbers\. When given, class those alone, and hand back entries for no other story\./m,
+      );
+    });
+
+    test("without the list, the core classes every story of the spec", () => {
+      assert.match(
+        skill(),
+        /^- \*\*The stories to class\*\*.* Without it, class every story of the spec\.$/m,
+      );
+    });
+  });
+
   describe("the specs rules file's landing rules", () => {
     const rules = () =>
       readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8");

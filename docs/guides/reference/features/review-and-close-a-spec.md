@@ -28,6 +28,10 @@ tests:
     name: "it opens each unpinned row as a ready-for-agent issue that links the spec"
   - file: tests/committed-docs.test.ts
     name: "the clauses are applied in order, with the first match deciding"
+  - file: tests/committed-docs.test.ts
+    name: "the core takes, optionally, the stories to class, and hands back entries for those alone"
+  - file: tests/committed-docs.test.ts
+    name: "without the list, the core classes every story of the spec"
   - file: tests/specs-check.test.ts
     name: "a ledger matching the schema, naming tests that exist, has no findings and exits 0"
   - file: tests/specs-check.test.ts
@@ -70,7 +74,7 @@ Proof that a built spec does what it asked and that tests pin its stories, then 
 
 On a clean, up-to-date `main`, run `/spec-review <issue number>`. Only the operator can start it. Fix or waive what it finds and run it again, until it opens a closure PR for you to merge. Once the spec's sub-issues name three findings runs, its run budget asks you first: it lists the open sub-issues and reviews again only on your yes. The skill holds the review's rules, and the [specs rules](../../../specs/AGENTS.md) say what a landed spec and its ledger hold.
 
-On a closed spec, `/spec-review <issue number>` reviews its landed ledger again instead, against everything since the ledger last changed. It calls `review-ledger`, a core skill hidden from the menu, which rewrites the rows the change moves, class changes included, each with its reason, runs `specs check` and `specs pinned` on the ledger, and opens each row it leaves unpinned as a `ready-for-agent` issue. It leaves the ledger uncommitted for you. After an implement, agents call `review-ledger` the same way on each ledger `npm run specs -- touched` lists. `review-ledger` classes each row again by calling `classify-stories`, a core skill hidden from the menu that holds the clauses and returns each story's class, and the clause that decides it, as JSON. Spec review's coverage reviewer, a subagent, calls `classify-stories` the same way for its classes, and builds its rows from the entries.
+On a closed spec, `/spec-review <issue number>` reviews its landed ledger again instead, against everything since the ledger last changed. It calls `review-ledger`, a core skill hidden from the menu, which rewrites the rows the change moves, class changes included, each with its reason, runs `specs check` and `specs pinned` on the ledger, and opens each row it leaves unpinned as a `ready-for-agent` issue. It leaves the ledger uncommitted for you. After an implement, agents call `review-ledger` the same way on each ledger `npm run specs -- touched` lists. `review-ledger` classes each row again by calling `classify-stories`, a core skill hidden from the menu that holds the clauses and returns each story's class, and the clause that decides it, as JSON: every story of the spec, or only the ones it is given. Spec review's coverage reviewer, a subagent, calls `classify-stories` the same way for its classes, and builds its rows from the entries.
 
 The checks behind it also run alone:
 

@@ -6,11 +6,12 @@ user-invocable: false
 
 # Classify stories
 
-Class each user story of one spec by the clauses under *Classifying a story*, and hand back one entry per story, or per part of a split story. A skill that calls this one builds its ledger rows from the entries.
+Class the user stories of one spec, all of them or only those named, by the clauses under *Classifying a story*, and hand back one entry per story classed, or per part of a split story. A skill that calls this one builds its ledger rows from the entries.
 
 It takes:
 
 - **The spec**: a landed spec's path, `docs/specs/<slug>.md`, or a spec issue's body.
+- **The stories to class**, optional: their numbers. When given, class those alone, and hand back entries for no other story. Without it, class every story of the spec.
 - **What holds the stories now**, optional: such as the diff and code a ledger review reads. When given, a clause that asks what holds a story reads it.
 - **An entries file**, optional: a path to write the entries to.
 
@@ -32,7 +33,7 @@ When **What holds the stories now** isn't given, the clauses decide from the spe
 
 ## The entries
 
-Hand back one entry per story, in story order, or one per part of a split story, labelled `a`, `b`, … from the lowest clause to the highest. Each entry holds:
+Hand back one entry per story classed, in story order, or one per part of a split story, labelled `a`, `b`, … from the lowest clause to the highest. Each entry holds:
 
 - `story`: the story's number.
 - `part`: the part's letter, or `null` for a story not split.
