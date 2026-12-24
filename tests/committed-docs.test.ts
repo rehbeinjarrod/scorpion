@@ -1289,7 +1289,7 @@ describe("committed docs", () => {
     test("CONTEXT.md defines Run budget under Building the product", () =>
       assertDefines(
         "Run budget",
-        /^The bar spec review holds a spec to before any reviewer starts: once the spec's sub-issues name three or more findings runs, .*, waived ones included, spec review lists the open sub-issues and asks the operator whether to review again or stop to fix or waive them\. It reviews only on their yes\.$/,
+        /^The bar spec review holds a spec to before any reviewer starts: once the spec's sub-issues name three or more findings runs, the distinct commits in their "Found by spec review \(…\) at <commit>" lines, waived ones included, spec review lists the open sub-issues and asks the operator whether to review again or stop to fix or waive them\. It reviews only on their yes\.$/,
       ));
 
     test("CONTEXT.md defines Verdict under Building the product", () =>
