@@ -13,6 +13,7 @@ import {
 import { homedir } from "node:os";
 import { dirname, join, matchesGlob, relative } from "node:path";
 import * as z from "zod";
+import { storyNumbers } from "../markdown/stories.ts";
 import type { EvalLedger, Verdict } from "../schemas/eval-ledger.ts";
 import { ledgerSuffix, storyLedger } from "../schemas/ledger.ts";
 import {
@@ -412,6 +413,18 @@ type AgreementReport = {
   ledger: LedgerReport | null;
 };
 
+async function declaredStories(
+  root: string,
+  evalCase: EvalCase,
+): Promise<Set<number>> {
+  const texts = await Promise.all(
+    landedSpecsOf(evalCase.inputs).map((spec) =>
+      readFile(join(root, spec), "utf8"),
+    ),
+  );
+  return new Set(texts.flatMap((text) => [...storyNumbers(text)]));
+}
+
 async function ledgerReport(
   root: string,
   evalCase: EvalCase,
@@ -597,6 +610,7 @@ export async function runCases(
     await writeLedger(root, ledger);
   };
   const scorePassK = async (hashed: HashedCase): Promise<void> => {
+    const declared = await declaredStories(root, hashed.evalCase);
     const outcome = await evaluate(
       hashed,
       passKRuns,
@@ -607,7 +621,7 @@ export async function runCases(
     if (!outcome.ok) return void toRerun(outcome.reason);
     const scored: Scored =
       outcome.runs === passKRuns
-        ? scoreRuns(outcome.kept)
+        ? scoreRuns(outcome.kept, declared)
         : {
             ok: false,
             reason: `it ran ${outcome.runs} times, but a ${passKTag} case makes ${passKRuns}`,

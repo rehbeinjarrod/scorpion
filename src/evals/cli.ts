@@ -235,8 +235,9 @@ Commands:
           classify-stories entries, read from the run's kept folder before
           the TMPDIR goes; a run whose file is missing or malformed lists
           the case to rerun, recording nothing. Its story agreement is the
-          share of its stories whose (part, class) set is the same in all
-          ${passKRuns} runs, a story missing from a run disagreeing; its verdict is
+          share of its stories, those its spec lists or any run classes,
+          whose (part, class) set is the same in all ${passKRuns} runs, a story
+          missing from a run, or from every run, disagreeing; its verdict is
           pass at ${agreementPassMark} or more, a regression alarm the operator can
           revise, and its entry gains that agreement. A regressed one is
           listed with its agreement, and its annotation reads
@@ -244,8 +245,8 @@ Commands:
           The JSON then also lists agreement, each such case with its
           storyAgreement and, from the committed story ledger of the spec
           it declares, ledger: the share of stories whose ${passKRuns}-run
-          consensus matches the ledger's rows, superseded ones left out, with
-          each mismatch, or unreadable and why. It is never recorded and
+          consensus matches the ledger's rows, superseded stories and parts
+          left out, with each mismatch, or unreadable and why. It is never recorded and
           never changes the exit code.
 `;
 

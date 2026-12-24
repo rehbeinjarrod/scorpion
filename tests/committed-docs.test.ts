@@ -1301,7 +1301,7 @@ describe("committed docs", () => {
     test("CONTEXT.md defines Story agreement under Building the product", () =>
       assertDefines(
         "Story agreement",
-        /^Of the stories any run of a `pass-k` eval case classes, the share that all its runs class the same way, as the same parts with the same classes\. A story missing from a run disagrees\.$/,
+        /^Of the stories a `pass-k` eval case's spec lists or any of its runs classes, the share that all its runs class the same way, as the same parts with the same classes\. A story missing from a run, or from every run, disagrees\.$/,
       ));
 
     test("CONTEXT.md defines Regressed case under Building the product", () =>

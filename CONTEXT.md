@@ -72,7 +72,7 @@ An eval case's pass or fail, from how many of its runs were passing runs: it pas
 _Avoid_: passed (of a score), threshold
 
 **Story agreement**:
-Of the stories any run of a `pass-k` eval case classes, the share that all its runs class the same way, as the same parts with the same classes. A story missing from a run disagrees.
+Of the stories a `pass-k` eval case's spec lists or any of its runs classes, the share that all its runs class the same way, as the same parts with the same classes. A story missing from a run, or from every run, disagrees.
 _Avoid_: consistency, accuracy (story agreement compares the runs with each other, not with the story ledger)
 
 **Regressed case**:

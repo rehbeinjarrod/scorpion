@@ -393,7 +393,7 @@ async function ledgerEntries(slug: string): Promise<unknown[]> {
 }
 
 function evalsRunCanScore(text: string): boolean {
-  return scoreRuns([{ text }]).ok;
+  return scoreRuns([{ text }], new Set()).ok;
 }
 
 const entry = { story: 3, part: null, class: "test", clause: 1 };
