@@ -1494,6 +1494,83 @@ describe("evals check", () => {
     );
   });
 
+  const cutShort =
+    "holds `---` inside its front matter, but claude plugin eval ends front matter at the first `---` and drops or refuses the rest: take it out, or in a regex write it as -{3}";
+  const closedWithDots =
+    "closes its front matter with `...`, but claude plugin eval ends front matter only at a `---`: close it with `---`";
+  const misreadFrontMatter: Record<string, [text: string, message: string]> = {
+    "a-quoted-value": ["---\npattern: 'a---b'\n---\n", cutShort],
+    "a-comment": ["---\ntype: regex # --- why\ntags: []\n---\n", cutShort],
+    "a-block-value": ["---\npattern: |-\n  ---\n---\n", cutShort],
+    "a-line-start": ["---\ntype: regex\n---x\ntags: []\n---\n", cutShort],
+    "crlf-lines": ["---\r\npattern: 'a---b'\r\n---\r\n", cutShort],
+    "dots-close": ["---\ntype: regex\n...\nBody.\n", closedWithDots],
+    "dots-close-after-a-bom": [
+      "\uFEFF---\ntype: regex\n...\nBody.\n",
+      closedWithDots,
+    ],
+    "dots-close-with-a-later-rule": [
+      "---\ntype: regex\n... \nBody.\n\n---\n",
+      closedWithDots,
+    ],
+  };
+
+  test("fails, naming the grader, on front matter that holds --- before its closing line or closes with ..., which claude plugin eval cuts short or refuses", async () => {
+    const graders = `${capture}/graders`;
+    const { exitCode, parsed } = await check(
+      await makeRepo(
+        Object.fromEntries(
+          Object.entries(misreadFrontMatter).map(([name, [text]]) => [
+            `${graders}/${name}.md`,
+            text,
+          ]),
+        ),
+      ),
+    );
+    assert.equal(exitCode, 1);
+    assert.deepEqual(
+      Object.fromEntries(parsed.findings.map((f) => [f.path, f.message])),
+      Object.fromEntries(
+        Object.entries(misreadFrontMatter).map(([name, [, message]]) => [
+          `${graders}/${name}.md`,
+          message,
+        ]),
+      ),
+    );
+  });
+
+  test("fails, naming the file, on a prompt.md whose front matter holds --- before its closing line or closes with ...", async () => {
+    for (const [name, [text, message]] of Object.entries(misreadFrontMatter)) {
+      const { exitCode, parsed } = await check(
+        await makeRepo({ [`${answer}/prompt.md`]: text }),
+      );
+      assert.equal(exitCode, 1, name);
+      assert.deepEqual(
+        parsed.findings,
+        [{ path: `${answer}/prompt.md`, message }],
+        name,
+      );
+    }
+  });
+
+  test("passes front matter that writes --- as -{3}, or has --- only in the body, or CRLF line endings, in a grader and a prompt.md", async () => {
+    const fine = [
+      "---\ntype: regex\npattern: 'a-{3}b'\n---\n",
+      "---\ntype: llm\n---\nOne --- two.\n\n---\n\n...\n",
+      "---\r\ntype: llm\r\n---\r\nAsk.\r\n",
+    ];
+    for (const text of fine) {
+      const { exitCode, parsed } = await check(
+        await makeRepo({
+          [`${capture}/graders/fine.md`]: text,
+          [`${answer}/prompt.md`]: text,
+        }),
+      );
+      assert.deepEqual(parsed.findings, [], text);
+      assert.equal(exitCode, 0, text);
+    }
+  });
+
   test("fails, naming the grader, on a regex grader on target: files whose fixed pattern matches a path the scaffold lays, which that target never lists", async () => {
     const onFiles = (pattern: string, match = "contains") =>
       `---\ntype: regex\ntarget: files\nflags: m\npattern: '${pattern}'\nmatch: ${match}\n---\n`;

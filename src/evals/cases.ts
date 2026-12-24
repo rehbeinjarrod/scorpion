@@ -2,6 +2,7 @@ import { basename, dirname, join } from "node:path";
 import { parse } from "yaml";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { readIfPresent, reasonOf, subfolders } from "./files.ts";
+import { frontMatterMisreadByCli } from "./front-matter.ts";
 
 export const canaryTag = "canary";
 
@@ -93,6 +94,8 @@ async function caseData(
       allowedTools.push(...strings(data.execution.allowed_tools));
   }
   if (promptFile !== undefined) {
+    const misread = frontMatterMisreadByCli(promptFile);
+    if (misread !== undefined) throw new CaseFileError(promptPath, misread);
     const frontMatter = readFrontMatter(promptFile);
     if (frontMatter.ok) {
       for (const key of Object.keys(declarations))

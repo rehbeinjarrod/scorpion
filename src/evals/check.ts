@@ -29,6 +29,7 @@ import {
   readJson,
   reasonOf,
 } from "./files.ts";
+import { frontMatterMisreadByCli } from "./front-matter.ts";
 import { caseHashes, type HashedCase, type SharedInputs } from "./hash.ts";
 import {
   isRulesFile,
@@ -243,7 +244,14 @@ async function readGraders(
   for (const name of names.filter((n) => n.endsWith(".md")).sort()) {
     const path = `${folder}/${name}`;
     const text = await readFile(join(root, path), "utf8");
-    graders.push({ path, frontMatter: readFrontMatter(text) });
+    const misread = frontMatterMisreadByCli(text);
+    graders.push({
+      path,
+      frontMatter:
+        misread === undefined
+          ? readFrontMatter(text)
+          : { ok: false, message: misread },
+    });
   }
   return graders;
 }
