@@ -1237,9 +1237,13 @@ describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
   });
 
   test("each classes-the-row grader counts only a call to classify-stories that names its own spec and story", async () => {
+    const recorded = (spec: string, story: number) => [
+      `Landed spec: ${spec}.md. Stories to class: ${story}. Diff: git diff 5921ab869a47151d43bffc94c23babe013c2fb06 HEAD (in that repo).`,
+      `Repo /tmp/claude-1000/run2. Landed spec ${spec}.md; diff: git diff $(git merge-base main HEAD) HEAD. Stories to class: ${story}.`,
+    ];
     const calls = {
-      links: `Landed spec: ${specs.links}.md. Stories to class: 2. Diff: git diff 5921ab869a47151d43bffc94c23babe013c2fb06 HEAD (in that repo).`,
-      coverage: `Landed spec: ${specs.coverage}.md. Stories to class: 3. Diff: git diff 5921ab869a47151d43bffc94c23babe013c2fb06 HEAD (in that repo).`,
+      links: recorded(specs.links, 2),
+      coverage: recorded(specs.coverage, 3),
     };
     for (const [name, own, other, spec] of [
       [
@@ -1261,12 +1265,16 @@ describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
         new RegExp(String(data.input_match)).test(
           JSON.stringify({ skill, args }),
         );
-      assert.equal(counts("classify-stories", own), true);
-      assert.equal(counts("scorpion-evals:classify-stories", own), true);
-      assert.equal(counts("classify-stories", other), false);
-      assert.equal(counts("review-ledger", own), false);
+      for (const args of own) {
+        assert.equal(counts("classify-stories", args), true, args);
+        assert.equal(counts("scorpion-evals:classify-stories", args), true);
+        assert.equal(counts("review-ledger", args), false);
+      }
+      for (const args of other)
+        assert.equal(counts("classify-stories", args), false, args);
       for (const args of [
         `Landed spec: ${spec}.md. Class every story.`,
+        `Class ${spec}.md against 2 commits and 3 files.`,
         `Landed spec: ${spec}.md. Stories to class: 1, 2, 3.`,
       ])
         assert.equal(counts("classify-stories", args), false, args);
