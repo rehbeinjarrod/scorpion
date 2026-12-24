@@ -13,11 +13,12 @@ import {
   readIfFile,
   specBeside,
 } from "./ledger.ts";
-import { readTestFile } from "./test-file.ts";
+import { readTestFile, type TestCall } from "./test-file.ts";
 
 export type TouchedCause =
   | "row-edited"
   | "test-changed"
+  | "shared-code"
   | "mutation-text"
   | "file-unparsed";
 
@@ -65,15 +66,22 @@ async function pinCauses(
   now: RepoVersion,
 ): Promise<TouchedCause[]> {
   let testChanged = false;
+  let sharedCodeChanged = false;
   let textBroken = false;
   let unparsed = false;
   for (const { file, name } of row.tests) {
-    const before = await then.testsIn(file);
-    const after = await now.testsIn(file);
-    const isNamed = ({ title }: TestText) => title === name;
-    if (before === "unparsed" || after === "unparsed") unparsed = true;
-    else if (!isDeepStrictEqual(before.filter(isNamed), after.filter(isNamed)))
-      testChanged = true;
+    const testsBefore = await then.testsIn(file);
+    const testsAfter = await now.testsIn(file);
+    if (testsBefore === "unparsed" || testsAfter === "unparsed") {
+      unparsed = true;
+      continue;
+    }
+    const before = testsNamed(name, testsBefore);
+    const after = testsNamed(name, testsAfter);
+    if (!isDeepStrictEqual(before.texts, after.texts)) testChanged = true;
+    if (before.texts.length === 0 || after.texts.length === 0) continue;
+    if (!isDeepStrictEqual(before.sharedCode, after.sharedCode))
+      sharedCodeChanged = true;
   }
   for (const { file, text } of row.mutation ?? []) {
     const mustAppearOnce = edited || appearsOnce(text, await then.textOf(file));
@@ -85,9 +93,18 @@ async function pinCauses(
   }
   const causes: TouchedCause[] = [];
   if (testChanged) causes.push("test-changed");
+  if (sharedCodeChanged) causes.push("shared-code");
   if (textBroken) causes.push("mutation-text");
   if (unparsed) causes.push("file-unparsed");
   return causes;
+}
+
+function testsNamed(name: string, tests: TestCall[]) {
+  const named = tests.filter(({ title }) => title === name);
+  return {
+    texts: named.map(({ text }) => text),
+    sharedCode: named.map((test) => test.sharedCode()),
+  };
 }
 
 function isCode(file: string): boolean {
@@ -96,10 +113,8 @@ function isCode(file: string): boolean {
 
 type RepoVersion = {
   textOf: (file: string) => Promise<string | null>;
-  testsIn: (file: string) => Promise<TestText[] | "unparsed">;
+  testsIn: (file: string) => Promise<TestCall[] | "unparsed">;
 };
-
-type TestText = { title: string; call: string };
 
 function repoVersion(
   read: (file: string) => Promise<string | null>,
@@ -110,10 +125,7 @@ function repoVersion(
     if (source === null) return [];
     const parsed = readTestFile(source);
     if (!parsed.ok || parsed.hasSyntaxErrors) return "unparsed";
-    return parsed.tests.map(({ title, start, end }) => ({
-      title,
-      call: source.slice(start, end),
-    }));
+    return parsed.tests;
   });
   return { textOf, testsIn };
 }

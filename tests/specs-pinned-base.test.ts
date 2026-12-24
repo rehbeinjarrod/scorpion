@@ -439,6 +439,384 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
   });
 });
 
+const sharedTests = `import assert from "node:assert/strict";
+import { beforeEach, describe, test } from "node:test";
+import { add } from "../src/add.js";
+import { other } from "./other.js";
+const three = 3;
+const lone = 0;
+process.env.FILE_SETUP = "1";
+function sum() {
+  return add(1, 2);
+}
+const check = () => assert.equal(sum(), three);
+beforeEach(() => {});
+test("adds", () => check());
+describe("group", () => {
+  const two = 2;
+  beforeEach(() => {});
+  process.env.GROUP_SETUP = "1";
+  test("grouped", () => assert.equal(add(two, 0), 2));
+});
+describe("neighbour", () => {
+  beforeEach(() => other);
+  test("lone", () => assert.equal(add(0, 0), lone));
+});
+`;
+
+const sharedBase = {
+  "tests/add.test.js": sharedTests,
+  "tests/other.js": "export const other = 0;\n",
+  [alpha]: ledger(
+    ...["adds", "grouped", "lone"].map((name, index) =>
+      pinnedRow(index + 1, {
+        tests: [{ file: "tests/add.test.js", name }],
+        mutation: [
+          {
+            ...breakAdd,
+            replacement: name === "adds" ? "a - b" : "a + b + 1",
+          },
+        ],
+      }),
+    ),
+  ),
+  [beta]: ledger(doneRow(1)),
+};
+
+const settledRow = (path: string, story: number) => ({ ledger: path, story });
+
+describe("specs pinned --base: the code a row's test shares", () => {
+  for (const [change, from, to, stories] of [
+    [
+      "a constant it reaches through a helper",
+      "three = 3",
+      "three = 1 + 2",
+      [1],
+    ],
+    ["a helper it reaches through another", "add(1, 2)", "add(2, 1)", [1]],
+    [
+      "a helper it calls",
+      "assert.equal(sum()",
+      "assert.strictEqual(sum()",
+      [1],
+    ],
+    [
+      "a hook of the describe block around it",
+      "two = 2;\n  beforeEach(() => {})",
+      "two = 2;\n  beforeEach(() => add)",
+      [2],
+    ],
+    [
+      "a declaration of the describe block around it",
+      "two = 2",
+      "two = +2",
+      [2],
+    ],
+    ["a constant it names", "lone = 0", "lone = +0", [3]],
+    [
+      "a setup statement of the describe block around it",
+      'GROUP_SETUP = "1"',
+      'GROUP_SETUP = "2"',
+      [2],
+    ],
+    [
+      "a setup statement at the top of its file",
+      'FILE_SETUP = "1"',
+      'FILE_SETUP = "2"',
+      [1, 2, 3],
+    ],
+    [
+      "a hook at the top of its file",
+      "\nbeforeEach(() => {})",
+      "\nbeforeEach(() => add)",
+      [1, 2, 3],
+    ],
+    [
+      "the import line of a name its describe block's hook uses",
+      "{ other }",
+      "{ other, other as again }",
+      [3],
+    ],
+  ] as const) {
+    test(`settles only the rows whose test uses it: ${change}`, async () => {
+      const cwd = await makeBranch(sharedBase);
+      const tests = sharedTests.replace(from, to);
+      assert.notEqual(tests, sharedTests);
+      await writeFiles(cwd, { "tests/add.test.js": tests });
+      const result = await pinnedBase(cwd);
+      assert.deepEqual(result.json, {
+        ...nothing,
+        settled: stories.map((story) => settledRow(alpha, story)),
+      });
+      assert.equal(result.exitCode, 0, result.stderr);
+    });
+  }
+
+  test("settles a row whose test reaches changed code by each kind of declaration", async () => {
+    const kinds = `import { test } from "node:test";
+import { add } from "../src/add.js";
+const { a, key: [b, ...c], ...d } = { a: 1, key: [2, 3], z: 4 };
+const [e = 5] = [];
+let f = 6, g = 7;
+class H {}
+export const i = 9;
+export function j() {}
+export default function k() {}
+type L = 12;
+const m = {};
+const n = 14;
+test("reads", () => { if (add(1, 2) !== 3) throw new Error(); READ; });
+test("idle", () => { if (add(1, 2) !== 3) throw new Error(); });
+`;
+    const file = "tests/kinds.test.ts";
+    const reads = { tests: [{ file, name: "reads" }] };
+    for (const [read, from, to] of [
+      ["a", "a: 1", "a: 0"],
+      ["b", "a: 1", "a: 0"],
+      ["c", "a: 1", "a: 0"],
+      ["d", "a: 1", "a: 0"],
+      ["e", "e = 5", "e = 0"],
+      ["g", "g = 7", "g = 0"],
+      ["new H()", "class H {}", "class H { x = 0 }"],
+      ["i", "i = 9", "i = 0"],
+      ["j()", "j() {}", "j() { return 0; }"],
+      ["k()", "k() {}", "k() { return 0; }"],
+      ["0 as unknown as L", "L = 12", "L = 0"],
+      ["({ n })", "n = 14", "n = 0"],
+      ["m[n]", "n = 14", "n = 0"],
+    ] as const) {
+      const source = kinds.replace("READ", read);
+      const cwd = await makeBranch({
+        [file]: source,
+        [alpha]: ledger(
+          pinnedRow(1, reads),
+          pinnedRow(2, { tests: [{ file, name: "idle" }] }),
+        ),
+        [beta]: ledger(doneRow(1)),
+      });
+      const changed = source.replace(from, to);
+      assert.notEqual(changed, source);
+      await writeFiles(cwd, { [file]: changed });
+      const { json } = await pinnedBase(cwd);
+      assert.deepEqual(
+        json,
+        { ...nothing, settled: [settledRow(alpha, 1)] },
+        read,
+      );
+    }
+  });
+
+  test("leaves a row alone when the changed code only shares a name with a property or an import's original name", async () => {
+    const source = `import { test } from "node:test";
+import { add, unused as spare } from "../src/add.js";
+const key = 1;
+const unused = 2;
+const box = { key: 3 };
+test("adds", () => { if (add(1, 2) !== box.key + spare) throw new Error(); });
+`;
+    const cwd = await makeBranch({ "tests/add.test.js": source });
+    await writeFiles(cwd, {
+      "tests/add.test.js": source
+        .replace("key = 1", "key = 0")
+        .replace("unused = 2", "unused = 0"),
+    });
+    const result = await pinnedBaseWithoutClone(cwd);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), nothing);
+  });
+
+  test("leaves a row alone when code its test uses only moves, code it doesn't use is added, or a file it imports changes", async () => {
+    const cwd = await makeBranch(sharedBase);
+    const three = "const three = 3;\n";
+    await writeFiles(cwd, {
+      "tests/add.test.js": `${sharedTests.replace(three, "")}${three}const extra = 0;\n`,
+      "tests/other.js": "export const other = 1;\n",
+    });
+    const result = await pinnedBaseWithoutClone(cwd);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), nothing);
+  });
+
+  test("leaves a row alone when the changed declaration only mentions a name its test uses", async () => {
+    const file = "tests/mentions.test.ts";
+    const source = `import { test } from "node:test";
+import { add } from "../src/add.js";
+const key = 1;
+const fallback = 2;
+type Shape = { key?: number };
+const { key: width = fallback }: Shape = {};
+export default function () {}
+test("adds", () => {
+  if (add(key, fallback as Shape as number) !== 3) throw new Error();
+});
+`;
+    const cwd = await makeBranch({
+      [file]: source,
+      [alpha]: ledger(pinnedRow(1, { tests: [{ file, name: "adds" }] })),
+    });
+    await writeFiles(cwd, { [file]: source.replace("= {};", "= { key: 7 };") });
+    const result = await pinnedBaseWithoutClone(cwd);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), nothing);
+  });
+
+  for (const [block, open] of [
+    ["suite", 'suite("group", () => {'],
+    ["describe.only", 'describe.only("group", () => {'],
+    ["suite.only", 'suite.only("group", () => {'],
+    ["an outer test", 'test("group", async (t) => {'],
+  ] as const) {
+    test(`settles only the rows whose test is inside a changed block: ${block}`, async () => {
+      const inner = block === "an outer test" ? "await t.test" : "test";
+      const source = `import { describe, suite, test } from "node:test";
+import { add } from "../src/add.js";
+const check = (sum) => { if (add(1, 2) !== sum) throw new Error(); };
+test("adds", () => check(3));
+${open}
+  const three = 3;
+  ${inner}("grouped", () => check(three));
+});
+`;
+      const cwd = await makeBranch({
+        ...sharedBase,
+        "tests/add.test.js": source,
+        [alpha]: ledger(
+          pinnedRow(1),
+          pinnedRow(2, {
+            tests: [{ file: "tests/add.test.js", name: "grouped" }],
+          }),
+        ),
+      });
+      await writeFiles(cwd, {
+        "tests/add.test.js": source.replace("three = 3", "three = 1 + 2"),
+      });
+      assert.deepEqual((await pinnedBase(cwd)).json, {
+        ...nothing,
+        settled: [settledRow(alpha, 2)],
+      });
+    });
+  }
+
+  test("lists only test-changed when the test a row names is new", async () => {
+    const cwd = await makeBranch({
+      "tests/add.test.js": addTests.replace('"adds"', '"sums"'),
+    });
+    await writeFiles(cwd, { "tests/add.test.js": addTests });
+    assert.deepEqual(
+      (await pinnedBase(cwd)).json.judge,
+      everyPinnedRow("test-changed"),
+    );
+  });
+
+  test("leaves a row alone when a statement registering other tests changes, at the top of its file or in its describe block", async () => {
+    const cases = "for (const n of [1]) test(String(n), () => {});\n";
+    const suites = "if (three) describe('more', () => {});\n";
+    const source = (loop: string, branch: string) =>
+      `${sharedTests.replace("  const two", `${loop}${branch}  const two`)}${loop}${branch}`;
+    const cwd = await makeBranch({
+      ...sharedBase,
+      "tests/add.test.js": source(cases, suites),
+    });
+    await writeFiles(cwd, {
+      "tests/add.test.js": source(
+        cases.replace("[1]", "[1, 2]"),
+        suites.replace("more", "others"),
+      ),
+    });
+    const result = await pinnedBaseWithoutClone(cwd);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), nothing);
+  });
+
+  test("settles a row when a declaration of its describe block that registers tests changes", async () => {
+    const source = sharedTests.replace(
+      "  const two",
+      "  const more = () => test('more', () => {});\n  const two",
+    );
+    const cwd = await makeBranch({
+      ...sharedBase,
+      "tests/add.test.js": source,
+    });
+    await writeFiles(cwd, {
+      "tests/add.test.js": source.replace("'more', ", "'others', "),
+    });
+    assert.deepEqual((await pinnedBase(cwd)).json, {
+      ...nothing,
+      settled: [settledRow(alpha, 2)],
+    });
+  });
+
+  test("settles a row when a hook around its test is added, or calls a helper that changed", async () => {
+    const source = sharedTests
+      .replace("two = 2;\n  beforeEach(() => {})", "two = 2;\n  after(tidy)")
+      .replace("beforeEach, describe", "after, beforeEach, describe")
+      .replace("const lone", "function tidy() {}\nconst lone");
+    const cwd = await makeBranch({
+      ...sharedBase,
+      "tests/add.test.js": source,
+    });
+    for (const [from, to] of [
+      ["tidy() {}", "tidy() { return 0; }"],
+      ["after(tidy);", "after(tidy);\n  after(tidy);"],
+      ["  after(tidy);\n", ""],
+    ] as const) {
+      const changed = source.replace(from, to);
+      assert.notEqual(changed, source);
+      await writeFiles(cwd, { "tests/add.test.js": changed });
+      const { json } = await pinnedBase(cwd);
+      assert.deepEqual(json, { ...nothing, settled: [settledRow(alpha, 2)] });
+    }
+  });
+
+  test("a settled row of a split story carries its part", async () => {
+    const cwd = await makeBranch({
+      ...sharedBase,
+      [alpha]: ledger(pinnedRow(1, { part: "a" })),
+    });
+    await writeFiles(cwd, {
+      "tests/add.test.js": sharedTests.replace("three = 3", "three = 1 + 2"),
+    });
+    assert.deepEqual((await pinnedBase(cwd)).json, {
+      ...nothing,
+      settled: [{ ledger: alpha, story: 1, part: "a" }],
+    });
+  });
+
+  test("leaves a row to judge when it has any other cause, or its proof fails", async () => {
+    const shared = sharedTests.replace("three = 3", "three = 1 + 2");
+    for (const [files, causes] of [
+      [
+        { [alpha]: ledger(pinnedRow(1, { deletion: "Adding halts" })) },
+        ["row-edited", "shared-code"],
+      ],
+      [
+        { "tests/add.test.js": shared.replace("check());", "{ check(); });") },
+        ["test-changed", "shared-code"],
+      ],
+      [
+        { "tests/add.test.js": shared.replace("three = 1 + 2", "three = 4") },
+        ["shared-code", "proof-finding"],
+      ],
+      [
+        { "tests/add.test.js": shared.replace("equal(sum()", "ok(sum()") },
+        ["shared-code", "proof-finding"],
+      ],
+    ] as const) {
+      const cwd = await makeBranch({
+        ...sharedBase,
+        [alpha]: ledger(pinnedRow(1)),
+      });
+      await writeFiles(cwd, { "tests/add.test.js": shared, ...files });
+      const { json, exitCode } = await pinnedBase(cwd);
+      const proofFails = causes.some((cause) => cause === "proof-finding");
+      assert.deepEqual(json.settled, []);
+      assert.deepEqual(json.judge, [judged(alpha, 1, ...causes)]);
+      assert.equal(json.findings.length > 0, proofFails);
+      assert.equal(exitCode, proofFails ? 1 : 0);
+    }
+  });
+});
+
 describe("specs pinned --base: what it proves", () => {
   test("proves only the touched rows, and a row whose proof has a finding carries that cause too", async () => {
     const uncaught = { mutation: [breakAdd, missed] };
