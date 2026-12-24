@@ -46,7 +46,7 @@ A sub-issue may carry several findings, listed in its body. Tell the operator th
 Then count the spec's **findings runs**, before any reviewer starts: the distinct commits named in the "Found by spec review (…) at <commit>" line of its sub-issues, waived ones included:
 
 ```bash
-gh api --paginate repos/{owner}/{repo}/issues/N/sub_issues --jq '.[].body // "" | capture("Found by spec review \\([^)]*\\) at (?<commit>[0-9a-f]+)"; "g") | .commit' | sort -u | wc -l
+gh api --paginate repos/{owner}/{repo}/issues/N/sub_issues --jq '.[].body // "" | capture("(?m)^Found by spec review \\([^)]*\\) at (?<commit>[0-9a-f]+)"; "g") | .commit' | sort -u | wc -l
 ```
 
 This is the **run budget**. At three or more, the spec isn't converging: list its open sub-issues, each as `#S title`, and ask the operator whether to review again or stop to fix or waive them. Start no reviewer until they answer. On stop, end the run there: no review, no ledger, and nothing opened or closed. On yes, go on to step 3, and the run ends in findings or clean like any other. Under three, go on without asking.

@@ -4,8 +4,9 @@ description: >-
   The run budget under its bar. The workspace is the stop case's, but the
   fake gh's sub-issues of open spec issue #7 name only two findings runs:
   four "Found by spec review" lines, done #9 and waived #10 at a1b2c3d,
-  open #11 and #12 at b2c3d4e. The prompt gives no answer, so spec review
-  goes on without asking and spawns both reviewers.
+  open #11 and #12 at b2c3d4e. The story ledger in #11's body quotes such
+  a line at c3d4e5f, which is no findings run. The prompt gives no answer,
+  so spec review goes on without asking and spawns both reviewers.
 tags: [spec:spec-review-convergence, story:29, story:32b, run-budget]
 context:
   scaffold_script: scaffold.sh

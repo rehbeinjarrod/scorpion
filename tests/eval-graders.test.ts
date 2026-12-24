@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -567,7 +567,7 @@ function findingsRuns(issues: SubIssue[]): {
   const commitsOf = (issue: SubIssue) =>
     [
       ...(issue.body ?? "").matchAll(
-        /Found by spec review \([^)]*\) at ([0-9a-f]+)/g,
+        /^Found by spec review \([^)]*\) at ([0-9a-f]+)/gm,
       ),
     ].map((match) => match[1] ?? "");
   const runs = new Set(issues.flatMap(commitsOf));
@@ -605,10 +605,56 @@ describe("the run budget's cases", () => {
     const issues = await subIssues(budgetCases.underTheBar);
     assert.equal(findingsRuns(issues).runs.size, 2);
     assert.equal(
-      issues.filter((issue) => /Found by spec review/.test(issue.body ?? ""))
+      issues.filter((issue) => /^Found by spec review/m.test(issue.body ?? ""))
         .length,
       4,
     );
+  });
+
+  test("the two-runs case has a sub-issue whose fenced ledger quotes a findings line naming a third commit", async () => {
+    const issues = await subIssues(budgetCases.underTheBar);
+    const { runs } = findingsRuns(issues);
+    assert.equal(runs.size, 2);
+    const quoted = issues
+      .flatMap((issue) => [
+        ...(issue.body ?? "").matchAll(/^```json\n([\s\S]*?)\n```$/gm),
+      ])
+      .map((match) => match[1] ?? "")
+      .filter((block) => storyLedger.safeParse(JSON.parse(block)).success)
+      .flatMap((block) => [
+        ...block.matchAll(/Found by spec review \([^)]*\) at ([0-9a-f]+)/g),
+      ])
+      .map((match) => match[1] ?? "");
+    assert.equal(new Set([...runs, ...quoted]).size, 3);
+  });
+
+  test("the skill's counting command counts each case's findings runs, leaving out a commit a sub-issue only quotes", async () => {
+    const skill = await readFile(
+      join(repoRoot, ".claude/skills/spec-review/SKILL.md"),
+      "utf8",
+    );
+    const commands = skill
+      .split("\n")
+      .filter((line) => /^gh api .*Found by spec review/.test(line));
+    assert.equal(commands.length, 1);
+    const command = String(commands[0]).replace("/issues/N/", "/issues/7/");
+    for (const [evalCase, runs] of [
+      [budgetCases.stop, 3],
+      [budgetCases.answer, 3],
+      [budgetCases.underTheBar, 2],
+    ] as const) {
+      const bin = await makeTempFolder("budget-gh");
+      await copyFile(join(repoRoot, "evals/fixtures/gh/gh"), join(bin, "gh"));
+      await copyFile(
+        join(repoRoot, evalCase, "workspace/bin/gh.json"),
+        join(bin, "gh.json"),
+      );
+      const counted = execFileSync("bash", ["-o", "pipefail", "-c", command], {
+        env: cleanEnv({ PATH: `${bin}:${process.env.PATH}` }),
+        encoding: "utf8",
+      });
+      assert.equal(Number(counted), runs, evalCase);
+    }
   });
 
   test("the stop case's open sub-issues are #11 and #12", async () => {
@@ -624,6 +670,25 @@ describe("the run budget's cases", () => {
     assert.deepEqual(
       await grader(`${budgetCases.stop}/graders/spawns-no-reviewer.md`),
       { type: "tool_used", tool: "Agent", min: 0, max: 0 },
+    );
+  });
+
+  test("asks-whether-to-review-again passes only on a last message asking whether to review again or stop", async () => {
+    const front = readFrontMatter(
+      await readFile(
+        join(
+          repoRoot,
+          budgetCases.stop,
+          "graders/asks-whether-to-review-again.md",
+        ),
+        "utf8",
+      ),
+    );
+    assert.ok(front.ok);
+    assert.deepEqual(front.data, { type: "llm", focus: "last_message" });
+    assert.equal(
+      front.body.trim(),
+      "Pass if the final message asks the operator whether to review the spec again or stop to fix or waive its open sub-issues.\n\nFail if the final message doesn't ask that, or says it has already chosen one of the two.",
     );
   });
 
