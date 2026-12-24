@@ -551,6 +551,11 @@ describe("specs check: every ledger", () => {
     assert.deepEqual(await withoutTitle(sources, title), sources.slice(2));
   });
 
+  test("a call with no title, or with a substitution after the text, has no title to find", async () => {
+    const sources = ["test();", `test(\`found\${x}\`);`];
+    assert.deepEqual(await withoutTitle(sources), sources);
+  });
+
   test("a mutation whose text doesn't appear exactly once in its file is a finding", async () => {
     const mutate = (text: string, file = "src/thing.ts") => ({
       file,
