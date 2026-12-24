@@ -14,6 +14,10 @@ export async function ledgerNames(specsDir: string): Promise<string[]> {
     .sort();
 }
 
+export function specBeside(ledger: string): string {
+  return `${ledger.slice(0, -ledgerSuffix.length)}.md`;
+}
+
 export type PlacedRow = { file: string; index: number; row: LedgerRow };
 
 type ReadLedger = { ledger?: StoryLedger; findings: Finding[] };

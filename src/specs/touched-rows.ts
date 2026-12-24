@@ -2,13 +2,13 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { fileAt, mergeBaseOf } from "../git/changes.ts";
 import { repoPath } from "../git/repo-path.ts";
-import { ledgerSuffix } from "../schemas/ledger.ts";
 import type { Finding } from "./check.ts";
 import {
   ledgerNames,
   type PlacedRow,
   parseLedger,
   readIfFile,
+  specBeside,
 } from "./ledger.ts";
 
 export type TouchedCause = "row-edited";
@@ -26,20 +26,20 @@ export async function findTouchedRows(
   const findings: Finding[] = [];
   for (const name of await ledgerNames(join(repoRoot, specsPath))) {
     const file = `${specsPath}/${name}`;
-    const spec = `${file.slice(0, -ledgerSuffix.length)}.md`;
-    if ((await readIfFile(join(repoRoot, spec))) === null) continue;
+    if ((await readIfFile(join(repoRoot, specBeside(file)))) === null) continue;
     const now = await readIfFile(join(repoRoot, file));
     const before = await fileAt(repoRoot, mergeBase, repoPath(file), gitEnv);
     if (now === null || now === before) continue;
     const read = parseLedger(now, file);
     findings.push(...read.findings);
-    const rowsBefore =
+    const unmatched =
       before === undefined
         ? []
-        : (parseLedger(before, file).ledger?.rows ?? []);
+        : [...(parseLedger(before, file).ledger?.rows ?? [])];
     for (const [index, row] of (read.ledger?.rows ?? []).entries()) {
-      if (row.supersededBy !== undefined) continue;
-      if (rowsBefore.some((old) => isDeepStrictEqual(old, row))) continue;
+      const same = unmatched.findIndex((old) => isDeepStrictEqual(old, row));
+      if (same !== -1) unmatched.splice(same, 1);
+      if (same !== -1 || row.supersededBy !== undefined) continue;
       rows.push({ file, index, row, causes: ["row-edited"] });
     }
   }

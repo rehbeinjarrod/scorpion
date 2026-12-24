@@ -8,7 +8,7 @@ import { GitError } from "../git/run.ts";
 import { checkSpecs, type Finding } from "./check.ts";
 import { checkClosure, closureFolders } from "./closure.ts";
 import { ledgerNames } from "./ledger.ts";
-import { checkPinned, checkTouched } from "./pinned.ts";
+import { checkPinned, type PinnedOptions, proveTouchedRows } from "./pinned.ts";
 import { touchedLedgers } from "./touched.ts";
 
 export type SpecsInput = {
@@ -74,10 +74,11 @@ Commands:
                         ledger, --base or --all, and takes only one. Not a
                         step of check: the weekly workflow runs it with
                         --all.
-                        With --base, a touched row is one added or edited
-                        since HEAD's merge base with <ref>, uncommitted and
-                        untracked work included, in a ledger beside its
-                        landed spec, and not superseded. The JSON also holds
+                        With --base, for now finds only the touched rows
+                        added or edited since HEAD's merge base with <ref>,
+                        uncommitted and untracked work included, in a ledger
+                        beside its landed spec, leaving out superseded ones.
+                        The JSON also holds
                         settled, the touched rows the proof settles, which
                         is always empty for now, and judge, the touched rows
                         left to judge, those that name no tests included.
@@ -176,7 +177,8 @@ async function pinned(args: string[], input: SpecsInput): Promise<SpecsOutput> {
     tempFolder: input.tempFolder ?? tmpdir(),
     timeout: input.testTimeout ?? defaultTestTimeout,
   };
-  let paths: string[] = [];
+  if (base !== undefined) return pinnedSince(base, repoRoot, options);
+  let paths: string[];
   if (named[0] !== undefined) {
     const path = resolve(repoRoot, named[0]);
     if (!(await statIfExists(path))?.isFile())
@@ -186,21 +188,32 @@ async function pinned(args: string[], input: SpecsInput): Promise<SpecsOutput> {
     const specs = resolve(repoRoot, defaultSpecsPath);
     if (!(await statIfExists(specs))?.isDirectory())
       return usageError(`No specs folder at ${specs}`);
-    if (base === undefined)
-      paths = (await ledgerNames(specs)).map((name) => join(specs, name));
+    paths = (await ledgerNames(specs)).map((name) => join(specs, name));
   }
   try {
-    if (base !== undefined) {
-      const proof = await checkTouched(
-        repoRoot,
-        defaultSpecsPath,
-        base,
-        options,
-      );
-      const stdout = `${JSON.stringify(proof, null, 2)}\n`;
-      return { ...report(proof.findings), stdout };
-    }
     return report(await checkPinned(paths, repoRoot, options));
+  } catch (error) {
+    return runFailure(error);
+  }
+}
+
+async function pinnedSince(
+  base: string,
+  repoRoot: string,
+  options: PinnedOptions,
+): Promise<SpecsOutput> {
+  const specs = resolve(repoRoot, defaultSpecsPath);
+  if (!(await statIfExists(specs))?.isDirectory())
+    return usageError(`No specs folder at ${specs}`);
+  try {
+    const proof = await proveTouchedRows(
+      repoRoot,
+      defaultSpecsPath,
+      base,
+      options,
+    );
+    const stdout = `${JSON.stringify(proof, null, 2)}\n`;
+    return { ...report(proof.findings), stdout };
   } catch (error) {
     return runFailure(error);
   }

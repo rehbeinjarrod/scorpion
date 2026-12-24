@@ -53,7 +53,7 @@ export type TouchedProof = {
   judge: JudgedRow[];
 };
 
-export async function checkTouched(
+export async function proveTouchedRows(
   repoRoot: string,
   specsPath: string,
   base: string,

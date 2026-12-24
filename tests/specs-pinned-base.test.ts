@@ -101,7 +101,6 @@ async function pinnedBase(cwd: string, ref = "main") {
   };
 }
 
-/** Runs where no clone can be made, so a run that needs one throws. */
 function pinnedBaseWithoutClone(cwd: string) {
   return runSpecs({
     args: ["pinned", "--base", "main"],
@@ -153,6 +152,14 @@ describe("specs pinned --base: the rows it lists", () => {
     const rows = [doneRow(3), pinnedRow(2), pinnedRow(1)];
     await writeFiles(cwd, { [alpha]: JSON.stringify({ rows, issue }) });
     assert.deepEqual((await pinnedBase(cwd)).json, nothing);
+  });
+
+  test("lists a row added as a copy of another", async () => {
+    const cwd = await makeBranch();
+    await writeFiles(cwd, {
+      [alpha]: ledger(pinnedRow(1), pinnedRow(2), doneRow(3), doneRow(3)),
+    });
+    assert.deepEqual((await pinnedBase(cwd)).json.judge, [edited(alpha, 3)]);
   });
 
   test("compares with the merge base, so rows main edited since aren't listed", async () => {
