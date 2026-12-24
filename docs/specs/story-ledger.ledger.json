@@ -1094,7 +1094,7 @@
       "class": "eval-only",
       "clause": 4,
       "tests": [],
-      "deletion": "A coverage reviewer classifying by the rule in the specs rules file",
+      "deletion": "A coverage reviewer classifying by the rule in the `classify-stories` core",
       "mutation": null,
       "evalCase": [
         "evals/cases/classify-stories/classes-the-eval-layer-spec-alike",
