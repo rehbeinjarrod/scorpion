@@ -4049,38 +4049,38 @@ describe("evals run on a pass-k case", () => {
     }
   });
 
-  test("leaves a superseded story, or a superseded part of one, out of its agreement with the story ledger", async () => {
+  test("leaves a story superseded in whole or part out of its agreement with the story ledger, even when its runs disagree on it", async () => {
     const live = classed(1, "eval-only");
     const old = classed(2);
-    const oldPart = classed(3, "test", "a");
-    const livePart = classed(3, "eval-only", "b");
-    const everyRow = [
+    const split = [classed(3, "test", "a"), classed(3, "eval-only", "b")];
+    const splitOtherwise = [classed(3, "done", "a"), split[1]];
+    const oldRow = superseded(evalOnlyRow(2));
+    const rows = [
       evalOnlyRow(1),
-      superseded(evalOnlyRow(2)),
+      oldRow,
       superseded(evalOnlyRow(3, "a")),
       evalOnlyRow(3, "b"),
     ];
+    const agreeing = [live, old, ...split];
+    const disagreeing = [live, old, ...splitOtherwise];
+    const wrong = [classed(1), old, ...split];
     const mismatch = {
-      story: 3,
-      consensus: [{ part: "b", class: "test" }],
-      ledger: [{ part: "b", class: "eval-only" }],
+      story: 1,
+      consensus: [{ part: null, class: "test" }],
+      ledger: [{ part: null, class: "eval-only" }],
     };
-    for (const [entries, rows, agreement, mismatches] of [
-      [[live, old, oldPart, livePart], everyRow, 1, []],
-      [
-        [live, old, oldPart, classed(3, "test", "b")],
-        everyRow,
-        0.5,
-        [mismatch],
-      ],
-      [[old], [superseded(evalOnlyRow(2))], 1, []],
+    for (const [odd, usual, committed, agreement, mismatches] of [
+      [agreeing, agreeing, rows, 1, []],
+      [disagreeing, agreeing, rows, 1, []],
+      [wrong, wrong, rows, 0, [mismatch]],
+      [[old], [old], [oldRow], 1, []],
     ] as const) {
       const root = await makePassKRunRepo(
-        { entries: [1, 2, 3, 4, 5].map(() => [...entries]) },
+        { entries: [odd, usual, usual, usual, usual] },
         {
           "docs/specs/a-spec.ledger.json": JSON.stringify({
             issue: "https://github.com/rehbeinjarrod/scorpion/issues/99",
-            rows,
+            rows: committed,
           }),
         },
       );

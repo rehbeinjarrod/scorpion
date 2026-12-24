@@ -245,9 +245,9 @@ Commands:
           The JSON then also lists agreement, each such case with its
           storyAgreement and, from the committed story ledger of the spec
           it declares, ledger: the share of stories whose ${passKRuns}-run
-          consensus matches the ledger's rows, superseded stories and parts
-          left out, with each mismatch, or unreadable and why. It is never recorded and
-          never changes the exit code.
+          consensus matches the ledger's rows, a story superseded in whole
+          or part left out, with each mismatch, or unreadable and why. It is
+          never recorded and never changes the exit code.
 `;
 
 export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {

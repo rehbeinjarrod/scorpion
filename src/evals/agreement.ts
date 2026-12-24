@@ -75,7 +75,7 @@ function readEntries(kept: Kept, run: number): Entry[] | { reason: string } {
 
 export function scoreRuns(
   kept: readonly Kept[],
-  declared: ReadonlySet<number>,
+  specStories: ReadonlySet<number>,
 ): Scored {
   const runs: Entry[][] = [];
   for (const [i, text] of kept.entries()) {
@@ -84,7 +84,7 @@ export function scoreRuns(
     runs.push(read);
   }
   const stories = new Set([
-    ...declared,
+    ...specStories,
     ...runs.flatMap((run) => run.map((e) => e.story)),
   ]);
   const consensus = new Map<number, Classing[] | null>();
@@ -114,14 +114,11 @@ export function ledgerAgreement(
   consensus: ReadonlyMap<number, Classing[] | null>,
   rows: readonly LedgerRow[],
 ): { agreement: number; mismatches: LedgerMismatch[] } {
+  const superseded = new Set(
+    rows.filter((row) => row.supersededBy !== undefined).map((r) => r.story),
+  );
   const ledger = new Map<number, Classing[]>();
-  const supersededParts = new Map<number, Set<string | null>>();
   for (const row of rows) {
-    if (row.supersededBy !== undefined) {
-      const parts = supersededParts.get(row.story) ?? new Set();
-      supersededParts.set(row.story, parts.add(row.part ?? null));
-      continue;
-    }
     const classing = { part: row.part ?? null, class: row.class };
     ledger.set(
       row.story,
@@ -129,13 +126,10 @@ export function ledgerAgreement(
     );
   }
   const stories = [...new Set([...consensus.keys(), ...ledger.keys()])]
-    .filter((story) => ledger.has(story) || !supersededParts.has(story))
+    .filter((story) => !superseded.has(story))
     .sort((a, b) => a - b);
   const mismatches = stories.flatMap((story) => {
-    const agreed =
-      consensus
-        .get(story)
-        ?.filter(({ part }) => !supersededParts.get(story)?.has(part)) ?? null;
+    const agreed = consensus.get(story) ?? null;
     const recorded = ledger.get(story) ?? [];
     return agreed !== null && setKey(agreed) === setKey(recorded)
       ? []

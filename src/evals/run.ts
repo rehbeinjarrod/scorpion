@@ -413,7 +413,7 @@ type AgreementReport = {
   ledger: LedgerReport | null;
 };
 
-async function declaredStories(
+async function specStoriesOf(
   root: string,
   evalCase: EvalCase,
 ): Promise<Set<number>> {
@@ -610,7 +610,7 @@ export async function runCases(
     await writeLedger(root, ledger);
   };
   const scorePassK = async (hashed: HashedCase): Promise<void> => {
-    const declared = await declaredStories(root, hashed.evalCase);
+    const specStories = await specStoriesOf(root, hashed.evalCase);
     const outcome = await evaluate(
       hashed,
       passKRuns,
@@ -621,7 +621,7 @@ export async function runCases(
     if (!outcome.ok) return void toRerun(outcome.reason);
     const scored: Scored =
       outcome.runs === passKRuns
-        ? scoreRuns(outcome.kept, declared)
+        ? scoreRuns(outcome.kept, specStories)
         : {
             ok: false,
             reason: `it ran ${outcome.runs} times, but a ${passKTag} case makes ${passKRuns}`,
