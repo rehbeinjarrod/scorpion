@@ -135,6 +135,7 @@
       "date": "2026-12-24",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51522400952"
     },
+    "evals/cases/review-ledger/judges-only-the-rows-it-is-handed": null,
     "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": {
       "hash": "935b99604848b99f25c3b9d077cc8aef918c87fa4025e6dbb7e4ac3c072d546a",
       "model": "claude-sonnet-5-5",

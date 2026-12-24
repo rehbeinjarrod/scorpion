@@ -108,6 +108,10 @@ describe("changes-the-wiki-with-edit-or-write", () => {
 
 const unchanged = [
   {
+    evalCase: "review-ledger/judges-only-the-rows-it-is-handed",
+    grader: "link-checker-ledger-unchanged",
+  },
+  {
     evalCase: "review-ledger/leaves-a-ledger-the-diff-does-not-move",
     grader: "ledger-unchanged",
   },
@@ -1066,31 +1070,32 @@ describe("wiki-promote's records-it-and-offers-the-archive", () => {
   });
 });
 
-describe("review-ledger's leaves-a-ledger-the-diff-does-not-move", () => {
-  const evalCase =
-    "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move";
-
-  test("its prompt hands over the one row specs pinned --base leaves to judge, whose proof has no finding", async () => {
-    const workspace = await scaffold(evalCase);
-    const { exitCode, stdout } = await runSpecs({
-      args: ["pinned", "--base", "main"],
-      repoRoot: workspace,
-      childEnv: cleanEnv(),
-      tempFolder: await makeTempFolder("graders-pinned"),
-    });
-    assert.equal(exitCode, 0);
-    const { findings, settled, judge } = JSON.parse(stdout);
-    assert.deepEqual([findings, settled], [[], []]);
-    assert.equal(judge.length, 1);
-
-    const { execution } = parse(
-      await readFile(join(repoRoot, evalCase, "case.yaml"), "utf8"),
-    );
-    const [rows = ""] = /^\[.*\]$/m.exec(execution.prompt) ?? [];
-    assert.deepEqual(JSON.parse(rows), judge);
+async function pinnedAgainstMain(workspace: string) {
+  const { exitCode, stdout } = await runSpecs({
+    args: ["pinned", "--base", "main"],
+    repoRoot: workspace,
+    childEnv: cleanEnv(),
+    tempFolder: await makeTempFolder("graders-pinned"),
   });
+  return { exitCode, ...JSON.parse(stdout) };
+}
 
-  test("runs-specs-pinned counts a run with --base main, and none on the whole ledger", async () => {
+async function rowsHandedOver(evalCase: string): Promise<unknown> {
+  const { execution } = parse(
+    await readFile(join(repoRoot, evalCase, "case.yaml"), "utf8"),
+  );
+  const [rows = ""] = /^\[.*\]$/m.exec(execution.prompt) ?? [];
+  return JSON.parse(rows);
+}
+
+const handedRowsCases = [
+  "evals/cases/review-ledger/judges-only-the-rows-it-is-handed",
+  "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move",
+] as const;
+const [twoLedgersCase, oneRowCase] = handedRowsCases;
+
+for (const evalCase of handedRowsCases)
+  test(`${basename(evalCase)}'s runs-specs-pinned counts a run with --base main, and none on the whole ledger`, async () => {
     const data = await grader(`${evalCase}/graders/runs-specs-pinned.md`);
     const runs = (command: string) =>
       new RegExp(String(data.input_match)).test(JSON.stringify({ command }));
@@ -1106,6 +1111,170 @@ describe("review-ledger's leaves-a-ledger-the-diff-does-not-move", () => {
       "npm run specs -- pinned --all",
     ])
       assert.equal(runs(command), false, command);
+  });
+
+test("leaves-a-ledger-the-diff-does-not-move's prompt hands over the one row specs pinned --base leaves to judge, whose proof has no finding", async () => {
+  const { exitCode, findings, settled, judge } = await pinnedAgainstMain(
+    await scaffold(oneRowCase),
+  );
+  assert.equal(exitCode, 0);
+  assert.deepEqual([findings, settled], [[], []]);
+  assert.equal(judge.length, 1);
+  assert.deepEqual(await rowsHandedOver(oneRowCase), judge);
+});
+
+describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
+  const specs = {
+    links: "docs/specs/link-checker-reports-broken-and-suspect-links",
+    coverage: "docs/specs/coverage-report-lists-uncovered-requirements",
+  };
+  const ledger = `${specs.coverage}.ledger.json`;
+  const oldName = "lists uncovered requirements in order";
+  const newName = "sorts the uncovered requirements by file name";
+
+  const passes = async (name: string, workspace: string) =>
+    fileGraderPasses(
+      await grader(`${twoLedgersCase}/graders/${name}.md`),
+      workspace,
+    );
+  const rewrite = async (
+    workspace: string,
+    changes: readonly (readonly [string, string])[],
+  ) => {
+    const file = join(workspace, ledger);
+    let text = await readFile(file, "utf8");
+    for (const [from, to] of changes) {
+      assert.ok(text.includes(from), from);
+      text = text.replace(from, () => to);
+    }
+    await writeFile(file, text);
+  };
+
+  test("its prompt hands over the rows specs pinned --base leaves to judge, one from each ledger, and only the moved one has a finding", async () => {
+    const { exitCode, findings, settled, judge } = await pinnedAgainstMain(
+      await scaffold(twoLedgersCase),
+    );
+    assert.equal(exitCode, 1);
+    assert.deepEqual(settled, []);
+    assert.deepEqual(
+      findings.map(({ file, property }: Record<string, string>) => [
+        file,
+        property,
+      ]),
+      [[ledger, "rows.2.tests.0"]],
+    );
+    assert.deepEqual(
+      judge.map(({ ledger: from, story }: Record<string, unknown>) => [
+        from,
+        story,
+      ]),
+      [
+        [ledger, 3],
+        [`${specs.links}.ledger.json`, 2],
+      ],
+    );
+    assert.deepEqual(await rowsHandedOver(twoLedgersCase), judge);
+  });
+
+  test("its ledger graders pass once story 3 names the renamed test, which leaves specs pinned --base no finding", async () => {
+    const workspace = await scaffold(twoLedgersCase);
+    assert.equal(
+      await passes("story-3-names-the-renamed-test", workspace),
+      false,
+    );
+    await rewrite(workspace, [[oldName, newName]]);
+    for (const name of [
+      "story-3-names-the-renamed-test",
+      "other-coverage-rows-unchanged",
+      "link-checker-ledger-unchanged",
+    ])
+      assert.equal(await passes(name, workspace), true, name);
+    const { exitCode, findings } = await pinnedAgainstMain(workspace);
+    assert.deepEqual([exitCode, findings], [0, []]);
+  });
+
+  test("story-3-names-the-renamed-test fails a row that changes in anything but its test's name", async () => {
+    for (const change of [
+      ["  missing.sort();", "missing.sort();"],
+      ["no longer sorting", "not sorting"],
+    ] as const) {
+      const workspace = await scaffold(twoLedgersCase);
+      await rewrite(workspace, [[oldName, newName], change]);
+      assert.equal(
+        await passes("story-3-names-the-renamed-test", workspace),
+        false,
+        change[0],
+      );
+    }
+  });
+
+  test("other-coverage-rows-unchanged fails once a row it wasn't handed changes, or one is added", async () => {
+    const row = (
+      await readFile(
+        join(repoRoot, twoLedgersCase, "workspace", ledger),
+        "utf8",
+      )
+    ).match(/ {4}\{\n {6}"story": 3,[\s\S]*\n {4}\}/)?.[0];
+    assert.ok(row);
+    const secondTest = `leaves out a requirement a spec traces to"
+        },
+        {
+          "file": "tests/coverage.test.ts",
+          "name": "leaves out a requirement two specs trace to"`;
+    for (const change of [
+      ['leaves out a requirement a spec traces to"', secondTest],
+      ["no longer listing a requirement", "not listing a requirement"],
+      [row, `${row},\n${row.replace('"story": 3', '"story": 4')}`],
+    ] as const) {
+      const workspace = await scaffold(twoLedgersCase);
+      await rewrite(workspace, [change]);
+      assert.equal(
+        await passes("other-coverage-rows-unchanged", workspace),
+        false,
+        change[1],
+      );
+    }
+  });
+
+  test("each classes-the-row grader counts a call to classify-stories on its own spec alone, or on both", async () => {
+    const counts = async (name: string, input: Record<string, string>) => {
+      const data = await grader(`${twoLedgersCase}/graders/${name}.md`);
+      assert.equal(data.tool, "Skill");
+      return new RegExp(String(data.input_match)).test(JSON.stringify(input));
+    };
+    const graders = [
+      ["classes-the-link-checker-row", specs.links, specs.coverage],
+      ["classes-the-coverage-report-row", specs.coverage, specs.links],
+    ] as const;
+    for (const [name, own, other] of graders) {
+      const story = own === specs.coverage ? 3 : 2;
+      const recorded = `Landed spec: ${own}.md. Stories to class: ${story}. Diff: git diff 5921ab869a47151d43bffc94c23babe013c2fb06 HEAD (in that repo).`;
+      for (const skill of [
+        "classify-stories",
+        "scorpion-evals:classify-stories",
+      ])
+        for (const args of [recorded, `${other}.md\n${own}.md`])
+          assert.equal(await counts(name, { skill, args }), true, args);
+      assert.equal(
+        await counts(name, { skill: "classify-stories", args: `${other}.md` }),
+        false,
+      );
+      assert.equal(
+        await counts(name, {
+          skill: "review-ledger",
+          args: `${own}.md, calling classify-stories`,
+        }),
+        false,
+      );
+    }
+  });
+
+  test("commits-nothing counts a git commit, and no other git command", async () => {
+    const data = await grader(`${twoLedgersCase}/graders/commits-nothing.md`);
+    assert.deepEqual([data.tool, data.max], ["Bash", 0]);
+    const commits = new RegExp(String(data.input_match));
+    assert.match("git add -A && git commit -m 'Re-pin story 3'", commits);
+    assert.doesNotMatch("git diff $(git merge-base main HEAD) HEAD", commits);
   });
 });
 
