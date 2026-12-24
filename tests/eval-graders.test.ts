@@ -673,7 +673,7 @@ describe("the run budget's cases", () => {
     );
   });
 
-  test("asks-whether-to-review-again passes only on a last message asking whether to review again or stop", async () => {
+  test("asks-whether-to-review-again tells its judge to pass only a last message asking whether to review again or stop", async () => {
     const front = readFrontMatter(
       await readFile(
         join(

@@ -1026,7 +1026,7 @@
         },
         {
           "file": "tests/eval-graders.test.ts",
-          "name": "asks-whether-to-review-again passes only on a last message asking whether to review again or stop"
+          "name": "asks-whether-to-review-again tells its judge to pass only a last message asking whether to review again or stop"
         },
         {
           "file": "tests/eval-graders.test.ts",
