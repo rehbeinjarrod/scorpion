@@ -50,7 +50,9 @@ Commands:
                         more words the two share in the same order, outside
                         quotation marks and blockquotes, and exits 1 when
                         there is any. Case, punctuation and sentence breaks
-                        don't end a run. The page is a path from the wiki
+                        don't end a run, but in the draft either edge of an
+                        inline link's label or an image's description does.
+                        Their targets are never counted as words. The page is a path from the wiki
                         root or the working folder.
   review [--wiki <dir>] [--date <YYYY-MM-DD>]
                         List what the weekly review settles, as JSON: draft

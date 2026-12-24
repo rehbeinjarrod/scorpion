@@ -78,6 +78,9 @@ Commands:
           case file or ${settingsPath} can't be read, when the CLIs can't
           be bundled, on a grader in a case's graders/ whose front matter
           is missing or isn't YAML, which claude plugin eval won't load,
+          on a grader or prompt.md whose front matter holds --- before
+          its closing line or closes with ..., since claude plugin eval
+          ends front matter at the first ---, wherever it falls,
           and on a declared input that names no file git sees or a skill
           in part, a declared core that is no skill, a core that sets
           disable-model-invocation: true or doesn't set user-invocable:

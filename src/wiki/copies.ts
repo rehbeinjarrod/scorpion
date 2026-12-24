@@ -1,5 +1,8 @@
 import { readFile } from "node:fs/promises";
+import type { Nodes } from "mdast";
+import { toString as textOf } from "mdast-util-to-string";
 import { readFrontMatter } from "../markdown/front-matter.ts";
+import { parseMarkdown } from "../markdown/parse.ts";
 import { displayPath } from "./findings.ts";
 
 const shortestCopiedRun = 5;
@@ -8,6 +11,8 @@ export type Clipping = { path: string; text: string };
 
 export type SharedRun = { clipping: string; run: string };
 
+const labelEdge = "\0";
+const spacedLabelEdge = ` ${labelEdge} `;
 const url = /\S+:\/\/\S+/g;
 const blockquoteLine = /^[ \t]*>.*/gm;
 const quotation =
@@ -18,7 +23,9 @@ export function sharedRuns(
   draft: string,
   clippings: readonly Clipping[],
 ): SharedRun[] {
-  const draftSegments = unquoted(prose(draft)).map(words);
+  const draftSegments = unquoted(prose(draft))
+    .flatMap((text) => text.split(labelEdge))
+    .map(words);
   const found: SharedRun[] = [];
   for (const clipping of clippings) {
     const source = words(prose(bodyOf(clipping.text)));
@@ -56,7 +63,53 @@ function bodyOf(text: string): string {
 }
 
 function prose(text: string): string {
-  return text.replace(url, " ").replace(/[‘’]/g, "'");
+  return markLinkLabels(text).replace(url, " ").replace(/[‘’]/g, "'");
+}
+
+type Replacement = { start: number; end: number; by: string };
+
+function markLinkLabels(text: string): string {
+  let kept = "";
+  let from = 0;
+  for (const { start, end, by } of linkReplacements(
+    text,
+    parseMarkdown(text),
+  )) {
+    kept += text.slice(from, start) + by;
+    from = end;
+  }
+  return kept + text.slice(from);
+}
+
+function linkReplacements(text: string, node: Nodes): Replacement[] {
+  const { start, end } = offsets(node);
+  if (node.type === "image") {
+    const description = textOf(node).replace(/\s/g, " ");
+    return [
+      { start, end, by: `${spacedLabelEdge}${description}${spacedLabelEdge}` },
+    ];
+  }
+  if (!("children" in node)) return [];
+  const inside = node.children.flatMap((child) =>
+    linkReplacements(text, child),
+  );
+  if (node.type !== "link" || text[start] !== "[") return inside;
+  const first = node.children[0];
+  const last = node.children.at(-1);
+  const labelStart = first ? offsets(first).start : end;
+  const labelEnd = last ? offsets(last).end : end;
+  return [
+    { start, end: labelStart, by: spacedLabelEdge },
+    ...inside,
+    { start: labelEnd, end, by: spacedLabelEdge },
+  ];
+}
+
+function offsets(node: Nodes): { start: number; end: number } {
+  return {
+    start: node.position?.start.offset ?? 0,
+    end: node.position?.end.offset ?? 0,
+  };
 }
 
 function unquoted(text: string): string[] {

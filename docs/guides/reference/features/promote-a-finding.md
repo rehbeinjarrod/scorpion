@@ -33,6 +33,10 @@ tests:
     name: "lists an unquoted five-word run the draft shares with a clipping, and exits 1"
   - file: tests/wiki-copies.test.ts
     name: "reports a run across punctuation and a sentence break once, at its longest, ignoring case and curly apostrophes"
+  - file: tests/wiki-copies.test.ts
+    name: "a paraphrase that ends at a citation shares no run through the link's label"
+  - file: tests/wiki-copies.test.ts
+    name: "a copy that fills a link's label is reported whole, before a URL"
   - file: tests/wiki-promote-skill.test.ts
     name: "a promote shows a draft only after a clean copies run, and claims no clean draft without one"
   - file: tests/wiki-promote-skill.test.ts
@@ -51,7 +55,7 @@ A research finding the build can use. It is restated, with its primary source, i
 
 Run `/wiki-promote` and name the finding or its page. Only the operator can start it. Choose a requirement or a new ADR, then agree to the draft before it is written. The message that asks you to agree shows the whole file and its full path, and for an ADR the verdict on each of the three tests.
 
-Before it shows you a draft, the promote runs `npm run wiki -- copies <page>` on it. That command reads a draft on stdin and lists every run of five or more words it shares, unquoted, with the clippings behind the page, so the draft restates the source instead of copying it. You can run it yourself on any text.
+Before it shows you a draft, the promote runs `npm run wiki -- copies <page>` on it. That command reads a draft on stdin and lists every run of five or more words it shares, unquoted, with the clippings behind the page, so the draft restates the source instead of copying it. It checks each inline link's label, and each image's description, on its own, so a citation's label never joins the draft's prose around it into a run, and it never counts their targets as words. You can run it yourself on any text.
 
 The finding must be settled, so [review the wiki](review-and-refile-the-wiki.md) first if its page is a draft or the finding is disputed. The promote checks its work with `npm run wiki -- lint`, from [Keep the wiki sound](keep-the-wiki-sound.md).
 
