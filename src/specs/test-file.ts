@@ -15,7 +15,7 @@ export type TestCall = {
 };
 
 export type TestFile =
-  | { ok: true; valid: boolean; tests: TestCall[] }
+  | { ok: true; hasSyntaxErrors: boolean; tests: TestCall[] }
   | { ok: false; message: string };
 
 export function readTestFile(source: string): TestFile {
@@ -32,7 +32,7 @@ export function readTestFile(source: string): TestFile {
   }
   return {
     ok: true,
-    valid: (parsed.errors ?? []).length === 0,
+    hasSyntaxErrors: parsed.errors.length > 0,
     tests: [...testCalls(parsed.program)],
   };
 }

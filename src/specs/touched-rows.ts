@@ -13,7 +13,7 @@ import {
   readIfFile,
   specBeside,
 } from "./ledger.ts";
-import { readTestFile, type TestFile } from "./test-file.ts";
+import { readTestFile } from "./test-file.ts";
 
 export type TouchedCause =
   | "row-edited"
@@ -71,20 +71,20 @@ async function pinCauses(
   let textBroken = false;
   let unparsed = false;
   for (const { file, name } of row.tests) {
-    const before = await then.callsTitled(name, file);
-    const after = await now.callsTitled(name, file);
+    const before = await then.testsIn(file);
+    const after = await now.testsIn(file);
+    const isNamed = ({ title }: TestText) => title === name;
     if (before === "unparsed" || after === "unparsed") unparsed = true;
-    else if (!isDeepStrictEqual(before, after)) testChanged = true;
+    else if (!isDeepStrictEqual(before.filter(isNamed), after.filter(isNamed)))
+      testChanged = true;
   }
   for (const { file, text } of row.mutation ?? []) {
     const mustAppearOnce = edited || appearsOnce(text, await then.textOf(file));
     if (mustAppearOnce && !appearsOnce(text, await now.textOf(file)))
       textBroken = true;
-    if (
-      isCode(file) &&
-      !((await then.parses(file)) && (await now.parses(file)))
-    )
-      unparsed = true;
+    if (!isCode(file)) continue;
+    const versions = [await then.testsIn(file), await now.testsIn(file)];
+    if (versions.includes("unparsed")) unparsed = true;
   }
   const causes: TouchedCause[] = [];
   if (testChanged) causes.push("test-changed");
@@ -99,32 +99,26 @@ function isCode(file: string): boolean {
 
 type RepoVersion = {
   textOf: (file: string) => Promise<string | null>;
-  parses: (file: string) => Promise<boolean>;
-  callsTitled: (title: string, file: string) => Promise<string[] | "unparsed">;
+  testsIn: (file: string) => Promise<TestText[] | "unparsed">;
 };
+
+type TestText = { title: string; call: string };
 
 function repoVersion(
   read: (file: string) => Promise<string | null>,
 ): RepoVersion {
   const textOf = oncePerFile(read);
-  const parsed = oncePerFile(
-    async (file): Promise<TestFile> => readTestFile((await textOf(file)) ?? ""),
-  );
-  return {
-    textOf,
-    async parses(file) {
-      const outline = await parsed(file);
-      return outline.ok && outline.valid;
-    },
-    async callsTitled(title, file) {
-      const source = (await textOf(file)) ?? "";
-      const outline = await parsed(file);
-      if (!outline.ok || !outline.valid) return "unparsed";
-      return outline.tests
-        .filter((test) => test.title === title)
-        .map(({ start, end }) => source.slice(start, end));
-    },
-  };
+  const testsIn = oncePerFile(async (file) => {
+    const source = await textOf(file);
+    if (source === null) return [];
+    const parsed = readTestFile(source);
+    if (!parsed.ok || parsed.hasSyntaxErrors) return "unparsed";
+    return parsed.tests.map(({ title, start, end }) => ({
+      title,
+      call: source.slice(start, end),
+    }));
+  });
+  return { textOf, testsIn };
 }
 
 function oncePerFile<T>(
