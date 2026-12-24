@@ -14,8 +14,15 @@ export type TestCall = {
   sharedCode: () => string[];
 };
 
+type Extent = { start: number; end: number };
+
 export type TestFile =
-  | { ok: true; hasSyntaxErrors: boolean; tests: TestCall[] }
+  | {
+      ok: true;
+      hasSyntaxErrors: boolean;
+      tests: TestCall[];
+      statements: Extent[];
+    }
   | { ok: false; message: string };
 
 export function readTestFile(source: string): TestFile {
@@ -38,6 +45,7 @@ export function readTestFile(source: string): TestFile {
       text: textIn(source, test.call),
       sharedCode: () => sharedCode(source, parsed.program, test),
     })),
+    statements: parsed.program.body.map(extentOf),
   };
 }
 
@@ -89,7 +97,12 @@ function sharedCode(
 }
 
 function textIn(source: string, node: Statement | Call): string {
-  return source.slice(node.start ?? undefined, node.end ?? undefined);
+  const { start, end } = extentOf(node);
+  return source.slice(start, end);
+}
+
+function extentOf(node: Statement | Call): Extent {
+  return { start: node.start ?? 0, end: node.end ?? 0 };
 }
 
 function* namesUsedIn(node: object): Generator<string> {

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { fileAt, mergeBaseOf } from "../git/changes.ts";
 import { repoPath } from "../git/repo-path.ts";
+import { sectionsOf } from "../markdown/sections.ts";
 import type { LedgerRow } from "../schemas/ledger.ts";
 import type { Finding } from "./check.ts";
 import {
@@ -20,6 +21,7 @@ export type TouchedCause =
   | "test-changed"
   | "shared-code"
   | "mutation-text"
+  | "mutation-surroundings"
   | "file-unparsed";
 
 export type TouchedRow = PlacedRow & { causes: TouchedCause[] };
@@ -68,6 +70,7 @@ async function pinCauses(
   let testChanged = false;
   let sharedCodeChanged = false;
   let textBroken = false;
+  let surroundingsChanged = false;
   let unparsed = false;
   for (const { file, name } of row.tests) {
     const testsBefore = await then.testsIn(file);
@@ -84,17 +87,20 @@ async function pinCauses(
       sharedCodeChanged = true;
   }
   for (const { file, text } of row.mutation ?? []) {
-    const mustAppearOnce = edited || appearsOnce(text, await then.textOf(file));
-    if (mustAppearOnce && !appearsOnce(text, await now.textOf(file)))
-      textBroken = true;
-    if (!isCode(file)) continue;
-    const versions = [await then.testsIn(file), await now.testsIn(file)];
-    if (versions.includes("unparsed")) unparsed = true;
+    const onceBefore = appearsOnce(text, await then.textOf(file));
+    const onceAfter = appearsOnce(text, await now.textOf(file));
+    if ((edited || onceBefore) && !onceAfter) textBroken = true;
+    const before = await then.around(file, text);
+    const after = await now.around(file, text);
+    if (before === "unparsed" || after === "unparsed") unparsed = true;
+    else if (onceBefore && onceAfter && !isDeepStrictEqual(before, after))
+      surroundingsChanged = true;
   }
   const causes: TouchedCause[] = [];
   if (testChanged) causes.push("test-changed");
   if (sharedCodeChanged) causes.push("shared-code");
   if (textBroken) causes.push("mutation-text");
+  if (surroundingsChanged) causes.push("mutation-surroundings");
   if (unparsed) causes.push("file-unparsed");
   return causes;
 }
@@ -114,20 +120,41 @@ function isCode(file: string): boolean {
 type RepoVersion = {
   textOf: (file: string) => Promise<string | null>;
   testsIn: (file: string) => Promise<TestCall[] | "unparsed">;
+  around: (file: string, text: string) => Promise<string[] | "unparsed">;
 };
 
 function repoVersion(
   read: (file: string) => Promise<string | null>,
 ): RepoVersion {
   const textOf = oncePerFile(read);
-  const testsIn = oncePerFile(async (file) => {
+  const codeIn = oncePerFile(async (file) => {
     const source = await textOf(file);
-    if (source === null) return [];
+    if (source === null) return { tests: [], statements: [] };
     const parsed = readTestFile(source);
-    if (!parsed.ok || parsed.hasSyntaxErrors) return "unparsed";
-    return parsed.tests;
+    return !parsed.ok || parsed.hasSyntaxErrors ? "unparsed" : parsed;
   });
-  return { textOf, testsIn };
+  const testsIn = async (file: string) => {
+    const code = await codeIn(file);
+    return code === "unparsed" ? code : code.tests;
+  };
+  const extentsIn = oncePerFile(async (file) => {
+    if (isCode(file)) {
+      const code = await codeIn(file);
+      return code === "unparsed" ? code : code.statements;
+    }
+    return file.endsWith(".md") ? sectionsOf((await textOf(file)) ?? "") : [];
+  });
+  const around = async (file: string, text: string) => {
+    const extents = await extentsIn(file);
+    if (extents === "unparsed") return extents;
+    const source = (await textOf(file)) ?? "";
+    const start = source.indexOf(text);
+    const end = start + text.length;
+    return extents
+      .filter((extent) => extent.start < end && start < extent.end)
+      .map((extent) => source.slice(extent.start, extent.end).trimEnd());
+  };
+  return { textOf, testsIn, around };
 }
 
 function oncePerFile<T>(
