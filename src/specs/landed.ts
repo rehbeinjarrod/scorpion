@@ -1,11 +1,7 @@
-import { toString as textOf } from "mdast-util-to-string";
 import { isMapping, readFrontMatter } from "../markdown/front-matter.ts";
 import { parseMarkdown } from "../markdown/parse.ts";
-import {
-  readSupersedes,
-  type SupersedesLine,
-  storiesHeading,
-} from "../markdown/supersedes.ts";
+import { storyNumbers } from "../markdown/stories.ts";
+import { readSupersedes, type SupersedesLine } from "../markdown/supersedes.ts";
 
 export type LandedSpec = {
   name: string;
@@ -41,23 +37,4 @@ function expectedName(text: string): string | undefined {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
   return `${slug}.md`;
-}
-
-function storyNumbers(text: string): Set<number> {
-  const nodes = parseMarkdown(text).children;
-  const start = nodes.findIndex(
-    (node) => node.type === "heading" && textOf(node) === storiesHeading,
-  );
-  const heading = nodes[start];
-  const stories = new Set<number>();
-  if (heading?.type !== "heading") return stories;
-  for (const node of nodes.slice(start + 1)) {
-    if (node.type === "heading" && node.depth <= heading.depth) break;
-    if (node.type !== "list" || !node.ordered) continue;
-    for (const item of node.children) {
-      const written = text.slice(item.position?.start.offset);
-      stories.add(Number.parseInt(written, 10));
-    }
-  }
-  return stories;
 }

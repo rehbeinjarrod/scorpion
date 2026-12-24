@@ -595,9 +595,13 @@
         {
           "file": "tests/evals.test.ts",
           "name": "counts a story as agreeing when its runs differ only in a clause"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "counts a story of the declared spec that every run omits as disagreeing, and one the spec doesn't list by its runs"
         }
       ],
-      "deletion": "Story agreement no longer comparing a story's parts and classes across all 5 runs, or comparing clauses",
+      "deletion": "Story agreement no longer comparing a story's parts and classes across all 5 runs, counting a story every run omits as agreeing, or comparing clauses",
       "mutation": [
         {
           "file": "src/evals/agreement.ts",
@@ -618,6 +622,11 @@
           "file": "src/evals/agreement.ts",
           "text": "    const agrees = new Set(sets.map(setKey)).size === 1;",
           "replacement": "    const clauses = runs.map((run) =>\n      JSON.stringify(\n        run\n          .filter((e) => e.story === story)\n          .map((e) => [e.part, e.clause])\n          .sort(),\n      ),\n    );\n    const agrees =\n      new Set(sets.map(setKey)).size === 1 && new Set(clauses).size === 1;"
+        },
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "sets.find((set) => set.length > 0) ?? null",
+          "replacement": "sets[0] ?? null"
         }
       ],
       "evalCase": null
@@ -634,14 +643,23 @@
         {
           "file": "tests/evals.test.ts",
           "name": "counts a story missing from any run, or classed into other parts, as disagreeing"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "counts a story of the declared spec that every run omits as disagreeing, and one the spec doesn't list by its runs"
         }
       ],
-      "deletion": "Story agreement no longer the share of a case's stories that agree",
+      "deletion": "Story agreement no longer the share of a case's stories that agree, or leaving out a story of its spec that every run omits",
       "mutation": [
         {
           "file": "src/evals/agreement.ts",
           "text": "agreement: agreed / stories.size, consensus",
           "replacement": "agreement: agreed === stories.size ? 1 : 0, consensus"
+        },
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "    ...specStories,\n",
+          "replacement": ""
         }
       ],
       "evalCase": null
@@ -786,9 +804,13 @@
         {
           "file": "tests/evals.test.ts",
           "name": "reports its agreement with the committed story ledger of the spec it declares, story by story, without recording it or changing the exit code, with --no-record too"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "leaves a story superseded in whole or part out of its agreement with the story ledger, even when its runs disagree on it"
         }
       ],
-      "deletion": "`evals run` no longer reporting a `pass-k` case's agreement with the committed story ledger, story by story, or letting it decide the exit code",
+      "deletion": "`evals run` no longer reporting a `pass-k` case's agreement with the committed story ledger, story by story, listing a superseded story as a mismatch, or letting it decide the exit code",
       "mutation": [
         {
           "file": "src/evals/run.ts",
@@ -804,6 +826,11 @@
           "file": "src/evals/run.ts",
           "text": "return report(rerun.length > 0 ? 1 : 0);",
           "replacement": "return report(\n    rerun.length > 0 ||\n      agreement.some(\n        ({ ledger }) =>\n          ledger !== null &&\n          \"mismatches\" in ledger &&\n          ledger.mismatches.length > 0,\n      )\n      ? 1\n      : 0,\n  );"
+        },
+        {
+          "file": "src/evals/agreement.ts",
+          "text": "    .filter((story) => !superseded.has(story))\n",
+          "replacement": ""
         }
       ],
       "evalCase": null

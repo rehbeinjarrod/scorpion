@@ -3691,6 +3691,34 @@ function runsDisagreeingOn(count: number, disagreeing: number): Entry[][] {
   return [1, 2, 3, 4].map(() => storiesUpTo(count)).concat([odd]);
 }
 
+function specWithStories(count: number): string {
+  const stories = storiesUpTo(count).map((e) => `${e.story}. As a user.\n`);
+  return `# A spec\n\nUser Stories\n\n## User Stories\n\n- As a note.\n\n${stories.join("")}`;
+}
+
+function evalOnlyRow(story: number, part?: string) {
+  return {
+    story,
+    ...(part === undefined ? {} : { part }),
+    class: "eval-only",
+    clause: 4,
+    tests: [],
+    deletion: "It going",
+    mutation: null,
+    evalCase: null,
+  };
+}
+
+function superseded(row: ReturnType<typeof evalOnlyRow>) {
+  return {
+    ...row,
+    supersededBy: {
+      issue: "https://github.com/rehbeinjarrod/scorpion/issues/100",
+      story: 1,
+    },
+  };
+}
+
 async function makePassKRunRepo(
   result: Canned,
   files: Record<string, string | null> = {},
@@ -3772,6 +3800,27 @@ describe("evals run on a pass-k case", () => {
     >;
     assert.equal(recorded.agreement, 0.8);
     assert.equal(recorded.verdict, "fail");
+  });
+
+  test("counts a story of the declared spec that every run omits as disagreeing, and one the spec doesn't list by its runs", async () => {
+    for (const [declared, runs, agreement, verdict] of [
+      [10, runsDisagreeingOn(9, 0), 0.9, "pass"],
+      [10, runsDisagreeingOn(8, 0), 0.8, "fail"],
+      [4, runsDisagreeingOn(5, 1), 0.8, "fail"],
+    ] as const) {
+      const root = await makePassKRunRepo(
+        { entries: [...runs] },
+        { "docs/specs/a-spec.md": specWithStories(declared) },
+      );
+      const result = await run(root, passKScope);
+      assert.equal(result.exitCode, 0, result.stderr);
+      const recorded = (await ledgerCases(root))[passK] as {
+        agreement: number;
+        verdict: string;
+      };
+      assert.equal(recorded.agreement, agreement);
+      assert.equal(recorded.verdict, verdict);
+    }
   });
 
   test("lists the case to rerun and records nothing for it when a run's entries file is missing or malformed, and exits 1", async () => {
@@ -3997,6 +4046,52 @@ describe("evals run on a pass-k case", () => {
       );
       const recorded = (await ledgerCases(root))[passK];
       assert.equal(JSON.stringify(recorded ?? {}).includes("ledger"), false);
+    }
+  });
+
+  test("leaves a story superseded in whole or part out of its agreement with the story ledger, even when its runs disagree on it", async () => {
+    const live = classed(1, "eval-only");
+    const old = classed(2);
+    const split = [classed(3, "test", "a"), classed(3, "eval-only", "b")];
+    const splitOtherwise = [classed(3, "done", "a"), split[1]];
+    const oldRow = superseded(evalOnlyRow(2));
+    const rows = [
+      evalOnlyRow(1),
+      oldRow,
+      superseded(evalOnlyRow(3, "a")),
+      evalOnlyRow(3, "b"),
+    ];
+    const agreeing = [live, old, ...split];
+    const disagreeing = [live, old, ...splitOtherwise];
+    const wrong = [classed(1), old, ...split];
+    const mismatch = {
+      story: 1,
+      consensus: [{ part: null, class: "test" }],
+      ledger: [{ part: null, class: "eval-only" }],
+    };
+    for (const [odd, usual, committed, agreement, mismatches] of [
+      [agreeing, agreeing, rows, 1, []],
+      [disagreeing, agreeing, rows, 1, []],
+      [wrong, wrong, rows, 0, [mismatch]],
+      [[old], [old], [oldRow], 1, []],
+    ] as const) {
+      const root = await makePassKRunRepo(
+        { entries: [odd, usual, usual, usual, usual] },
+        {
+          "docs/specs/a-spec.ledger.json": JSON.stringify({
+            issue: "https://github.com/rehbeinjarrod/scorpion/issues/99",
+            rows: committed,
+          }),
+        },
+      );
+      const result = await run(root, passKScope);
+      assert.equal(result.exitCode, 0, result.stderr);
+      const [reported] = JSON.parse(result.stdout).agreement;
+      assert.deepEqual(reported.ledger, {
+        path: "docs/specs/a-spec.ledger.json",
+        agreement,
+        mismatches,
+      });
     }
   });
 
