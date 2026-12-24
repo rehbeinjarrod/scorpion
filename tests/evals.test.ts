@@ -1505,6 +1505,7 @@ describe("evals check", () => {
     "a-line-start": ["---\ntype: regex\n---x\ntags: []\n---\n", cutShort],
     "crlf-lines": ["---\r\npattern: 'a---b'\r\n---\r\n", cutShort],
     "dots-close": ["---\ntype: regex\n...\nBody.\n", closedWithDots],
+    "dots-close-at-the-end": ["---\ntype: regex\n...", closedWithDots],
     "dots-close-after-a-bom": [
       "\uFEFF---\ntype: regex\n...\nBody.\n",
       closedWithDots,
@@ -1569,6 +1570,12 @@ describe("evals check", () => {
       assert.deepEqual(parsed.findings, [], text);
       assert.equal(exitCode, 0, text);
     }
+    const { parsed } = await check(
+      await makeRepo({
+        [`${answer}/prompt.md`]: "Ask.\n\n---\nOne --- two.\n---\n",
+      }),
+    );
+    assert.deepEqual(parsed.findings, []);
   });
 
   test("fails, naming the grader, on a regex grader on target: files whose fixed pattern matches a path the scaffold lays, which that target never lists", async () => {

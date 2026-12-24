@@ -306,8 +306,18 @@ describe("wiki copies", () => {
     ],
     [
       "a link with no label ends a run and adds no words",
-      "alpha beta gamma [](page.md) delta epsilon",
+      "compare the [](page.md) file by hand; alpha beta gamma [](x) delta epsilon",
       [],
+    ],
+    [
+      "a bare URL ends no run",
+      "alpha beta gamma https://x.com/a delta epsilon",
+      ["alpha beta gamma delta epsilon"],
+    ],
+    [
+      "brackets that make no link end no run",
+      "alpha beta\n\n[gamma] delta epsilon",
+      ["alpha beta gamma delta epsilon"],
     ],
     [
       "a quotation holding a link is ignored whole",
