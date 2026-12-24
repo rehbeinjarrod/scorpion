@@ -93,7 +93,7 @@ Commands:
                         it names uses changed: a top-level declaration it
                         reaches by name, directly or through another, a
                         hook, declaration or setup statement of a describe
-                        block around it, or a hook or setup statement at
+                        block or other callback around it, or a hook or setup statement at
                         the top of the file, where an import counts only as
                         its own line;
                         mutation-text, when a mutation's text no longer

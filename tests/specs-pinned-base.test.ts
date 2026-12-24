@@ -563,8 +563,10 @@ export const i = 9;
 export function j() {}
 export default function k() {}
 type L = 12;
-const m = {}, n = 14;
+const m = {};
+const n = 14;
 test("reads", () => { if (add(1, 2) !== 3) throw new Error(); READ; });
+test("idle", () => { if (add(1, 2) !== 3) throw new Error(); });
 `;
     const file = "tests/kinds.test.ts";
     const reads = { tests: [{ file, name: "reads" }] };
@@ -586,7 +588,10 @@ test("reads", () => { if (add(1, 2) !== 3) throw new Error(); READ; });
       const source = kinds.replace("READ", read);
       const cwd = await makeBranch({
         [file]: source,
-        [alpha]: ledger(pinnedRow(1, reads)),
+        [alpha]: ledger(
+          pinnedRow(1, reads),
+          pinnedRow(2, { tests: [{ file, name: "idle" }] }),
+        ),
         [beta]: ledger(doneRow(1)),
       });
       const changed = source.replace(from, to);
@@ -630,6 +635,77 @@ test("adds", () => { if (add(1, 2) !== box.key + spare) throw new Error(); });
     const result = await pinnedBaseWithoutClone(cwd);
     assert.equal(result.exitCode, 0, result.stderr);
     assert.deepEqual(JSON.parse(result.stdout), nothing);
+  });
+
+  test("leaves a row alone when the changed declaration only mentions a name its test uses", async () => {
+    const file = "tests/mentions.test.ts";
+    const source = `import { test } from "node:test";
+import { add } from "../src/add.js";
+const key = 1;
+const fallback = 2;
+type Shape = { key?: number };
+const { key: width = fallback }: Shape = {};
+export default function () {}
+test("adds", () => {
+  if (add(key, fallback as Shape as number) !== 3) throw new Error();
+});
+`;
+    const cwd = await makeBranch({
+      [file]: source,
+      [alpha]: ledger(pinnedRow(1, { tests: [{ file, name: "adds" }] })),
+    });
+    await writeFiles(cwd, { [file]: source.replace("= {};", "= { key: 7 };") });
+    const result = await pinnedBaseWithoutClone(cwd);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), nothing);
+  });
+
+  for (const [block, open] of [
+    ["suite", 'suite("group", () => {'],
+    ["describe.only", 'describe.only("group", () => {'],
+    ["suite.only", 'suite.only("group", () => {'],
+    ["an outer test", 'test("group", async (t) => {'],
+  ] as const) {
+    test(`settles only the rows whose test is inside a changed block: ${block}`, async () => {
+      const inner = block === "an outer test" ? "await t.test" : "test";
+      const source = `import { describe, suite, test } from "node:test";
+import { add } from "../src/add.js";
+const check = (sum) => { if (add(1, 2) !== sum) throw new Error(); };
+test("adds", () => check(3));
+${open}
+  const three = 3;
+  ${inner}("grouped", () => check(three));
+});
+`;
+      const cwd = await makeBranch({
+        ...sharedBase,
+        "tests/add.test.js": source,
+        [alpha]: ledger(
+          pinnedRow(1),
+          pinnedRow(2, {
+            tests: [{ file: "tests/add.test.js", name: "grouped" }],
+          }),
+        ),
+      });
+      await writeFiles(cwd, {
+        "tests/add.test.js": source.replace("three = 3", "three = 1 + 2"),
+      });
+      assert.deepEqual((await pinnedBase(cwd)).json, {
+        ...nothing,
+        settled: [settledRow(alpha, 2)],
+      });
+    });
+  }
+
+  test("lists only test-changed when the test a row names is new", async () => {
+    const cwd = await makeBranch({
+      "tests/add.test.js": addTests.replace('"adds"', '"sums"'),
+    });
+    await writeFiles(cwd, { "tests/add.test.js": addTests });
+    assert.deepEqual(
+      (await pinnedBase(cwd)).json.judge,
+      everyPinnedRow("test-changed"),
+    );
   });
 
   test("leaves a row alone when a statement registering other tests changes, at the top of its file or in its describe block", async () => {

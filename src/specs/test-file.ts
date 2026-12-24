@@ -8,8 +8,6 @@ type Expression = Extract<
 >["expression"];
 type Call = Extract<Expression, { type: "CallExpression" }>;
 
-const describeNames = new Set(["describe", "suite"]);
-
 export type TestCall = {
   title: string;
   text: string;
@@ -43,25 +41,24 @@ export function readTestFile(source: string): TestFile {
   };
 }
 
-type PlacedTest = { title: string; call: Call; describeCode: Statement[] };
+type PlacedTest = { title: string; call: Call; blockCode: Statement[] };
 
 function* testCalls(
   node: object,
-  describeCode: Statement[],
+  blockCode: Statement[],
 ): Generator<PlacedTest> {
-  let around = describeCode;
+  let around = blockCode;
   if (isCall(node)) {
     const title = titleOf(node.arguments[0]);
     if (callsTest(node.callee) && typeof title === "string")
-      yield { title, call: node, describeCode };
-    if (callsDescribe(node.callee))
-      around = [
-        ...describeCode,
-        ...callbackStatements(node).filter(
-          (statement) =>
-            declaredNames(statement).length > 0 || !registersTests(statement),
-        ),
-      ];
+      yield { title, call: node, blockCode };
+    around = [
+      ...blockCode,
+      ...callbackStatements(node).filter(
+        (statement) =>
+          declaredNames(statement).length > 0 || !registersTests(statement),
+      ),
+    ];
   }
   for (const child of childrenOf(node)) yield* testCalls(child, around);
 }
@@ -69,13 +66,13 @@ function* testCalls(
 function sharedCode(
   source: string,
   program: Program,
-  { call, describeCode }: PlacedTest,
+  { call, blockCode }: PlacedTest,
 ): string[] {
   const fileSetup = program.body.filter(
     (statement) =>
       declaredNames(statement).length === 0 && !registersTests(statement),
   );
-  const around = [...fileSetup, ...describeCode];
+  const around = [...fileSetup, ...blockCode];
   const reached = new Set<Statement>();
   const toFollow: object[] = [call, ...around];
   for (const node of toFollow) {
@@ -106,16 +103,14 @@ function declaredNames(statement: Statement): string[] {
   if (statement.type === "ImportDeclaration")
     return statement.specifiers.map(({ local }) => local.name);
   const declaration =
-    (statement.type === "ExportNamedDeclaration" ||
-      statement.type === "ExportDefaultDeclaration") &&
-    statement.declaration
+    "declaration" in statement && statement.declaration
       ? statement.declaration
       : statement;
   if (declaration.type === "VariableDeclaration")
     return declaration.declarations.flatMap(({ id }) => [...namesBoundIn(id)]);
-  if (!("id" in declaration) || declaration.id?.type !== "Identifier")
-    return [];
-  return [declaration.id.name];
+  return "id" in declaration && declaration.id
+    ? [...namesBoundIn(declaration.id)]
+    : [];
 }
 
 function* namesBoundIn(pattern: object): Generator<string> {
@@ -164,11 +159,11 @@ function callsTest(callee: Call["callee"]): boolean {
 }
 
 function callsDescribe(callee: Call["callee"]): boolean {
-  if (describeNames.has(lastName(callee) ?? "")) return true;
-  return (
-    callee.type === "MemberExpression" &&
-    describeNames.has(lastName(callee.object) ?? "")
-  );
+  const names = [
+    lastName(callee),
+    callee.type === "MemberExpression" ? lastName(callee.object) : undefined,
+  ];
+  return names.some((name) => name === "describe" || name === "suite");
 }
 
 function lastName(node: Call["callee"]): string | undefined {
