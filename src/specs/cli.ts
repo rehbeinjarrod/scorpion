@@ -74,17 +74,25 @@ Commands:
                         ledger, --base or --all, and takes only one. Not a
                         step of check: the weekly workflow runs it with
                         --all.
-                        With --base, for now finds only the touched rows
-                        added or edited since HEAD's merge base with <ref>,
-                        uncommitted and untracked work included, in a ledger
-                        beside its landed spec, leaving out superseded ones.
-                        The JSON also holds
-                        settled, the touched rows the proof settles, which
-                        is always empty for now, and judge, the touched rows
-                        left to judge, those that name no tests included.
+                        With --base, finds the rows touched since HEAD's
+                        merge base with <ref>, uncommitted and untracked
+                        work included, in a ledger beside its landed spec,
+                        leaving out superseded ones. A change elsewhere in
+                        a file a row names doesn't touch the row.
+                        The JSON also holds settled, the touched rows the
+                        proof settles, which is always empty for now, and
+                        judge, the touched rows left to judge, those that
+                        name no tests included.
                         Each has its ledger, story, part when split, and
-                        causes: row-edited, and proof-finding when its proof
-                        has a finding. Rows left to judge don't change the
+                        every cause that applies: row-edited, added ones
+                        included; test-changed, when the whole call of a
+                        test it names changed, was renamed or is gone;
+                        mutation-text, when a mutation's text no longer
+                        appears exactly once in its file; file-unparsed,
+                        when a test file it names, or a JavaScript or
+                        TypeScript file it mutates, can't be parsed on
+                        either side; and proof-finding, when its proof has
+                        a finding. Rows left to judge don't change the
                         exit code. Makes no clone when no touched row names
                         tests.
   closure --base <ref>  Check a closure branch: diff HEAD against its merge

@@ -248,7 +248,7 @@ describe("--help", () => {
         /Not a step of check: the weekly workflow runs it with --all\./,
         /CI runs it with --base origin\/main on a PR from a close-spec- branch\./,
         /fails, e\.g\. on an unknown ref\. Not a step of check\./,
-        /With --base, for now finds only the touched rows added or edited since HEAD's merge base with <ref>, uncommitted and untracked work included,/,
+        /With --base, finds the rows touched since HEAD's merge base with <ref>, uncommitted and untracked work included,/,
         /judge, the touched rows left to judge, those that name no tests included\./,
       ],
     };
