@@ -234,7 +234,6 @@ const everyPinnedRow = (...causes: string[]) => [
 
 describe("specs pinned --base: the causes a row's pin gives", () => {
   for (const [change, tests] of [
-    ["body changed", addTests.replace("add(1, 2), 3", "add(1, 3), 4")],
     [
       "options changed",
       addTests.replace('"adds", ', '"adds", { only: true }, '),
@@ -255,7 +254,7 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
     });
   }
 
-  test("lists a row whose test still passes its proof after changing", async () => {
+  test("lists a row when the body of the test it names changed, though its proof passes", async () => {
     const cwd = await makeBranch();
     await writeFiles(cwd, {
       "tests/add.test.js": addTests.replace("add(1, 2), 3", "add(1, 3), 4"),
@@ -350,6 +349,34 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
       (await pinnedBase(both)).json.judge,
       everyPinnedRow("file-unparsed"),
     );
+  });
+
+  test("lists a row whose test file has an error a parser can recover from", async () => {
+    const cwd = await makeBranch();
+    for (const invalid of [
+      "const x = 1; const x = 2;\n",
+      "function f() { await f(); }\n",
+      "let y = 1 1;\n",
+    ]) {
+      await writeFiles(cwd, { "tests/add.test.js": addTests + invalid });
+      const { json } = await pinnedBase(cwd);
+      assert.deepEqual(
+        json.judge,
+        everyPinnedRow("file-unparsed", "proof-finding"),
+        invalid,
+      );
+    }
+  });
+
+  test("lists the text cause of an edited row whose new text its file lacks", async () => {
+    const cwd = await makeBranch();
+    const lacking = { mutation: [{ ...missed, text: "nowhere" }] };
+    await writeFiles(cwd, {
+      [alpha]: ledger(pinnedRow(1), pinnedRow(2, lacking), doneRow(3)),
+    });
+    assert.deepEqual((await pinnedBase(cwd)).json.judge, [
+      judged(alpha, 2, "row-edited", "mutation-text", "proof-finding"),
+    ]);
   });
 
   test("lists a row whose mutation is of a code file that can't be parsed, and leaves alone one of any other file", async () => {

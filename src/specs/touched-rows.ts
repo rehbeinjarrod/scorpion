@@ -52,8 +52,9 @@ export async function findTouchedRows(
       const same = unmatched.findIndex((old) => isDeepStrictEqual(old, row));
       if (same !== -1) unmatched.splice(same, 1);
       if (row.supersededBy !== undefined) continue;
-      const causes = await pinCauses(row, then, now);
-      if (same === -1) causes.unshift("row-edited");
+      const edited = same === -1;
+      const causes = await pinCauses(row, edited, then, now);
+      if (edited) causes.unshift("row-edited");
       if (causes.length > 0) rows.push({ file, index, row, causes });
     }
   }
@@ -62,6 +63,7 @@ export async function findTouchedRows(
 
 async function pinCauses(
   row: LedgerRow,
+  edited: boolean,
   then: RepoVersion,
   now: RepoVersion,
 ): Promise<TouchedCause[]> {
@@ -75,9 +77,8 @@ async function pinCauses(
     else if (!isDeepStrictEqual(before, after)) testChanged = true;
   }
   for (const { file, text } of row.mutation ?? []) {
-    const before = await then.textOf(file);
-    const after = await now.textOf(file);
-    if (appearsOnce(text, before) && !appearsOnce(text, after))
+    const mustAppearOnce = edited || appearsOnce(text, await then.textOf(file));
+    if (mustAppearOnce && !appearsOnce(text, await now.textOf(file)))
       textBroken = true;
     if (
       isCode(file) &&
@@ -111,12 +112,15 @@ function repoVersion(
   );
   return {
     textOf,
-    parses: async (file) => (await parsed(file)).ok,
+    async parses(file) {
+      const outline = await parsed(file);
+      return outline.ok && outline.valid;
+    },
     async callsTitled(title, file) {
       const source = (await textOf(file)) ?? "";
-      const read = await parsed(file);
-      if (!read.ok) return "unparsed";
-      return read.tests
+      const outline = await parsed(file);
+      if (!outline.ok || !outline.valid) return "unparsed";
+      return outline.tests
         .filter((test) => test.title === title)
         .map(({ start, end }) => source.slice(start, end));
     },

@@ -88,7 +88,8 @@ Commands:
                         included; test-changed, when the whole call of a
                         test it names changed, was renamed or is gone;
                         mutation-text, when a mutation's text no longer
-                        appears exactly once in its file; file-unparsed,
+                        appears exactly once in its file, or on an edited
+                        row doesn't; file-unparsed,
                         when a test file it names, or a JavaScript or
                         TypeScript file it mutates, can't be parsed on
                         either side; and proof-finding, when its proof has
