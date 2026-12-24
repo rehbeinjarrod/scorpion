@@ -62,12 +62,12 @@ function bodyOf(text: string): string {
 }
 
 function prose(text: string): string {
-  return withoutLinkTargets(text).replace(url, " ").replace(/[‘’]/g, "'");
+  return markLinkLabels(text).replace(url, " ").replace(/[‘’]/g, "'");
 }
 
 type Replacement = { start: number; end: number; by: string };
 
-function withoutLinkTargets(text: string): string {
+function markLinkLabels(text: string): string {
   let kept = "";
   let from = 0;
   for (const { start, end, by } of linkReplacements(
@@ -82,10 +82,12 @@ function withoutLinkTargets(text: string): string {
 
 function linkReplacements(text: string, node: Nodes): Replacement[] {
   const { start, end } = offsets(node);
-  if (node.type === "image")
+  if (node.type === "image") {
+    const description = node.alt?.replace(/\s+/g, " ") ?? "";
     return [
-      { start, end, by: `${spacedLabelEdge}${node.alt}${spacedLabelEdge}` },
+      { start, end, by: `${spacedLabelEdge}${description}${spacedLabelEdge}` },
     ];
+  }
   if (!("children" in node)) return [];
   const inside = node.children.flatMap((child) =>
     linkReplacements(text, child),

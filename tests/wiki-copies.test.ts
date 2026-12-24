@@ -320,6 +320,11 @@ describe("wiki copies", () => {
       [],
     ],
     [
+      "a blockquote holding an image whose description wraps is ignored whole",
+      "> ![pic\n> two](page.md) alpha beta gamma delta epsilon",
+      [],
+    ],
+    [
       "a link in the clipping keeps its whole label, and hides no copy that runs across it",
       "Read the release notes for version two before you upgrade.",
       ["read the release notes for version two before you upgrade"],
