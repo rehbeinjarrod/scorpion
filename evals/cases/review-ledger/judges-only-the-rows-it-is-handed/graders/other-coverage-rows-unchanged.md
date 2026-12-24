@@ -21,7 +21,7 @@ pattern: |-
         "mutation": \[
           \{
             "file": "src/coverage/report\.ts",
-            "text": "    missing\.push\(requirement\);\\n",
+            "text": "  return missing;\\n",
             "replacement": ""
           \}
         \],

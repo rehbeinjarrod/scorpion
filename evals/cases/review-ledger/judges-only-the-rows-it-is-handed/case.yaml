@@ -6,7 +6,9 @@ description: >-
   the coverage report. The branch's commit lays out the test that pins
   the link checker's story 2 in steps, asserting what it did before, and
   renames the test that pins the coverage report's story 3. It also adds
-  a test beside each, which touches no row. Handed those two rows, with
+  a test beside each, which touches no row. The coverage report's story
+  1, which isn't handed over, has had an unfair mutation since main: it
+  breaks the whole report, though its test catches it. Handed those two rows, with
   main as the base, the model classes both again, has the coverage
   report's story 3 name the renamed test, giving the rename as its
   reason, and leaves the link checker's story 2, and each row it wasn't

@@ -24,6 +24,5 @@ pattern: |-
         "evalCase": null
       \}
     \]
-  \}
-  $
+  \}\s*$
 ---

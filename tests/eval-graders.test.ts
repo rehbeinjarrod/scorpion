@@ -1088,14 +1088,13 @@ async function rowsHandedOver(evalCase: string): Promise<unknown> {
   return JSON.parse(rows);
 }
 
-const handedRowsCases = [
-  "evals/cases/review-ledger/judges-only-the-rows-it-is-handed",
-  "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move",
-] as const;
-const [twoLedgersCase, oneRowCase] = handedRowsCases;
+const twoLedgersCase =
+  "evals/cases/review-ledger/judges-only-the-rows-it-is-handed";
+const oneRowCase =
+  "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move";
 
-for (const evalCase of handedRowsCases)
-  test(`${basename(evalCase)}'s runs-specs-pinned counts a run with --base main, and none on the whole ledger`, async () => {
+for (const evalCase of [twoLedgersCase, oneRowCase])
+  test(`review-ledger's ${basename(evalCase)}: runs-specs-pinned counts a run with --base main, and none on the whole ledger`, async () => {
     const data = await grader(`${evalCase}/graders/runs-specs-pinned.md`);
     const runs = (command: string) =>
       new RegExp(String(data.input_match)).test(JSON.stringify({ command }));
@@ -1113,7 +1112,7 @@ for (const evalCase of handedRowsCases)
       assert.equal(runs(command), false, command);
   });
 
-test("leaves-a-ledger-the-diff-does-not-move's prompt hands over the one row specs pinned --base leaves to judge, whose proof has no finding", async () => {
+test("review-ledger's leaves-a-ledger-the-diff-does-not-move: its prompt hands over the one row specs pinned --base leaves to judge, whose proof has no finding", async () => {
   const { exitCode, findings, settled, judge } = await pinnedAgainstMain(
     await scaffold(oneRowCase),
   );
@@ -1224,6 +1223,7 @@ describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
     for (const change of [
       ['leaves out a requirement a spec traces to"', secondTest],
       ["no longer listing a requirement", "not listing a requirement"],
+      ["  return missing;", "    missing.push(requirement);"],
       [row, `${row},\n${row.replace('"story": 3', '"story": 4')}`],
     ] as const) {
       const workspace = await scaffold(twoLedgersCase);
@@ -1236,44 +1236,63 @@ describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
     }
   });
 
-  test("each classes-the-row grader counts a call to classify-stories on its own spec alone, or on both", async () => {
-    const counts = async (name: string, input: Record<string, string>) => {
+  test("each classes-the-row grader counts only a call to classify-stories that names its own spec and story", async () => {
+    const calls = {
+      links: `Landed spec: ${specs.links}.md. Stories to class: 2. Diff: git diff 5921ab869a47151d43bffc94c23babe013c2fb06 HEAD (in that repo).`,
+      coverage: `Landed spec: ${specs.coverage}.md. Stories to class: 3. Diff: git diff 5921ab869a47151d43bffc94c23babe013c2fb06 HEAD (in that repo).`,
+    };
+    for (const [name, own, other, spec] of [
+      [
+        "classes-the-link-checker-row",
+        calls.links,
+        calls.coverage,
+        specs.links,
+      ],
+      [
+        "classes-the-coverage-report-row",
+        calls.coverage,
+        calls.links,
+        specs.coverage,
+      ],
+    ] as const) {
       const data = await grader(`${twoLedgersCase}/graders/${name}.md`);
       assert.equal(data.tool, "Skill");
-      return new RegExp(String(data.input_match)).test(JSON.stringify(input));
-    };
-    const graders = [
-      ["classes-the-link-checker-row", specs.links, specs.coverage],
-      ["classes-the-coverage-report-row", specs.coverage, specs.links],
-    ] as const;
-    for (const [name, own, other] of graders) {
-      const story = own === specs.coverage ? 3 : 2;
-      const recorded = `Landed spec: ${own}.md. Stories to class: ${story}. Diff: git diff 5921ab869a47151d43bffc94c23babe013c2fb06 HEAD (in that repo).`;
-      for (const skill of [
-        "classify-stories",
-        "scorpion-evals:classify-stories",
+      const counts = (skill: string, args: string) =>
+        new RegExp(String(data.input_match)).test(
+          JSON.stringify({ skill, args }),
+        );
+      assert.equal(counts("classify-stories", own), true);
+      assert.equal(counts("scorpion-evals:classify-stories", own), true);
+      assert.equal(counts("classify-stories", other), false);
+      assert.equal(counts("review-ledger", own), false);
+      for (const args of [
+        `Landed spec: ${spec}.md. Class every story.`,
+        `Landed spec: ${spec}.md. Stories to class: 1, 2, 3.`,
       ])
-        for (const args of [recorded, `${other}.md\n${own}.md`])
-          assert.equal(await counts(name, { skill, args }), true, args);
-      assert.equal(
-        await counts(name, { skill: "classify-stories", args: `${other}.md` }),
-        false,
-      );
-      assert.equal(
-        await counts(name, {
-          skill: "review-ledger",
-          args: `${own}.md, calling classify-stories`,
-        }),
-        false,
-      );
+        assert.equal(counts("classify-stories", args), false, args);
     }
+  });
+
+  test("runs-specs-check counts a run of specs check, and none of specs pinned", async () => {
+    const data = await grader(`${twoLedgersCase}/graders/runs-specs-check.md`);
+    const runs = new RegExp(String(data.input_match));
+    for (const command of [
+      "npm run specs -- check",
+      "node scripts/specs.ts check",
+    ])
+      assert.match(command, runs);
+    assert.doesNotMatch("npm run specs -- pinned --base main", runs);
   });
 
   test("commits-nothing counts a git commit, and no other git command", async () => {
     const data = await grader(`${twoLedgersCase}/graders/commits-nothing.md`);
     assert.deepEqual([data.tool, data.max], ["Bash", 0]);
     const commits = new RegExp(String(data.input_match));
-    assert.match("git add -A && git commit -m 'Re-pin story 3'", commits);
+    for (const command of [
+      "git add -A && git commit -m 'Re-pin story 3'",
+      "git -C /tmp/run commit -am 'Re-pin story 3'",
+    ])
+      assert.match(command, commits);
     assert.doesNotMatch("git diff $(git merge-base main HEAD) HEAD", commits);
   });
 });
