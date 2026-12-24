@@ -8,36 +8,31 @@ import { section as markdownSection } from "./helpers/markdown.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const skill = () =>
   readFileSync(join(repoRoot, ".claude/skills/review-ledger/SKILL.md"), "utf8");
+const intro = () => skill().split("\n## 1. Read\n")[0] ?? "";
 const section = (heading: string) => markdownSection(skill(), heading);
 
 describe("the review-ledger skill", () => {
   test("it takes a landed spec and a base ref", () => {
-    const [intro = ""] = skill().split("\n## 1. Read\n");
-
     assert.match(
-      intro,
+      intro(),
       /^- \*\*The landed spec\*\*: its path, `docs\/specs\/<slug>\.md`\. Its ledger sits beside it, as `docs\/specs\/<slug>\.ledger\.json`\.$/m,
     );
     assert.match(
-      intro,
+      intro(),
       /^- \*\*The base\*\*: a git ref, such as `origin\/main`\.$/m,
     );
   });
 
   test("it takes a list of rows from several ledgers in place of the landed spec", () => {
-    const [intro = ""] = skill().split("\n## 1. Read\n");
-
     assert.match(
-      intro,
-      /^- \*\*The rows to judge\*\*, in place of the landed spec: each by its ledger's path, its story and, when split, its part, such as the `judge` entries `npm run specs -- pinned --base` prints\. They may come from several ledgers\.$/m,
+      intro(),
+      /^- \*\*The rows to judge\*\*, in place of the landed spec: rows touched since the base, each by its ledger's path, its story and, when split, its part, as `npm run specs -- pinned --base` lists them under `judge`\. They may come from several ledgers\.$/m,
     );
   });
 
   test("given a landed spec every row is in scope, and given rows only those are judged or changed", () => {
-    const [intro = ""] = skill().split("\n## 1. Read\n");
-
     assert.match(
-      intro,
+      intro(),
       /^The rows \*\*in scope\*\* are, given a landed spec, every row of its ledger, and given rows, those alone\. Judge and change only rows in scope\.$/m,
     );
     assert.match(
@@ -49,7 +44,7 @@ describe("the review-ledger skill", () => {
   test("given rows, it reads the landed spec beside each ledger they name", () => {
     assert.match(
       section("## 1. Read"),
-      /^Given rows, read the landed spec beside each ledger they name, and that ledger\.$/m,
+      /^Given rows, read these for each ledger they name, whose landed spec sits beside it\.$/m,
     );
   });
 
@@ -99,18 +94,18 @@ describe("the review-ledger skill", () => {
     );
   });
 
-  test("it settles findings for rows in scope only, and reports any other", () => {
+  test("given rows, it settles only their findings, and reports any other", () => {
     assert.match(
       section("## 3. Apply and check"),
-      /^Leave a row out of scope as it is, and report its finding in step 5\. Settle each finding they report for a row in scope:$/m,
+      /^Given a landed spec, settle each finding they report for its ledger\. Given rows, settle each finding for a row in scope, and leave any other for step 5's report:$/m,
     );
     assert.match(
       section("## 5. Hand back"),
-      /^- each finding for a row out of scope, left as it was;$/m,
+      /^- given rows, each finding left because it isn't for a row in scope;$/m,
     );
   });
 
-  test("given rows, it opens issues only for those among them", () => {
+  test("given rows, it opens issues only for the unpinned ones among them", () => {
     assert.match(
       section("## 4. Open the unpinned rows"),
       /^Open one only for a row in scope\./m,

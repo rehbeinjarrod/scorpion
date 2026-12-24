@@ -11,16 +11,16 @@ Re-review one landed spec's story ledger, or the rows you are given, against wha
 It takes a base, and either a landed spec or rows:
 
 - **The landed spec**: its path, `docs/specs/<slug>.md`. Its ledger sits beside it, as `docs/specs/<slug>.ledger.json`.
-- **The rows to judge**, in place of the landed spec: each by its ledger's path, its story and, when split, its part, such as the `judge` entries `npm run specs -- pinned --base` prints. They may come from several ledgers.
+- **The rows to judge**, in place of the landed spec: rows touched since the base, each by its ledger's path, its story and, when split, its part, as `npm run specs -- pinned --base` lists them under `judge`. They may come from several ledgers.
 - **The base**: a git ref, such as `origin/main`.
 
 The rows **in scope** are, given a landed spec, every row of its ledger, and given rows, those alone. Judge and change only rows in scope.
 
-When the base is missing, or both the landed spec and rows are, or a spec, ledger or row named isn't there, say which and stop.
+When the base is missing, or you have neither or both of the landed spec and rows, or a spec, ledger or row named isn't there, say which and stop.
 
 ## 1. Read
 
-Given rows, read the landed spec beside each ledger they name, and that ledger.
+Given rows, read these for each ledger they name, whose landed spec sits beside it.
 
 - **The spec**: the landed spec in full: its stories are what the rows pin.
 - **The ledger at the base**: `git show <base>:docs/specs/<slug>.ledger.json`, or none when the base has no such file.
@@ -37,10 +37,10 @@ For every other row in scope, set the story against the diff and the code as it 
 
 - **Its tests**: does each named test still exist under that title, still run, and still fail when the behaviour goes? A renamed or moved test is renamed or moved in the row.
 - **Its mutations**: does each `text` still appear exactly once in its `file`, and does the mutation still remove what `deletion` describes and no more? Rewrite one that the diff moved, so it stays fair.
-- **Its class**: call the `classify-stories` skill with the Skill tool, giving it the landed spec and the diff, and take the row's class and clause from its entry for the story and part. Given rows, call it once per landed spec, naming the stories of its rows in scope as the stories to class; an entry for another part of a split story changes nothing. A judged row changes class when a lower layer of the pyramid can now hold its story, such as by a new check or test that holds what only an agent's judgement held: the first clause that matches now decides. Name the tests that pin it, write its mutations and set `evalCase` as the new class needs. Never move a row up a layer because its tests are harder to write.
+- **Its class**: call the `classify-stories` skill with the Skill tool, giving it the landed spec and the diff, and take the row's class and clause from its entry for the story and part. Given rows, call it once per landed spec, naming the stories of its rows in scope as the stories to class; an entry for another part of a split story changes nothing. A judged row changes class when a lower layer of the pyramid can now hold its story, such as by a new check or test that holds what only an agent's judgement held: the first clause that matches now decides. When it changes class, name the tests that pin it, write its mutations and set `evalCase` as the new class needs. Never move a row up a layer because its tests are harder to write.
 - **New stories**: a landed spec never changes, so there are none. A row whose story the spec lacks is a problem to report, never to delete.
 
-Each change is a **row change**: the story and part, what changes (tests, mutations, class or `evalCase`), and its **reason**, quoting the part of the diff that caused it. A class change also gives the class before and after, and the clause that now decides. A row the diff doesn't move is unchanged: say nothing for it.
+Each change is a **row change**: the story and part, what changes (tests, mutations, class or `evalCase`), and its **reason**, quoting the part of the diff that caused it. A class change also gives the class before and after, and the clause that now decides. When it isn't the diff that lets a lower layer hold the story, the reason names the test or check that does. Any other row is unchanged: say nothing for it.
 
 Done when every row in scope that isn't superseded is unchanged or has its row change.
 
@@ -54,18 +54,18 @@ npm run specs -- pinned docs/specs/<slug>.ledger.json # given a landed spec
 npm run specs -- pinned --base <base> # given rows
 ```
 
-With `--base`, `judge` lists every touched row, those you judged and edited included: an entry there is no finding.
+With `--base`, `judge` still lists rows you have judged or edited: an entry there is no finding.
 
-Leave a row out of scope as it is, and report its finding in step 5. Settle each finding they report for a row in scope:
+Given a landed spec, settle each finding they report for its ledger. Given rows, settle each finding for a row in scope, and leave any other for step 5's report:
 
 - **A check finding**, such as a test title that doesn't match: fix that row's facts from the code, never its class.
 - **A mutation no named test catches** (`mutation-uncaught`): when it isn't fair, correct it. When it is fair, the row is **unpinned**: keep the mutation and the tests it should fail, for step 4.
 - **A named test that catches nothing** (`test-catches-nothing`): add the fair mutation it catches, or drop the test from the row.
 - **A named test that fails or doesn't run** (`test-fails`, `test-not-run`): name one that pins the story, or drop it.
 
-A `test` or `enforcer` row left with no tests has `mutation` null, and is unpinned too: `specs pinned` skips it, so find it by reading the ledger. Run both commands again after each change, until `specs check` reports nothing for the rows in scope and `specs pinned` reports only the unpinned ones. When `specs pinned` exits 2 it proved nothing: put each ledger back as step 1 read it, say what it printed, and stop.
+A `test` or `enforcer` row left with no tests has `mutation` null, and is unpinned too: `specs pinned` skips it, so find it by reading the ledger. Run both commands again after each change, until all they report is unpinned rows and, given rows, findings left for step 5. When `specs pinned` exits 2 it proved nothing: put each ledger back as step 1 read it, say what it printed, and stop.
 
-Done when both commands report nothing for the rows in scope but the unpinned ones.
+Done when all both commands report is unpinned rows and, given rows, findings left for step 5.
 
 ## 4. Open the unpinned rows
 
@@ -103,7 +103,7 @@ Leave each ledger in the working tree, uncommitted, and report, naming each row'
 - each row change, with its reason, and for a class change the class before and after and its clause; or that no row changed;
 - what `specs check` and `specs pinned` reported last;
 - each issue opened or already open, with its number and the row it carries;
-- each finding for a row out of scope, left as it was;
+- given rows, each finding left because it isn't for a row in scope;
 - each superseded row skipped.
 
 Then go back to the skill that called this one, if any.
