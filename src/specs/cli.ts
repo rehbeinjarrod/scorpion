@@ -78,8 +78,9 @@ Commands:
                         merge base with <ref>, uncommitted and untracked
                         work included, in a ledger beside its landed spec,
                         leaving out superseded ones. A change in a file a
-                        row names, but outside its tests, the code they use
-                        and its mutations' text, doesn't touch the row.
+                        row names, but outside its tests, the code they use,
+                        and its mutations' text and what surrounds it,
+                        doesn't touch the row.
                         The JSON also holds settled, the touched rows whose
                         only cause is shared-code and whose proof has no
                         finding, each with its ledger, story and part when
@@ -98,7 +99,13 @@ Commands:
                         its own line;
                         mutation-text, when a mutation's text no longer
                         appears exactly once in its file, or on an edited
-                        row doesn't; file-unparsed,
+                        row doesn't; mutation-surroundings, when a
+                        mutation's text appears exactly once on both sides
+                        but what surrounds it changed: in a JavaScript or
+                        TypeScript file, the top-level statements it
+                        overlaps, in a Markdown file, the text from the
+                        heading above it to the next heading of any level,
+                        and in any other file, nothing; file-unparsed,
                         when a test file it names, or a JavaScript or
                         TypeScript file it mutates, can't be parsed on
                         either side; and proof-finding, when its proof has

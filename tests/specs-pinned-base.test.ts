@@ -396,7 +396,7 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
       ),
     });
     await writeFiles(cwd, {
-      "README.md": "Adds = ;\n\nMore.\n",
+      "README.md": "Adds = ;\n\n# More\n",
       "src/typed.ts": `export const sum = 0;\n${unparseable}`,
       "src/typed.mjs": `export const sum = 0;\n${unparseable}`,
     });
@@ -405,6 +405,15 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
       judged(beta, 1, "file-unparsed", "proof-finding"),
       judged(beta, 2, "file-unparsed", "proof-finding"),
     ]);
+  });
+
+  test("lists a row whose mutated file couldn't be parsed at the merge base, and can now", async () => {
+    const cwd = await makeBranch({ "src/add.js": addSource + unparseable });
+    await writeFiles(cwd, { "src/add.js": addSource });
+    assert.deepEqual(
+      (await pinnedBase(cwd)).json.judge,
+      everyPinnedRow("file-unparsed"),
+    );
   });
 
   test("lists every cause that applies to a row, each once", async () => {
@@ -814,6 +823,242 @@ ${open}
       assert.equal(json.findings.length > 0, proofFails);
       assert.equal(exitCode, proofFails ? 1 : 0);
     }
+  });
+});
+
+const aroundBase = {
+  "src/add.js": `// Sums
+export const add = (a, b) => {
+  const noted = 0;
+  return a + b;
+};
+export const unused = 0;
+`,
+  "README.md": `---
+status: draft
+---
+
+Preamble.
+
+# Adds
+
+Intro.
+
+## Rules
+
+- It adds two numbers.
+- It rounds nothing.
+
+\`\`\`text
+# Not a heading
+sample
+\`\`\`
+
+## Limits
+
+None.
+`,
+  "data.json": '{ "adds": true, "limit": 0 }\n',
+  "data.yaml": "# Adds\nadds: true\nlimit: 0\n",
+};
+
+const mutationOf = (file: string, text: string) => ({
+  mutation: [{ file, text, replacement: "gone" }],
+});
+
+async function changeFile(
+  file: keyof typeof aroundBase,
+  row: Row,
+  from: string,
+  to: string,
+) {
+  const cwd = await makeBranch({
+    ...aroundBase,
+    [alpha]: ledger(pinnedRow(1, row)),
+    [beta]: ledger(doneRow(1)),
+  });
+  const changed = aroundBase[file].replace(from, to);
+  assert.notEqual(changed, aroundBase[file]);
+  await writeFiles(cwd, { [file]: changed });
+  return cwd;
+}
+
+describe("specs pinned --base: what surrounds a row's mutation", () => {
+  test("leaves a row to judge when the statement around its mutation's text changed, though its proof passes", async () => {
+    const cwd = await changeFile("src/add.js", {}, "noted = 0", "noted = 1");
+    const result = await pinnedBase(cwd);
+    assert.deepEqual(result.json, {
+      ...nothing,
+      judge: [judged(alpha, 1, "mutation-surroundings")],
+    });
+    assert.equal(result.exitCode, 0, result.stderr);
+  });
+
+  for (const [change, file, text, from, to] of [
+    [
+      "the second of two statements it overlaps",
+      "src/add.js",
+      "};\nexport const unused",
+      "unused = 0",
+      "unused = 1",
+    ],
+    [
+      "the first of two statements it overlaps",
+      "src/add.js",
+      "};\nexport const unused",
+      "noted = 0",
+      "noted = 1",
+    ],
+    [
+      "its Markdown section",
+      "README.md",
+      "It adds two numbers.",
+      "rounds nothing",
+      "rounds up",
+    ],
+    [
+      "the heading of its Markdown section",
+      "README.md",
+      "It adds two numbers.",
+      "## Rules",
+      "## Habits",
+    ],
+    [
+      "its Markdown section, past a # line in a code block",
+      "README.md",
+      "It adds two numbers.",
+      "sample",
+      "example",
+    ],
+    [
+      "the second of two Markdown sections it overlaps",
+      "README.md",
+      "Intro.\n\n## Rules",
+      "rounds nothing",
+      "rounds up",
+    ],
+    [
+      "the Markdown before the first heading",
+      "README.md",
+      "Preamble.",
+      "draft",
+      "current",
+    ],
+  ] as const) {
+    test(`lists a row when what surrounds its mutation's text changed: ${change}`, async () => {
+      const cwd = await changeFile(file, mutationOf(file, text), from, to);
+      const { json } = await pinnedBase(cwd);
+      assert.deepEqual(json.judge, [
+        judged(alpha, 1, "mutation-surroundings", "proof-finding"),
+      ]);
+    });
+  }
+
+  for (const [change, file, text, from, to] of [
+    ["another statement", "src/add.js", "a + b", "unused = 0", "unused = 1"],
+    [
+      "a comment between statements",
+      "src/add.js",
+      "a + b",
+      "// Sums",
+      "// Adds",
+    ],
+    [
+      "a statement its text only touches the edge of",
+      "src/add.js",
+      "\nexport const unused = 0;",
+      "noted = 0",
+      "noted = 1",
+    ],
+    [
+      "the statement's place in the file",
+      "src/add.js",
+      "a + b",
+      "// Sums\n",
+      "export const first = 0;\n",
+    ],
+    [
+      "the Markdown section above",
+      "README.md",
+      "It adds two numbers.",
+      "Intro.",
+      "Opening.",
+    ],
+    [
+      "the Markdown section below",
+      "README.md",
+      "It adds two numbers.",
+      "None.",
+      "Some.",
+    ],
+    [
+      "a Markdown section that starts where its text ends",
+      "README.md",
+      "Intro.\n\n",
+      "## Rules",
+      "## Habits",
+    ],
+    [
+      "a Markdown subsection of its section",
+      "README.md",
+      "Intro.",
+      "rounds nothing",
+      "rounds up",
+    ],
+    [
+      "a Markdown section added after its own, the last",
+      "README.md",
+      "None.",
+      "None.\n",
+      "None.\n\n## More\n",
+    ],
+    ["the rest of a JSON file", "data.json", '"adds"', "0", "1"],
+    ["the rest of a YAML file", "data.yaml", "adds: true", "0", "1"],
+  ] as const) {
+    test(`leaves a row alone when what changed isn't around its mutation's text: ${change}`, async () => {
+      const cwd = await changeFile(file, mutationOf(file, text), from, to);
+      const result = await pinnedBaseWithoutClone(cwd);
+      assert.equal(result.exitCode, 0, result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout), nothing);
+    });
+  }
+
+  for (const [file, text, from, to] of [
+    ["data.json", '"adds"', '"adds"', '"sums"'],
+    ["data.yaml", "adds: true", "limit", "adds: true\nlimit"],
+    ["README.md", "It adds two numbers.", "adds two", "sums two"],
+    ["src/add.js", "a + b", "a + b", "b + a"],
+  ] as const) {
+    test(`lists only the text cause when a mutation's text in ${file} goes missing or becomes repeated`, async () => {
+      const cwd = await changeFile(file, mutationOf(file, text), from, to);
+      const { json } = await pinnedBase(cwd);
+      assert.deepEqual(json.judge, [
+        judged(alpha, 1, "mutation-text", "proof-finding"),
+      ]);
+    });
+  }
+
+  test("leaves a row alone when its mutation's text appears once now, but didn't at the merge base", async () => {
+    const cwd = await changeFile(
+      "README.md",
+      mutationOf("README.md", "It sums."),
+      "It rounds nothing.",
+      "It sums.",
+    );
+    const result = await pinnedBaseWithoutClone(cwd);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), nothing);
+  });
+
+  test("lists the surroundings cause beside a row's other causes", async () => {
+    const cwd = await changeFile("src/add.js", {}, "noted = 0", "noted = 1");
+    await writeFiles(cwd, {
+      "tests/add.test.js": addTests.replace("add(1, 2), 3", "add(1, 3), 4"),
+      [alpha]: ledger(pinnedRow(1, { deletion: "Adding halts" })),
+    });
+    assert.deepEqual((await pinnedBase(cwd)).json.judge, [
+      judged(alpha, 1, "row-edited", "test-changed", "mutation-surroundings"),
+    ]);
   });
 });
 

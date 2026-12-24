@@ -1,4 +1,5 @@
 import { type ParseResult, parse } from "@babel/parser";
+import type { Offsets } from "../markdown/parse.ts";
 
 type Program = ParseResult["program"];
 type Statement = Program["body"][number];
@@ -15,7 +16,12 @@ export type TestCall = {
 };
 
 export type TestFile =
-  | { ok: true; hasSyntaxErrors: boolean; tests: TestCall[] }
+  | {
+      ok: true;
+      hasSyntaxErrors: boolean;
+      tests: TestCall[];
+      statements: Offsets[];
+    }
   | { ok: false; message: string };
 
 export function readTestFile(source: string): TestFile {
@@ -38,6 +44,7 @@ export function readTestFile(source: string): TestFile {
       text: textIn(source, test.call),
       sharedCode: () => sharedCode(source, parsed.program, test),
     })),
+    statements: parsed.program.body.map(offsetsOf),
   };
 }
 
@@ -89,7 +96,12 @@ function sharedCode(
 }
 
 function textIn(source: string, node: Statement | Call): string {
-  return source.slice(node.start ?? undefined, node.end ?? undefined);
+  const { start, end } = offsetsOf(node);
+  return source.slice(start, end);
+}
+
+function offsetsOf(node: Statement | Call): Offsets {
+  return { start: node.start ?? 0, end: node.end ?? 0 };
 }
 
 function* namesUsedIn(node: object): Generator<string> {

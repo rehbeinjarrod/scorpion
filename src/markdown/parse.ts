@@ -19,7 +19,7 @@ import { toString as textOf } from "mdast-util-to-string";
 import { frontmatter } from "micromark-extension-frontmatter";
 import { gfm } from "micromark-extension-gfm";
 
-type Offsets = { start: number; end: number };
+export type Offsets = { start: number; end: number };
 
 export type MarkdownLink =
   | {
