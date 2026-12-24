@@ -817,7 +817,7 @@ ${open}
   });
 });
 
-const around = {
+const aroundBase = {
   "src/add.js": `// Sums
 export const add = (a, b) => {
   const noted = 0;
@@ -857,30 +857,26 @@ const mutationOf = (file: string, text: string) => ({
   mutation: [{ file, text, replacement: "gone" }],
 });
 
-async function changeAround(file: keyof typeof around, text: string) {
+async function changeFile(
+  file: keyof typeof aroundBase,
+  row: Row,
+  from: string,
+  to: string,
+) {
   const cwd = await makeBranch({
-    ...around,
-    [alpha]: ledger(pinnedRow(1, mutationOf(file, text))),
+    ...aroundBase,
+    [alpha]: ledger(pinnedRow(1, row)),
     [beta]: ledger(doneRow(1)),
   });
-  return async (from: string, to: string) => {
-    const changed = around[file].replace(from, to);
-    assert.notEqual(changed, around[file]);
-    await writeFiles(cwd, { [file]: changed });
-    return cwd;
-  };
+  const changed = aroundBase[file].replace(from, to);
+  assert.notEqual(changed, aroundBase[file]);
+  await writeFiles(cwd, { [file]: changed });
+  return cwd;
 }
 
 describe("specs pinned --base: what surrounds a row's mutation", () => {
-  test("leaves a row to judge when the declaration around its mutation's text changed, though its proof passes", async () => {
-    const cwd = await makeBranch({
-      ...around,
-      [alpha]: ledger(pinnedRow(1)),
-      [beta]: ledger(doneRow(1)),
-    });
-    await writeFiles(cwd, {
-      "src/add.js": around["src/add.js"].replace("noted = 0", "noted = 1"),
-    });
+  test("leaves a row to judge when the statement around its mutation's text changed, though its proof passes", async () => {
+    const cwd = await changeFile("src/add.js", {}, "noted = 0", "noted = 1");
     const result = await pinnedBase(cwd);
     assert.deepEqual(result.json, {
       ...nothing,
@@ -891,14 +887,14 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
 
   for (const [change, file, text, from, to] of [
     [
-      "the second of two declarations it overlaps",
+      "the second of two statements it overlaps",
       "src/add.js",
       "};\nexport const unused",
       "unused = 0",
       "unused = 1",
     ],
     [
-      "the first of two declarations it overlaps",
+      "the first of two statements it overlaps",
       "src/add.js",
       "};\nexport const unused",
       "noted = 0",
@@ -941,7 +937,7 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
     ],
   ] as const) {
     test(`lists a row when what surrounds its mutation's text changed: ${change}`, async () => {
-      const cwd = await (await changeAround(file, text))(from, to);
+      const cwd = await changeFile(file, mutationOf(file, text), from, to);
       const { json } = await pinnedBase(cwd);
       assert.deepEqual(json.judge, [
         judged(alpha, 1, "mutation-surroundings", "proof-finding"),
@@ -950,23 +946,23 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
   }
 
   for (const [change, file, text, from, to] of [
-    ["another declaration", "src/add.js", "a + b", "unused = 0", "unused = 1"],
+    ["another statement", "src/add.js", "a + b", "unused = 0", "unused = 1"],
     [
-      "a comment between declarations",
+      "a comment between statements",
       "src/add.js",
       "a + b",
       "// Sums",
       "// Adds",
     ],
     [
-      "a declaration its text only touches the edge of",
+      "a statement its text only touches the edge of",
       "src/add.js",
       "\nexport const unused = 0;",
       "noted = 0",
       "noted = 1",
     ],
     [
-      "the declaration's place in the file",
+      "the statement's place in the file",
       "src/add.js",
       "a + b",
       "// Sums\n",
@@ -1004,7 +1000,7 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
     ["the rest of a YAML file", "data.yaml", "adds: true", "0", "1"],
   ] as const) {
     test(`leaves a row alone when what changed isn't around its mutation's text: ${change}`, async () => {
-      const cwd = await (await changeAround(file, text))(from, to);
+      const cwd = await changeFile(file, mutationOf(file, text), from, to);
       const result = await pinnedBaseWithoutClone(cwd);
       assert.equal(result.exitCode, 0, result.stderr);
       assert.deepEqual(JSON.parse(result.stdout), nothing);
@@ -1018,7 +1014,7 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
     ["src/add.js", "a + b", "a + b", "b + a"],
   ] as const) {
     test(`lists only the text cause when a mutation's text in ${file} goes missing or becomes repeated`, async () => {
-      const cwd = await (await changeAround(file, text))(from, to);
+      const cwd = await changeFile(file, mutationOf(file, text), from, to);
       const { json } = await pinnedBase(cwd);
       assert.deepEqual(json.judge, [
         judged(alpha, 1, "mutation-text", "proof-finding"),
@@ -1027,7 +1023,9 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
   }
 
   test("leaves a row alone when its mutation's text appears once now, but didn't at the merge base", async () => {
-    const cwd = await (await changeAround("README.md", "It sums."))(
+    const cwd = await changeFile(
+      "README.md",
+      mutationOf("README.md", "It sums."),
       "It rounds nothing.",
       "It sums.",
     );
@@ -1037,13 +1035,8 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
   });
 
   test("lists the surroundings cause beside a row's other causes", async () => {
-    const cwd = await makeBranch({
-      ...around,
-      [alpha]: ledger(pinnedRow(1)),
-      [beta]: ledger(doneRow(1)),
-    });
+    const cwd = await changeFile("src/add.js", {}, "noted = 0", "noted = 1");
     await writeFiles(cwd, {
-      "src/add.js": around["src/add.js"].replace("noted = 0", "noted = 1"),
       "tests/add.test.js": addTests.replace("add(1, 2), 3", "add(1, 3), 4"),
       [alpha]: ledger(pinnedRow(1, { deletion: "Adding halts" })),
     });

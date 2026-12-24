@@ -90,8 +90,8 @@ async function pinCauses(
     const onceBefore = appearsOnce(text, await then.textOf(file));
     const onceAfter = appearsOnce(text, await now.textOf(file));
     if ((edited || onceBefore) && !onceAfter) textBroken = true;
-    const before = await then.around(file, text);
-    const after = await now.around(file, text);
+    const before = await then.surroundingsOf(file, text);
+    const after = await now.surroundingsOf(file, text);
     if (before === "unparsed" || after === "unparsed") unparsed = true;
     else if (onceBefore && onceAfter && !isDeepStrictEqual(before, after))
       surroundingsChanged = true;
@@ -120,7 +120,10 @@ function isCode(file: string): boolean {
 type RepoVersion = {
   textOf: (file: string) => Promise<string | null>;
   testsIn: (file: string) => Promise<TestCall[] | "unparsed">;
-  around: (file: string, text: string) => Promise<string[] | "unparsed">;
+  surroundingsOf: (
+    file: string,
+    text: string,
+  ) => Promise<string[] | "unparsed">;
 };
 
 function repoVersion(
@@ -144,7 +147,7 @@ function repoVersion(
     }
     return file.endsWith(".md") ? sectionsOf((await textOf(file)) ?? "") : [];
   });
-  const around = async (file: string, text: string) => {
+  const surroundingsOf = async (file: string, text: string) => {
     const extents = await extentsIn(file);
     if (extents === "unparsed") return extents;
     const source = (await textOf(file)) ?? "";
@@ -154,7 +157,7 @@ function repoVersion(
       .filter((extent) => extent.start < end && start < extent.end)
       .map((extent) => source.slice(extent.start, extent.end).trimEnd());
   };
-  return { textOf, testsIn, around };
+  return { textOf, testsIn, surroundingsOf };
 }
 
 function oncePerFile<T>(
