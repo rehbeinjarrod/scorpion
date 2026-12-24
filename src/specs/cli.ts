@@ -77,23 +77,25 @@ Commands:
                         With --base, finds the rows touched since HEAD's
                         merge base with <ref>, uncommitted and untracked
                         work included, in a ledger beside its landed spec,
-                        leaving out superseded ones. A change elsewhere in
-                        a file a row names doesn't touch the row.
+                        leaving out superseded ones. A change in a file a
+                        row names, but outside its tests, the code they use
+                        and its mutations' text, doesn't touch the row.
                         The JSON also holds settled, the touched rows whose
                         only cause is shared-code and whose proof has no
                         finding, each with its ledger, story and part when
                         split, and judge, the touched rows left to judge,
                         those that name no tests included.
-                        Each of those also has
+                        Each row to judge also has
                         every cause that applies: row-edited, added ones
                         included; test-changed, when the whole call of a
                         test it names changed, was renamed or is gone;
                         shared-code, when code in its own file that a test
                         it names uses changed: a top-level declaration it
                         reaches by name, directly or through another, a
-                        hook or declaration of a describe block around it,
-                        or a hook at the top of the file, where an import
-                        counts only as its own line;
+                        hook, declaration or setup statement of a describe
+                        block around it, or a hook or setup statement at
+                        the top of the file, where an import counts only as
+                        its own line;
                         mutation-text, when a mutation's text no longer
                         appears exactly once in its file, or on an edited
                         row doesn't; file-unparsed,

@@ -70,17 +70,17 @@ async function pinCauses(
   let textBroken = false;
   let unparsed = false;
   for (const { file, name } of row.tests) {
-    const before = await then.testsIn(file);
-    const after = await now.testsIn(file);
-    if (before === "unparsed" || after === "unparsed") {
+    const testsBefore = await then.testsIn(file);
+    const testsAfter = await now.testsIn(file);
+    if (testsBefore === "unparsed" || testsAfter === "unparsed") {
       unparsed = true;
       continue;
     }
-    const old = testsNamed(name, before);
-    const current = testsNamed(name, after);
-    if (!isDeepStrictEqual(old.texts, current.texts)) testChanged = true;
-    if (old.texts.length === 0 || current.texts.length === 0) continue;
-    if (!isDeepStrictEqual(old.sharedCode, current.sharedCode))
+    const before = testsNamed(name, testsBefore);
+    const after = testsNamed(name, testsAfter);
+    if (!isDeepStrictEqual(before.texts, after.texts)) testChanged = true;
+    if (before.texts.length === 0 || after.texts.length === 0) continue;
+    if (!isDeepStrictEqual(before.sharedCode, after.sharedCode))
       sharedCodeChanged = true;
   }
   for (const { file, text } of row.mutation ?? []) {

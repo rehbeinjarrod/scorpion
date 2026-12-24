@@ -40,17 +40,17 @@ export async function checkPinned(
   return [...findings, ...proven.flatMap((proof) => proof.findings)];
 }
 
-type SettledRow = {
+type ListedRow = {
   ledger: string;
   story: number;
   part?: string | undefined;
 };
 
-type JudgedRow = SettledRow & { causes: (TouchedCause | "proof-finding")[] };
+type JudgedRow = ListedRow & { causes: (TouchedCause | "proof-finding")[] };
 
 export type TouchedProof = {
   findings: Finding[];
-  settled: SettledRow[];
+  settled: ListedRow[];
   judge: JudgedRow[];
 };
 
@@ -62,7 +62,7 @@ export async function proveTouchedRows(
 ): Promise<TouchedProof> {
   const touched = await findTouchedRows(repoRoot, specsPath, base, options.env);
   const proven = await proveRows(touched.rows, repoRoot, options);
-  const settled: SettledRow[] = [];
+  const settled: ListedRow[] = [];
   const judge: JudgedRow[] = [];
   for (const { placed, findings } of proven) {
     const { file, row, causes } = placed;

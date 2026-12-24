@@ -52,7 +52,7 @@ The tests and mutations a story ledger's row names, which together hold its stor
 _Avoid_: evidence (a `done` row's evidence is the PR, issue or commit that shows it happened)
 
 **Touched row**:
-A row of a landed spec's story ledger that a diff edits, or whose pin it changes, so it is judged again. A touched ledger is one with a touched row.
+A row of a landed spec's story ledger that a diff edits, or whose pin, or the code its tests share, it changes, so it is proven again, and judged again where the proof can't settle it. A touched ledger is one with a touched row.
 _Avoid_: stale row, affected row
 
 **Eval-only story**:

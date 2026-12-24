@@ -9,7 +9,6 @@ type Expression = Extract<
 type Call = Extract<Expression, { type: "CallExpression" }>;
 
 const describeNames = new Set(["describe", "suite"]);
-const hookNames = new Set(["before", "beforeEach", "after", "afterEach"]);
 
 export type TestCall = {
   title: string;
@@ -36,33 +35,31 @@ export function readTestFile(source: string): TestFile {
   return {
     ok: true,
     hasSyntaxErrors: parsed.errors.length > 0,
-    tests: [...testCalls(parsed.program, [])].map(
-      ({ title, call, describes }) => ({
-        title,
-        text: textIn(source, call),
-        sharedCode: () => sharedCode(source, parsed.program, call, describes),
-      }),
-    ),
+    tests: [...testCalls(parsed.program, [])].map((test) => ({
+      title: test.title,
+      text: textIn(source, test.call),
+      sharedCode: () => sharedCode(source, parsed.program, test),
+    })),
   };
 }
 
-type PlacedTest = { title: string; call: Call; describes: Statement[] };
+type PlacedTest = { title: string; call: Call; describeCode: Statement[] };
 
 function* testCalls(
   node: object,
-  describes: Statement[],
+  describeCode: Statement[],
 ): Generator<PlacedTest> {
-  let around = describes;
+  let around = describeCode;
   if (isCall(node)) {
     const title = titleOf(node.arguments[0]);
     if (callsTest(node.callee) && typeof title === "string")
-      yield { title, call: node, describes };
+      yield { title, call: node, describeCode };
     if (callsDescribe(node.callee))
       around = [
-        ...describes,
+        ...describeCode,
         ...callbackStatements(node).filter(
           (statement) =>
-            isHook(statement) || declaredNames(statement).length > 0,
+            declaredNames(statement).length > 0 || !registersTests(statement),
         ),
       ];
   }
@@ -72,10 +69,13 @@ function* testCalls(
 function sharedCode(
   source: string,
   program: Program,
-  call: Call,
-  describes: Statement[],
+  { call, describeCode }: PlacedTest,
 ): string[] {
-  const around = [...program.body.filter(isHook), ...describes];
+  const fileSetup = program.body.filter(
+    (statement) =>
+      declaredNames(statement).length === 0 && !registersTests(statement),
+  );
+  const around = [...fileSetup, ...describeCode];
   const reached = new Set<Statement>();
   const toFollow: object[] = [call, ...around];
   for (const node of toFollow) {
@@ -98,10 +98,8 @@ function textIn(source: string, node: Statement | Call): string {
 function* namesUsedIn(node: object): Generator<string> {
   if (isIdentifier(node)) yield node.name;
   const isComputed = "computed" in node && node.computed;
-  for (const [field, child] of Object.entries(node)) {
-    if (!isComputed && (field === "key" || field === "property")) continue;
-    if (typeof child === "object" && child !== null) yield* namesUsedIn(child);
-  }
+  for (const child of childrenOf(node, isComputed ? [] : ["key", "property"]))
+    yield* namesUsedIn(child);
 }
 
 function declaredNames(statement: Statement): string[] {
@@ -122,17 +120,14 @@ function declaredNames(statement: Statement): string[] {
 
 function* namesBoundIn(pattern: object): Generator<string> {
   if (isIdentifier(pattern)) yield pattern.name;
-  for (const [field, child] of Object.entries(pattern)) {
-    if (["key", "right", "typeAnnotation"].includes(field)) continue;
-    if (typeof child === "object" && child !== null) yield* namesBoundIn(child);
-  }
+  for (const child of childrenOf(pattern, ["key", "right", "typeAnnotation"]))
+    yield* namesBoundIn(child);
 }
 
-function isHook(statement: Statement): boolean {
-  if (statement.type !== "ExpressionStatement") return false;
-  const { expression } = statement;
-  if (expression.type !== "CallExpression") return false;
-  return hookNames.has(lastName(expression.callee) ?? "");
+function registersTests(node: object): boolean {
+  if (isCall(node) && (callsTest(node.callee) || callsDescribe(node.callee)))
+    return true;
+  return childrenOf(node).some(registersTests);
 }
 
 function callbackStatements(call: Call): Statement[] {
@@ -143,10 +138,11 @@ function callbackStatements(call: Call): Statement[] {
   );
 }
 
-function childrenOf(node: object): object[] {
-  return Object.values(node).filter(
-    (child) => typeof child === "object" && child !== null,
-  );
+function childrenOf(node: object, skipped: string[] = []): object[] {
+  return Object.entries(node)
+    .filter(([field]) => !skipped.includes(field))
+    .map(([, child]) => child)
+    .filter((child) => typeof child === "object" && child !== null);
 }
 
 function isCall(node: object): node is Call {

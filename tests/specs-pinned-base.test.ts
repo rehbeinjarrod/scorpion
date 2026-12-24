@@ -445,6 +445,7 @@ import { add } from "../src/add.js";
 import { other } from "./other.js";
 const three = 3;
 const lone = 0;
+process.env.FILE_SETUP = "1";
 function sum() {
   return add(1, 2);
 }
@@ -454,6 +455,7 @@ test("adds", () => check());
 describe("group", () => {
   const two = 2;
   beforeEach(() => {});
+  process.env.GROUP_SETUP = "1";
   test("grouped", () => assert.equal(add(two, 0), 2));
 });
 describe("neighbour", () => {
@@ -511,6 +513,18 @@ describe("specs pinned --base: the code a row's test shares", () => {
       [2],
     ],
     ["a constant it names", "lone = 0", "lone = +0", [3]],
+    [
+      "a setup statement of the describe block around it",
+      'GROUP_SETUP = "1"',
+      'GROUP_SETUP = "2"',
+      [2],
+    ],
+    [
+      "a setup statement at the top of its file",
+      'FILE_SETUP = "1"',
+      'FILE_SETUP = "2"',
+      [1, 2, 3],
+    ],
     [
       "a hook at the top of its file",
       "\nbeforeEach(() => {})",
@@ -616,6 +630,44 @@ test("adds", () => { if (add(1, 2) !== box.key + spare) throw new Error(); });
     const result = await pinnedBaseWithoutClone(cwd);
     assert.equal(result.exitCode, 0, result.stderr);
     assert.deepEqual(JSON.parse(result.stdout), nothing);
+  });
+
+  test("leaves a row alone when a statement registering other tests changes, at the top of its file or in its describe block", async () => {
+    const cases = "for (const n of [1]) test(String(n), () => {});\n";
+    const suites = "if (three) describe('more', () => {});\n";
+    const source = (loop: string, branch: string) =>
+      `${sharedTests.replace("  const two", `${loop}${branch}  const two`)}${loop}${branch}`;
+    const cwd = await makeBranch({
+      ...sharedBase,
+      "tests/add.test.js": source(cases, suites),
+    });
+    await writeFiles(cwd, {
+      "tests/add.test.js": source(
+        cases.replace("[1]", "[1, 2]"),
+        suites.replace("more", "others"),
+      ),
+    });
+    const result = await pinnedBaseWithoutClone(cwd);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), nothing);
+  });
+
+  test("settles a row when a declaration of its describe block that registers tests changes", async () => {
+    const source = sharedTests.replace(
+      "  const two",
+      "  const more = () => test('more', () => {});\n  const two",
+    );
+    const cwd = await makeBranch({
+      ...sharedBase,
+      "tests/add.test.js": source,
+    });
+    await writeFiles(cwd, {
+      "tests/add.test.js": source.replace("'more', ", "'others', "),
+    });
+    assert.deepEqual((await pinnedBase(cwd)).json, {
+      ...nothing,
+      settled: [settledRow(alpha, 2)],
+    });
   });
 
   test("settles a row when a hook around its test is added, or calls a helper that changed", async () => {
