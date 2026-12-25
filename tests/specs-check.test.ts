@@ -1288,7 +1288,7 @@ describe("specs check: a landed spec's ledger", () => {
 });
 
 describe("specs check: the command", () => {
-  test("the retired command that listed touched ledgers is unknown, and prints a usage that doesn't offer it", async () => {
+  test("touched is no longer a command, and exits 2 with a usage that doesn't offer it", async () => {
     const result = await runSpecs({
       args: ["touched", "--base", "HEAD"],
       repoRoot,
