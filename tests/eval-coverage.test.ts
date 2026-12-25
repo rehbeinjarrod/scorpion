@@ -97,22 +97,22 @@ async function coverageGaps(root: string): Promise<string[]> {
       }
       continue;
     }
-    const accounted = (slug: string, tag: string) =>
+    const specAccountsFor = (slug: string, tag: string) =>
       (ledgers.get(slug) ?? []).some(
         (r) =>
           `story:${storyName(r.story, r.part)}` === tag &&
           accountsFor(r, folder),
       );
     for (const tag of stories) {
-      if (!slugs.some((slug) => accounted(slug, tag))) {
+      if (!slugs.some((slug) => specAccountsFor(slug, tag))) {
         gaps.push(
-          `${folder}: tagged ${tag}, but no row of ${slugs.join(" or ")} names it`,
+          `${folder}: tagged ${tag}, but no row of ${slugs.join(" or ")} accounts for it`,
         );
       }
     }
     if (slugs.length === 1) continue;
     for (const slug of slugs) {
-      if (!stories.some((tag) => accounted(slug, tag))) {
+      if (!stories.some((tag) => specAccountsFor(slug, tag))) {
         gaps.push(
           `${folder}: tagged spec:${slug}, but no row of ${slug} accounts for its story tags`,
         );
@@ -238,9 +238,9 @@ describe("eval case coverage", () => {
       }),
       [
         `${later}: story 1b is eval-only and names no eval case`,
-        `${capture}: tagged story:1b, but no row of later-spec names it`,
-        `${capture}: tagged story:9, but no row of later-spec names it`,
-        `${capture}: tagged story:x, but no row of later-spec names it`,
+        `${capture}: tagged story:1b, but no row of later-spec accounts for it`,
+        `${capture}: tagged story:9, but no row of later-spec accounts for it`,
+        `${capture}: tagged story:x, but no row of later-spec accounts for it`,
         `${other}: tagged spec:gone, which has no ledger`,
       ],
     );
@@ -263,6 +263,19 @@ describe("eval case coverage", () => {
         [earlier]: ledger([supersededBy(28, "b", row(41, "b", null))]),
         [later]: ledger([row(28, "b", [capture])]),
         [`${capture}/case.yaml`]: caseYaml(bothSpecsTags),
+      }),
+      [],
+    );
+  });
+
+  test("a superseded row's tags are no gap on a case its successor doesn't name", async () => {
+    const other = "evals/cases/wiki-capture/other";
+    assert.deepEqual(
+      await gapsIn({
+        [earlier]: ledger([supersededBy(28, "b", row(41, "b", null))]),
+        [later]: ledger([row(28, "b", [other])]),
+        [`${capture}/case.yaml`]: caseYaml(["spec:earlier-spec", "story:41b"]),
+        [`${other}/case.yaml`]: caseYaml(["spec:later-spec", "story:28b"]),
       }),
       [],
     );
@@ -298,8 +311,8 @@ describe("eval case coverage", () => {
       }),
       [
         `${earlier}: story 41b is eval-only and names no eval case`,
-        `${capture}: tagged story:41b, but no row of earlier-spec or later-spec names it`,
-        `${capture}: tagged story:42, but no row of earlier-spec or later-spec names it`,
+        `${capture}: tagged story:41b, but no row of earlier-spec or later-spec accounts for it`,
+        `${capture}: tagged story:42, but no row of earlier-spec or later-spec accounts for it`,
         `${capture}: tagged spec:earlier-spec, but no row of earlier-spec accounts for its story tags`,
       ],
     );

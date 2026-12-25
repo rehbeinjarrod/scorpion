@@ -770,6 +770,18 @@ describe("evals check", () => {
     assert.equal(recorded.exitCode, 0);
   });
 
+  test("passes a case tagged with the stories of two specs", async () => {
+    const { exitCode, parsed } = await check(
+      await makeRepo({
+        "docs/specs/b-spec.ledger.json": specLedger,
+        [`${capture}/case.yaml`]:
+          "tags: [spec:a-spec, story:1b, spec:b-spec, story:2]\n",
+      }),
+    );
+    assert.deepEqual(parsed.findings, []);
+    assert.equal(exitCode, 0);
+  });
+
   test("fails and names a missing entry, an orphan entry and each bad tag", async () => {
     const gone = "evals/cases/wiki-capture/gone";
     const alsoGone = "evals/cases/a-skill/gone";
