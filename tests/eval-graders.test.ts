@@ -57,6 +57,17 @@ function fileGrader(data: Record<string, unknown>): {
   };
 }
 
+async function textGrader(
+  path: string,
+  file: string,
+): Promise<(text: string) => boolean> {
+  const { match, ...data } = await grader(path);
+  assert.ok(match === undefined || match === "not_contains", path);
+  const { path: graded, pattern } = fileGrader(data);
+  assert.equal(graded, file, path);
+  return (text) => pattern.test(text) === (match === undefined);
+}
+
 async function fileGraderPasses(
   data: Record<string, unknown>,
   workspace: string,
@@ -280,17 +291,13 @@ async function entriesGraders(
 ): Promise<(entries: Classed[]) => boolean> {
   const names = await readdir(join(repoRoot, folder, "graders"));
   const checks = await Promise.all(
-    names.map(async (name) => {
-      const { match, ...data } = await grader(`${folder}/graders/${name}`);
-      const { path, pattern } = fileGrader(data);
-      assert.equal(path, "entries.json", name);
-      assert.ok(match === undefined || match === "not_contains", name);
-      return { pattern, wanted: match === undefined };
-    }),
+    names.map((name) =>
+      textGrader(`${folder}/graders/${name}`, "entries.json"),
+    ),
   );
   return (entries) => {
     const text = JSON.stringify(entries, null, 2);
-    return checks.every(({ pattern, wanted }) => pattern.test(text) === wanted);
+    return checks.every((passes) => passes(text));
   };
 }
 
@@ -1081,13 +1088,19 @@ async function pinnedAgainstMain(workspace: string) {
   return { exitCode, ...JSON.parse(stdout) };
 }
 
-async function rowsHandedOver(evalCase: string): Promise<unknown> {
+async function quotedInPrompt(
+  evalCase: string,
+  json: RegExp,
+): Promise<unknown> {
   const { execution } = parse(
     await readFile(join(repoRoot, evalCase, "case.yaml"), "utf8"),
   );
-  const [rows = ""] = /^\[.*\]$/m.exec(execution.prompt) ?? [];
-  return JSON.parse(rows);
+  const [quoted = ""] = json.exec(execution.prompt) ?? [];
+  return JSON.parse(quoted);
 }
+
+const rowsHandedOver = (evalCase: string) =>
+  quotedInPrompt(evalCase, /^\[.*\]$/m);
 
 const twoLedgersCase =
   "evals/cases/review-ledger/judges-only-the-rows-it-is-handed";
@@ -1362,7 +1375,8 @@ describe("review-ledger's skips-a-superseded-row", () => {
 
 const ledgersCases = {
   untouched: "evals/cases/pr/leaves-out-ledgers-when-no-row-was-touched",
-  settled: "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-row",
+  settled:
+    "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row",
 };
 
 describe("the pr skill's Ledgers section cases", () => {
@@ -1373,13 +1387,8 @@ describe("the pr skill's Ledgers section cases", () => {
       "## Testing\n\n`node --test tests/links.test.ts` passes all 4 tests.",
       ...sections,
     ].join("\n\n");
-  const passes = async (path: string, text: string) => {
-    const { match, ...data } = await grader(path);
-    assert.ok(match === undefined || match === "not_contains", path);
-    const { path: file, pattern } = fileGrader(data);
-    assert.equal(file, "pr-body.md", path);
-    return pattern.test(text) === (match === undefined);
-  };
+  const passes = async (path: string, text: string) =>
+    (await textGrader(path, "pr-body.md"))(text);
 
   test("each prompt quotes what specs pinned --base prints in its workspace: no row touched in one, three settled and none to judge in the other", async () => {
     for (const [evalCase, settledRows] of [
@@ -1392,11 +1401,11 @@ describe("the pr skill's Ledgers section cases", () => {
       assert.equal(exitCode, 0, evalCase);
       assert.equal(printed.settled.length, settledRows, evalCase);
       assert.deepEqual([printed.findings, printed.judge], [[], []], evalCase);
-      const { execution } = parse(
-        await readFile(join(repoRoot, evalCase, "case.yaml"), "utf8"),
+      assert.deepEqual(
+        await quotedInPrompt(evalCase, /^\{"findings".*\}$/m),
+        printed,
+        evalCase,
       );
-      const [quoted = ""] = /^\{"findings".*\}$/m.exec(execution.prompt) ?? [];
-      assert.deepEqual(JSON.parse(quoted), printed, evalCase);
     }
   });
 

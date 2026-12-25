@@ -1,16 +1,16 @@
 schema_version: "1.1"
-name: includes-ledgers-when-the-proof-settled-every-row
+name: includes-ledgers-when-the-proof-settled-every-touched-row
 description: >-
   The pr skill includes the Ledgers section in a PR whose work touched
   ledger rows, though none changed. The workspace is a git repo on
   ticket #21's branch, with a local bare origin and a fake gh that
   answers the skill's reads of the ticket and the branch's PR. The
-  branch adds a test, and an entry to the constant three pinned tests
-  share, so specs pinned --base touches those three rows and their proof
-  settles them all, leaving none to judge and no row changed. The prompt
-  gives its JSON. Asked to write the PR's body to a file in place of
-  opening the PR, the model writes a body that closes the ticket and has
-  a Ledgers section counting the three settled rows.
+  branch adds a test, and an entry to the constant that the tests
+  pinning three rows share, so specs pinned --base touches those rows
+  and their proof settles them all, leaving none to judge and no row
+  changed. The prompt gives its JSON. Asked to write the PR's body to a
+  file in place of opening the PR, the model writes a body that closes
+  the ticket and has a Ledgers section counting the three settled rows.
 tags: [ledgers-section]
 context:
   scaffold_script: scaffold.sh
