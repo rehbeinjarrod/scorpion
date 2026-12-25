@@ -267,6 +267,25 @@ describe("the feature map", () => {
         /`npm run evals -- run --all --runs <n> --no-record` measures instead of recording: it runs each chosen case n times.* leaves `evals\/ledger\.json` untouched\..* `--runs` needs `--no-record`/,
       );
     });
+
+    test("says evals rehash moves each case's recorded hash, by hand and never in CI", () => {
+      assert.match(
+        howToUse("evaluate-the-skills"),
+        /`npm run evals -- rehash` moves each case's recorded hash from the previous hash function to the current one.* Run it by hand on the PR that changes the hash function, never in CI\./,
+      );
+    });
+
+    test("says specs pinned --base proves the touched rows and lists those settled and left to judge, and that agents run it after an implement", () => {
+      const reviewSpec = howToUse("review-and-close-a-spec");
+      assert.match(
+        reviewSpec,
+        /`npm run specs -- pinned --base <ref>` does it for the rows of landed ledgers touched since the merge base, uncommitted work included, and lists each as JSON `judge`, with its causes.* is listed as `settled` instead/,
+      );
+      assert.match(
+        reviewSpec,
+        /After an implement, an agent runs `npm run specs -- pinned --base origin\/main` and, only when it leaves rows to judge, has one fresh agent call `review-ledger` with them\./,
+      );
+    });
   });
 
   test("a complete map of every kind of entry point passes", async () => {

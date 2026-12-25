@@ -395,32 +395,50 @@ describe("committed docs", () => {
     }
   });
 
-  describe("the root AGENTS.md's specs touched rule", () => {
+  describe("the root AGENTS.md's touched rows rule", () => {
     const rule = () => {
       const found = codeSection()
         .split("\n\n")
         .find((p) =>
-          p.includes("run `npm run specs -- touched --base origin/main`"),
+          p.includes("`npm run specs -- pinned --base origin/main`"),
         );
       assert.ok(
         found,
-        "AGENTS.md's Code section has no specs touched rule paragraph",
+        "AGENTS.md's Code section has no touched rows rule paragraph",
       );
       return found;
     };
 
-    test("the root AGENTS.md's specs touched rule has row changes given in the final message, not the PR's description", () => {
+    test("the root AGENTS.md has an agent commit its work, then run specs pinned --base, after acting on the code review", () => {
       assert.match(
         rule(),
-        /Commit the ledger it hands back, and give each row change with its reason in your final message\.$/,
+        /^After acting on the code review, commit your work, then run `npm run specs -- pinned --base origin\/main`\./,
       );
-      assert.doesNotMatch(rule(), /PR's description/);
+      assert.doesNotMatch(codeSection(), /run `npm run specs -- touched/);
     });
 
-    test("the root AGENTS.md's specs touched rule has a fresh agent, not a fork, call review-ledger for each listed ledger", () => {
+    test("the root AGENTS.md has one fresh agent, not a fork, call review-ledger with the rows left to judge, and its result committed", () => {
       assert.match(
         rule(),
-        /For each ledger it lists, spawn a fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call the `review-ledger` skill/,
+        /When it lists any row under `judge`, spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call the `review-ledger` skill with all of those rows and `origin\/main` as the base\. Commit what it hands back\./,
+      );
+    });
+
+    test("the root AGENTS.md starts no agent when no row is left to judge", () => {
+      assert.match(rule(), /When `judge` is empty, start no agent\./);
+    });
+
+    test("the root AGENTS.md says the implementing session never repairs a finding itself", () => {
+      assert.match(
+        rule(),
+        /Never repair a finding yourself, such as by re-pinning its row: leave it to that agent\./,
+      );
+    });
+
+    test("the root AGENTS.md has the rows settled, the rows judged and each row change given in the final message", () => {
+      assert.match(
+        rule(),
+        /In your final message, say how many rows were settled and how many judged, and give each row change with its reason\.$/,
       );
     });
   });

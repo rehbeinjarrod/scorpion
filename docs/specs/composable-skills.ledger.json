@@ -998,7 +998,7 @@
       "tests": [
         {
           "file": "tests/pr-skill.test.ts",
-          "name": "the PR body gives each ledger row change with its reason, from the thread's review-ledger runs"
+          "name": "the PR body gives each row change with its reason, from the review-ledger agent's report, and names no ledger where nothing changed"
         },
         {
           "file": "tests/review-ledger-skill.test.ts",
@@ -1009,8 +1009,8 @@
       "mutation": [
         {
           "file": ".claude/skills/pr/SKILL.md",
-          "text": "give each row change with its reason, class changes included, or say that it changed no row.",
-          "replacement": "say that it ran."
+          "text": "Then give each row change with its reason, class changes included, under its ledger, and name no ledger",
+          "replacement": "Then name no ledger"
         },
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
@@ -1355,24 +1355,29 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md's specs touched rule has row changes given in the final message, not the PR's description"
+          "name": "the root AGENTS.md has an agent commit its work, then run specs pinned --base, after acting on the code review"
         },
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md's specs touched rule has a fresh agent, not a fork, call review-ledger for each listed ledger"
+          "name": "the root AGENTS.md has one fresh agent, not a fork, call review-ledger with the rows left to judge, and its result committed"
         }
       ],
-      "deletion": "The root AGENTS.md losing its rule to run `specs touched --base origin/main` after the code review and, per listed ledger, have a fresh agent, not a fork, call review-ledger and commit its result",
+      "deletion": "The root AGENTS.md losing its rule to run `specs pinned --base origin/main` after the code review and, when it leaves rows to judge, have a fresh agent, not a fork, call review-ledger with them and commit its result",
       "mutation": [
         {
           "file": "AGENTS.md",
-          "text": "After acting on the code review, run `npm run specs -- touched --base origin/main`.",
-          "replacement": "After acting on the code review, list the ledgers you touched."
+          "text": "After acting on the code review, commit your work, then run `npm run specs -- pinned --base origin/main`.",
+          "replacement": "After acting on the code review, commit your work, then list the rows you touched."
         },
         {
           "file": "AGENTS.md",
-          "text": "spawn a fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call",
+          "text": "spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call",
           "replacement": "call"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " Commit what it hands back.",
+          "replacement": ""
         }
       ],
       "evalCase": null

@@ -256,21 +256,41 @@ describe("raising the PR with the pr skill", () => {
     );
   });
 
-  test("the PR body gives each ledger row change with its reason, from the thread's review-ledger runs", () => {
+  test("the PR body has a Ledgers section only when specs pinned --base touched a row", () => {
     const open = pr();
 
     assert.match(open, /^## Ledgers$/m);
     assert.match(
       open,
-      /`## Ledgers` is for work after which `npm run specs -- touched` listed a ledger; leave it out otherwise\./,
+      /`## Ledgers` is for work after which `npm run specs -- pinned --base origin\/main` listed a row under `settled` or `judge`; leave it out otherwise\./,
     );
     assert.match(
       open,
-      /Fill it from what the thread says about each `review-ledger` run: name each ledger, and give each row change with its reason, class changes included, or say that it changed no row\./,
+      /When the thread has no run of the command, or only one that exited 2, leave the section out and say so in step 7's report\./,
+    );
+    assert.match(
+      section("## 7. Report"),
+      /whether `specs pinned --base` never ran or exited 2/,
+    );
+  });
+
+  test("the PR body says how many touched rows were settled and judged, from the command's JSON", () => {
+    assert.match(
+      pr(),
+      /Fill it from the JSON of the implement's run, the one before the `review-ledger` agent started, and that agent's report: say how many rows the proof settled, the length of `settled`, and how many the agent judged, the length of `judge`\./,
+    );
+  });
+
+  test("the PR body gives each row change with its reason, from the review-ledger agent's report, and names no ledger where nothing changed", () => {
+    const open = pr();
+
+    assert.match(
+      open,
+      /Then give each row change with its reason, class changes included, under its ledger, and name no ledger where nothing changed\./,
     );
     assert.match(
       open,
-      /Say so when the thread has no run for a listed ledger; don't make one up\./,
+      /When rows were left to judge and the thread has no report from that agent, say how many were left and that none was judged; don't make one up\./,
     );
   });
 
