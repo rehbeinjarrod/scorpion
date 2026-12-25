@@ -1036,47 +1036,9 @@
       "story": 42,
       "class": "test",
       "clause": 2,
-      "tests": [
-        {
-          "file": "tests/specs-touched.test.ts",
-          "name": "lists a landed ledger the diff changes"
-        },
-        {
-          "file": "tests/specs-touched.test.ts",
-          "name": "lists a landed ledger one of whose rows names a test file the diff changes"
-        },
-        {
-          "file": "tests/specs-touched.test.ts",
-          "name": "lists a landed ledger one of whose rows names a mutation file the diff changes"
-        },
-        {
-          "file": "tests/specs-touched.test.ts",
-          "name": "diffs against the merge base, so changes main made since are not the branch's"
-        }
-      ],
+      "tests": [],
       "deletion": "`specs touched` no longer listing a ledger the diff changes or one whose rows name a changed test or mutation file, or diffing from the base rather than the merge base",
-      "mutation": [
-        {
-          "file": "src/specs/touched.ts",
-          "text": "const files = [path, ...(",
-          "replacement": "const files = [...("
-        },
-        {
-          "file": "src/specs/touched.ts",
-          "text": "    ...row.tests.map((test) => test.file),\n",
-          "replacement": ""
-        },
-        {
-          "file": "src/specs/touched.ts",
-          "text": "    ...(row.mutation ?? []).map((mutation) => mutation.file),\n",
-          "replacement": ""
-        },
-        {
-          "file": "src/git/changes.ts",
-          "text": "    mergeBase,\n    \"HEAD\",",
-          "replacement": "    base,\n    \"HEAD\","
-        }
-      ],
+      "mutation": null,
       "evalCase": null
     },
     {
@@ -1084,29 +1046,9 @@
       "part": "a",
       "class": "test",
       "clause": 2,
-      "tests": [
-        {
-          "file": "tests/specs-touched.test.ts",
-          "name": "exits 2 with usage when --base is missing or an argument is unknown"
-        },
-        {
-          "file": "tests/specs-touched.test.ts",
-          "name": "exits 2 naming the ref when git cannot find a merge base"
-        }
-      ],
+      "tests": [],
       "deletion": "`specs touched` running with no `--base`, or exiting other than 2 when git can't find the base",
-      "mutation": [
-        {
-          "file": "src/specs/cli.ts",
-          "text": "  const base = baseOf(\"touched\", args);",
-          "replacement": "  const base = \"main\";"
-        },
-        {
-          "file": "src/specs/cli.ts",
-          "text": "  } catch (error) {\n    return runFailure(error);\n  }\n}\n\nfunction baseOf",
-          "replacement": "  } catch (error) {\n    throw error;\n  }\n}\n\nfunction baseOf"
-        }
-      ],
+      "mutation": null,
       "evalCase": null
     },
     {

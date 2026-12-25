@@ -1288,6 +1288,17 @@ describe("specs check: a landed spec's ledger", () => {
 });
 
 describe("specs check: the command", () => {
+  test("the retired command that listed touched ledgers is unknown, and prints a usage that doesn't offer it", async () => {
+    const result = await runSpecs({
+      args: ["touched", "--base", "HEAD"],
+      repoRoot,
+    });
+    assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^Usage: specs <command>/);
+    assert.doesNotMatch(result.stderr, /^ {2}touched\b/m);
+  });
+
   test("an unknown command prints usage and exits 2", async () => {
     const result = await runSpecs({ args: ["nope"], repoRoot });
     assert.equal(result.exitCode, 2);
