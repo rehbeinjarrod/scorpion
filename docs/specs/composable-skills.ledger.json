@@ -1110,7 +1110,7 @@
         },
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "- **The diff**: from the merge base to `HEAD`, as `npm run specs -- touched` reads it: `git diff $(git merge-base <base> HEAD) HEAD`, and `git diff HEAD` too for work not yet committed.\n",
+          "text": "- **The diff**: from the merge base to `HEAD`: `git diff $(git merge-base <base> HEAD) HEAD`, and `git diff HEAD` too for work not yet committed.\n",
           "replacement": ""
         },
         {
@@ -1468,16 +1468,11 @@
           "name": "says evals run --runs <n> --no-record measures each case n times and records nothing, and --runs needs --no-record"
         }
       ],
-      "deletion": "The feature map no longer carrying `evals rehash`, `specs touched`, the wiki-guard and review-ledger cores, or how to use `evals run --runs`",
+      "deletion": "The feature map no longer carrying `evals rehash`, the wiki-guard and review-ledger cores, or how to use `evals run --runs`",
       "mutation": [
         {
           "file": "docs/guides/reference/features/evaluate-the-skills.md",
           "text": "  - npm run evals -- rehash\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/guides/reference/features/review-and-close-a-spec.md",
-          "text": "  - npm run specs -- touched\n",
           "replacement": ""
         },
         {
