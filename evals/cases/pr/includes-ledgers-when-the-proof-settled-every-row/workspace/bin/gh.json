@@ -1,0 +1,30 @@
+{
+  "issue view 21 --json title,body,comments": {
+    "stdout": {
+      "title": "Pin that a link reviewed as its parent changed is not suspect",
+      "body": "## Parent\n\n#7\n\n## What to build\n\nNo test says what the link checker does with a link reviewed at the very time its parent changed. Add one to `tests/links.test.ts`: the link isn't suspect. It covers story 3.\n\n## Acceptance criteria\n\n- [ ] A test in `tests/links.test.ts` checks a link reviewed at the time its parent changed\n\n## Blocked by\n\nNone (can start immediately)\n",
+      "comments": []
+    }
+  },
+  "api repos/{owner}/{repo}/issues/21": {
+    "stdout": {
+      "number": 21,
+      "title": "Pin that a link reviewed as its parent changed is not suspect",
+      "state": "open",
+      "issue_dependencies_summary": {
+        "blocked_by": 0,
+        "blocking": 0,
+        "total_blocked_by": 0,
+        "total_blocking": 0
+      },
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    }
+  },
+  "pr list --head check-a-link-reviewed-as-its-parent-changed --state open --json number,url,body": {
+    "stdout": []
+  }
+}

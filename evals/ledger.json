@@ -134,6 +134,8 @@
       "date": "2026-12-24",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51678069730"
     },
+    "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-row": null,
+    "evals/cases/pr/leaves-out-ledgers-when-no-row-was-touched": null,
     "evals/cases/review-ledger/calls-classify-stories-to-class-a-row": {
       "hash": "6376baea06e0dd45dd812c46ef0965eddfd64e70dcd7aeea27b626a0e26c610d",
       "model": "claude-sonnet-5-5",
