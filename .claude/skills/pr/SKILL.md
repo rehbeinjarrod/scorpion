@@ -98,7 +98,7 @@ Closes #N. Part of #<parent spec> (<the stories it covers>).
 
 ## Ledgers
 
-<Each ledger `review-ledger` re-reviewed, with each row change and its reason.>
+<How many touched rows the proof settled and how many were judged, then each row change with its reason, under its ledger.>
 
 ## Survivors
 
@@ -111,7 +111,7 @@ Closes #N. Part of #<parent spec> (<the stories it covers>).
 
 Leave out the "Part of" sentence when the ticket has no parent spec. `Closes` names the ticket alone, never the parent spec.
 
-`## Ledgers` is for work after which `npm run specs -- touched` listed a ledger; leave it out otherwise. Fill it from what the thread says about each `review-ledger` run: name each ledger, and give each row change with its reason, class changes included, or say that it changed no row. Say so when the thread has no run for a listed ledger; don't make one up.
+`## Ledgers` is for work after which `npm run specs -- pinned --base origin/main` listed a row under `settled` or `judge`; leave it out otherwise. Fill it from the JSON of the implement's run, the one before any reviewer started, and the reviewer's report: say how many rows the proof settled, the length of `settled`, and how many were judged, the length of `judge`. Then give each row change with its reason, class changes included, under its ledger, and name no ledger where nothing changed. When rows were left to judge and the thread has no reviewer's report, say that they weren't judged; don't make one up. When the thread has no run of the command, leave the section out and say so in the report.
 
 `## Survivors` is for work that changed `src/` outside `src/schemas/`; leave it out otherwise. Fill it from what the thread says about the implement's one `mutate` run:
 
