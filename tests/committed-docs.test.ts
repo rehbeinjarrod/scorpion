@@ -414,7 +414,6 @@ describe("committed docs", () => {
         rule(),
         /^After acting on the code review, commit your work, then run `npm run specs -- pinned --base origin\/main`\./,
       );
-      assert.doesNotMatch(codeSection(), /run `npm run specs -- touched/);
     });
 
     test("the root AGENTS.md has one fresh agent, not a fork, call review-ledger with the rows left to judge, and its result committed", () => {

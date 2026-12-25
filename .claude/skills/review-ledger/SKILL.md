@@ -25,7 +25,7 @@ Given rows, read these for each ledger they name, whose landed spec sits beside 
 - **The spec**: the landed spec in full: its stories are what the rows pin.
 - **The ledger at the base**: `git show <base>:docs/specs/<slug>.ledger.json`, or none when the base has no such file.
 - **The ledger now**: the file in the working tree. The diff may already have changed it. Keep a copy, to put back if step 3 can't finish.
-- **The diff**: from the merge base to `HEAD`, as `npm run specs -- touched` reads it: `git diff $(git merge-base <base> HEAD) HEAD`, and `git diff HEAD` too for work not yet committed.
+- **The diff**: from the merge base to `HEAD`: `git diff $(git merge-base <base> HEAD) HEAD`, and `git diff HEAD` too for work not yet committed.
 
 Done when you have read all four.
 
