@@ -223,6 +223,37 @@ describe("specs closure", () => {
     assert.equal(result.exitCode, 0);
   });
 
+  test("passes a closure branch that marks an eval-only row superseded, leaving the case it named as it is", async () => {
+    const evalRow = {
+      ...oldRow,
+      class: "eval-only",
+      clause: 4,
+      tests: [],
+      mutation: null,
+      evalCase: ["evals/cases/thing/does-it"],
+    };
+    const cwd = await closureRepo(
+      {
+        ...landing,
+        ...oldLedgerWith({
+          ...evalRow,
+          evalCase: null,
+          supersededBy: successor,
+        }),
+      },
+      undefined,
+      {
+        ...landedFixtures(),
+        ...oldLedgerWith(evalRow),
+        "evals/cases/thing/does-it/case.yaml":
+          "tags: [spec:old, story:10, spec:thing, story:1]\n",
+      },
+    );
+    const result = await closure(cwd, "--base", "main");
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
   test("passes a closure branch that rewrites its own ledger, already on main beside no landed spec", async () => {
     const cwd = await closureRepo({
       ...landing,

@@ -164,6 +164,17 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     );
   });
 
+  test("a findings run whose ledger names eval cases adds a criterion to tag them with it, and closure leaves their tags", () => {
+    assert.match(
+      section("### Findings"),
+      /^- \[ \] Each eval case the ledger names carries `spec:<slug>` and the `story:<n><part>` tag of each row naming it, beside any other spec's tags, and `npm test` passes$/m,
+    );
+    assert.match(
+      section("### Clean"),
+      /Leave the tags on the eval cases it named: a superseded row still accounts for them\./,
+    );
+  });
+
   test("a ledger too long for an issue body goes in the first sub-issue's comments, in parts", () => {
     const findings = section("### Findings");
 

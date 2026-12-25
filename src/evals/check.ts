@@ -177,11 +177,8 @@ async function tagFindings(
         });
     }
   }
-  if (storyTags.length > 0 && specTags.length !== 1)
-    findings.push({
-      path,
-      message: `has ${specTags.length} spec: tags, but a case with story tags has exactly one`,
-    });
+  if (storyTags.length > 0 && specTags.length === 0)
+    findings.push({ path, message: "has story tags but no spec: tag" });
   return findings;
 }
 

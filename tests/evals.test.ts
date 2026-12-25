@@ -791,18 +791,19 @@ describe("evals check", () => {
           "tags: [1, spec:a-spec, spec:a-spec, story:one, story:a1, story:1b-, story:12b]\n",
         [`${trigger}/case.yaml`]:
           "tags: [story:3, trigger, spec:../specs/a-spec, spec:a-spec/../a-spec]\n",
+        [`${guards}/case.yaml`]: "tags: [story:3]\n",
       }),
     );
     assert.equal(exitCode, 1);
     assert.deepEqual(parsed.findings, [
+      {
+        path: guards,
+        message: "has story tags but no spec: tag",
+      },
       ...["story:one", "story:a1", "story:1b-"].map((tag) => ({
         path: capture,
         message: `bad tag ${tag}: a story tag is story:<n><part>`,
       })),
-      {
-        path: capture,
-        message: "has 2 spec: tags, but a case with story tags has exactly one",
-      },
       {
         path: answer,
         message: "has no entry in evals/ledger.json",
@@ -815,10 +816,6 @@ describe("evals check", () => {
         path: trigger,
         message: `bad tag ${tag}: docs/specs has no such ledger`,
       })),
-      {
-        path: trigger,
-        message: "has 2 spec: tags, but a case with story tags has exactly one",
-      },
       {
         path: alsoGone,
         message: "has an entry in evals/ledger.json, but is no eval case",

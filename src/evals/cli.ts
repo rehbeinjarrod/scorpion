@@ -73,7 +73,7 @@ its entry in ${ledgerPath} records another hash, or no result.
 Commands:
   check   Fail on a case with no entry in ${ledgerPath}, an entry with no
           case, or a bad tag: a story: tag not story:<n><part>, a spec: tag
-          naming no ledger in docs/specs, or story tags without exactly one
+          naming no ledger in docs/specs, or story tags without a
           spec: tag. Also fails when the ledger, package.json's CLI pin, a
           case file or ${settingsPath} can't be read, when the CLIs can't
           be bundled, on a grader in a case's graders/ whose front matter

@@ -48,6 +48,8 @@ A row that names tests also holds **mutations**, at least one: runnable versions
 
 An `eval-only` row's `evalCase` lists the eval case folders under `evals/cases/` that carry the tags `spec:<spec-slug>` and `story:<n><part>` in their `case.yaml` or `prompt.md` front matter, or is null when no case covers it. Every other row's `evalCase` is null. For a spec that lands after [Eval layer](https://github.com/rehbeinjarrod/scorpion/issues/346), every `eval-only` row names a case.
 
+When a later spec's rows name a case an earlier spec's rows also name, add the later spec's tags beside the earlier ones in the PR that commits its ledger. After closure marks the earlier rows superseded, their tags may stay on the case. `npm test` still reports any other story or spec tag that no row accounts for.
+
 A story that a later spec superseded keeps its row, with `supersededBy` naming the story that took over, as an ADR or a requirement records its successor: its `issue`, the superseding spec's GitHub issue URL, its `story`, and for a split story its `part`. `npm run specs -- check` reports a `supersededBy` whose spec has no landed ledger, or whose story or part that ledger has no row for. A superseded row names no tests, and its `mutation` and `evalCase` are null, so `specs pinned` skips it.
 
 A **fair** mutation removes what `deletion` describes and no more. Correct one that isn't, even when the tests catch it, so that no row passes by breaking something else, such as the file's syntax. A fair mutation that the named tests miss is a coverage finding: fix the test, not the mutation.

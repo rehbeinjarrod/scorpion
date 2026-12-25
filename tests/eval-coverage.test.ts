@@ -25,10 +25,13 @@ const evalLayerAndEarlier = new Set([
   "widen",
 ]);
 
-const storyTag = /^story:(\d+)([a-z]*)$/;
-
 function storyName(story: number, part = ""): string {
   return `${story}${part}`;
+}
+
+function accountsFor(row: LedgerRow, folder: string): boolean {
+  if (row.supersededBy !== undefined) return row.class === "eval-only";
+  return row.evalCase?.includes(folder) ?? false;
 }
 
 async function coverageGaps(root: string): Promise<string[]> {
@@ -80,28 +83,39 @@ async function coverageGaps(root: string): Promise<string[]> {
   for (const [folder, tags] of cases) {
     const stories = tags.filter((tag) => tag.startsWith("story:"));
     if (stories.length === 0) continue;
-    const specs = tags.filter((tag) => tag.startsWith("spec:"));
-    if (specs.length !== 1) {
-      gaps.push(`${folder}: has story tags, so needs exactly one spec: tag`);
+    const slugs = tags
+      .filter((tag) => tag.startsWith("spec:"))
+      .map((tag) => tag.slice("spec:".length));
+    if (slugs.length === 0) {
+      gaps.push(`${folder}: has story tags, so needs a spec: tag`);
       continue;
     }
-    const slug = specs[0]?.slice("spec:".length) ?? "";
-    const rows = ledgers.get(slug);
-    if (rows === undefined) {
-      gaps.push(`${folder}: tagged spec:${slug}, which has no ledger`);
+    const missing = slugs.filter((slug) => !ledgers.has(slug));
+    if (missing.length > 0) {
+      for (const slug of missing) {
+        gaps.push(`${folder}: tagged spec:${slug}, which has no ledger`);
+      }
       continue;
     }
+    const accounted = (slug: string, tag: string) =>
+      (ledgers.get(slug) ?? []).some(
+        (r) =>
+          `story:${storyName(r.story, r.part)}` === tag &&
+          accountsFor(r, folder),
+      );
     for (const tag of stories) {
-      const match = storyTag.exec(tag);
-      const row = match
-        ? rows.find(
-            (r) =>
-              storyName(r.story, r.part) ===
-              storyName(Number(match[1]), match[2]),
-          )
-        : undefined;
-      if (!row?.evalCase?.includes(folder)) {
-        gaps.push(`${folder}: tagged ${tag}, but no row of ${slug} names it`);
+      if (!slugs.some((slug) => accounted(slug, tag))) {
+        gaps.push(
+          `${folder}: tagged ${tag}, but no row of ${slugs.join(" or ")} names it`,
+        );
+      }
+    }
+    if (slugs.length === 1) continue;
+    for (const slug of slugs) {
+      if (!stories.some((tag) => accounted(slug, tag))) {
+        gaps.push(
+          `${folder}: tagged spec:${slug}, but no row of ${slug} accounts for its story tags`,
+        );
       }
     }
   }
@@ -147,6 +161,17 @@ function ledger(rows: unknown[]): string {
 
 const capture = "evals/cases/wiki-capture/report";
 const later = "docs/specs/later-spec.ledger.json";
+const earlier = "docs/specs/earlier-spec.ledger.json";
+const bothSpecsTags = [
+  "spec:earlier-spec",
+  "story:41b",
+  "spec:later-spec",
+  "story:28b",
+];
+
+function supersededBy(story: number, part: string, superseded: object) {
+  return { ...superseded, supersededBy: { issue, story, part } };
+}
 
 describe("eval case coverage", () => {
   test("every ledger's eval cases and every tagged case agree, both ways", async () => {
@@ -192,7 +217,7 @@ describe("eval case coverage", () => {
       [
         `${capture}: lacks the tag spec:later-spec`,
         `${capture}: lacks the tag story:1b`,
-        `${capture}: has story tags, so needs exactly one spec: tag`,
+        `${capture}: has story tags, so needs a spec: tag`,
       ],
     );
   });
@@ -217,6 +242,65 @@ describe("eval case coverage", () => {
         `${capture}: tagged story:9, but no row of later-spec names it`,
         `${capture}: tagged story:x, but no row of later-spec names it`,
         `${other}: tagged spec:gone, which has no ledger`,
+      ],
+    );
+  });
+
+  test("a case two specs' live rows name carries both specs' tags, with no gaps", async () => {
+    assert.deepEqual(
+      await gapsIn({
+        [earlier]: ledger([row(41, "b", [capture])]),
+        [later]: ledger([row(28, "b", [capture])]),
+        [`${capture}/case.yaml`]: caseYaml(bothSpecsTags),
+      }),
+      [],
+    );
+  });
+
+  test("a superseded row's tags, left on the case its successor names, are no gap", async () => {
+    assert.deepEqual(
+      await gapsIn({
+        [earlier]: ledger([supersededBy(28, "b", row(41, "b", null))]),
+        [later]: ledger([row(28, "b", [capture])]),
+        [`${capture}/case.yaml`]: caseYaml(bothSpecsTags),
+      }),
+      [],
+    );
+  });
+
+  test("a case two specs' rows name is a gap when it lacks one spec's tags", async () => {
+    assert.deepEqual(
+      await gapsIn({
+        [earlier]: ledger([row(41, "b", [capture])]),
+        [later]: ledger([row(28, "b", [capture])]),
+        [`${capture}/case.yaml`]: caseYaml(["spec:earlier-spec", "story:41b"]),
+      }),
+      [
+        `${capture}: lacks the tag spec:later-spec`,
+        `${capture}: lacks the tag story:28b`,
+      ],
+    );
+  });
+
+  test("a story or spec tag that no row of the case's specs accounts for is a gap", async () => {
+    assert.deepEqual(
+      await gapsIn({
+        [earlier]: ledger([
+          row(41, "b", null),
+          supersededBy(28, "b", {
+            ...row(42, undefined, null),
+            class: "test",
+            clause: 1,
+          }),
+        ]),
+        [later]: ledger([row(28, "b", [capture])]),
+        [`${capture}/case.yaml`]: caseYaml([...bothSpecsTags, "story:42"]),
+      }),
+      [
+        `${earlier}: story 41b is eval-only and names no eval case`,
+        `${capture}: tagged story:41b, but no row of earlier-spec or later-spec names it`,
+        `${capture}: tagged story:42, but no row of earlier-spec or later-spec names it`,
+        `${capture}: tagged spec:earlier-spec, but no row of earlier-spec accounts for its story tags`,
       ],
     );
   });
