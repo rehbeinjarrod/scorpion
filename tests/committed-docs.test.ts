@@ -789,6 +789,12 @@ describe("committed docs", () => {
         /For a spec that lands after \[Eval layer\]\(https:\/\/github\.com\/rehbeinjarrod\/scorpion\/issues\/346\), every `eval-only` row names a case\./,
       ));
 
+    test("a case two specs' rows name gets the later spec's tags with its ledger, and may keep a superseded row's", () =>
+      assert.match(
+        ledger(),
+        /When a later spec's rows name a case an earlier spec's rows also name, add the later spec's tags beside the earlier ones in the PR that commits its ledger\. After closure marks the earlier rows superseded, their tags may stay on the case\./,
+      ));
+
     test("a superseded row names the story that took over in `supersededBy`, names no tests, and is skipped by `specs pinned`", () =>
       assert.match(
         ledger(),

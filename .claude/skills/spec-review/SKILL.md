@@ -188,6 +188,12 @@ and add this line to its acceptance criteria:
 - [ ] `docs/specs/<slug>.ledger.json` is committed, holding the ledger above, and `npm run specs -- check` passes
 ```
 
+When the ledger's `eval-only` rows name cases, add this line too. Closure can't change a case, so its tags land with the ledger:
+
+```markdown
+- [ ] Each eval case the ledger names carries `spec:<slug>` and the `story:<n><part>` tag of each row naming it, beside any other spec's tags, and `npm test` passes
+```
+
 GitHub refuses an issue body or comment over 65,536 characters, and a ledger with its mutations can be longer. When that body would pass 60,000, put the ledger in comments on the first sub-issue instead: cut the file between lines into parts of at most 60,000 characters, and post each in order with `gh issue comment <number> --body-file <file>`, as a fenced JSON block headed `Story ledger, part <i> of <n>`. In the body, replace the JSON block with "The full ledger is in this issue's comments, in <n> parts: join their blocks in order.", and in the criterion replace "the ledger above" with "the ledger in the comments". Check that the posted parts, joined, equal the file before you restore it.
 
 Then restore the ledger, as in step 4, so the checkout is `main` again.
@@ -271,7 +277,7 @@ Done when every ADR to accept reads `accepted` and points at the landed spec.
 When the landed spec has a `## Supersedes` section, take each of its lines, `- [<spec title>](<issue URL>) story 10[, part a]: by story 3[, part b]`. Find the landed spec in `docs/specs/` whose `issue` front matter is that URL, and the ledger beside it. In that ledger's row for story 10, and for a split story part a, make exactly these changes:
 
 - add `supersededBy`, holding `issue` as `<url>`, this spec's issue URL, not the one the line links, `story` as the "by" story, 3, and `part` as the "by" part only when the line names one;
-- set `tests` to `[]`, and `mutation` and `evalCase` to `null`.
+- set `tests` to `[]`, and `mutation` and `evalCase` to `null`. Leave the tags on the eval cases it named: a superseded row still accounts for them.
 
 Change nothing else in that ledger. With no `Supersedes` section, skip this.
 
