@@ -44,11 +44,15 @@
           "name": "fails and names a missing entry, an orphan entry and each bad tag"
         },
         {
+          "file": "tests/evals.test.ts",
+          "name": "passes a case tagged with the stories of two specs"
+        },
+        {
           "file": "tests/eval-coverage.test.ts",
           "name": "every ledger's eval cases and every tagged case agree, both ways"
         }
       ],
-      "deletion": "`evals check` no longer failing on a story tag not `story:<n><part>`, a `spec:` tag naming no ledger, or story tags without exactly one `spec:` tag; or a committed case for a story losing its `story:` tag",
+      "deletion": "`evals check` no longer failing on a story tag not `story:<n><part>`, a `spec:` tag naming no ledger, or story tags without a `spec:` tag, or failing on a case that carries the tags of two specs' stories; or a committed case for a story losing its `story:` tag",
       "mutation": [
         {
           "file": "src/evals/check.ts",
@@ -62,8 +66,13 @@
         },
         {
           "file": "src/evals/check.ts",
-          "text": "if (storyTags.length > 0 && specTags.length !== 1)",
+          "text": "if (storyTags.length > 0 && specTags.length === 0)",
           "replacement": "if (false)"
+        },
+        {
+          "file": "src/evals/check.ts",
+          "text": "if (storyTags.length > 0 && specTags.length === 0)",
+          "replacement": "if (storyTags.length > 0 && specTags.length !== 1)"
         },
         {
           "file": "evals/cases/wiki-capture/report-file/case.yaml",
@@ -1030,9 +1039,17 @@
         {
           "file": "tests/eval-coverage.test.ts",
           "name": "a tagged case its row doesn't name, or whose story or spec doesn't exist, is a gap"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "a case two specs' rows name is a gap when it lacks one spec's tags"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "a story or spec tag that no row of the case's specs accounts for is a gap"
         }
       ],
-      "deletion": "The coverage test no longer failing on a row naming a missing case, a row's case lacking its tags, or a tagged case its row doesn't name",
+      "deletion": "The coverage test no longer failing on a row naming a missing case, a row's case lacking its tags, or a case with a story or spec tag no row accounts for",
       "mutation": [
         {
           "file": "tests/eval-coverage.test.ts",
@@ -1046,7 +1063,12 @@
         },
         {
           "file": "tests/eval-coverage.test.ts",
-          "text": "      if (!row?.evalCase?.includes(folder)) {",
+          "text": "      if (!slugs.some((slug) => specAccountsFor(slug, tag))) {",
+          "replacement": "      if (false) {"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "text": "      if (!stories.some((tag) => specAccountsFor(slug, tag))) {",
           "replacement": "      if (false) {"
         },
         {
