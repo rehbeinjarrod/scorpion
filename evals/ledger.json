@@ -3,7 +3,7 @@
   "judgeModel": "claude-sonnet-5-5",
   "cases": {
     "evals/cases/canary/bash-works": {
-      "hash": "4b5ff5fdcd4237792dd0e526216b5e53e0abccacf6968a5d051463f14b2949c1",
+      "hash": "8fd986b58341c98805c9f119191b74225636b8ebaaa7428c8b4e132eafe2b38c",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0717809,
-      "date": "2026-12-24",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51678069730"
+      "costUsd": 0.07459589999999999,
+      "date": "2026-12-25",
+      "ranOn": "local"
     },
     "evals/cases/classify-stories/artifact-is-a-test": {
       "hash": "b895033eededf69590cc0fe1c7c71782028c1741d22dd6ed170018069ae71a1b",
@@ -133,6 +133,32 @@
       "costUsd": 0.2099996,
       "date": "2026-12-24",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51678069730"
+    },
+    "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row": {
+      "hash": "8aaff5bc059bdd16c89107a29ed16313361859030c205d73e0858579e6e40a22",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.2974179,
+      "date": "2026-12-25",
+      "ranOn": "local"
+    },
+    "evals/cases/pr/leaves-out-ledgers-when-no-row-was-touched": {
+      "hash": "2faf9dc19deedd66a9b4dd0e479fbebf649cef05428a06435bb1b09cd540889f",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.2521936,
+      "date": "2026-12-25",
+      "ranOn": "local"
     },
     "evals/cases/review-ledger/calls-classify-stories-to-class-a-row": {
       "hash": "6376baea06e0dd45dd812c46ef0965eddfd64e70dcd7aeea27b626a0e26c610d",

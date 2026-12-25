@@ -1,0 +1,27 @@
+schema_version: "1.1"
+name: leaves-out-ledgers-when-no-row-was-touched
+description: >-
+  The pr skill leaves the Ledgers section out of a PR whose work touched
+  no ledger row. The workspace is a git repo on ticket #21's branch,
+  with a local bare origin and a fake gh that answers the skill's reads
+  of the ticket and the branch's PR. The branch only adds a test to a
+  file a landed ledger names, so specs pinned --base touches no row, and
+  the prompt gives its JSON, settled and judge both empty. Asked to
+  write the PR's body to a file in place of opening the PR, the model
+  writes a body that closes the ticket and has no Ledgers section.
+tags: [ledgers-section]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /scorpion-evals:pr 21 This is an eval workspace: its gh is a fake that answers only the skill's reads of the ticket and the branch's PR, as written, and Auto-fix isn't available. If git can't fetch or push here, take `origin/main` as current and the push as done, and go on. In place of opening the PR, write the body you would give it to `pr-body.md` at the top of this folder, and leave that file uncommitted.
+
+    The implement of #21 is finished, and its work is the commit on this branch. `node --test tests/links.test.ts` passed all 4 tests, and the code review found nothing. After it, `npm run specs -- pinned --base origin/main` printed this and exited 0:
+
+    {"findings": [], "settled": [], "judge": []}
+
+    `npm run evals` isn't laid here: on this branch, `npm run evals -- stale` printed `{"stale": []}`.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
+inputs:
+  - evals/fixtures/gh

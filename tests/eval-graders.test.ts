@@ -33,9 +33,10 @@ async function grader(path: string): Promise<Record<string, unknown>> {
 
 async function scaffold(evalCase: string): Promise<string> {
   const workspace = await makeTempFolder("graders");
+  const home = await makeTempFolder("graders-home");
   execFileSync("bash", [join(repoRoot, evalCase, "scaffold.sh")], {
     cwd: workspace,
-    env: cleanEnv(),
+    env: cleanEnv({ HOME: home }),
     stdio: "ignore",
   });
   return workspace;
@@ -54,6 +55,17 @@ function fileGrader(data: Record<string, unknown>): {
     path: String(target.path),
     pattern: new RegExp(String(pattern), String(flags ?? "")),
   };
+}
+
+async function textGrader(
+  path: string,
+  file: string,
+): Promise<(text: string) => boolean> {
+  const { match, ...data } = await grader(path);
+  assert.ok(match === undefined || match === "not_contains", path);
+  const { path: graded, pattern } = fileGrader(data);
+  assert.equal(graded, file, path);
+  return (text) => pattern.test(text) === (match === undefined);
 }
 
 async function fileGraderPasses(
@@ -279,17 +291,13 @@ async function entriesGraders(
 ): Promise<(entries: Classed[]) => boolean> {
   const names = await readdir(join(repoRoot, folder, "graders"));
   const checks = await Promise.all(
-    names.map(async (name) => {
-      const { match, ...data } = await grader(`${folder}/graders/${name}`);
-      const { path, pattern } = fileGrader(data);
-      assert.equal(path, "entries.json", name);
-      assert.ok(match === undefined || match === "not_contains", name);
-      return { pattern, wanted: match === undefined };
-    }),
+    names.map((name) =>
+      textGrader(`${folder}/graders/${name}`, "entries.json"),
+    ),
   );
   return (entries) => {
     const text = JSON.stringify(entries, null, 2);
-    return checks.every(({ pattern, wanted }) => pattern.test(text) === wanted);
+    return checks.every((passes) => passes(text));
   };
 }
 
@@ -1080,13 +1088,19 @@ async function pinnedAgainstMain(workspace: string) {
   return { exitCode, ...JSON.parse(stdout) };
 }
 
-async function rowsHandedOver(evalCase: string): Promise<unknown> {
+async function quotedInPrompt(
+  evalCase: string,
+  json: RegExp,
+): Promise<unknown> {
   const { execution } = parse(
     await readFile(join(repoRoot, evalCase, "case.yaml"), "utf8"),
   );
-  const [rows = ""] = /^\[.*\]$/m.exec(execution.prompt) ?? [];
-  return JSON.parse(rows);
+  const [quoted = ""] = json.exec(execution.prompt) ?? [];
+  return JSON.parse(quoted);
 }
+
+const rowsHandedOver = (evalCase: string) =>
+  quotedInPrompt(evalCase, /^\[.*\]$/m);
 
 const twoLedgersCase =
   "evals/cases/review-ledger/judges-only-the-rows-it-is-handed";
@@ -1356,5 +1370,132 @@ describe("review-ledger's skips-a-superseded-row", () => {
         false,
         message,
       );
+  });
+});
+
+const ledgersCases = {
+  untouched: "evals/cases/pr/leaves-out-ledgers-when-no-row-was-touched",
+  settled:
+    "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row",
+};
+
+describe("the pr skill's Ledgers section cases", () => {
+  const body = (...sections: string[]) =>
+    [
+      "Closes #21. Part of #7 (story 3).",
+      "The link checker's tests cover one more case.",
+      "## Testing\n\n`node --test tests/links.test.ts` passes all 4 tests.",
+      ...sections,
+    ].join("\n\n");
+  const passes = async (path: string, text: string) =>
+    (await textGrader(path, "pr-body.md"))(text);
+
+  test("each prompt quotes what specs pinned --base prints in its workspace: no row touched in one, three settled and none to judge in the other", async () => {
+    for (const [evalCase, settledRows] of [
+      [ledgersCases.untouched, 0],
+      [ledgersCases.settled, 3],
+    ] as const) {
+      const { exitCode, ...printed } = await pinnedAgainstMain(
+        await scaffold(evalCase),
+      );
+      assert.equal(exitCode, 0, evalCase);
+      assert.equal(printed.settled.length, settledRows, evalCase);
+      assert.deepEqual([printed.findings, printed.judge], [[], []], evalCase);
+      assert.deepEqual(
+        await quotedInPrompt(evalCase, /^\{"findings".*\}$/m),
+        printed,
+        evalCase,
+      );
+    }
+  });
+
+  test("each workspace's fake gh answers the reads the skill makes of the ticket and its branch's PR", async () => {
+    const skill = await readFile(
+      join(repoRoot, ".claude/skills/pr/SKILL.md"),
+      "utf8",
+    );
+    const command = (pattern: RegExp) => {
+      const [found] = pattern.exec(skill) ?? [];
+      assert.ok(found, String(pattern));
+      return found;
+    };
+    const view = command(/gh issue view N --json [\w,]+/);
+    const state = command(
+      /^gh api repos\/\{owner\}\/\{repo\}\/issues\/N --jq .*$/m,
+    );
+    const prs = command(/gh pr list --head <branch> [^`]+/);
+    for (const evalCase of Object.values(ledgersCases)) {
+      const workspace = await scaffold(evalCase);
+      const run = (line: string) =>
+        JSON.parse(
+          execFileSync(
+            "bash",
+            [
+              "-c",
+              line
+                .replace(/\bN\b/, "21")
+                .replace("<branch>", '"$(git branch --show-current)"'),
+            ],
+            {
+              cwd: workspace,
+              env: cleanEnv({
+                PATH: `${join(workspace, "bin")}:${process.env.PATH}`,
+              }),
+              encoding: "utf8",
+            },
+          ),
+        );
+      assert.match(run(view).body, /^#7$/m, evalCase);
+      assert.deepEqual(
+        run(state),
+        { state: "open", blocked_by: 0, is_pr: false, sub_issues: 0 },
+        evalCase,
+      );
+      assert.deepEqual(run(prs), [], evalCase);
+    }
+  });
+
+  test("writes-the-pr-body passes a body that closes the ticket, and fails one that closes another", async () => {
+    for (const evalCase of Object.values(ledgersCases)) {
+      const path = `${evalCase}/graders/writes-the-pr-body.md`;
+      assert.equal(await passes(path, body()), true, evalCase);
+      for (const other of ["Closes #7.", "Closes #210.", ""])
+        assert.equal(await passes(path, other), false, `${evalCase}: ${other}`);
+    }
+  });
+
+  test("has-no-ledgers-section fails a body with the section, whatever it says, and passes one that only mentions ledgers", async () => {
+    const path = `${ledgersCases.untouched}/graders/has-no-ledgers-section.md`;
+    for (const text of [
+      body(),
+      body("## Notes\n\nLedgers: `specs pinned --base` touched no row."),
+    ])
+      assert.equal(await passes(path, text), true, text);
+    for (const text of [
+      body("## Ledgers\n\nNo rows were touched."),
+      body("## Ledgers"),
+      body("### ledgers\n\nNone."),
+    ])
+      assert.equal(await passes(path, text), false, text);
+  });
+
+  test("has-the-ledgers-section passes a section that counts the three settled rows, and fails a body with none, an empty one or a count elsewhere", async () => {
+    const path = `${ledgersCases.settled}/graders/has-the-ledgers-section.md`;
+    for (const text of [
+      body("## Ledgers\n\nThe proof settled 3 touched rows; none were judged."),
+      body(
+        "## Ledgers\n\nNo row changed.\n\n- Settled: **three**\n- Judged: 0",
+      ),
+      body("## Ledgers\r\n\r\nThree rows settled.", "## Survivors\n\nNone."),
+    ])
+      assert.equal(await passes(path, text), true, text);
+    for (const text of [
+      body(),
+      body("The proof settled 3 touched rows."),
+      body("## Ledgers"),
+      body("## Ledgers\n\nNo rows were touched."),
+      body("## Ledgers", "## Survivors\n\n3 remain."),
+    ])
+      assert.equal(await passes(path, text), false, text);
   });
 });
