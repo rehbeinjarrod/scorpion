@@ -266,18 +266,22 @@ describe("raising the PR with the pr skill", () => {
     );
     assert.match(
       open,
-      /When the thread has no run of the command, leave the section out and say so in the report\./,
+      /When the thread has no run of the command, or only one that exited 2, leave the section out and say so in step 7's report\./,
+    );
+    assert.match(
+      section("## 7. Report"),
+      /whether `specs pinned --base` never ran or exited 2/,
     );
   });
 
   test("the PR body says how many touched rows were settled and judged, from the command's JSON", () => {
     assert.match(
       pr(),
-      /Fill it from the JSON of the implement's run, the one before any reviewer started, and the reviewer's report: say how many rows the proof settled, the length of `settled`, and how many were judged, the length of `judge`\./,
+      /Fill it from the JSON of the implement's run, the one before the `review-ledger` agent started, and that agent's report: say how many rows the proof settled, the length of `settled`, and how many the agent judged, the length of `judge`\./,
     );
   });
 
-  test("the PR body gives each row change with its reason, from the reviewer's report, and names no ledger where nothing changed", () => {
+  test("the PR body gives each row change with its reason, from the review-ledger agent's report, and names no ledger where nothing changed", () => {
     const open = pr();
 
     assert.match(
@@ -286,7 +290,7 @@ describe("raising the PR with the pr skill", () => {
     );
     assert.match(
       open,
-      /When rows were left to judge and the thread has no reviewer's report, say that they weren't judged; don't make one up\./,
+      /When rows were left to judge and the thread has no report from that agent, say how many were left and that none was judged; don't make one up\./,
     );
   });
 

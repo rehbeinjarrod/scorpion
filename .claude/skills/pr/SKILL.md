@@ -111,7 +111,7 @@ Closes #N. Part of #<parent spec> (<the stories it covers>).
 
 Leave out the "Part of" sentence when the ticket has no parent spec. `Closes` names the ticket alone, never the parent spec.
 
-`## Ledgers` is for work after which `npm run specs -- pinned --base origin/main` listed a row under `settled` or `judge`; leave it out otherwise. Fill it from the JSON of the implement's run, the one before any reviewer started, and the reviewer's report: say how many rows the proof settled, the length of `settled`, and how many were judged, the length of `judge`. Then give each row change with its reason, class changes included, under its ledger, and name no ledger where nothing changed. When rows were left to judge and the thread has no reviewer's report, say that they weren't judged; don't make one up. When the thread has no run of the command, leave the section out and say so in the report.
+`## Ledgers` is for work after which `npm run specs -- pinned --base origin/main` listed a row under `settled` or `judge`; leave it out otherwise. Fill it from the JSON of the implement's run, the one before the `review-ledger` agent started, and that agent's report: say how many rows the proof settled, the length of `settled`, and how many the agent judged, the length of `judge`. Then give each row change with its reason, class changes included, under its ledger, and name no ledger where nothing changed. When rows were left to judge and the thread has no report from that agent, say how many were left and that none was judged; don't make one up. When the thread has no run of the command, or only one that exited 2, leave the section out and say so in step 7's report.
 
 `## Survivors` is for work that changed `src/` outside `src/schemas/`; leave it out otherwise. Fill it from what the thread says about the implement's one `mutate` run:
 
@@ -136,6 +136,6 @@ Done when `get_status` shows `auto_fix` on, or you know why it's off.
 
 ## 7. Report
 
-Tell the operator the PR's URL and whether it's new or reused, the ticket it closes, the branch, whether local `main` was put back, any fix made because the hook aborted the push, and whether Auto-fix is on or off, with the reason when it's off.
+Tell the operator the PR's URL and whether it's new or reused, the ticket it closes, the branch, whether local `main` was put back, any fix made because the hook aborted the push, whether `specs pinned --base` never ran or exited 2, and whether Auto-fix is on or off, with the reason when it's off.
 
 Then end the turn. Never poll CI, merge the PR or turn on auto-merge: Auto-fix is the only thing watching, and the merge is the operator's.

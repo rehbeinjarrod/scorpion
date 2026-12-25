@@ -431,7 +431,7 @@ describe("committed docs", () => {
     test("the root AGENTS.md says the implementing session never repairs a finding itself", () => {
       assert.match(
         rule(),
-        /Never repair a finding yourself: its row is under `judge`, so it is that agent's\./,
+        /Never repair a finding yourself, such as by re-pinning its row: leave it to that agent\./,
       );
     });
 
