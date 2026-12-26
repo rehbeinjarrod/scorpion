@@ -84,6 +84,8 @@ tests:
   - file: tests/evals.test.ts
     name: "gives a case each CLI whose npm command its prompt or a skill it mounts whole names, and the wiki CLI for the wiki's hooks, never one only a stub, a description or another script names"
   - file: tests/evals.test.ts
+    name: "says in its help how a case gets its CLIs, and that a change to a CLI makes stale only the cases that get it or declare the file"
+  - file: tests/evals.test.ts
     name: "for a plain, routing, trigger, hooks and fake gh case, a change to a file laid whole in its workspace or plugin makes it stale, and a change to any other doesn't"
   - file: tests/evals.test.ts
     name: "a file's executable bit, which a workspace keeps, is part of the case's environment, and its other permissions aren't"

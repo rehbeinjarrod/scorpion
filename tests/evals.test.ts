@@ -3893,7 +3893,7 @@ describe("evals run", () => {
     const text = help.stdout.replace(/\s+/g, " ");
     assert.match(
       text,
-      /one case environment, everything that can change its result: the pins The model and judge model .* the claude CLI version .* the workspace scripts\/wiki\.ts and scripts\/specs\.ts, each a bundle .* a generated package\.json holding only the module type and a script for each CLI laid; the case's declared inputs, .* the case's own files .* the plugin The case's own folder, its prompt and graders included, its skill, and each core and skill it declares, whole\./,
+      /one case environment, everything that can change its result: the pins The model and judge model .* the claude CLI version .* the workspace Each CLI the case uses, scripts\/wiki\.ts or scripts\/specs\.ts, as a bundle .* a generated package\.json holding only the module type and a script for each CLI laid; the case's declared inputs, .* the case's own files .* the plugin The case's own folder, its prompt and graders included, its skill, and each core and skill it declares, whole\./,
     );
     assert.match(
       text,
@@ -3902,6 +3902,19 @@ describe("evals run", () => {
     assert.match(
       text,
       /The environment leaves out the runner's own code: .* after one that matters, start a full run by hand, with run --all\./,
+    );
+  });
+
+  test("says in its help how a case gets its CLIs, and that a change to a CLI makes stale only the cases that get it or declare the file", async () => {
+    const help = await runEvals({ args: ["--help"], repoRoot: "/nowhere" });
+    const text = help.stdout.replace(/\s+/g, " ");
+    assert.match(
+      text,
+      /A case gets a CLI when its prompt, or any file of a skill it mounts whole, names that CLI's npm command, npm run wiki or npm run specs\. A stub doesn't count, .* A case that declares \.claude\/settings\.json gets the wiki CLI too, .* a case that uses neither CLI gets neither\./,
+    );
+    assert.match(
+      text,
+      /a change to what a CLI does, or to a package it bundles, makes stale only the cases that get that CLI, or declare the file changed,/,
     );
   });
 
