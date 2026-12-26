@@ -202,7 +202,7 @@
           "replacement": "const fixtureWiki = { from: \"evals/fixtures/wiki\", to: \"evals/fixtures/wiki\" };"
         },
         {
-          "file": "src/evals/workspace.ts",
+          "file": "src/evals/inputs.ts",
           "text": "    { path: `${evalCase.folder}/${overlayFolder}`, to: \".\" },\n",
           "replacement": ""
         }
@@ -240,7 +240,7 @@
           "replacement": "const packageFiles = [lockfilePath];"
         },
         {
-          "file": "src/evals/workspace.ts",
+          "file": "src/evals/environment.ts",
           "text": "if (!path.startsWith(`${folder}/`) || entry.dev) continue;",
           "replacement": "if (!path.startsWith(`${folder}/`)) continue;"
         }
@@ -261,12 +261,12 @@
           "name": "in this repo, holds every skill in .claude/skills for a trigger case, and the wiki's hook guard, hook lint and hook summary for a case that declares them, in git-ignored evals/plugin"
         }
       ],
-      "deletion": "The eval plugin no longer carrying `.claude/skills/` or the wiki's hooks, carrying other hooks, or `evals/plugin/` no longer git-ignored",
+      "deletion": "The eval plugin no longer carrying the skills in `.claude/skills/`, whole or as stubs, or the wiki's hooks, carrying other hooks, or `evals/plugin/` no longer git-ignored",
       "mutation": [
         {
-          "file": "src/evals/plugin.ts",
-          "text": "  if (inputs.everySkill) await files.copy(skillsFolder, join(plugin, \"skills\"));\n",
-          "replacement": "  if (inputs.everySkill) {}\n"
+          "file": "src/evals/environment.ts",
+          "text": "      .filter((skill) => !stubbed.has(skill))\n",
+          "replacement": "      .filter(() => false)\n"
         },
         {
           "file": "src/evals/plugin.ts",
@@ -282,6 +282,11 @@
           "file": ".gitignore",
           "text": "evals/plugin/\n",
           "replacement": ""
+        },
+        {
+          "file": "src/evals/environment.ts",
+          "text": "  const others = inputs.stubsOtherSkills\n",
+          "replacement": "  const others = false\n"
         }
       ],
       "evalCase": null
@@ -315,29 +320,29 @@
       "deletion": "A case's hash leaving out its own folder, its skill's folder, the copied files, the eval plugin's hooks, or the pinned model, judge model and CLI version",
       "mutation": [
         {
-          "file": "src/evals/hash.ts",
-          "text": "      const inputs = [\n        pins,\n",
-          "replacement": "      const inputs = [\n"
-        },
-        {
-          "file": "src/evals/hash.ts",
-          "text": "        await files.digest(evalCase.folder),\n",
+          "file": "src/evals/environment.ts",
+          "text": "      environment.pins,\n",
           "replacement": ""
         },
         {
-          "file": "src/evals/hash.ts",
-          "text": "            await files.digest(path),\n",
+          "file": "src/evals/environment.ts",
+          "text": "      listed(environment.plugin),\n",
+          "replacement": "      listed(\n        new Map([...environment.plugin].filter(([path]) => !path.startsWith(`${pluginCasesFolder}/`))),\n      ),\n"
+        },
+        {
+          "file": "src/evals/environment.ts",
+          "text": "      listed(environment.workspace),\n",
           "replacement": ""
         },
         {
-          "file": "src/evals/hash.ts",
-          "text": "          set.skills.map((skill) => files.digest(`${skillsFolder}/${skill}`)),",
-          "replacement": "          [],"
+          "file": "src/evals/environment.ts",
+          "text": "      listed(environment.plugin),\n",
+          "replacement": "      listed(\n        new Map([...environment.plugin].filter(([path]) => !path.startsWith(\"skills/\"))),\n      ),\n"
         },
         {
-          "file": "src/evals/hash.ts",
-          "text": "        set.hooks && pluginHooks,",
-          "replacement": "        false,"
+          "file": "src/evals/environment.ts",
+          "text": "      listed(environment.plugin),\n",
+          "replacement": "      listed(\n        new Map([...environment.plugin].filter(([path]) => path !== \"hooks/hooks.json\")),\n      ),\n"
         }
       ],
       "evalCase": null
@@ -349,15 +354,15 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to any skill's description also makes every trigger case stale"
+          "name": "a change to any skill's front matter also makes every trigger case stale, and one to another skill's body or other files leaves it fresh"
         }
       ],
       "deletion": "A trigger case's hash leaving out every skill's `description`",
       "mutation": [
         {
-          "file": "src/evals/hash.ts",
-          "text": "        set.everySkill && descriptions,",
-          "replacement": "        false,"
+          "file": "src/evals/environment.ts",
+          "text": "  const others = inputs.stubsOtherSkills\n",
+          "replacement": "  const others = false\n"
         }
       ],
       "evalCase": null
@@ -369,24 +374,24 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "a case's hash changes with every file its scaffold lays, and no other file outside its own folder, skills and hooks"
+          "name": "for a plain, routing, trigger, hooks and fake gh case, a change to a file laid whole in its workspace or plugin makes it stale, and a change to any other doesn't"
         },
         {
           "file": "tests/evals.test.ts",
           "name": "lays exactly a case's set: the package files, the files the CLIs import and its declared inputs, the fixture wiki as docs/research"
         }
       ],
-      "deletion": "The hash or the scaffold reading other than the one list in `workspaceFiles`",
+      "deletion": "The hash or the scaffold reading other than the one list of files in the case's environment",
       "mutation": [
         {
-          "file": "src/evals/hash.ts",
-          "text": "          workspaceFiles(set, toolClosure).map(async ({ path, to }) => [",
-          "replacement": "          workspaceFiles(set, toolClosure).slice(1).map(async ({ path, to }) => ["
+          "file": "src/evals/environment.ts",
+          "text": "      listed(environment.workspace),\n",
+          "replacement": "      listed(new Map([...environment.workspace].slice(1))),\n"
         },
         {
-          "file": "src/evals/workspace.ts",
-          "text": "  for (const { path, to } of laidFrom(evalCase, toolClosure))",
-          "replacement": "  for (const { path, to } of laidFrom(evalCase, toolClosure).slice(1))"
+          "file": "src/evals/environment.ts",
+          "text": "  await writeFiles(environment.workspace, workspace);\n",
+          "replacement": "  await writeFiles(new Map([...environment.workspace].slice(1)), workspace);\n"
         }
       ],
       "evalCase": null
@@ -420,7 +425,7 @@
         },
         {
           "file": "src/evals/run.ts",
-          "text": "    cliVersion: inputs.pins.cliVersion,\n",
+          "text": "    cliVersion: sources.pins.cliVersion,\n",
           "replacement": ""
         },
         {
@@ -645,7 +650,7 @@
       "mutation": [
         {
           "file": "src/evals/run.ts",
-          "text": "    await writeEvalPlugin(root, plugin.hooks, plugin.files, evalCase);\n",
+          "text": "    await layPlugin(environment, root);\n",
           "replacement": ""
         },
         {
@@ -1401,7 +1406,7 @@
           "replacement": "      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())"
         },
         {
-          "file": "src/evals/workspace.ts",
+          "file": "src/evals/environment.ts",
           "text": "  await markWorkspace(workspace);\n",
           "replacement": ""
         }
