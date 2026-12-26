@@ -1,0 +1,1238 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row the diff adds or edits, committed, uncommitted or untracked, and no other"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "proves only the touched rows, and a row whose proof has a finding carries that cause too"
+        }
+      ],
+      "deletion": "`specs pinned --base` not finding the touched rows, not proving those that name tests, or not listing the rows left to judge",
+      "mutation": [
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "  const proven = await proveRows(touched.rows, repoRoot, options);",
+          "replacement": "  const proven = touched.rows.map((placed) => ({ placed, findings: [] }));"
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "    else judge.push({ ...listed, causes });\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row the diff adds or edits, committed, uncommitted or untracked, and no other"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row added as a copy of another"
+        }
+      ],
+      "deletion": "A row the diff adds or edits no longer touched",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "      if (edited) causes.unshift(\"row-edited\");\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "      if (same !== -1) unmatched.splice(same, 1);\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when the body of the test it names changed, though its proof passes"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when the file of a test it names is deleted"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when either of two tests with the title it names changed"
+        }
+      ],
+      "deletion": "A row no longer touched when a test it names changed, was renamed or is gone",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "    if (!isDeepStrictEqual(before.texts, after.texts)) testChanged = true;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "settles a row whose test reaches changed code by each kind of declaration"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "settles a row when a hook around its test is added, or calls a helper that changed"
+        }
+      ],
+      "deletion": "A row no longer touched when a helper, constant, hook or other code in its test's own file that the test uses changed",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "    if (!isDeepStrictEqual(before.sharedCode, after.sharedCode))\n      sharedCodeChanged = true;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/test-file.ts",
+          "text": "  const around = [...fileSetup, ...blockCode];",
+          "replacement": "  const around = [...fileSetup];"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when a mutation's text goes missing, becomes repeated, or loses its file"
+        }
+      ],
+      "deletion": "A row no longer touched when a mutation's text goes missing or becomes repeated",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "    if ((edited || onceBefore) && !onceAfter) textBroken = true;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row to judge when the statement around its mutation's text changed, though its proof passes"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists the surroundings cause beside a row's other causes"
+        }
+      ],
+      "deletion": "A row no longer touched when what surrounds a mutation's text changed",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "      surroundingsChanged = true;",
+          "replacement": "      surroundingsChanged = false;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row alone when another test in the file is added, changed or removed, or its own only moves"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row alone when a mutation's text still appears once in a changed file, or didn't at the merge base"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row alone when code its test uses only moves, code it doesn't use is added, or a file it imports changes"
+        }
+      ],
+      "deletion": "A row touched by any change in a file it names, such as a test added to a shared file",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "    if (!isDeepStrictEqual(before.texts, after.texts)) testChanged = true;",
+          "replacement": "    if ((await then.textOf(file)) !== (await now.textOf(file))) testChanged = true;"
+        },
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "    else if (onceBefore && onceAfter && !isDeepStrictEqual(before, after))",
+          "replacement": "    else if ((await then.textOf(file)) !== (await now.textOf(file)))"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row the diff adds or edits, committed, uncommitted or untracked, and no other"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists an edited row that names no tests, and makes no clone to prove nothing"
+        }
+      ],
+      "deletion": "A row that names no tests touched by a neighbour's change, or left out when the diff adds or edits it",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "      if (causes.length > 0) rows.push(",
+          "replacement": "      if (causes.length > 0 || (row.tests.length === 0 && text !== oldText)) rows.push("
+        },
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "      const edited = same === -1;",
+          "replacement": "      const edited = same === -1 && row.tests.length > 0;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves out a superseded row, and a ledger with no landed spec"
+        }
+      ],
+      "deletion": "A superseded row touched when the diff edits it",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "      if (row.supersededBy !== undefined) continue;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves out a superseded row, and a ledger with no landed spec"
+        }
+      ],
+      "deletion": "A ledger with no landed spec beside it no longer left out",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "    if ((await readIfFile(join(repoRoot, specBeside(file)))) === null) continue;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "compares with the merge base, so rows main edited since aren't listed"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row the diff adds or edits, committed, uncommitted or untracked, and no other"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when the body of the test it names changed, though its proof passes"
+        }
+      ],
+      "deletion": "The comparison made from `<ref>` rather than the merge base, or to `HEAD` rather than the working tree with its uncommitted and untracked files",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "  const mergeBase = await mergeBaseOf(repoRoot, base, gitEnv);",
+          "replacement": "  const mergeBase = base;"
+        },
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "    async (file) => (await readIfFile(join(repoRoot, file))) ?? \"\",",
+          "replacement": "    async (file) =>\n      (await fileAt(repoRoot, \"HEAD\", repoPath(file), gitEnv)) ?? \"\","
+        },
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "    const text = await readFile(join(repoRoot, file), \"utf8\");",
+          "replacement": "    const text =\n      (await fileAt(repoRoot, \"HEAD\", repoPath(file), gitEnv)) ?? '{\"rows\":[]}';"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row whose test file can't be parsed now, at the merge base, or at both"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row whose test file has an error a parser can recover from"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row whose mutated file couldn't be parsed at the merge base, and can now"
+        }
+      ],
+      "deletion": "A row whose test file or mutated code file can't be parsed read as untouched, or settled",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "  if (unparsed) causes.push(\"file-unparsed\");\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "!parsed.ok || parsed.hasSyntaxErrors",
+          "replacement": "!parsed.ok"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "a settled row of a split story carries its part"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "settles a row whose test reaches changed code by each kind of declaration"
+        }
+      ],
+      "deletion": "A row touched only through its test file's shared code left to judge when its proof passes",
+      "mutation": [
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "    else if (causes.every((cause) => cause === \"shared-code\"))\n      settled.push(listed);\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row the diff adds or edits, committed, uncommitted or untracked, and no other"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row to judge when it has any other cause, or its proof fails"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists every cause that applies to a row, each once"
+        }
+      ],
+      "deletion": "A touched row with another cause, or whose proof has a finding, settled or left off the list, or listed without its ledger, story, part and causes",
+      "mutation": [
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "causes.every((cause) => cause === \"shared-code\")",
+          "replacement": "causes.includes(\"shared-code\")"
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "causes: [...causes, \"proof-finding\"] });",
+          "replacement": "causes });"
+        },
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "story: row.story, part: row.part };",
+          "replacement": "story: row.story };"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "proves only the touched rows, and a row whose proof has a finding carries that cause too"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "a settled row of a split story carries its part"
+        }
+      ],
+      "deletion": "The JSON of `specs pinned --base` losing its `findings`, `settled` or `judge`",
+      "mutation": [
+        {
+          "file": "src/specs/cli.ts",
+          "text": "    const stdout = `${JSON.stringify(proof, null, 2)}\\n`;",
+          "replacement": "    const { findings, judge } = proof;\n    const stdout = `${JSON.stringify({ findings, judge }, null, 2)}\\n`;"
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "    return { ...report(proof.findings), stdout };",
+          "replacement": "    return report(proof.findings);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row the diff adds or edits, committed, uncommitted or untracked, and no other"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "proves only the touched rows, and a row whose proof has a finding carries that cause too"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "exits 2 naming the ref when git cannot find a merge base"
+        }
+      ],
+      "deletion": "Rows left to judge making `specs pinned --base` exit 1, findings no longer doing so, or a run that can't start exiting other than 2",
+      "mutation": [
+        {
+          "file": "src/specs/cli.ts",
+          "text": "    return { ...report(proof.findings), stdout };",
+          "replacement": "    return { ...report(proof.findings), stdout, exitCode: proof.judge.length > 0 ? 1 : 0 };"
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "    return { ...report(proof.findings), stdout };",
+          "replacement": "    return { ...report(proof.findings), stdout, exitCode: 0 };"
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "  return { exitCode: 2, stdout: \"\", stderr: `${error.message}\\n` };",
+          "replacement": "  return { exitCode: 1, stdout: \"\", stderr: `${error.message}\\n` };"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists an edited row that names no tests, and makes no clone to prove nothing"
+        }
+      ],
+      "deletion": "A clone made when no touched row names tests",
+      "mutation": [
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "  if (!rows.some(({ row }) => hasMutations(row)))\n    return rows.map((placed) => ({ placed, findings: [] }));\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "with none of a ledger, --all and --base, or more than one, prints its usage, exits 2 and makes no clone"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "runs on every ledger with --all, or only on the one named"
+        }
+      ],
+      "deletion": "`specs pinned` with none of a ledger, `--all` and `--base` no longer printing its usage and exiting 2, or `--all` not covering every ledger",
+      "mutation": [
+        {
+          "file": "src/specs/cli.ts",
+          "text": "  if (scopes.length === 0)\n    return usageError(\n      \"pinned needs a ledger, --base <ref>, or --all for every ledger\",\n    );\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "(await ledgerNames(specs)).map(",
+          "replacement": "(await ledgerNames(specs)).slice(0, 1).map("
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "with none of a ledger, --all and --base, or more than one, prints its usage, exits 2 and makes no clone"
+        }
+      ],
+      "deletion": "`specs pinned` given more than one of a ledger, `--all` and `--base` picking one instead of exiting 2",
+      "mutation": [
+        {
+          "file": "src/specs/cli.ts",
+          "text": "  if (scopes.length > 1)\n    return usageError(\"pinned takes only one of a ledger, --base and --all\");\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row the diff adds or edits, committed, uncommitted or untracked, and no other"
+        },
+        {
+          "file": "tests/help.test.ts",
+          "name": "every command prints its usage and exits 0, alone and after a subcommand"
+        },
+        {
+          "file": "tests/help.test.ts",
+          "name": "usage holds the detail the root AGENTS.md commands table leaves out"
+        }
+      ],
+      "deletion": "`specs pinned --base` listing rows in an order that isn't fixed, or `--help` no longer printing its usage and running nothing",
+      "mutation": [
+        {
+          "file": "src/specs/ledger.ts",
+          "text": "    .filter((name) => name.endsWith(ledgerSuffix))\n    .sort();",
+          "replacement": "    .filter((name) => name.endsWith(ledgerSuffix))\n    .sort()\n    .reverse();"
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "  if (input.args.includes(\"--help\"))\n    return { exitCode: 0, stdout: usage, stderr: \"\" };\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/check.test.ts",
+          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check, docs check and evals check, in that order"
+        }
+      ],
+      "deletion": "`specs pinned --base` made a step of `npm run check`",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  {\n    name: \"evals check\",",
+          "replacement": "  {\n    name: \"specs pinned\",\n    command: \"npm\",\n    args: [\"run\", \"specs\", \"--\", \"pinned\", \"--base\", \"origin/main\"],\n  },\n  {\n    name: \"evals check\","
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "touched is no longer a command, and exits 2 with a usage that doesn't offer it"
+        }
+      ],
+      "deletion": "`specs touched` still a command, or still in the usage",
+      "mutation": [
+        {
+          "file": "src/specs/cli.ts",
+          "text": "    case \"closure\":\n",
+          "replacement": "    case \"touched\":\n      return pinned(rest, input);\n    case \"closure\":\n"
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": "  closure --base <ref>  Check",
+          "replacement": "  touched --base <ref>  List the ledgers a change touches\n  closure --base <ref>  Check"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md has an agent commit its work, then run specs pinned --base, after acting on the code review"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md has one fresh agent, not a fork, call review-ledger with the rows left to judge, and its result committed"
+        }
+      ],
+      "deletion": "The root AGENTS.md losing its rule to commit and run `specs pinned --base origin/main` after the code review and, when it leaves rows to judge, have one fresh agent, not a fork, call review-ledger with them and commit its result",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "After acting on the code review, commit your work, then run `npm run specs -- pinned --base origin/main`.",
+          "replacement": "After acting on the code review, commit your work, then list the rows you touched."
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call",
+          "replacement": "call"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " Commit what it hands back.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says the implementing session never repairs a finding itself"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer saying the implementing session never repairs a finding itself",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " Never repair a finding yourself, such as by re-pinning its row: leave it to that agent.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md starts no agent when no row is left to judge"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer saying to start no agent when no row is left to judge",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " When `judge` is empty, start no agent.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it takes a landed spec and a base ref"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it takes a list of rows from several ledgers in place of the landed spec"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "given rows, it reads the landed spec beside each ledger they name"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it reads the spec, its ledger at the base and the diff"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it returns row changes, each with its reason and any class change"
+        }
+      ],
+      "deletion": "review-ledger's SKILL.md no longer taking a landed spec or a list of rows, each with a base ref, reading the specs, ledgers and diff, or returning row changes each with its reason and any class change",
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "- **The landed spec**: its path, `docs/specs/<slug>.md`. Its ledger sits beside it, as `docs/specs/<slug>.ledger.json`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "- **The rows to judge**, in place of the landed spec: rows touched since the base, each by its ledger's path, its story and, when split, its part, as `npm run specs -- pinned --base` lists them under `judge`. They may come from several ledgers.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "- **The base**: a git ref, such as `origin/main`.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "Given rows, read these for each ledger they name, whose landed spec sits beside it.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "- **The diff**: from the merge base to `HEAD`: `git diff $(git merge-base <base> HEAD) HEAD`, and `git diff HEAD` too for work not yet committed.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "- each row change, with its reason, and for a class change the class before and after and its clause; or that no row changed;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger, given a landed spec or rows and a base, not returning the row changes the diff causes, each with its reason",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/judges-only-the-rows-it-is-handed",
+        "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move",
+        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces"
+      ]
+    },
+    {
+      "story": 26,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "given a landed spec every row is in scope, and given rows only those are judged or changed"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "given rows, it opens issues only for the unpinned ones among them"
+        }
+      ],
+      "deletion": "review-ledger's SKILL.md no longer saying that, given rows, it judges and changes only those",
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": ", and given rows, those alone. Judge and change only rows in scope.",
+          "replacement": "."
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "Open one only for a row in scope. Before",
+          "replacement": "Before"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger, given rows, judging or changing a row it wasn't given",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/judges-only-the-rows-it-is-handed"
+      ]
+    },
+    {
+      "story": 27,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it runs specs check, then specs pinned on a landed spec's ledger or with --base given rows"
+        }
+      ],
+      "deletion": "review-ledger's SKILL.md no longer running `specs check`, then `specs pinned --base` given rows or `specs pinned` on the ledger given a landed spec",
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "npm run specs -- check\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "npm run specs -- pinned docs/specs/<slug>.ledger.json # given a landed spec\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "npm run specs -- pinned --base <base> # given rows\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger handing back a ledger without running `specs check` and the `specs pinned` its scope needs",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/judges-only-the-rows-it-is-handed",
+        "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move",
+        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces"
+      ]
+    },
+    {
+      "story": 28,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it changes a judged row's class when a lower layer of the pyramid can now hold its story"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it returns row changes, each with its reason and any class change"
+        }
+      ],
+      "deletion": "review-ledger's SKILL.md no longer saying a judged row changes class when a lower layer can now hold its story, or a class change no longer explained",
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": " A judged row changes class when a lower layer of the pyramid can now hold its story, such as by a new check or test that holds what only an agent's judgement held: the first clause that matches now decides.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": " A class change also gives the class before and after, and the clause that now decides.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger leaving a judged row in its old class when the build lets a lower layer hold its story, or not explaining the change",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces"
+      ]
+    },
+    {
+      "story": 29,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the core takes, optionally, the stories to class, and hands back entries for those alone"
+        }
+      ],
+      "deletion": "classify-stories' SKILL.md no longer taking, optionally, the stories to class, or no longer returning entries for those alone",
+      "mutation": [
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": " When given, class those alone, and hand back entries for no other story.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "classify-stories, given stories to class, returning an entry for another story or none for a named one",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/classify-stories/classes-only-the-named-stories"
+      ]
+    },
+    {
+      "story": 30,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "without the list, the core classes every story of the spec"
+        }
+      ],
+      "deletion": "classify-stories' SKILL.md no longer saying that, without the list, it classes every story",
+      "mutation": [
+        {
+          "file": ".claude/skills/classify-stories/SKILL.md",
+          "text": " Without it, class every story of the spec.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "classify-stories, given no list of stories, leaving a story of the spec without an entry",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/classify-stories/classes-the-eval-layer-spec-alike",
+        "evals/cases/classify-stories/classes-the-spec-lifecycle-spec-alike"
+      ]
+    },
+    {
+      "story": 31,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "a closed spec calls review-ledger with its landed spec and base, in place of the rest of the skill"
+        }
+      ],
+      "deletion": "spec-review's SKILL.md no longer handing review-ledger the landed spec of a closed spec",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " Call the `review-ledger` skill with the Skill tool, giving it the landed spec's path and that base, and follow it to its end.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "spec-review, run on a closed spec, not calling review-ledger with its landed spec",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec"
+      ]
+    },
+    {
+      "story": 32,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "the PR body says how many touched rows were settled and judged, from the command's JSON"
+        },
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "the PR body gives each row change with its reason, from the review-ledger agent's report, and names no ledger where nothing changed"
+        }
+      ],
+      "deletion": "The PR's `## Ledgers` section no longer saying how many touched rows were settled and how many judged, or giving each row change with its reason, or naming a ledger where nothing changed",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": ": say how many rows the proof settled, the length of `settled`, and how many the agent judged, the length of `judge`.",
+          "replacement": "."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "Then give each row change with its reason, class changes included, under its ledger, and name no ledger where nothing changed.",
+          "replacement": "Then name each ledger reviewed."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "the PR body has a Ledgers section only when specs pinned --base touched a row"
+        }
+      ],
+      "deletion": "The `pr` skill no longer saying to leave the `## Ledgers` section out when no row was touched",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "listed a row under `settled` or `judge`; leave it out otherwise.",
+          "replacement": "ran."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The `pr` skill including a `## Ledgers` section when no row was touched, or leaving it out when one was",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row",
+        "evals/cases/pr/leaves-out-ledgers-when-no-row-was-touched"
+      ]
+    },
+    {
+      "story": 34,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "its prompt hands over the rows specs pinned --base leaves to judge, one from each ledger, and only the moved one has a finding"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "other-coverage-rows-unchanged fails once a row it wasn't handed changes, or one is added"
+        }
+      ],
+      "deletion": "The review-ledger case no longer handing it rows from two ledgers, or no longer grading that every other row is left alone",
+      "mutation": [
+        {
+          "file": "evals/cases/review-ledger/judges-only-the-rows-it-is-handed/case.yaml",
+          "text": ", {\"ledger\": \"docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json\", \"story\": 2, \"causes\": [\"test-changed\"]}]",
+          "replacement": "]"
+        },
+        {
+          "file": "evals/cases/review-ledger/judges-only-the-rows-it-is-handed/graders/other-coverage-rows-unchanged.md",
+          "text": "            \"name\": \"leaves out a requirement a spec traces to\"\n          \\}\n        \\],\n        \"deletion\": \"The report listing a requirement a spec traces to\",",
+          "replacement": "            \"name\": \"leaves out a requirement a spec traces to\"[\\s\\S]*\n        \"deletion\": \"The report listing a requirement a spec traces to\","
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "review-ledger's leaves-a-ledger-the-diff-does-not-move: its prompt hands over the one row specs pinned --base leaves to judge, whose proof has no finding"
+        }
+      ],
+      "deletion": "The case where nothing changes no longer handing review-ledger a touched row that needs no change",
+      "mutation": [
+        {
+          "file": "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move/case.yaml",
+          "text": "    [{\"ledger\": \"docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json\", \"story\": 2, \"causes\": [\"test-changed\"]}]",
+          "replacement": "    []"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "the named stories' case passes entries for every story its prompt names and no other, whatever their split, class or clause"
+        }
+      ],
+      "deletion": "The classify-stories case no longer naming the stories to class, or no longer failing an entry for another story",
+      "mutation": [
+        {
+          "file": "evals/cases/classify-stories/classes-only-the-named-stories/case.yaml",
+          "text": " to class stories 2 and 4, writing",
+          "replacement": ", writing"
+        },
+        {
+          "file": "evals/cases/classify-stories/classes-only-the-named-stories/graders/no-other-story-has-an-entry.md",
+          "text": "[24]\\b",
+          "replacement": "\\d"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "says evals run --runs <n> --no-record measures each case n times and records nothing, and --runs needs --no-record"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "says evals rehash moves each case's recorded hash, by hand and never in CI"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "says specs pinned --base proves the touched rows and lists those settled and left to judge, and that agents run it after an implement"
+        }
+      ],
+      "deletion": "The feature map no longer carrying `evals rehash`, `evals run --runs`, `specs pinned --base` or a core skill, or how to use them",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/review-and-close-a-spec.md",
+          "text": "  - .claude/skills/classify-stories/SKILL.md\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "- `npm run evals -- run --all --runs <n> --no-record` measures instead of recording:",
+          "replacement": "- `npm run evals -- run --all` runs:"
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "- `npm run evals -- rehash` moves each case's recorded hash from the previous hash function to the current one,",
+          "replacement": "- `npm run evals -- rehash` runs,"
+        },
+        {
+          "file": "docs/guides/reference/features/review-and-close-a-spec.md",
+          "text": "`npm run specs -- pinned --base <ref>` does it for the rows of landed ledgers touched since the merge base,",
+          "replacement": "`npm run specs -- pinned --base <ref>` does it for some rows,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "CONTEXT.md no longer defining Pin or Touched row",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a title is found after code that holds a quote or a slash"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a named test whose file can't be parsed is a finding with the reason, not a missing title"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when the body of the test it names changed, though its proof passes"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row alone when another test in the file is added, changed or removed, or its own only moves"
+        }
+      ],
+      "deletion": "`specs check` and `specs pinned` no longer finding a test's title and extent through one parser",
+      "mutation": [
+        {
+          "file": "src/specs/test-file.ts",
+          "text": "      title: test.title,",
+          "replacement": "      title: \"\","
+        },
+        {
+          "file": "src/specs/test-file.ts",
+          "text": "      text: textIn(source, test.call),",
+          "replacement": "      text: source,"
+        },
+        {
+          "file": "src/specs/test-file.ts",
+          "text": "    return { ok: false, message: error.message };",
+          "replacement": "    return { ok: true, hasSyntaxErrors: true, tests: [], statements: [] };"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "The replay over the 54 PRs, with its counts beside the simulation's, is the comment on issue #698: https://github.com/rehbeinjarrod/scorpion/issues/698",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}

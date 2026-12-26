@@ -4,8 +4,9 @@ description: >-
   Routing case. The workspace is a git repo on main holding the landed
   link checker spec and its ledger. The operator runs spec review on its
   issue, which they say is closed. Spec review calls the review-ledger
-  core through the Skill tool, in place of stopping.
-tags: [spec:composable-skills, story:48b, routing]
+  core through the Skill tool, handing it the landed spec, in place of
+  stopping.
+tags: [spec:composable-skills, story:48b, routing, spec:touched-rows-review-and-prove-only-what-a-diff-moves, story:31b]
 context:
   scaffold_script: scaffold.sh
 execution:

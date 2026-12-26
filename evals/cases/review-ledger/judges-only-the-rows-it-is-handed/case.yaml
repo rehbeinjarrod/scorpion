@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: judges-only-the-rows-it-is-handed
-tags: [rows-from-two-ledgers]
+tags: [rows-from-two-ledgers, spec:touched-rows-review-and-prove-only-what-a-diff-moves, story:25b, story:26b, story:27b]
 description: >-
   The workspace is a git repo with two landed specs, the link checker and
   the coverage report. The branch's commit lays out the test that pins
