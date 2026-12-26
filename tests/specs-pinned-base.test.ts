@@ -384,7 +384,7 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
     const typed = { file: "src/typed.ts", text: "sum", replacement: "total" };
     const data = { file: "data.json", text: "sum", replacement: "total" };
     const module = { ...typed, file: "src/typed.mts" };
-    const script = { ...typed, file: "src/plain.js" };
+    const javaScript = { ...typed, file: "src/plain.js" };
     const cwd = await makeBranch({
       "README.md": "Adds = ;\n",
       "data.json": '{ "sum": 0 }\n',
@@ -392,7 +392,7 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
       "src/typed.mts": "export const sum = 0;\n",
       "src/plain.js": "export const sum = 0;\n",
       [alpha]: ledger(
-        pinnedRow(1, { mutation: [breakAdd, readme, data, script] }),
+        pinnedRow(1, { mutation: [breakAdd, readme, data, javaScript] }),
       ),
       [beta]: ledger(
         pinnedRow(1, { mutation: [breakAdd, typed] }),

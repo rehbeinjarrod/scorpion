@@ -107,9 +107,9 @@ Commands:
                         file, nothing; file-unparsed, when a test file it
                         names, or a TypeScript file it mutates, can't be
                         parsed on either side; and proof-finding, when its
-                        proof has a finding. Rows left to judge don't change the
-                        exit code. Makes no clone when no touched row names
-                        tests.
+                        proof has a finding. Rows left to judge don't
+                        change the exit code. Makes no clone when no
+                        touched row names tests.
   closure --base <ref>  Check a closure branch: diff HEAD against its merge
                         base with <ref> and report a branch that adds
                         no spec to docs/specs/, each changed path
