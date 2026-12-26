@@ -90,6 +90,8 @@ tests:
   - file: tests/evals.test.ts
     name: "says in its help what a case environment holds, and that the runner's own code is left out, so a runner change that matters needs a full run by hand"
   - file: tests/evals.test.ts
+    name: "says in its help that spec: and story: tags are left out of a case environment, and the tags that decide how a case runs stay"
+  - file: tests/evals.test.ts
     name: "generates the eval plugin before each case, with only that case in its eval folder"
   - file: tests/evals.test.ts
     name: "copies from node_modules only the production packages the lockfile lists"

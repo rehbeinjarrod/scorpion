@@ -67,6 +67,10 @@ _Avoid_: eval test, test case
 Everything that can change an eval case's result: its workspace, the skills and hooks it mounts, its prompt and graders, and the pinned models and CLI version.
 _Avoid_: inputs (a case's declared inputs are only part of its environment), tool closure
 
+**Coverage tag**:
+A `spec:` or `story:` tag on an eval case, recording which spec and story the case covers. It is no part of the case environment, so changing one makes no case stale.
+_Avoid_: story tag (for both kinds), tag (alone; other tags decide how a case runs)
+
 **Stale case**:
 An eval case whose environment differs from the one its last recorded result came from, so that result no longer counts until it runs again.
 _Avoid_: outdated case, failing case
