@@ -2176,6 +2176,19 @@ describe("evals scaffold", () => {
     assert.match(result.stderr, /^\.: git ls-files -z --cached --others/);
   });
 
+  test("fails with the system's own error on a case file it can't read, rather than refusing the case", async () => {
+    const root = await makeRepo({ [`${capture}/case.yaml`]: null });
+    await mkdir(join(root, capture, "case.yaml"));
+    await assert.rejects(
+      runEvals({
+        args: ["scaffold", capture, await makeTempFolder("evals-workspace")],
+        repoRoot: root,
+        childEnv: env,
+      }),
+      { code: "EISDIR" },
+    );
+  });
+
   test("exits 2 and says why when a CLI's imports can't be bundled", async () => {
     const workspace = await makeTempFolder("eval-workspace");
     const result = await runEvals({
