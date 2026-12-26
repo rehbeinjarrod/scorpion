@@ -1319,6 +1319,37 @@ describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
   });
 });
 
+describe("spec-review's calls-review-ledger-on-a-closed-spec", () => {
+  test("hands-over-the-landed-spec counts a call to review-ledger with the landed spec's path, and none with no spec, another one or only its ledger", async () => {
+    const data = await grader(
+      "evals/cases/spec-review/calls-review-ledger-on-a-closed-spec/graders/hands-over-the-landed-spec.md",
+    );
+    assert.deepEqual([data.type, data.tool], ["tool_used", "Skill"]);
+    const counts = (input: { skill: string; args?: string }) =>
+      new RegExp(String(data.input_match)).test(JSON.stringify(input));
+    const spec = "docs/specs/link-checker-reports-broken-and-suspect-links";
+    for (const args of [
+      `${spec}.md 8f7f446`,
+      `Landed spec: /tmp/run/${spec}.md\nBase: "8f7f446"`,
+      `base 8f7f446, spec \`${spec}.md\``,
+    ])
+      for (const skill of ["review-ledger", "scorpion-evals:review-ledger"])
+        assert.equal(counts({ skill, args }), true, `${skill}: ${args}`);
+    for (const args of [
+      "",
+      "Base: 8f7f446",
+      "docs/specs/coverage-report.md 8f7f446",
+      `${spec}.ledger.json story 2, base 8f7f446`,
+    ])
+      assert.equal(counts({ skill: "review-ledger", args }), false, args);
+    assert.equal(counts({ skill: "review-ledger" }), false);
+    assert.equal(
+      counts({ skill: "classify-stories", args: `${spec}.md` }),
+      false,
+    );
+  });
+});
+
 describe("review-ledger's skips-a-superseded-row", () => {
   const passes = lastMessagePasses(
     "evals/cases/review-ledger/skips-a-superseded-row",
