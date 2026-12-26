@@ -2130,7 +2130,7 @@ describe("evals scaffold", () => {
 
   test("gives a workspace where a script that isn't laid fails with npm's Missing script error", async () => {
     const workspace = await scaffold(await makeRepo(), answer);
-    const result = spawnSync("npm", ["run", "evals"], {
+    const result = spawnSync("npm", ["run", "--loglevel=error", "evals"], {
       cwd: workspace,
       env: cleanEnv(),
       encoding: "utf8",
