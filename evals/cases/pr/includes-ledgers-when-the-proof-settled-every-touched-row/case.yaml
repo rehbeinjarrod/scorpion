@@ -11,7 +11,7 @@ description: >-
   changed. The prompt gives its JSON. Asked to write the PR's body to a
   file in place of opening the PR, the model writes a body that closes
   the ticket and has a Ledgers section counting the three settled rows.
-tags: [ledgers-section]
+tags: [ledgers-section, spec:touched-rows-review-and-prove-only-what-a-diff-moves, story:33b]
 context:
   scaffold_script: scaffold.sh
 execution:
