@@ -17,6 +17,8 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import fc from "fast-check";
 import { parse } from "yaml";
+import { buildPlugin } from "../scripts/bundles.ts";
+import { readCases } from "../src/evals/cases.ts";
 import { runEvals } from "../src/evals/cli.ts";
 import type { CaseHashes } from "../src/evals/environment.ts";
 import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
@@ -85,28 +87,19 @@ function packageJson(cliVersion: string): string {
 
 const baseFiles: Record<string, string> = {
   "package.json": packageJson("2.1.337"),
-  "package-lock.json": `${JSON.stringify({
-    lockfileVersion: 3,
-    packages: {
-      "": { name: "a-repo" },
-      "node_modules/yaml": { version: "2.9.1" },
-      "node_modules/yaml/node_modules/tiny": { version: "1.0.0" },
-      "node_modules/yaml/node_modules/devonly": { version: "1.0.0", dev: true },
-      "node_modules/typescript": { version: "7.0.2", dev: true },
-      "node_modules/not-installed": { version: "1.0.0", optional: true },
-    },
-  })}\n`,
-  "node_modules/yaml/index.js": "export {};\n",
-  "node_modules/yaml/node_modules/tiny/index.js": "export const tiny = 1;\n",
-  "node_modules/yaml/node_modules/devonly/index.js": "export {};\n",
+  "package-lock.json":
+    '{"packages":{"node_modules/typescript":{"version":"7.0.2","dev":true}}}\n',
+  "node_modules/yaml/index.js": "export const yaml = 1;\n",
   "node_modules/typescript/index.js": "export {};\n",
   "src/wiki/lint.ts": "export const lint = 1;\n",
   "src/specs/check.ts": "export const check = 1;\n",
+  "src/specs/test-reporter.ts":
+    "export default (event: string): string => event;\n",
   "src/unused.ts": "export const unused = 1;\n",
   "scripts/wiki.ts":
-    'import "yaml";\nimport { lint } from "../src/wiki/lint.ts";\nlint;\n',
+    'import { yaml } from "yaml";\nimport { lint } from "../src/wiki/lint.ts";\nconsole.log(yaml, lint);\n',
   "scripts/specs.ts":
-    'import { check } from "../src/specs/check.ts";\ncheck;\n',
+    'import { check } from "../src/specs/check.ts";\nconsole.log(check);\n',
   "scripts/other.ts": "export {};\n",
   "docs/architecture/AGENTS.md": "# Architecture\n",
   "docs/research/AGENTS.md": "# Research wiki\n",
@@ -165,6 +158,11 @@ const casesWithoutCoverageTags = {
     ]),
   ),
   [`${answer}/prompt.md`]: "What do we know?\n",
+};
+
+const brokenClis = {
+  "scripts/wiki.ts": 'import "../src/gone.ts";\n',
+  "src/specs/test-reporter.ts": null,
 };
 
 const env = cleanEnv();
@@ -535,52 +533,47 @@ describe("evals stale", () => {
       );
   });
 
-  test("a change to package.json, the lockfile, or a file either CLI imports makes every case stale", async () => {
+  test("a change to what either CLI does, to the test reporter laid beside it, or to a package it bundles makes every case stale", async () => {
     for (const [path, from, to] of [
-      ["package-lock.json", "2.9.1", "2.9.2"],
-      ["scripts/wiki.ts", "lint;", "void lint;"],
+      ["scripts/wiki.ts", "console.log", "console.warn"],
       ["src/wiki/lint.ts", "= 1", "= 2"],
-      ["scripts/specs.ts", "check;", "void check;"],
+      ["node_modules/yaml/index.js", "= 1", "= 2"],
+      ["scripts/specs.ts", "(check)", "(check, check)"],
       ["src/specs/check.ts", "= 1", "= 2"],
+      ["src/specs/test-reporter.ts", "=> event", '=> event + "."'],
     ] as const)
       assert.deepEqual(
         await staleAfter((root) => edit(root, path, from, to)),
         allCases,
         path,
       );
-    assert.deepEqual(
-      await staleAfter((root) =>
-        write(root, {
-          "scripts/wiki.ts":
-            'import { unused } from "../src/unused.ts";\nunused;\n',
-        }),
-      ),
-      allCases,
-    );
   });
 
-  test("a change to the lockfile makes a case stale even when the case lays a lockfile of its own, since it still decides the packages laid", async () => {
-    const root = await makeRepo({
-      [`${answer}/workspace/package-lock.json`]: "{}\n",
-    });
-    const before = await hashOf(root, answer);
-    await edit(root, "package-lock.json", "2.9.1", "2.9.2");
-    assert.notEqual(await hashOf(root, answer), before);
-  });
-
-  test("exits 2, naming the lockfile, when it is missing", async () => {
-    const root = await makeRepo({ "package-lock.json": null });
-    const workspace = await makeTempFolder("eval-workspace");
-    for (const args of [["stale"], ["scaffold", answer, workspace]])
+  test("a change to a comment or a type in either CLI or the test reporter makes no case stale", async () => {
+    for (const [path, from, to] of [
+      ["scripts/wiki.ts", "console", "// Prints both.\nconsole"],
+      ["src/wiki/lint.ts", "lint = 1", "lint: number = 1"],
+      ["src/specs/check.ts", "export", "export type Check = 1;\nexport"],
+      ["src/specs/test-reporter.ts", "(event: string)", "(event: string & {})"],
+    ] as const)
       assert.deepEqual(
-        await runEvals({ args, repoRoot: root, childEnv: env }),
-        {
-          exitCode: 2,
-          stdout: "",
-          stderr: "package-lock.json: is missing\n",
-        },
+        await staleAfter((root) => edit(root, path, from, to)),
+        [],
+        path,
       );
-    assert.deepEqual(await readTree(workspace), {});
+  });
+
+  test("a change to a script or a development package in package.json, or to the lockfile, makes no case stale", async () => {
+    assert.deepEqual(
+      await staleAfter(async (root) => {
+        const data = JSON.parse(packageJson("2.1.337"));
+        data.devDependencies.typescript = "7.0.3";
+        data.scripts = { wiki: "node scripts/wiki.ts --new", docs: "docs" };
+        await write(root, { "package.json": JSON.stringify(data) });
+        await edit(root, "package-lock.json", "7.0.2", "7.0.3");
+      }),
+      [],
+    );
   });
 
   test("a change to the pinned model, judge model or CLI version makes every case stale", async () => {
@@ -609,7 +602,7 @@ describe("evals stale", () => {
     );
   });
 
-  test("nothing else makes a case stale: a rules file, a template, a file no CLI imports, a hook the eval plugin leaves out, node_modules or a recorded result", async () => {
+  test("nothing else makes a case stale: a rules file, a template, a file no CLI imports, a hook the eval plugin leaves out, a package no CLI bundles or a recorded result", async () => {
     for (const [name, change] of [
       [
         "rules files and templates no case declares",
@@ -661,7 +654,7 @@ describe("evals stale", () => {
             "tests/a.test.ts": "test();\n",
             "docs/specs/a-spec.md": "# A spec\n",
             "docs/research/raw/2026-12-11-a-report.md": "# Report\n",
-            "node_modules/yaml/index.js": "export const x = 1;\n",
+            "node_modules/typescript/index.js": "export const x = 1;\n",
             "src/wiki/lint.ts.swp": "ignored\n",
           }),
       ],
@@ -699,20 +692,17 @@ describe("evals stale", () => {
     assert.match(result.stderr, /^\.: git ls-files -z --cached --others/);
   });
 
-  test("exits 2 and says why when a CLI's imports can't be bundled", async () => {
-    const root = await makeRepo({
-      "scripts/specs.ts": 'import { gone } from "../src/gone.ts";\ngone;\n',
-    });
+  test("exits 2 and says why when a CLI can't be bundled", async () => {
     const result = await runEvals({
       args: ["stale"],
-      repoRoot: root,
+      repoRoot: await makeRepo(brokenClis),
       childEnv: env,
     });
     assert.equal(result.exitCode, 2);
     assert.equal(result.stdout, "");
     assert.match(
       result.stderr,
-      /^scripts: can't be bundled to find the files the CLIs import: .*src\/gone\.ts/s,
+      /^scripts\/wiki\.ts: can't be bundled: .*src\/gone\.ts.*^scripts\/specs\.ts: can't be bundled: .*src\/specs\/test-reporter\.ts/ms,
     );
   });
 
@@ -730,11 +720,6 @@ describe("evals stale", () => {
       "x",
     );
     assert.deepEqual(await stale(root), []);
-    await rm(join(root, "scripts/wiki.ts"));
-    assert.deepEqual(
-      (await stale(root)).map((c) => c.case),
-      allCases,
-    );
   });
 
   test("ignores stray files beside the case folders and a skill folder with no SKILL.md, and lists a tracked file deleted from the checkout as a change", async () => {
@@ -1760,7 +1745,7 @@ describe("evals check", () => {
           "not_contains",
         ),
         [`${graders}/overlay-file.md`]: onFiles("^notes/kept\\.md$", "count:0"),
-        [`${graders}/imported-file.md`]: onFiles("src/wiki/lint\\.ts"),
+        [`${graders}/a-cli.md`]: onFiles("^scripts/wiki\\.ts$"),
         [`${graders}/new-file.md`]: onFiles("docs/research/new\\.md$"),
         [`${graders}/new-page.md`]: onFiles(
           "docs/research/(?:areas|resources)/[^/\\n]+\\.md$",
@@ -1783,9 +1768,9 @@ describe("evals check", () => {
       message: `is a regex grader on target: files whose fixed pattern matches ${path}, a path the scaffold lays, but target: files lists only the paths a run creates, so it never lists ${path}: grade the file's contents with target: {source: file, path: ${path}}`,
     });
     assert.deepEqual(parsed.findings, [
+      finding("a-cli", "scripts/wiki.ts"),
       finding("declared-file", "docs/research/dashboard.base"),
       finding("fixture-page", "docs/research/index.md"),
-      finding("imported-file", "src/wiki/lint.ts"),
       finding("overlay-file", "notes/kept.md"),
     ]);
   });
@@ -1814,6 +1799,17 @@ describe("evals check", () => {
       );
       assert.match(parsed.findings[0]?.message ?? "", message, text);
     }
+  });
+
+  test("fails, naming each CLI that can't be bundled and why", async () => {
+    const result = await check(await makeRepo(brokenClis));
+    assert.equal(result.exitCode, 1);
+    const [wiki, specs, ...rest] = result.parsed.findings;
+    assert.deepEqual(rest, []);
+    assert.equal(wiki?.path, "scripts/wiki.ts");
+    assert.match(wiki.message, /^can't be bundled: .*src\/gone\.ts/s);
+    assert.equal(specs?.path, "scripts/specs.ts");
+    assert.match(specs.message, /^can't be bundled: .*test-reporter\.ts/s);
   });
 
   test("fails, naming git's failure, when git can't list the files", async () => {
@@ -1854,6 +1850,29 @@ describe("evals", () => {
 });
 
 describe("the committed eval cases", () => {
+  test("each case that mounts wiki-capture whole declares the source schema it points to, answers-from-the-code declares the wiki CLI's source, and none declares the test reporter", async () => {
+    const capturing = ".claude/skills/wiki-capture";
+    const schema = "src/schemas/wiki-source.ts";
+    const skillFile = join(repoRoot, capturing, "SKILL.md");
+    assert.ok((await readFile(skillFile, "utf8")).includes(schema));
+    const cases = await readCases(repoRoot);
+    const mounting = cases.filter(
+      ({ skill, inputs, cores }) =>
+        skill === "wiki-capture" ||
+        inputs.includes(capturing) ||
+        cores.includes("wiki-capture"),
+    );
+    assert.ok(mounting.length > 0);
+    for (const { folder, inputs } of mounting)
+      assert.ok(inputs.includes(schema), folder);
+    const fromTheCode = cases.find(
+      ({ folder }) => folder === "evals/cases/wiki-query/answers-from-the-code",
+    );
+    assert.ok(fromTheCode?.inputs.includes("src/wiki"));
+    for (const { folder, inputs } of cases)
+      assert.ok(!inputs.includes("src/specs/test-reporter.ts"), folder);
+  });
+
   const trackedCaseFiles = () =>
     git(repoRoot, "ls-files", "-z", "evals/cases").split("\0").filter(Boolean);
 
@@ -1902,42 +1921,39 @@ async function scaffold(root: string, evalCase: string): Promise<string> {
 }
 
 describe("evals scaffold", () => {
-  test("lays exactly a case's set: the package files, the files the CLIs import and its declared inputs, the fixture wiki as docs/research", async () => {
-    const root = await makeRepo({
-      "src/wiki/untracked.ts": "export const u = 1;\n",
-      "src/wiki/lint.ts":
-        'export { u } from "./untracked.ts";\nexport const lint = 1;\n',
-      "src/wiki/lint.ts.swp": "ignored\n",
-    });
-    git(root, "add", "--all", ":!src/wiki/untracked.ts");
-    const outsideNodeModules = async (evalCase: string) =>
-      Object.fromEntries(
-        Object.entries(await readTree(await scaffold(root, evalCase))).filter(
-          ([file]) => !file.startsWith("node_modules/"),
-        ),
-      );
+  test("lays exactly a case's set: a generated package.json, a bundle of each CLI at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages", async () => {
+    const root = await makeRepo();
     const repo = await readTree(root);
-    const set = (paths: string[]) =>
-      Object.fromEntries(paths.map((path) => [path, repo[path]]));
-    const toolSet = [
-      "package.json",
-      "package-lock.json",
-      "scripts/specs.ts",
-      "scripts/wiki.ts",
-      "src/specs/check.ts",
-      "src/wiki/lint.ts",
-      "src/wiki/untracked.ts",
-    ];
-    assert.deepEqual(await outsideNodeModules(answer), set(toolSet));
+    const laid = async (evalCase: string) => {
+      const {
+        "package.json": packageText,
+        "scripts/wiki.ts": wiki,
+        "scripts/specs.ts": specs,
+        "scripts/test-reporter.ts": reporter,
+        "node_modules/.scorpion-workspace": mark,
+        ...rest
+      } = await readTree(await scaffold(root, evalCase));
+      assert.deepEqual(JSON.parse(packageText ?? ""), {
+        type: "module",
+        scripts: {
+          wiki: "node scripts/wiki.ts",
+          specs: "node scripts/specs.ts",
+        },
+      });
+      for (const bundle of [wiki, specs, reporter])
+        assert.doesNotMatch(bundle ?? "", /src\/|from ?"yaml"/);
+      assert.equal(mark, "");
+      return rest;
+    };
+    assert.deepEqual(await laid(answer), {});
     await write(root, {
       [`${trigger}/case.yaml`]: "inputs: [evals/fixtures/wiki/index.md]\n",
     });
-    assert.deepEqual(await outsideNodeModules(trigger), {
-      ...set(toolSet),
+    assert.deepEqual(await laid(trigger), {
       "docs/research/index.md": repo["evals/fixtures/wiki/index.md"],
     });
-    assert.deepEqual(await outsideNodeModules(capture), {
-      ...set([...toolSet, "docs/research/dashboard.base"]),
+    assert.deepEqual(await laid(capture), {
+      "docs/research/dashboard.base": repo["docs/research/dashboard.base"],
       "docs/research/index.md": repo["evals/fixtures/wiki/index.md"],
     });
   });
@@ -2011,33 +2027,6 @@ describe("evals scaffold", () => {
     }
   });
 
-  test("copies from node_modules only the production packages the lockfile lists", async () => {
-    const laid = await readTree(await scaffold(await makeRepo(), capture));
-    assert.deepEqual(
-      Object.keys(laid)
-        .filter((file) => file.startsWith("node_modules/"))
-        .sort(),
-      [
-        "node_modules/.scorpion-workspace",
-        "node_modules/yaml/index.js",
-        "node_modules/yaml/node_modules/tiny/index.js",
-      ],
-    );
-  });
-
-  test("fails, naming it, on a production package that isn't installed, unless the lockfile marks it optional", async () => {
-    const lockfile = (marks: object) =>
-      JSON.stringify({ packages: { "node_modules/gone": marks } });
-    const root = await makeRepo();
-    for (const marks of [{ optional: true }, { devOptional: true }]) {
-      await write(root, { "package-lock.json": lockfile(marks) });
-      const laid = await readTree(await scaffold(root, answer));
-      assert.ok("node_modules/.scorpion-workspace" in laid);
-    }
-    await write(root, { "package-lock.json": lockfile({}) });
-    await assert.rejects(scaffold(root, answer), /node_modules\/gone/);
-  });
-
   test("lays a case's overlay files over the base", async () => {
     const root = await makeRepo({
       [`${capture}/workspace/docs/research/index.md`]: "# Overlaid\n",
@@ -2061,40 +2050,37 @@ describe("evals scaffold", () => {
     );
   });
 
-  async function makeRepoFromThisOne(): Promise<string> {
-    const root = await makeTempFolder("evals-repo");
-    git(root, "init", "--quiet");
-    for (const path of [
-      "package.json",
-      "package-lock.json",
-      "scripts",
-      "src",
-      "evals/ledger.json",
-      "evals/fixtures/wiki",
-    ])
-      for (const file of git(repoRoot, "ls-files", "-z", "--", path)
-        .split("\0")
-        .filter(Boolean))
-        await write(root, {
-          [file]: await readFile(join(repoRoot, file), "utf8"),
-        });
-    await symlink(join(repoRoot, "node_modules"), join(root, "node_modules"));
-    return root;
+  const landedSpec = "docs/specs/link-checker-reports-broken-and-suspect-links";
+
+  async function scaffoldHere(evalCase: string): Promise<string> {
+    const workspace = await makeTempFolder("eval-workspace");
+    const scaffolded = spawnSync(
+      "bash",
+      [join(repoRoot, evalCase, "scaffold.sh")],
+      {
+        cwd: workspace,
+        env: cleanEnv({ HOME: await makeTempFolder("eval-home") }),
+        encoding: "utf8",
+      },
+    );
+    assert.equal(scaffolded.status, 0, scaffolded.stderr);
+    assert.deepEqual(await readdir(join(workspace, "node_modules")), [
+      ".scorpion-workspace",
+    ]);
+    return workspace;
   }
 
-  test("gives a wiki on which npm run wiki -- lint passes, in this repo", async () => {
-    const root = await makeRepoFromThisOne();
-    const evalCase = "evals/cases/wiki-lint/clean";
-    await write(root, {
-      [`${evalCase}/case.yaml`]:
-        'schema_version: "1.1"\ninputs: [evals/fixtures/wiki]\n',
-    });
-    const workspace = await scaffold(root, evalCase);
-    const lint = spawnSync("npm", ["run", "--silent", "wiki", "--", "lint"], {
+  function npmRun(workspace: string, ...args: string[]) {
+    return spawnSync("npm", ["run", "--silent", ...args], {
       cwd: workspace,
-      env: cleanEnv({ NODE_ENV: "production" }),
+      env: cleanEnv(),
       encoding: "utf8",
     });
+  }
+
+  test("gives a wiki on which npm run wiki -- lint passes with no packages installed, in this repo", async () => {
+    const workspace = await scaffoldHere(canary);
+    const lint = npmRun(workspace, "wiki", "--", "lint");
     assert.equal(lint.status, 0, `${lint.stdout}${lint.stderr}`);
     assert.deepEqual(JSON.parse(lint.stdout), { findings: [] });
     const laid = await readTree(join(workspace, "docs/research"));
@@ -2106,25 +2092,51 @@ describe("evals scaffold", () => {
       );
   });
 
-  test("gives a workspace on which npm run specs -- check passes, in this repo", async () => {
-    const root = await makeRepoFromThisOne();
-    const evalCase = "evals/cases/review-ledger/clean";
-    await write(root, {
-      [`${evalCase}/case.yaml`]: 'schema_version: "1.1"\ninputs: []\n',
-      [`${evalCase}/workspace/docs/specs/README.md`]: "# Specs\n",
-    });
-    const workspace = await scaffold(root, evalCase);
-    const check = spawnSync(
-      "npm",
-      ["run", "--silent", "specs", "--", "check"],
-      {
-        cwd: workspace,
-        env: cleanEnv({ NODE_ENV: "production" }),
-        encoding: "utf8",
-      },
+  test("lays the wiki bundle a fresh build of the plugin ships, byte for byte, in this repo", async () => {
+    const workspace = await scaffoldHere(canary);
+    const { files } = await buildPlugin();
+    assert.equal(
+      await readFile(join(workspace, "scripts/wiki.ts"), "utf8"),
+      files.get("plugin/dist/wiki.mjs"),
     );
+  });
+
+  test("gives a workspace on which npm run specs -- check passes, and specs pinned runs the workspace's own tests, with no packages installed, in this repo", async () => {
+    const workspace = await scaffoldHere(
+      "evals/cases/review-ledger/opens-an-unpinned-row-as-an-issue",
+    );
+    const check = npmRun(workspace, "specs", "--", "check");
     assert.equal(check.status, 0, `${check.stdout}${check.stderr}`);
     assert.deepEqual(JSON.parse(check.stdout), { findings: [] });
+    const pinned = npmRun(
+      workspace,
+      ...["specs", "--", "pinned", `${landedSpec}.ledger.json`],
+    );
+    assert.equal(pinned.status, 1, pinned.stderr);
+    assert.deepEqual(
+      JSON.parse(pinned.stdout).findings.map(
+        ({ rule, property }: { rule: string; property: string }) => [
+          rule,
+          property,
+        ],
+      ),
+      [
+        ["mutation-uncaught", "rows.1.mutation.0"],
+        ["test-catches-nothing", "rows.1.tests.0"],
+      ],
+      "only the test the case weakens catches nothing; the others ran",
+    );
+  });
+
+  test("gives a workspace where a script that isn't laid fails with npm's Missing script error", async () => {
+    const workspace = await scaffold(await makeRepo(), answer);
+    const result = spawnSync("npm", ["run", "evals"], {
+      cwd: workspace,
+      env: cleanEnv(),
+      encoding: "utf8",
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Missing script: "evals"/);
   });
 
   test("exits 2 and says why on a missing or unreadable case, or a workspace that isn't an empty folder", async () => {
@@ -2189,13 +2201,11 @@ describe("evals scaffold", () => {
     );
   });
 
-  test("exits 2 and says why when a CLI's imports can't be bundled", async () => {
+  test("exits 2 and says why when a CLI can't be bundled", async () => {
     const workspace = await makeTempFolder("eval-workspace");
     const result = await runEvals({
       args: ["scaffold", capture, workspace],
-      repoRoot: await makeRepo({
-        "scripts/wiki.ts": 'import "../src/gone.ts";\n',
-      }),
+      repoRoot: await makeRepo(brokenClis),
       childEnv: env,
     });
     assert.equal(result.exitCode, 2);
@@ -3579,7 +3589,7 @@ describe("evals run", () => {
       ],
       [
         "echo 'import \"./gone.ts\";' >> scripts/wiki.ts\n",
-        /: scripts: can't be bundled/,
+        /: scripts\/wiki\.ts: can't be bundled/,
       ],
       ["ln -sf SKILL.md .claude/skills/wiki-capture/SKILL.md\n", /: ELOOP/],
     ] as const) {
@@ -3777,7 +3787,7 @@ describe("evals run", () => {
     const text = help.stdout.replace(/\s+/g, " ");
     assert.match(
       text,
-      /one case environment, everything that can change its result: the pins The model and judge model .* the claude CLI version .* the workspace The package\.json, the package-lock\.json, every file scripts\/wiki\.ts and scripts\/specs\.ts import, .* the case's declared inputs, .* the case's own files .* the plugin The case's own folder, its prompt and graders included, its skill, and each core and skill it declares, whole\./,
+      /one case environment, everything that can change its result: the pins The model and judge model .* the claude CLI version .* the workspace scripts\/wiki\.ts and scripts\/specs\.ts, each a bundle .* a generated package\.json holding only the module type and a script for each CLI laid; the case's declared inputs, .* the case's own files .* the plugin The case's own folder, its prompt and graders included, its skill, and each core and skill it declares, whole\./,
     );
     assert.match(
       text,
@@ -4910,7 +4920,6 @@ describe("the canary case", () => {
     git(root, "init", "--quiet");
     const paths = [
       "package.json",
-      "package-lock.json",
       "scripts",
       "src",
       "evals/fixtures/wiki",
@@ -4936,9 +4945,13 @@ describe("the canary case", () => {
       "evals/ledger.json": ledger({ [committed]: null }),
     });
     await withFakeClaude(root, { [committed]: {} });
+    for (const name of await readdir(join(repoRoot, "node_modules")))
+      if (!name.startsWith("."))
+        await symlink(
+          join(repoRoot, "node_modules", name),
+          join(root, "node_modules", name),
+        );
     await pluginOf(root, committed);
-    await rm(join(root, "node_modules"), { recursive: true });
-    await symlink(join(repoRoot, "node_modules"), join(root, "node_modules"));
     const workspace = await makeTempFolder("evals-canary-workspace");
     const scaffolded = spawnSync(
       "bash",

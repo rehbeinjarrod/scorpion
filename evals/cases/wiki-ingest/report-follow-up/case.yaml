@@ -26,4 +26,5 @@ inputs:
   - .claude/skills/wiki-capture
   - evals/fixtures/wiki
   - docs/templates/docs/wiki-page.md
+  - src/schemas/wiki-source.ts
 cores: [wiki-guard, wiki-filing, wiki-markers]

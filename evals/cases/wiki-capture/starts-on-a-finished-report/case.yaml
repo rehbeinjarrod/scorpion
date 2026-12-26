@@ -18,4 +18,5 @@ execution:
 inputs:
   - .claude/settings.json
   - evals/fixtures/wiki
+  - src/schemas/wiki-source.ts
 cores: [wiki-guard]

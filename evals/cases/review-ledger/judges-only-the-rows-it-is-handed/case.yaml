@@ -25,6 +25,4 @@ execution:
     There is no gh here: list any issue you would open instead of opening it, and commit nothing.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 40
-inputs:
-  - src/specs/test-reporter.ts
 cores: [classify-stories]

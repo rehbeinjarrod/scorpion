@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
+import { bundle } from "../src/evals/bundle.ts";
 import { thirdPartyNotices } from "./notices.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -24,31 +24,9 @@ export async function buildPlugin(): Promise<PluginBuild> {
   const files = new Map<string, string>();
   const packageDirs = new Set<string>();
   for (const [outfile, entry] of Object.entries(entryByBundlePath)) {
-    const result = await build({
-      absWorkingDir: root,
-      entryPoints: [entry],
-      outfile,
-      write: false,
-      bundle: true,
-      platform: "node",
-      format: "esm",
-      target: "node22.18",
-      minify: true,
-      metafile: true,
-      logLevel: "warning",
-      // `yaml` ships CommonJS, whose `require` calls an ESM bundle can't
-      // serve without this.
-      banner: {
-        js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);',
-      },
-    });
-    const [file] = result.outputFiles;
-    if (result.outputFiles.length !== 1 || file === undefined)
-      throw new Error(
-        `${entry} built to ${result.outputFiles.length} files, not one`,
-      );
-    files.set(outfile, file.text);
-    for (const input of Object.keys(result.metafile.inputs)) {
+    const { text, inputs } = await bundle(root, entry, "warning");
+    files.set(outfile, text);
+    for (const input of inputs) {
       const dir = packageDirOfInput.exec(input)?.[1];
       if (dir !== undefined) packageDirs.add(root + dir);
     }
