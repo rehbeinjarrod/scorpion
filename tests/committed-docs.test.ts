@@ -1265,6 +1265,18 @@ describe("committed docs", () => {
         /pinned when a named deterministic test fails if what the story names is deleted/i,
       ));
 
+    test("CONTEXT.md defines Pin under Building the product", () =>
+      assertDefines(
+        "Pin",
+        /^The tests and mutations a story ledger's row names, which together hold its story\. A row that names no tests has no pin\.$/,
+      ));
+
+    test("CONTEXT.md defines Touched row under Building the product", () =>
+      assertDefines(
+        "Touched row",
+        /^A row of a landed spec's story ledger that a diff edits, or whose pin, the code its tests share, or what surrounds its mutations it changes, so it is proven again, and judged again where the proof can't settle it\. A touched ledger is one with a touched row\.$/,
+      ));
+
     test("CONTEXT.md defines Eval-only story under Building the product", () =>
       assertDefines(
         "Eval-only story",
