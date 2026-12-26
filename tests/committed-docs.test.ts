@@ -1289,10 +1289,16 @@ describe("committed docs", () => {
         /^A scripted run of an agent on a skill, graded on what the agent does, that covers one or more eval-only stories\.$/,
       ));
 
+    test("CONTEXT.md defines Case environment under Building the product", () =>
+      assertDefines(
+        "Case environment",
+        /^Everything that can change an eval case's result: its workspace, the skills and hooks it mounts, its prompt and graders, and the pinned models and CLI version\.$/,
+      ));
+
     test("CONTEXT.md defines Stale case under Building the product", () =>
       assertDefines(
         "Stale case",
-        /^An eval case whose inputs changed since its last recorded result, so that result no longer counts until it runs again\.$/,
+        /^An eval case whose environment differs from the one its last recorded result came from, so that result no longer counts until it runs again\.$/,
       ));
 
     test("CONTEXT.md defines Canary case under Building the product", () =>
