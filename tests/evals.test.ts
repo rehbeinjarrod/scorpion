@@ -1923,6 +1923,19 @@ describe("evals scaffold", () => {
     );
   });
 
+  test("fails, naming it, on a production package that isn't installed, unless the lockfile marks it optional", async () => {
+    const lockfile = (marks: object) =>
+      JSON.stringify({ packages: { "node_modules/gone": marks } });
+    const root = await makeRepo();
+    for (const marks of [{ optional: true }, { devOptional: true }]) {
+      await write(root, { "package-lock.json": lockfile(marks) });
+      const laid = await readTree(await scaffold(root, answer));
+      assert.ok("node_modules/.scorpion-workspace" in laid);
+    }
+    await write(root, { "package-lock.json": lockfile({}) });
+    await assert.rejects(scaffold(root, answer), /node_modules\/gone/);
+  });
+
   test("lays a case's overlay files over the base", async () => {
     const root = await makeRepo({
       [`${capture}/workspace/docs/research/index.md`]: "# Overlaid\n",

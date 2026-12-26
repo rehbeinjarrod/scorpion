@@ -160,8 +160,20 @@ async function writeFiles(files: FilesToLay, folder: string): Promise<void> {
 }
 
 const lockfileSchema = z.object({
-  packages: z.record(z.string(), z.object({ dev: z.boolean().optional() })),
+  packages: z.record(
+    z.string(),
+    z.object({
+      dev: z.boolean().optional(),
+      optional: z.boolean().optional(),
+      devOptional: z.boolean().optional(),
+    }),
+  ),
 });
+
+function outsideNestedPackages(packagePath: string, folder: string) {
+  return (source: string) =>
+    !relative(packagePath, source).split(sep).includes(folder);
+}
 
 async function copyProductionPackages(
   root: string,
@@ -178,12 +190,11 @@ async function copyProductionPackages(
     try {
       await cp(from, join(workspace, path), {
         recursive: true,
-        // A nested package is its own lockfile entry, dev or not.
-        filter: (source) => !relative(from, source).split(sep).includes(folder),
+        filter: outsideNestedPackages(from, folder),
       });
     } catch (error) {
-      // An optional package not installed on this platform.
-      if (isMissing(error)) continue;
+      const mayBeMissing = entry.optional || entry.devOptional;
+      if (mayBeMissing && isMissing(error)) continue;
       throw error;
     }
   }
