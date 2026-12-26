@@ -205,7 +205,14 @@ async function makeEvalsRepo(): Promise<string> {
   const root = await makeTempFolder("sweep-repo");
   git(root, "init", "--quiet");
   const files = {
-    "package.json": "{}\n",
+    "package.json": JSON.stringify({
+      devDependencies: { "@anthropic-ai/claude-code": "2.1.337" },
+    }),
+    "evals/ledger.json": JSON.stringify({
+      model: "claude-sonnet-5-5",
+      judgeModel: "claude-haiku-5-5",
+      cases: {},
+    }),
     "package-lock.json": '{ "packages": {} }\n',
     "src/file.md": "# A file\n",
     "evals/fixtures/wiki/file.md": "# A page\n",

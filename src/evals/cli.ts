@@ -1,7 +1,6 @@
 import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { GitError } from "../git/run.ts";
 import {
   agreementPassMark,
   entriesFile,
@@ -9,22 +8,26 @@ import {
   passKTag,
 } from "./agreement.ts";
 import { CaseFileError, canaryTag, casesFolder, readCase } from "./cases.ts";
-import { evalState, ledgerPath } from "./check.ts";
+import { evalState } from "./check.ts";
 import { stubBody } from "./cores.ts";
+import {
+  buildEnvironment,
+  type CaseHashes,
+  layWorkspace,
+  previousCaseHashes,
+} from "./environment.ts";
 import { addFakeGh, originFolder } from "./fake-gh.ts";
-import { type CaseHashes, previousCaseHashes } from "./hash.ts";
 import {
   fakeGh,
+  overlayFolder,
   routingTag,
   settingsPath,
   skillsFolder,
-  toolClosure,
   triggerTag,
 } from "./inputs.ts";
-import { type EvalsOutput, refuse } from "./output.ts";
+import { type EvalsOutput, refuse, refuseFor } from "./output.ts";
 import { evalPluginFolder } from "./plugin.ts";
 import { rehash } from "./rehash.ts";
-import { RepoFiles } from "./repo-files.ts";
 import {
   costCeilingUsd,
   gatedTools,
@@ -36,7 +39,7 @@ import {
   tokenVariable,
   tracesFolder,
 } from "./run.ts";
-import { overlayFolder, scaffold } from "./workspace.ts";
+import { ledgerPath, readSources } from "./sources.ts";
 
 export type EvalsInput = {
   args: readonly string[];
@@ -52,23 +55,42 @@ const usage = `Usage: evals <command>
 An eval case is a folder evals/cases/<skill>/<case> holding a case.yaml or a
 prompt.md. Its case.yaml may declare, as lists, the inputs: it reads beyond
 its own skill, repo paths of files or folders, and the cores: it calls, skill
-names in ${skillsFolder}; a prompt.md's front matter declares neither. A case's
-set is the package.json, the package-lock.json, the tool closure (every file
-scripts/wiki.ts and scripts/specs.ts import, from esbuild's metafile), and its
-declared inputs: the scaffold lays exactly these in its workspace, with
-evals/fixtures/wiki as docs/research and ${fakeGh.from} as ${fakeGh.to}, and from
-node_modules the production packages the lockfile lists. An input in ${skillsFolder}/<skill> or
-${settingsPath} goes into the eval plugin instead: the skill whole, or the
-wiki's hooks. A skill is a core when another skill's SKILL.md body tells
-it to call it, as "call the \`<core>\` skill". A case tagged ${routingTag}
-gets a stub of each core it declares: the core's SKILL.md front matter, and
-the body: ${stubBody.trim()} A case's hash covers its set, its own
-folder, its skill's folder, the folder of each core it declares (only the
-core's stub for a case tagged ${routingTag}), the model and judge model pinned in
-${ledgerPath}, and the claude CLI version pinned in package.json. A case
-tagged ${triggerTag} also hashes every skill's description. Only files git
-sees count: tracked ones, and untracked ones not ignored. A case is stale when
-its entry in ${ledgerPath} records another hash, or no result.
+names in ${skillsFolder}; a prompt.md's front matter declares neither.
+
+Each case has one case environment, everything that can change its result:
+  the pins       The model and judge model pinned in ${ledgerPath}, and
+                 the claude CLI version pinned in package.json.
+  the workspace  The package.json, the package-lock.json, every file
+                 scripts/wiki.ts and scripts/specs.ts import, from esbuild's
+                 metafile, the case's declared inputs, with
+                 evals/fixtures/wiki as docs/research and ${fakeGh.from}
+                 as ${fakeGh.to}, and over them the case's own files from its
+                 ${overlayFolder}/. The lockfile stands for the production packages
+                 it lists, laid from node_modules.
+  the plugin     The case's own folder, its prompt and graders included, its
+                 skill, and each core and skill it declares, whole. An input
+                 in ${skillsFolder}/<skill> or ${settingsPath} goes
+                 here, not in the workspace: the skill whole, or the wiki's
+                 hooks. A case tagged ${triggerTag} also gets every other skill as
+                 a stub. A case tagged ${routingTag} gets each core it declares
+                 as a stub, not whole.
+A stub is the skill's own SKILL.md front matter, and this body:
+${stubBody.trim()}
+So an edit to a skill's body leaves fresh the cases that only stub it, and an
+edit to its front matter, such as its description, makes them stale.
+
+A case's hash is the digest of its case environment, and its workspace and
+eval plugin are written from the same environment, so what is hashed is what is
+laid. Only files git sees count: tracked ones, and untracked ones not ignored.
+A case is stale when its entry in ${ledgerPath} records another hash, or
+no result.
+
+The environment leaves out the runner's own code: run, the steps of scaffold
+and the git setup of fake-gh. So a change to the runner makes no case stale:
+after one that matters, start a full run by hand, with run --all.
+
+A skill is a core when another skill's SKILL.md body tells it to call it, as
+"call the \`<core>\` skill".
 
 Commands:
   check   Fail on a case with no entry in ${ledgerPath}, an entry with no
@@ -111,9 +133,7 @@ Commands:
           in CI; that PR then deletes the previous function. Exits 2,
           saying why, when it refuses or the inputs can't be read.
   scaffold <case> <workspace>
-          Lay a case's workspace: its set, as above; then the case's own
-          files from <case>/${overlayFolder}/, over them. Reads the same
-          files git sees as the hash. <case> is a folder
+          Lay the workspace of a case's environment. <case> is a folder
           ${casesFolder}/<skill>/<case> holding a case.yaml or a prompt.md,
           and <workspace> an empty folder. A case's scaffold_script runs it
           from the repo root. Marks the workspace, so
@@ -123,7 +143,9 @@ Commands:
           temp folder, or name it so: temp sweep removes that folder by its
           own age, even when a file in it changed since. Exits 2, saying why,
           on a missing or unreadable case, a workspace that isn't an empty
-          folder, when the CLIs can't be bundled, or when git fails.
+          folder, or when the environment can't be built: the ledger, the
+          CLI pin or ${settingsPath} can't be read, the CLIs
+          can't be bundled, or git fails.
           A case that declares ${fakeGh.from} gets the fake gh as
           ${fakeGh.to}/gh, and a ${fakeGh.to}/.gitignore that keeps the folder out
           of git. The fake logs each call it receives, as a JSON array of
@@ -170,11 +192,8 @@ Commands:
           untouched: it prints JSON measured, each with its case, scores,
           one a run, and their mean, and rerun as below, and exits 1 only
           when a case is listed to rerun or the canary fails.
-          Before each case, generates the eval plugin into ${evalPluginFolder},
-          with only that case in its evals/, its skill and the skills it
-          declares (every skill for a case tagged ${triggerTag}), the stub
-          of each core a case tagged ${routingTag} declares, and the
-          wiki's hooks only when it declares ${settingsPath}; then runs it,
+          Before each case, writes the eval plugin of its case environment
+          into ${evalPluginFolder}, with only that case in its evals/; then runs it,
           with the claude CLI pinned in node_modules, never a global one: claude plugin eval
           <case file> --scaffold --trust-plugin --no-publish --model <model>
           --judge-model <judge model> --max-cost-usd ${costCeilingUsd} --ablation
@@ -367,16 +386,10 @@ async function scaffoldCase(
   const target = resolve(repoRoot, workspace);
   if (!(await isEmptyFolder(target)))
     return refuse(`${workspace}: isn't an empty folder`);
-  let files: RepoFiles;
-  try {
-    files = await RepoFiles.list(repoRoot, env);
-  } catch (error) {
-    if (!(error instanceof GitError)) throw error;
-    return refuse(error.message);
-  }
-  const closure = await toolClosure(repoRoot);
-  if (!closure.ok) return refuse(closure.reason);
-  await scaffold(repoRoot, files, read, closure.files, target);
+  const sources = await readSources(repoRoot, env);
+  if (!sources.ok) return refuseFor(sources.findings);
+  const environment = await buildEnvironment(read, sources.sources);
+  await layWorkspace(environment, repoRoot, target);
   return { exitCode: 0, stdout: "", stderr: "" };
 }
 
@@ -404,10 +417,7 @@ async function stale(
   env: NodeJS.ProcessEnv,
 ): Promise<EvalsOutput> {
   const state = await evalState(repoRoot, env);
-  if (!state.readable) {
-    const reasons = state.findings.map((f) => `${f.path}: ${f.message}\n`);
-    return { exitCode: 2, stdout: "", stderr: reasons.join("") };
-  }
+  if (!state.readable) return refuseFor(state.findings);
   return {
     exitCode: 0,
     stdout: `${JSON.stringify({ stale: state.stale }, null, 2)}\n`,

@@ -1,4 +1,4 @@
-import { appendFile, stat, writeFile } from "node:fs/promises";
+import { appendFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { GitError, runGit } from "../git/run.ts";
@@ -6,10 +6,6 @@ import { fakeGh } from "./inputs.ts";
 import { type EvalsOutput, refuse } from "./output.ts";
 
 export const originFolder = `${fakeGh.to}/origin.git`;
-
-export async function ignoreFakeGh(workspace: string): Promise<void> {
-  await writeFile(join(workspace, fakeGh.to, ".gitignore"), "*\n");
-}
 
 function shellQuoted(text: string): string {
   return `'${text.replaceAll("'", `'\\''`)}'`;

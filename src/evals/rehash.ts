@@ -1,6 +1,7 @@
-import { evalState, writeLedger } from "./check.ts";
-import type { CaseHashes } from "./hash.ts";
-import { type EvalsOutput, refuse } from "./output.ts";
+import { evalState } from "./check.ts";
+import type { CaseHashes } from "./environment.ts";
+import { type EvalsOutput, refuse, refuseFor } from "./output.ts";
+import { writeLedger } from "./sources.ts";
 
 export async function rehash(
   root: string,
@@ -8,16 +9,11 @@ export async function rehash(
   previousCaseHashes: CaseHashes,
 ): Promise<EvalsOutput> {
   const state = await evalState(root, env);
-  if (!state.readable)
-    return refuse(
-      state.findings.map((f) => `${f.path}: ${f.message}`).join("\n"),
-    );
-  const { ledger, cases, inputs, files } = state;
+  if (!state.readable) return refuseFor(state.findings);
+  const { ledger, cases, sources } = state;
   const previous = await previousCaseHashes(
-    root,
     cases.map((c) => c.evalCase),
-    inputs,
-    files,
+    sources,
   );
   const stale = previous
     .filter(

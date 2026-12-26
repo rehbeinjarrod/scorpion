@@ -5,20 +5,11 @@ import { skillsFolder } from "./inputs.ts";
 
 export const stubBody = "Reply `core called` and stop.\n";
 
-export function stubCore(skillFile: string): string {
+export function stubSkill(skillFile: string): string {
   const read = readFrontMatter(skillFile);
   if (!read.ok) return stubBody;
   const frontMatter = skillFile.slice(0, skillFile.length - read.body.length);
   return `${frontMatter.endsWith("\n") ? frontMatter : `${frontMatter}\n`}\n${stubBody}`;
-}
-
-export async function readStubCore(
-  root: string,
-  core: string,
-): Promise<string> {
-  return stubCore(
-    (await readIfPresent(join(root, skillsFolder, core, "SKILL.md"))) ?? "",
-  );
 }
 
 export type RepoSkill = { name: string; frontMatter: unknown };
