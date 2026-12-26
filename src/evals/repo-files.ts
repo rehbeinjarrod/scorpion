@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { readFile, stat } from "node:fs/promises";
+import { join, posix } from "node:path";
 import { listGitPaths } from "../git/run.ts";
 import { isMissing } from "./files.ts";
 
@@ -8,9 +8,29 @@ export function sha256(data: string | Buffer): string {
   return createHash("sha256").update(data).digest("hex");
 }
 
+export type FileToLay = {
+  content: string | Buffer;
+  sha: string;
+  executable: boolean;
+};
+
+export function fileToLay(
+  content: string | Buffer,
+  executable = false,
+): FileToLay {
+  return { content, sha: sha256(content), executable };
+}
+
+export type FilesToLay = Map<string, FileToLay>;
+
+export type Laid = { path: string; to: string };
+
+const ownerExecutes = 0o100;
+
 export class RepoFiles {
   readonly #root: string;
   readonly #paths: string[];
+  readonly #reads = new Map<string, Promise<FileToLay | undefined>>();
   constructor(root: string, paths: string[]) {
     this.#root = root;
     this.#paths = [...new Set(paths)].sort();
@@ -39,32 +59,36 @@ export class RepoFiles {
     return this.under(path).length > 0;
   }
 
-  async digest(path: string): Promise<string[]> {
-    const lines: string[] = [];
-    for (const file of this.under(path)) {
-      let content: Buffer;
-      try {
-        content = await readFile(join(this.#root, file));
-      } catch (error) {
-        // git still lists a tracked file deleted from the checkout.
-        if (isMissing(error)) continue;
-        throw error;
-      }
-      lines.push(`${file} ${sha256(content)}`);
-    }
-    return lines;
+  #read(file: string): Promise<FileToLay | undefined> {
+    const read = this.#reads.get(file) ?? this.#load(file);
+    this.#reads.set(file, read);
+    return read;
   }
 
-  async copy(path: string, to: string): Promise<void> {
-    for (const file of this.under(path)) {
-      const target = join(to, file.slice(path.length));
-      await mkdir(dirname(target), { recursive: true });
-      try {
-        await copyFile(join(this.#root, file), target);
-      } catch (error) {
-        if (isMissing(error)) continue;
-        throw error;
-      }
+  async #load(file: string): Promise<FileToLay | undefined> {
+    const path = join(this.#root, file);
+    try {
+      const { mode } = await stat(path);
+      return fileToLay(await readFile(path), (mode & ownerExecutes) !== 0);
+    } catch (error) {
+      // git still lists a tracked file deleted from the checkout.
+      if (isMissing(error)) return undefined;
+      throw error;
     }
+  }
+
+  async read(file: string): Promise<FileToLay | undefined> {
+    return this.#paths.includes(file) ? this.#read(file) : undefined;
+  }
+
+  async toLay(laid: readonly Laid[]): Promise<FilesToLay> {
+    const files: FilesToLay = new Map();
+    for (const { path, to } of laid)
+      for (const file of this.under(path)) {
+        const read = await this.#read(file);
+        if (read !== undefined)
+          files.set(posix.join(to, file.slice(path.length)), read);
+      }
+    return files;
   }
 }

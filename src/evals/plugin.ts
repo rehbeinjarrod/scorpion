@@ -1,11 +1,8 @@
-import { chmod, mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import * as z from "zod";
-import { casesFolder, type EvalCase } from "./cases.ts";
-import { readStubCore } from "./cores.ts";
 import { type Finding, readJson, reasonOf } from "./files.ts";
-import { caseInputs, settingsPath, skillsFolder } from "./inputs.ts";
-import type { RepoFiles } from "./repo-files.ts";
+import { settingsPath } from "./inputs.ts";
 
 export const evalPluginFolder = "evals/plugin";
 
@@ -13,7 +10,7 @@ export const pluginCasesFolder = "evals";
 
 export const pluginResultsFolder = "results";
 
-async function clearKeepingResults(plugin: string): Promise<void> {
+export async function clearKeepingResults(plugin: string): Promise<void> {
   const keep: [string, string][] = [
     [plugin, pluginCasesFolder],
     [join(plugin, pluginCasesFolder), pluginResultsFolder],
@@ -46,7 +43,7 @@ const wikiHook = /\bscripts\/wiki\.ts hook\b/;
 
 export type EvalPluginHooks = { hooks: Record<string, MatcherGroup[]> };
 
-export function evalPluginHooks(settings: unknown): EvalPluginHooks {
+function evalPluginHooks(settings: unknown): EvalPluginHooks {
   const { hooks } = settingsHooks.parse(settings);
   const kept: Record<string, MatcherGroup[]> = {};
   for (const [event, groups] of Object.entries(hooks)) {
@@ -79,44 +76,6 @@ export async function readEvalPluginHooks(
       },
     };
   }
-}
-
-export async function writeEvalPlugin(
-  root: string,
-  hooks: EvalPluginHooks,
-  files: RepoFiles,
-  evalCase: EvalCase,
-): Promise<void> {
-  const inputs = caseInputs(evalCase);
-  const plugin = join(root, evalPluginFolder);
-  await clearKeepingResults(plugin);
-  await mkdir(join(plugin, ".claude-plugin"), { recursive: true });
-  await mkdir(join(plugin, "hooks"));
-  await writeFile(
-    join(plugin, ".claude-plugin", "plugin.json"),
-    `${JSON.stringify(pluginManifest, null, 2)}\n`,
-  );
-  await writeFile(
-    join(plugin, "hooks", "hooks.json"),
-    `${JSON.stringify(inputs.hooks ? hooks : { hooks: {} }, null, 2)}\n`,
-  );
-  if (inputs.everySkill) await files.copy(skillsFolder, join(plugin, "skills"));
-  else
-    for (const skill of inputs.skills)
-      await files.copy(
-        `${skillsFolder}/${skill}`,
-        join(plugin, "skills", skill),
-      );
-  for (const core of inputs.stubCores) {
-    const stub = await readStubCore(root, core);
-    await rm(join(plugin, "skills", core), { recursive: true, force: true });
-    await mkdir(join(plugin, "skills", core), { recursive: true });
-    await writeFile(join(plugin, "skills", core, "SKILL.md"), stub);
-  }
-  await files.copy(
-    evalCase.folder,
-    join(plugin, pluginCasesFolder, evalCase.folder.slice(casesFolder.length)),
-  );
 }
 
 export async function keepWritesToOwner(path: string): Promise<void> {

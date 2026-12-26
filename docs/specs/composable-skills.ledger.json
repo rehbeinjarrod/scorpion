@@ -34,14 +34,14 @@
       "deletion": "A case's hash no longer covering its own folder, its skill's folder and declared cores, its declared inputs, the tool closure or the pins, so a change to one of them leaves the case fresh",
       "mutation": [
         {
-          "file": "src/evals/hash.ts",
-          "text": "        await files.digest(evalCase.folder),\n",
-          "replacement": ""
+          "file": "src/evals/environment.ts",
+          "text": "      listed(environment.plugin),\n",
+          "replacement": "      listed(\n        new Map([...environment.plugin].filter(([path]) => !path.startsWith(`${pluginCasesFolder}/`))),\n      ),\n"
         },
         {
-          "file": "src/evals/hash.ts",
-          "text": "set.skills.map((skill) => files.digest(`${skillsFolder}/${skill}`))",
-          "replacement": "[]"
+          "file": "src/evals/environment.ts",
+          "text": "      listed(environment.plugin),\n",
+          "replacement": "      listed(\n        new Map([...environment.plugin].filter(([path]) => !path.startsWith(\"skills/\"))),\n      ),\n"
         },
         {
           "file": "src/evals/inputs.ts",
@@ -54,9 +54,9 @@
           "replacement": "...[...packageFiles].map("
         },
         {
-          "file": "src/evals/hash.ts",
-          "text": "        pins,\n        pluginManifest,",
-          "replacement": "        pluginManifest,"
+          "file": "src/evals/environment.ts",
+          "text": "      environment.pins,\n",
+          "replacement": ""
         }
       ],
       "evalCase": null
@@ -117,9 +117,9 @@
           "replacement": "const fixtureWiki = { from: \"evals/fixtures/wiki\", to: \"evals/fixtures/wiki\" };"
         },
         {
-          "file": "src/evals/plugin.ts",
-          "text": "JSON.stringify(inputs.hooks ? hooks : { hooks: {} }, null, 2)",
-          "replacement": "JSON.stringify({ hooks: {} }, null, 2)"
+          "file": "src/evals/environment.ts",
+          "text": "inputs.hooks ? pluginHooks : { hooks: {} }",
+          "replacement": "{ hooks: {} }"
         }
       ],
       "evalCase": null
@@ -135,15 +135,15 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "a case's hash changes with every file its scaffold lays, and no other file outside its own folder, skills and hooks"
+          "name": "for a plain, routing, trigger, hooks and fake gh case, a change to a file laid whole in its workspace or plugin makes it stale, and a change to any other doesn't"
         }
       ],
       "deletion": "`evals scaffold` laying a set other than the one the case's hash covers, such as leaving out its declared inputs",
       "mutation": [
         {
-          "file": "src/evals/workspace.ts",
-          "text": "workspaceFiles(caseInputs(evalCase), toolClosure)",
-          "replacement": "workspaceFiles({ ...caseInputs(evalCase), declared: [] }, toolClosure)"
+          "file": "src/evals/cli.ts",
+          "text": "buildEnvironment(read, sources.sources)",
+          "replacement": "buildEnvironment(\n    { ...read, inputs: [] },\n    sources.sources,\n  )"
         }
       ],
       "evalCase": null
@@ -189,8 +189,8 @@
       "deletion": "The workspace no longer getting the lockfile's production node_modules, or a package the specs CLI imports left out of them, so `npm run specs` fails there, or the lockfile no longer hashed, so a dependency change leaves cases fresh",
       "mutation": [
         {
-          "file": "src/evals/workspace.ts",
-          "text": "  await copyProductionPackages(root, lockfilePath, \"node_modules\", workspace);\n",
+          "file": "src/evals/environment.ts",
+          "text": "  await copyProductionPackages(\n    root,\n    environment.lockfile,\n    \"node_modules\",\n    workspace,\n  );\n",
           "replacement": ""
         },
         {
@@ -199,9 +199,9 @@
           "replacement": "\"node_modules/@babel/parser\": {\n      \"dev\": true,\n"
         },
         {
-          "file": "src/evals/inputs.ts",
-          "text": "const packageFiles = [\"package.json\", lockfilePath];",
-          "replacement": "const packageFiles = [\"package.json\"];"
+          "file": "src/evals/environment.ts",
+          "text": "      environment.lockfile.sha,\n      listed(environment.workspace),\n",
+          "replacement": "      listed(\n        new Map(\n          [...environment.workspace].filter(\n            ([path]) => path !== \"package-lock.json\",\n          ),\n        ),\n      ),\n"
         }
       ],
       "evalCase": null
@@ -213,15 +213,15 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to any skill's description also makes every trigger case stale"
+          "name": "a change to any skill's front matter also makes every trigger case stale, and one to another skill's body or other files leaves it fresh"
         }
       ],
       "deletion": "A trigger case no longer hashing every skill's description, so a reworded or new description leaves it fresh",
       "mutation": [
         {
-          "file": "src/evals/hash.ts",
-          "text": "        set.everySkill && descriptions,",
-          "replacement": "        false,"
+          "file": "src/evals/environment.ts",
+          "text": "  const others = inputs.stubsOtherSkills\n",
+          "replacement": "  const others = false\n"
         }
       ],
       "evalCase": null
@@ -340,9 +340,9 @@
           "replacement": "(routing ? stubCores : stubCores).add(core);"
         },
         {
-          "file": "src/evals/hash.ts",
-          "text": "set.stubCores.map((core) => readStubCore(root, core))",
-          "replacement": "set.stubCores.map((core) => files.digest(`${skillsFolder}/${core}`))"
+          "file": "src/evals/inputs.ts",
+          "text": "(routing ? stubCores : skills).add(core);",
+          "replacement": "skills.add(core);"
         }
       ],
       "evalCase": null
@@ -593,9 +593,9 @@
       "deletion": "Every case hashing the wiki's hooks, so a change to the hook's text makes cases that don't declare it stale",
       "mutation": [
         {
-          "file": "src/evals/hash.ts",
-          "text": "        set.hooks && pluginHooks,",
-          "replacement": "        pluginHooks,"
+          "file": "src/evals/environment.ts",
+          "text": "inputs.hooks ? pluginHooks : { hooks: {} }",
+          "replacement": "pluginHooks"
         }
       ],
       "evalCase": null
@@ -611,7 +611,7 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "lays only the stub of a core a routing case declares, even when it also gets every skill"
+          "name": "lays only the stub of a core a routing case declares, even when it also declares the skill whole"
         }
       ],
       "deletion": "The eval plugin giving a routing case the core in full, or a stub without the core's front matter or the `Reply \\`core called\\` and stop.` body",
@@ -622,9 +622,9 @@
           "replacement": "export const stubBody = \"\";"
         },
         {
-          "file": "src/evals/plugin.ts",
-          "text": "  for (const core of inputs.stubCores) {",
-          "replacement": "  for (const core of []) {"
+          "file": "src/evals/inputs.ts",
+          "text": "(routing ? stubCores : skills).add(core);",
+          "replacement": "skills.add(core);"
         }
       ],
       "evalCase": null
@@ -642,9 +642,9 @@
       "deletion": "A routing case hashing its declared core's whole folder, so a change to the core's body makes routing cases stale",
       "mutation": [
         {
-          "file": "src/evals/hash.ts",
-          "text": "set.stubCores.map((core) => readStubCore(root, core))",
-          "replacement": "set.stubCores.map((core) => files.digest(`${skillsFolder}/${core}`))"
+          "file": "src/evals/inputs.ts",
+          "text": "(routing ? stubCores : skills).add(core);",
+          "replacement": "skills.add(core);"
         }
       ],
       "evalCase": null

@@ -1,17 +1,11 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { basename, isAbsolute, join, normalize } from "node:path";
-import * as z from "zod";
-import { GitError } from "../git/run.ts";
 import {
   type FrontMatter,
   isMapping,
   readFrontMatter,
 } from "../markdown/front-matter.ts";
-import {
-  type EvalLedger,
-  evalLedger,
-  type Verdict,
-} from "../schemas/eval-ledger.ts";
+import type { EvalLedger, Verdict } from "../schemas/eval-ledger.ts";
 import {
   agreementPassMark,
   agreementVerdict,
@@ -22,45 +16,20 @@ import {
 } from "./agreement.ts";
 import { CaseFileError, canaryTag, type EvalCase, readCases } from "./cases.ts";
 import { type RepoSkill, readSkills } from "./cores.ts";
-import {
-  type Finding,
-  isMissing,
-  readIfPresent,
-  readJson,
-  reasonOf,
-} from "./files.ts";
+import { buildCases, type HashedCase } from "./environment.ts";
+import { type Finding, isMissing, readIfPresent, reasonOf } from "./files.ts";
 import { frontMatterMisreadByCli } from "./front-matter.ts";
-import { caseHashes, type HashedCase, type SharedInputs } from "./hash.ts";
 import {
   isRulesFile,
   routingTag,
   rulesFilesNamed,
   skillOfInput,
   skillsFolder,
-  toolClosure,
 } from "./inputs.ts";
-import {
-  type EvalPluginHooks,
-  pluginManifest,
-  readEvalPluginHooks,
-} from "./plugin.ts";
-import { RepoFiles } from "./repo-files.ts";
+import { pluginManifest } from "./plugin.ts";
+import type { RepoFiles } from "./repo-files.ts";
+import { ledgerPath, readSources, type Sources } from "./sources.ts";
 import { givesVerdict, verdictOf, verdictRunsRule } from "./verdict.ts";
-import { laidPaths } from "./workspace.ts";
-
-export const ledgerPath = "evals/ledger.json";
-
-export async function writeLedger(
-  root: string,
-  ledger: EvalLedger,
-): Promise<void> {
-  await writeFile(
-    join(root, ledgerPath),
-    `${JSON.stringify(ledger, null, 2)}\n`,
-  );
-}
-
-const cliPackage = "@anthropic-ai/claude-code";
 
 export type StaleCase = { case: string; hash: string };
 
@@ -71,56 +40,17 @@ export type EvalState =
       stale: StaleCase[];
       cases: HashedCase[];
       ledger: EvalLedger;
-      inputs: SharedInputs;
-      files: RepoFiles;
+      sources: Sources;
     }
   | { readable: false; findings: Finding[] };
 
 type Loaded =
-  | { ok: true; ledger: EvalLedger; cases: EvalCase[]; inputs: SharedInputs }
+  | { ok: true; ledger: EvalLedger; cases: EvalCase[]; sources: Sources }
   | { ok: false; findings: Finding[] };
 
-const cliPin = z.object({
-  devDependencies: z.object({ [cliPackage]: z.string() }),
-});
-
-function pinnedCli(data: unknown): string | undefined {
-  return cliPin.safeParse(data).data?.devDependencies[cliPackage];
-}
-
-async function load(root: string): Promise<Loaded> {
-  const findings: Finding[] = [];
-  const ledgerJson = await readJson(root, ledgerPath);
-  let ledger: EvalLedger | undefined;
-  if (!ledgerJson.ok) findings.push(ledgerJson.finding);
-  else {
-    const parsed = evalLedger.safeParse(ledgerJson.data);
-    if (parsed.success) ledger = parsed.data;
-    else
-      findings.push({
-        path: ledgerPath,
-        message: `breaks its schema: ${parsed.error.issues
-          .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
-          .join("; ")}`,
-      });
-  }
-  const packageJson = await readJson(root, "package.json");
-  const cliVersion = packageJson.ok ? pinnedCli(packageJson.data) : undefined;
-  if (cliVersion === undefined)
-    findings.push({
-      path: "package.json",
-      message: `pins no ${cliPackage} version`,
-    });
-  let pluginHooks: EvalPluginHooks = { hooks: {} };
-  const hooks = await readEvalPluginHooks(root);
-  if (hooks.ok) pluginHooks = hooks.hooks;
-  else findings.push(hooks.finding);
-  const closure = await toolClosure(root);
-  if (!closure.ok)
-    findings.push({
-      path: "scripts",
-      message: `can't be bundled to find the files the CLIs import: ${closure.reason}`,
-    });
+async function load(root: string, env: NodeJS.ProcessEnv): Promise<Loaded> {
+  const read = await readSources(root, env);
+  const findings = read.ok ? [] : read.findings;
   let cases: EvalCase[] = [];
   try {
     cases = await readCases(root);
@@ -128,24 +58,8 @@ async function load(root: string): Promise<Loaded> {
     if (!(error instanceof CaseFileError)) throw error;
     findings.push({ path: error.path, message: error.message });
   }
-  if (
-    ledger === undefined ||
-    cliVersion === undefined ||
-    !closure.ok ||
-    findings.length > 0
-  )
-    return { ok: false, findings };
-  const pins = {
-    model: ledger.model,
-    judgeModel: ledger.judgeModel,
-    cliVersion,
-  };
-  return {
-    ok: true,
-    ledger,
-    cases,
-    inputs: { pins, pluginHooks, toolClosure: closure.files },
-  };
+  if (!read.ok || findings.length > 0) return { ok: false, findings };
+  return { ok: true, ledger: read.ledger, cases, sources: read.sources };
 }
 
 const storyName = /^\d+[a-z]*$/;
@@ -495,24 +409,15 @@ export async function evalState(
   root: string,
   env: NodeJS.ProcessEnv,
 ): Promise<EvalState> {
-  const loaded = await load(root);
+  const loaded = await load(root, env);
   if (!loaded.ok) return { readable: false, findings: loaded.findings };
-  const { ledger, cases, inputs } = loaded;
-  let files: RepoFiles;
-  try {
-    files = await RepoFiles.list(root, env);
-  } catch (error) {
-    if (!(error instanceof GitError)) throw error;
-    return {
-      readable: false,
-      findings: [{ path: ".", message: error.message }],
-    };
-  }
-  const hashes = await caseHashes(root, cases, inputs, files);
+  const { ledger, cases, sources } = loaded;
+  const { files } = sources;
+  const built = await buildCases(cases, sources);
   const { skills, callers } = await readSkills(root);
   const findings: Finding[] = [];
   const stale: StaleCase[] = [];
-  for (const { evalCase, hash } of hashes) {
+  for (const { evalCase, environment, hash } of built) {
     const path = evalCase.folder;
     if (!Object.hasOwn(ledger.cases, path))
       findings.push({ path, message: `has no entry in ${ledgerPath}` });
@@ -520,10 +425,7 @@ export async function evalState(
     const graders = await readGraders(root, evalCase);
     findings.push(...graderFindings(graders));
     findings.push(
-      ...laidFileFindings(
-        graders,
-        laidPaths(files, evalCase, inputs.toolClosure),
-      ),
+      ...laidFileFindings(graders, [...environment.workspace.keys()]),
     );
     findings.push(...routingFindings(evalCase, graders, callers));
     findings.push(...declarationFindings(evalCase, files));
@@ -546,9 +448,8 @@ export async function evalState(
     readable: true,
     findings,
     stale,
-    cases: hashes,
+    cases: built,
     ledger,
-    inputs,
-    files,
+    sources,
   };
 }

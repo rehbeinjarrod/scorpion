@@ -3,6 +3,7 @@ import { basename, join } from "node:path";
 import { build } from "esbuild";
 import type { EvalCase } from "./cases.ts";
 import { reasonOf } from "./files.ts";
+import type { Laid } from "./repo-files.ts";
 
 export const skillsFolder = ".claude/skills";
 
@@ -57,14 +58,12 @@ export async function toolClosure(root: string): Promise<ToolClosure> {
   }
 }
 
-export type Laid = { path: string; to: string };
-
 export type CaseInputs = {
   declared: Laid[];
   skills: string[];
   stubCores: string[];
   hooks: boolean;
-  everySkill: boolean;
+  stubsOtherSkills: boolean;
 };
 
 function isUnder(path: string, folder: string): boolean {
@@ -106,16 +105,20 @@ export function caseInputs(evalCase: EvalCase): CaseInputs {
     skills: [...skills],
     stubCores: [...stubCores],
     hooks,
-    everySkill: evalCase.tags.includes(triggerTag),
+    stubsOtherSkills: evalCase.tags.includes(triggerTag),
   };
 }
 
+export const overlayFolder = "workspace";
+
 export function workspaceFiles(
+  evalCase: EvalCase,
   inputs: CaseInputs,
   closure: readonly string[],
 ): Laid[] {
   return [
     ...[...packageFiles, ...closure].map((path) => ({ path, to: path })),
     ...inputs.declared,
+    { path: `${evalCase.folder}/${overlayFolder}`, to: "." },
   ];
 }

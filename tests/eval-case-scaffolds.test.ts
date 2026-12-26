@@ -54,6 +54,7 @@ async function makeFakeGhRepo(): Promise<string> {
     "package-lock.json",
     "scripts",
     "src",
+    "evals/ledger.json",
     "evals/fixtures/gh",
   ])
     for (const file of git(repoRoot, "ls-files", "-z", "--", path)

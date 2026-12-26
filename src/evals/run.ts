@@ -31,20 +31,18 @@ import {
   scoreRuns,
 } from "./agreement.ts";
 import { canaryTag, casesFolder, type EvalCase } from "./cases.ts";
-import { evalState, writeLedger } from "./check.ts";
+import { evalState } from "./check.ts";
+import { type HashedCase, layPlugin } from "./environment.ts";
 import { reasonOf } from "./files.ts";
-import type { HashedCase } from "./hash.ts";
 import { triggerTag } from "./inputs.ts";
-import { type EvalsOutput, refuse } from "./output.ts";
+import { type EvalsOutput, refuse, refuseFor } from "./output.ts";
 import {
-  type EvalPluginHooks,
   evalPluginFolder,
   keepWritesToOwner,
   pluginCasesFolder,
   pluginResultsFolder,
-  writeEvalPlugin,
 } from "./plugin.ts";
-import type { RepoFiles } from "./repo-files.ts";
+import { writeLedger } from "./sources.ts";
 import {
   extraRuns,
   givesVerdict,
@@ -315,13 +313,12 @@ function grants(evalCase: EvalCase): string[] {
 
 async function runCase(
   root: string,
-  evalCase: EvalCase,
+  { evalCase, environment }: HashedCase,
   ledger: EvalLedger,
   options: RunOptions,
   runs: number | undefined,
   maxCostUsd: number,
   env: NodeJS.ProcessEnv,
-  plugin: { hooks: EvalPluginHooks; files: RepoFiles },
 ): Promise<Outcome> {
   const target = join(
     root,
@@ -354,7 +351,7 @@ async function runCase(
   ];
   let ran: { outcome: Outcome; stderr: string };
   try {
-    await writeEvalPlugin(root, plugin.hooks, plugin.files, evalCase);
+    await layPlugin(environment, root);
     await keepWritesToOwner(join(root, evalPluginFolder));
     ran = await withTempFolder(
       env,
@@ -483,10 +480,8 @@ export async function runCases(
 ): Promise<EvalsOutput> {
   const state = await evalState(root, env);
   if (!state.readable || state.findings.length > 0)
-    return refuse(
-      state.findings.map((f) => `${f.path}: ${f.message}`).join("\n"),
-    );
-  const { ledger, cases, inputs, files } = state;
+    return refuseFor(state.findings);
+  const { ledger, cases, sources } = state;
   const stale = new Set(state.stale.map((c) => c.case));
   const canaries = cases.filter((c) => c.evalCase.tags.includes(canaryTag));
   if (canaries.length === 0)
@@ -528,22 +523,11 @@ export async function runCases(
       `no ${tokenVariable} in the environment or in ~/${tokenFile}: set it, or add a line ${tokenVariable}=<token> to the file`,
     );
   await rm(join(root, evalPluginFolder), { recursive: true, force: true });
-  const plugin = { hooks: inputs.pluginHooks, files };
   const evaluate = (
     hashed: HashedCase,
     runs: number | undefined,
     maxCostUsd: number,
-  ) =>
-    runCase(
-      root,
-      hashed.evalCase,
-      ledger,
-      options,
-      runs,
-      maxCostUsd,
-      claudeEnv,
-      plugin,
-    );
+  ) => runCase(root, hashed, ledger, options, runs, maxCostUsd, claudeEnv);
   const evaluateCase = async (
     hashed: HashedCase,
   ): Promise<Counted | Failed> => {
@@ -576,7 +560,7 @@ export async function runCases(
     hash: hashed.hash,
     model: ledger.model,
     judgeModel: ledger.judgeModel,
-    cliVersion: inputs.pins.cliVersion,
+    cliVersion: sources.pins.cliVersion,
     runs: outcome.runs,
     passes: outcome.passes,
     verdict: verdictFor(outcome, agreement),
