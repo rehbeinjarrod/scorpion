@@ -16,8 +16,8 @@ async function writeFiles(cwd: string, files: Record<string, string>) {
 
 type Row = Record<string, unknown>;
 
-const breakAdd = { file: "src/add.js", text: "a + b", replacement: "a - b" };
-const missed = { file: "src/add.js", text: "unused", replacement: "unread" };
+const breakAdd = { file: "src/add.ts", text: "a + b", replacement: "a - b" };
+const missed = { file: "src/add.ts", text: "unused", replacement: "unread" };
 
 function pinnedRow(story: number, overrides: Row = {}): Row {
   return {
@@ -56,11 +56,11 @@ const unlanded = "docs/specs/unlanded.ledger.json";
 
 const base = {
   "package.json": '{ "type": "module" }\n',
-  "src/add.js":
+  "src/add.ts":
     "export const add = (a, b) => a + b;\nexport const unused = 0;\n",
   "tests/add.test.js": `import assert from "node:assert/strict";
 import { test } from "node:test";
-import { add } from "../src/add.js";
+import { add } from "../src/add.ts";
 test("adds", () => assert.equal(add(1, 2), 3));
 `,
   "docs/specs/alpha.md": "spec\n",
@@ -223,7 +223,7 @@ describe("specs pinned --base: the rows it lists", () => {
 });
 
 const addTests = base["tests/add.test.js"];
-const addSource = base["src/add.js"];
+const addSource = base["src/add.ts"];
 const unparseable = "const = ;\n";
 
 const everyPinnedRow = (...causes: string[]) => [
@@ -304,7 +304,7 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
 
   test("lists a row when a mutation's text goes missing, becomes repeated, or loses its file", async () => {
     const cwd = await makeBranch();
-    const source = join(cwd, "src/add.js");
+    const source = join(cwd, "src/add.ts");
     for (const change of [
       () => writeFile(source, addSource.replace("a + b", "b + a")),
       () =>
@@ -324,7 +324,7 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
     const stale = { mutation: [breakAdd, { ...missed, text: "nowhere" }] };
     const cwd = await makeBranch({ [beta]: ledger(pinnedRow(1, stale)) });
     await writeFiles(cwd, {
-      "src/add.js": addSource.replace("unused = 0", "unused = 1"),
+      "src/add.ts": addSource.replace("unused = 0", "unused = 1"),
     });
     const result = await pinnedBaseWithoutClone(cwd);
     assert.equal(result.exitCode, 0, result.stderr);
@@ -379,17 +379,21 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
     ]);
   });
 
-  test("lists a row whose mutation is of a code file that can't be parsed, and leaves alone one of any other file", async () => {
+  test("lists a row whose mutation is of a TypeScript file that can't be parsed, and leaves alone one of any other file", async () => {
     const readme = { file: "README.md", text: "Adds", replacement: "Takes" };
     const typed = { file: "src/typed.ts", text: "sum", replacement: "total" };
     const data = { file: "data.json", text: "sum", replacement: "total" };
-    const module = { ...typed, file: "src/typed.mjs" };
+    const module = { ...typed, file: "src/typed.mts" };
+    const script = { ...typed, file: "src/plain.js" };
     const cwd = await makeBranch({
       "README.md": "Adds = ;\n",
       "data.json": '{ "sum": 0 }\n',
       "src/typed.ts": "export const sum = 0;\n",
-      "src/typed.mjs": "export const sum = 0;\n",
-      [alpha]: ledger(pinnedRow(1, { mutation: [breakAdd, readme, data] })),
+      "src/typed.mts": "export const sum = 0;\n",
+      "src/plain.js": "export const sum = 0;\n",
+      [alpha]: ledger(
+        pinnedRow(1, { mutation: [breakAdd, readme, data, script] }),
+      ),
       [beta]: ledger(
         pinnedRow(1, { mutation: [breakAdd, typed] }),
         pinnedRow(2, { mutation: [breakAdd, module] }),
@@ -398,7 +402,8 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
     await writeFiles(cwd, {
       "README.md": "Adds = ;\n\n# More\n",
       "src/typed.ts": `export const sum = 0;\n${unparseable}`,
-      "src/typed.mjs": `export const sum = 0;\n${unparseable}`,
+      "src/typed.mts": `export const sum = 0;\n${unparseable}`,
+      "src/plain.js": `export const sum = 0;\n${unparseable}`,
     });
     const { json } = await pinnedBase(cwd);
     assert.deepEqual(json.judge, [
@@ -408,8 +413,8 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
   });
 
   test("lists a row whose mutated file couldn't be parsed at the merge base, and can now", async () => {
-    const cwd = await makeBranch({ "src/add.js": addSource + unparseable });
-    await writeFiles(cwd, { "src/add.js": addSource });
+    const cwd = await makeBranch({ "src/add.ts": addSource + unparseable });
+    await writeFiles(cwd, { "src/add.ts": addSource });
     assert.deepEqual(
       (await pinnedBase(cwd)).json.judge,
       everyPinnedRow("file-unparsed"),
@@ -428,7 +433,7 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
       [beta]: ledger(doneRow(1)),
     });
     await writeFiles(cwd, {
-      "src/add.js": "export const nothing = 0;\n",
+      "src/add.ts": "export const nothing = 0;\n",
       "tests/add.test.js": addTests.replace("1, 2", "2, 1"),
       "tests/other.test.js": unparseable,
       [alpha]: ledger({ ...row, deletion: "Adding halts" }, doneRow(3)),
@@ -450,7 +455,7 @@ describe("specs pinned --base: the causes a row's pin gives", () => {
 
 const sharedTests = `import assert from "node:assert/strict";
 import { beforeEach, describe, test } from "node:test";
-import { add } from "../src/add.js";
+import { add } from "../src/add.ts";
 import { other } from "./other.js";
 const three = 3;
 const lone = 0;
@@ -563,7 +568,7 @@ describe("specs pinned --base: the code a row's test shares", () => {
 
   test("settles a row whose test reaches changed code by each kind of declaration", async () => {
     const kinds = `import { test } from "node:test";
-import { add } from "../src/add.js";
+import { add } from "../src/add.ts";
 const { a, key: [b, ...c], ...d } = { a: 1, key: [2, 3], z: 4 };
 const [e = 5] = [];
 let f = 6, g = 7;
@@ -617,7 +622,7 @@ test("idle", () => { if (add(1, 2) !== 3) throw new Error(); });
 
   test("leaves a row alone when the changed code only shares a name with a property or an import's original name", async () => {
     const source = `import { test } from "node:test";
-import { add, unused as spare } from "../src/add.js";
+import { add, unused as spare } from "../src/add.ts";
 const key = 1;
 const unused = 2;
 const box = { key: 3 };
@@ -649,7 +654,7 @@ test("adds", () => { if (add(1, 2) !== box.key + spare) throw new Error(); });
   test("leaves a row alone when the changed declaration only mentions a name its test uses", async () => {
     const file = "tests/mentions.test.ts";
     const source = `import { test } from "node:test";
-import { add } from "../src/add.js";
+import { add } from "../src/add.ts";
 const key = 1;
 const fallback = 2;
 type Shape = { key?: number };
@@ -678,7 +683,7 @@ test("adds", () => {
     test(`settles only the rows whose test is inside a changed block: ${block}`, async () => {
       const inner = block === "an outer test" ? "await t.test" : "test";
       const source = `import { describe, suite, test } from "node:test";
-import { add } from "../src/add.js";
+import { add } from "../src/add.ts";
 const check = (sum) => { if (add(1, 2) !== sum) throw new Error(); };
 test("adds", () => check(3));
 ${open}
@@ -827,7 +832,8 @@ ${open}
 });
 
 const aroundBase = {
-  "src/add.js": `// Sums
+  "src/bundle.mjs": "export const sum = () => {\n  const noted = 0;\n};\n",
+  "src/add.ts": `// Sums
 export const add = (a, b) => {
   const noted = 0;
   return a + b;
@@ -885,7 +891,7 @@ async function changeFile(
 
 describe("specs pinned --base: what surrounds a row's mutation", () => {
   test("leaves a row to judge when the statement around its mutation's text changed, though its proof passes", async () => {
-    const cwd = await changeFile("src/add.js", {}, "noted = 0", "noted = 1");
+    const cwd = await changeFile("src/add.ts", {}, "noted = 0", "noted = 1");
     const result = await pinnedBase(cwd);
     assert.deepEqual(result.json, {
       ...nothing,
@@ -897,14 +903,14 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
   for (const [change, file, text, from, to] of [
     [
       "the second of two statements it overlaps",
-      "src/add.js",
+      "src/add.ts",
       "};\nexport const unused",
       "unused = 0",
       "unused = 1",
     ],
     [
       "the first of two statements it overlaps",
-      "src/add.js",
+      "src/add.ts",
       "};\nexport const unused",
       "noted = 0",
       "noted = 1",
@@ -955,24 +961,24 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
   }
 
   for (const [change, file, text, from, to] of [
-    ["another statement", "src/add.js", "a + b", "unused = 0", "unused = 1"],
+    ["another statement", "src/add.ts", "a + b", "unused = 0", "unused = 1"],
     [
       "a comment between statements",
-      "src/add.js",
+      "src/add.ts",
       "a + b",
       "// Sums",
       "// Adds",
     ],
     [
       "a statement its text only touches the edge of",
-      "src/add.js",
+      "src/add.ts",
       "\nexport const unused = 0;",
       "noted = 0",
       "noted = 1",
     ],
     [
       "the statement's place in the file",
-      "src/add.js",
+      "src/add.ts",
       "a + b",
       "// Sums\n",
       "export const first = 0;\n",
@@ -1012,6 +1018,13 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
       "None.\n",
       "None.\n\n## More\n",
     ],
+    [
+      "the rest of its statement in a JavaScript file",
+      "src/bundle.mjs",
+      "export const sum",
+      "noted = 0",
+      "noted = 1",
+    ],
     ["the rest of a JSON file", "data.json", '"adds"', "0", "1"],
     ["the rest of a YAML file", "data.yaml", "adds: true", "0", "1"],
   ] as const) {
@@ -1027,7 +1040,7 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
     ["data.json", '"adds"', '"adds"', '"sums"'],
     ["data.yaml", "adds: true", "limit", "adds: true\nlimit"],
     ["README.md", "It adds two numbers.", "adds two", "sums two"],
-    ["src/add.js", "a + b", "a + b", "b + a"],
+    ["src/add.ts", "a + b", "a + b", "b + a"],
   ] as const) {
     test(`lists only the text cause when a mutation's text in ${file} goes missing or becomes repeated`, async () => {
       const cwd = await changeFile(file, mutationOf(file, text), from, to);
@@ -1051,7 +1064,7 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
   });
 
   test("lists the surroundings cause beside a row's other causes", async () => {
-    const cwd = await changeFile("src/add.js", {}, "noted = 0", "noted = 1");
+    const cwd = await changeFile("src/add.ts", {}, "noted = 0", "noted = 1");
     await writeFiles(cwd, {
       "tests/add.test.js": addTests.replace("add(1, 2), 3", "add(1, 3), 4"),
       [alpha]: ledger(pinnedRow(1, { deletion: "Adding halts" })),
@@ -1081,7 +1094,7 @@ describe("specs pinned --base: what it proves", () => {
           file: alpha,
           property: "rows.1.mutation.1",
           message:
-            "Story 2 has a mutation of src/add.js that none of its named tests catches",
+            "Story 2 has a mutation of src/add.ts that none of its named tests catches",
         },
       ],
       settled: [],

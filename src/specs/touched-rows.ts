@@ -115,8 +115,8 @@ function testsNamed(name: string, tests: TestCall[]) {
   };
 }
 
-function isCode(file: string): boolean {
-  return /\.[cm]?[jt]s$/.test(file);
+function isTypeScript(file: string): boolean {
+  return /\.[cm]?ts$/.test(file);
 }
 
 type RepoVersion = {
@@ -139,7 +139,7 @@ function repoVersion(read: (file: string) => Promise<string>): RepoVersion {
     return code === "unparsed" ? code : code.tests;
   };
   const extentsIn = oncePerFile(async (file) => {
-    if (isCode(file)) {
+    if (isTypeScript(file)) {
       const code = await codeIn(file);
       return code === "unparsed" ? code : code.statements;
     }
