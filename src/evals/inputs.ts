@@ -70,7 +70,7 @@ export function caseInputs(evalCase: EvalCase): CaseInputs {
   for (const core of evalCase.cores) (routing ? stubCores : skills).add(core);
   return {
     declared,
-    skills: [...skills],
+    skills: [...skills].filter((skill) => !stubCores.has(skill)),
     stubCores: [...stubCores],
     hooks,
     stubsOtherSkills: evalCase.tags.includes(triggerTag),

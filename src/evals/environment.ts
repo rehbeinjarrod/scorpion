@@ -8,7 +8,7 @@ import {
   type EvalCase,
   readCase,
 } from "./cases.ts";
-import { packageJsonFor } from "./clis.ts";
+import { type Cli, hooksCli, namesScript, packageJsonFor } from "./clis.ts";
 import { stubSkill } from "./cores.ts";
 import { withoutCoverageTags } from "./coverage-tags.ts";
 import type { Finding } from "./files.ts";
@@ -29,6 +29,7 @@ import {
 import {
   type FilesToLay,
   fileToLay,
+  type Laid,
   type RepoFiles,
   sha256,
 } from "./repo-files.ts";
@@ -62,6 +63,30 @@ function stubbedSkills(inputs: CaseInputs, files: RepoFiles): Set<string> {
   return new Set([...inputs.stubCores, ...others]);
 }
 
+function wholeSkills({ skills }: CaseInputs): Laid[] {
+  return skills.map((skill) => ({
+    path: `${skillsFolder}/${skill}`,
+    to: `skills/${skill}`,
+  }));
+}
+
+async function clisFor(
+  { prompts }: EvalCase,
+  inputs: CaseInputs,
+  { files, bundledClis }: Sources,
+): Promise<Cli[]> {
+  const skillFiles = await files.toLay(wholeSkills(inputs));
+  const texts = [
+    ...prompts,
+    ...[...skillFiles.values()].map(({ content }) => content.toString()),
+  ];
+  return bundledClis.filter(
+    ({ script }) =>
+      (inputs.hooks && script === hooksCli) ||
+      texts.some((text) => namesScript(text, script)),
+  );
+}
+
 async function pluginOf(
   evalCase: EvalCase,
   inputs: CaseInputs,
@@ -70,12 +95,7 @@ async function pluginOf(
   const stubbed = stubbedSkills(inputs, files);
   const caseTo = `${pluginCasesFolder}${evalCase.folder.slice(casesFolder.length)}`;
   const plugin = await files.toLay([
-    ...inputs.skills
-      .filter((skill) => !stubbed.has(skill))
-      .map((skill) => ({
-        path: `${skillsFolder}/${skill}`,
-        to: `skills/${skill}`,
-      })),
+    ...wholeSkills(inputs),
     { path: evalCase.folder, to: caseTo },
   ]);
   for (const name of caseFileNames) {
@@ -107,12 +127,13 @@ async function pluginOf(
 async function workspaceOf(
   evalCase: EvalCase,
   inputs: CaseInputs,
-  { files, bundledClis }: Sources,
+  sources: Sources,
 ): Promise<FilesToLay> {
+  const clis = await clisFor(evalCase, inputs, sources);
   const workspace: FilesToLay = new Map([
-    ["package.json", packageJsonFor(bundledClis)],
-    ...bundledClis.flatMap((cli) => [...cli.files]),
-    ...(await files.toLay(workspaceFiles(evalCase, inputs))),
+    ["package.json", packageJsonFor(clis)],
+    ...clis.flatMap((cli) => [...cli.files]),
+    ...(await sources.files.toLay(workspaceFiles(evalCase, inputs))),
   ]);
   if (laysFakeGh(inputs))
     workspace.set(`${fakeGh.to}/.gitignore`, fileToLay("*\n"));
