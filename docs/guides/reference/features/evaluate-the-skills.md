@@ -76,6 +76,10 @@ tests:
   - file: tests/evals.test.ts
     name: "a file's executable bit, which a workspace keeps, is part of the case's environment, and its other permissions aren't"
   - file: tests/evals.test.ts
+    name: "a change to the lockfile makes a case stale even when the case lays a lockfile of its own, since it still decides the packages laid"
+  - file: tests/evals.test.ts
+    name: "exits 2, naming the lockfile, when it is missing"
+  - file: tests/evals.test.ts
     name: "holds a trigger case's own skill and its declared cores and skills whole, and every other skill as a stub with its real front matter"
   - file: tests/evals.test.ts
     name: "says in its help what a case environment holds, and that the runner's own code is left out, so a runner change that matters needs a full run by hand"
@@ -271,7 +275,7 @@ A record of how each eval case last scored, and which cases a change needs run a
 
 A case declares what it reads beyond its own skill in its `case.yaml`: `inputs:`, a list of repo paths, files or folders, such as a rules file, a template, `evals/fixtures/wiki` or another skill's folder, and `cores:`, the names of the core skills it calls. A `prompt.md`'s front matter declares neither.
 
-Each case has one **case environment**: everything that can change its result, built in one place. The case's hash is its digest, and its workspace and eval plugin are written from it, so what is hashed is what is laid. It holds:
+Each case has one **case environment**: everything that can change its result, built in one place. The case's hash is its digest, and its workspace and eval plugin are written from one too, so what is hashed is what is laid. In a run, the case's `scaffold_script` builds the environment again to lay the workspace, so don't edit what a case uses while it waits or runs. It holds:
 
 - **The pins**: the model, the judge model and the `claude` CLI version, so changing one makes every case stale.
 - **The workspace**: `package.json`, the lockfile (which stands for the production packages in `node_modules`), every file `scripts/wiki.ts` and `scripts/specs.ts` import, read from esbuild's metafile, the case's declared inputs, and the case's own `workspace/` files. A change to either CLI reruns every case, and no list goes out of date.
@@ -315,7 +319,7 @@ The model can't start a skill that sets `disable-model-invocation: true`, such a
 
 ## What you should see
 
-- **From `stale`**: JSON `stale`, each with its `case` and `hash`, and exit 0. It exits 2, saying why, when the ledger or the inputs can't be read, or the CLIs can't be bundled.
+- **From `stale`**: JSON `stale`, each with its `case` and `hash`, and exit 0. It exits 2, saying why, when the ledger can't be read or an environment can't be built, as when the CLIs can't be bundled.
 - **From `rehash`**: JSON `moved`, the cases whose hash it moved, and exit 0. It exits 2, naming them, while any case is stale under the previous hash function, and changes nothing.
 - **From `scaffold`**: nothing printed, and exit 0. It exits 2, saying why, on a missing case, a workspace that isn't an empty folder, or when the case's environment can't be built, as when the ledger can't be read or git fails.
 - **From `fake-gh`**: nothing printed, and exit 0. It exits 2, saying why and changing nothing, on a workspace with no `bin/gh`, no `main`, or already an `origin`, so it never runs twice; and exits 2, saying why, when git fails.

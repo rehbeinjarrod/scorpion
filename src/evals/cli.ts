@@ -80,8 +80,9 @@ So an edit to a skill's body leaves fresh the cases that only stub it, and an
 edit to its front matter, such as its description, makes them stale.
 
 A case's hash is the digest of its case environment, and its workspace and
-eval plugin are written from the same environment, so what is hashed is what is
-laid. Only files git sees count: tracked ones, and untracked ones not ignored.
+eval plugin are written from one too, so what is hashed is what is laid. In a
+run, the case's scaffold_script builds the environment again to lay the
+workspace, so don't edit what a case uses while it waits or runs. Only files git sees count: tracked ones, and untracked ones not ignored.
 A case is stale when its entry in ${ledgerPath} records another hash, or
 no result.
 
@@ -123,7 +124,7 @@ Commands:
           other entry with an agreement fails. Lists stale cases without failing. Prints JSON findings and stale cases, and
           exits 1 when there are any findings. A step of check.
   stale   List the stale cases, each with its current hash, as JSON. Exits
-          0; exits 2 when the inputs can't be read, saying why.
+          0; exits 2 when an environment can't be built, saying why.
   rehash  Move every case's recorded hash from the previous hash function
           to the current one, so that a change to what a case hashes
           starts no run. Refuses, naming them, and changes nothing while
@@ -131,7 +132,7 @@ Commands:
           else and runs no case. Prints JSON moved, the cases it moved.
           Run it by hand, on the PR that changes the hash function, never
           in CI; that PR then deletes the previous function. Exits 2,
-          saying why, when it refuses or the inputs can't be read.
+          saying why, when it refuses or an environment can't be built.
   scaffold <case> <workspace>
           Lay the workspace of a case's environment. <case> is a folder
           ${casesFolder}/<skill>/<case> holding a case.yaml or a prompt.md,

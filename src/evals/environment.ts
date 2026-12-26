@@ -10,7 +10,6 @@ import {
   caseInputs,
   fakeGh,
   laysFakeGh,
-  lockfilePath,
   skillsFolder,
   workspaceFiles,
 } from "./inputs.ts";
@@ -31,7 +30,7 @@ import type { Pins, Sources } from "./sources.ts";
 
 export type CaseEnvironment = {
   pins: Pins;
-  lockfile: FileToLay | undefined;
+  lockfile: FileToLay;
   workspace: FilesToLay;
   plugin: FilesToLay;
 };
@@ -57,7 +56,7 @@ function skillsOf(files: RepoFiles): string[] {
 }
 
 function stubbedSkills(inputs: CaseInputs, files: RepoFiles): Set<string> {
-  const others = inputs.everySkill
+  const others = inputs.stubsOtherSkills
     ? skillsOf(files).filter((skill) => !inputs.skills.includes(skill))
     : [];
   return new Set([...inputs.stubCores, ...others]);
@@ -116,7 +115,7 @@ export async function buildEnvironment(
   const inputs = caseInputs(evalCase);
   return {
     pins: sources.pins,
-    lockfile: await sources.files.read(lockfilePath),
+    lockfile: sources.lockfile,
     workspace: await workspaceOf(evalCase, inputs, sources),
     plugin: await pluginOf(evalCase, inputs, sources),
   };
@@ -131,7 +130,7 @@ function digestOf(environment: CaseEnvironment): string {
   return sha256(
     JSON.stringify([
       environment.pins,
-      environment.lockfile?.sha,
+      environment.lockfile.sha,
       listed(environment.workspace),
       listed(environment.plugin),
     ]),
@@ -196,13 +195,12 @@ export async function layWorkspace(
   workspace: string,
 ): Promise<void> {
   await markWorkspace(workspace);
-  if (environment.lockfile !== undefined)
-    await copyProductionPackages(
-      root,
-      environment.lockfile,
-      "node_modules",
-      workspace,
-    );
+  await copyProductionPackages(
+    root,
+    environment.lockfile,
+    "node_modules",
+    workspace,
+  );
   await writeFiles(environment.workspace, workspace);
 }
 

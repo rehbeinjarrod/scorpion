@@ -467,6 +467,30 @@ describe("evals stale", () => {
     );
   });
 
+  test("a change to the lockfile makes a case stale even when the case lays a lockfile of its own, since it still decides the packages laid", async () => {
+    const root = await makeRepo({
+      [`${answer}/workspace/package-lock.json`]: "{}\n",
+    });
+    const before = await hashOf(root, answer);
+    await edit(root, "package-lock.json", "2.9.1", "2.9.2");
+    assert.notEqual(await hashOf(root, answer), before);
+  });
+
+  test("exits 2, naming the lockfile, when it is missing", async () => {
+    const root = await makeRepo({ "package-lock.json": null });
+    const workspace = await makeTempFolder("eval-workspace");
+    for (const args of [["stale"], ["scaffold", answer, workspace]])
+      assert.deepEqual(
+        await runEvals({ args, repoRoot: root, childEnv: env }),
+        {
+          exitCode: 2,
+          stdout: "",
+          stderr: "package-lock.json: is missing\n",
+        },
+      );
+    assert.deepEqual(await readTree(workspace), {});
+  });
+
   test("a change to the pinned model, judge model or CLI version makes every case stale", async () => {
     for (const pins of [
       { model: "claude-opus-5-5" },

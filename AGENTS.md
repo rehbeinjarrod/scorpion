@@ -50,7 +50,7 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 | `npm run mutate -- --base <ref>` or `--all` | Lists the mutants no test kills in `src/` outside `src/schemas/`; run it with a base as below, and the weekly workflow runs it with `--all` |
 | `npm run docs -- check` | Checks the links, file names and front matter of the Markdown files git tracks |
 | `npm run evals -- check` | Fails on a missing or orphan ledger entry, a bad tag or grader, or a declared input or core naming nothing; lists stale cases |
-| `npm run evals -- stale` | Lists the eval cases whose inputs changed since their recorded result |
+| `npm run evals -- stale` | Lists the eval cases whose case environment changed since their recorded result |
 | `npm run evals -- rehash` | Moves each eval case fresh under the previous hash function to its new hash; by hand, on the PR changing the hash, never in CI |
 | `npm run evals -- scaffold <case> <workspace>` | Lays an eval case's workspace: the files the CLIs import, its declared inputs and its own files |
 | `npm run evals -- fake-gh <workspace>` | Adds a bare `origin` and puts the fake `gh` on `PATH` through `$HOME/.bashrc`; only a case's scaffold script runs it |

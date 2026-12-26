@@ -63,7 +63,7 @@ export type CaseInputs = {
   skills: string[];
   stubCores: string[];
   hooks: boolean;
-  everySkill: boolean;
+  stubsOtherSkills: boolean;
 };
 
 function isUnder(path: string, folder: string): boolean {
@@ -105,7 +105,7 @@ export function caseInputs(evalCase: EvalCase): CaseInputs {
     skills: [...skills],
     stubCores: [...stubCores],
     hooks,
-    everySkill: evalCase.tags.includes(triggerTag),
+    stubsOtherSkills: evalCase.tags.includes(triggerTag),
   };
 }
 
