@@ -24,14 +24,14 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to package.json, the lockfile, or a file either CLI imports makes every case stale"
+          "name": "a change to what either CLI does, to the test reporter laid beside it, or to a package it bundles makes every case stale"
         },
         {
           "file": "tests/evals.test.ts",
           "name": "a change to the pinned model, judge model or CLI version makes every case stale"
         }
       ],
-      "deletion": "A case's hash no longer covering its own folder, its skill's folder and declared cores, its declared inputs, the tool closure or the pins, so a change to one of them leaves the case fresh",
+      "deletion": "A case's hash no longer covering its own folder, its skill's folder and declared cores, its declared inputs, the CLIs' bundles or the pins, so a change to one of them leaves the case fresh",
       "mutation": [
         {
           "file": "src/evals/environment.ts",
@@ -49,9 +49,9 @@
           "replacement": ""
         },
         {
-          "file": "src/evals/inputs.ts",
-          "text": "...[...packageFiles, ...closure].map(",
-          "replacement": "...[...packageFiles].map("
+          "file": "src/evals/environment.ts",
+          "text": "    ...bundledClis.flatMap((cli) => [...cli.files]),\n",
+          "replacement": ""
         },
         {
           "file": "src/evals/environment.ts",
@@ -68,15 +68,15 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to package.json, the lockfile, or a file either CLI imports makes every case stale"
+          "name": "a change to what either CLI does, to the test reporter laid beside it, or to a package it bundles makes every case stale"
         }
       ],
-      "deletion": "The tool closure no longer computed from esbuild's input files for scripts/wiki.ts and scripts/specs.ts, so a change to a file a CLI imports leaves every case fresh",
+      "deletion": "What a CLI's laid file holds no longer worked out by esbuild from the imports of scripts/wiki.ts and scripts/specs.ts, so a change to a file a CLI imports leaves every case fresh",
       "mutation": [
         {
-          "file": "src/evals/inputs.ts",
-          "text": "entryPoints: toolEntries.filter((entry) => existsSync(join(root, entry))),",
-          "replacement": "entryPoints: [],"
+          "file": "src/evals/bundle.ts",
+          "text": "    bundle: true,\n",
+          "replacement": "    bundle: false,\n"
         }
       ],
       "evalCase": null
@@ -96,7 +96,7 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "lays exactly a case's set: the package files, the files the CLIs import and its declared inputs, the fixture wiki as docs/research"
+          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
         }
       ],
       "deletion": "A case's `inputs:` no longer bringing in what it declares: another skill into its eval plugin, a file or the fixture wiki (laid as docs/research) into its hash and workspace, or .claude/settings.json's wiki hooks into its eval plugin",
@@ -131,7 +131,7 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "lays exactly a case's set: the package files, the files the CLIs import and its declared inputs, the fixture wiki as docs/research"
+          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
         },
         {
           "file": "tests/evals.test.ts",
@@ -142,8 +142,8 @@
       "mutation": [
         {
           "file": "src/evals/cli.ts",
-          "text": "layWorkspace(read.built.environment, repoRoot, target);",
-          "replacement": "layWorkspace(\n    {\n      ...read.built.environment,\n      workspace: new Map(\n        [...read.built.environment.workspace].filter(\n          ([path]) =>\n            !read.built.evalCase.inputs.some((input) =>\n              path.startsWith(\n                input\n                  .replace(\"evals/fixtures/wiki\", \"docs/research\")\n                  .replace(\"evals/fixtures/gh\", \"bin\"),\n              ),\n            ),\n        ),\n      ),\n    },\n    repoRoot,\n    target,\n  );"
+          "text": "layWorkspace(read.built.environment, target);",
+          "replacement": "layWorkspace(\n    {\n      ...read.built.environment,\n      workspace: new Map(\n        [...read.built.environment.workspace].filter(\n          ([path]) =>\n            !read.built.evalCase.inputs.some((input) =>\n              path.startsWith(\n                input\n                  .replace(\"evals/fixtures/wiki\", \"docs/research\")\n                  .replace(\"evals/fixtures/gh\", \"bin\"),\n              ),\n            ),\n        ),\n      ),\n    },\n    target,\n  );"
         }
       ],
       "evalCase": null
@@ -155,15 +155,15 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "nothing else makes a case stale: a rules file, a template, a file no CLI imports, a hook the eval plugin leaves out, node_modules or a recorded result"
+          "name": "nothing else makes a case stale: a rules file, a template, a file no CLI imports, a hook the eval plugin leaves out, a package no CLI bundles or a recorded result"
         }
       ],
       "deletion": "A rules file, or a file in src/ or scripts/ no CLI imports, back in every case's default set, so editing it makes every case stale",
       "mutation": [
         {
           "file": "src/evals/inputs.ts",
-          "text": "const packageFiles = [\"package.json\", lockfilePath];",
-          "replacement": "const packageFiles = [\"package.json\", lockfilePath, \"AGENTS.md\", \"src/unused.ts\"];"
+          "text": "    ...inputs.declared,\n",
+          "replacement": "    ...[\"AGENTS.md\", \"src/unused.ts\"].map((path) => ({ path, to: path })),\n    ...inputs.declared,\n"
         }
       ],
       "evalCase": null
@@ -175,33 +175,28 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "copies from node_modules only the production packages the lockfile lists"
+          "name": "gives a wiki on which npm run wiki -- lint passes with no packages installed, in this repo"
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "gives a workspace on which npm run specs -- check passes, in this repo"
+          "name": "gives a workspace on which npm run specs -- check passes, and specs pinned runs the workspace's own tests, with no packages installed, in this repo"
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to package.json, the lockfile, or a file either CLI imports makes every case stale"
+          "name": "a change to what either CLI does, to the test reporter laid beside it, or to a package it bundles makes every case stale"
         }
       ],
-      "deletion": "The workspace no longer getting the lockfile's production node_modules, or a package the specs CLI imports left out of them, so `npm run specs` fails there, or the lockfile no longer hashed, so a dependency change leaves cases fresh",
+      "deletion": "The packages the CLIs need no longer laid in the workspace inside their bundles, so `npm run wiki` and `npm run specs` fail there, or the bundles no longer hashed, so a change to a package leaves cases fresh",
       "mutation": [
         {
-          "file": "src/evals/environment.ts",
-          "text": "  await copyProductionPackages(\n    root,\n    environment.lockfile,\n    \"node_modules\",\n    workspace,\n  );\n",
-          "replacement": ""
-        },
-        {
-          "file": "package-lock.json",
-          "text": "\"node_modules/@babel/parser\": {\n",
-          "replacement": "\"node_modules/@babel/parser\": {\n      \"dev\": true,\n"
+          "file": "src/evals/bundle.ts",
+          "text": "    bundle: true,\n",
+          "replacement": "    bundle: true,\n    packages: \"external\",\n"
         },
         {
           "file": "src/evals/environment.ts",
-          "text": "      environment.lockfile.sha,\n      listed(environment.workspace),\n",
-          "replacement": "      listed(\n        new Map(\n          [...environment.workspace].filter(\n            ([path]) => path !== \"package-lock.json\",\n          ),\n        ),\n      ),\n"
+          "text": "      listed(environment.workspace),\n",
+          "replacement": "      listed(\n        new Map([...environment.workspace].filter(([path]) => !path.startsWith(\"scripts/\"))),\n      ),\n"
         }
       ],
       "evalCase": null

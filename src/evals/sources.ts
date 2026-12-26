@@ -2,10 +2,10 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as z from "zod";
 import { type EvalLedger, evalLedger } from "../schemas/eval-ledger.ts";
+import { bundleClis, type Cli } from "./clis.ts";
 import { type Finding, readJson, reasonOf } from "./files.ts";
-import { lockfilePath, toolClosure } from "./inputs.ts";
 import { type EvalPluginHooks, readEvalPluginHooks } from "./plugin.ts";
-import { type FileToLay, RepoFiles } from "./repo-files.ts";
+import { RepoFiles } from "./repo-files.ts";
 
 export const ledgerPath = "evals/ledger.json";
 
@@ -34,8 +34,7 @@ export type Pins = { model: string; judgeModel: string; cliVersion: string };
 export type Sources = {
   pins: Pins;
   pluginHooks: EvalPluginHooks;
-  toolClosure: string[];
-  lockfile: FileToLay;
+  bundledClis: Cli[];
   files: RepoFiles;
 };
 
@@ -89,24 +88,16 @@ export async function readSources(
     });
   const hooks = await readEvalPluginHooks(root);
   if (!hooks.ok) findings.push(hooks.finding);
-  const closure = await toolClosure(root);
-  if (!closure.ok)
-    findings.push({
-      path: "scripts",
-      message: `can't be bundled to find the files the CLIs import: ${closure.reason}`,
-    });
+  const bundled = await bundleClis(root);
+  findings.push(...bundled.findings);
   const files = await listFiles(root, env);
   if (!files.ok) findings.push(files.finding);
-  const lockfile = files.ok ? await files.value.read(lockfilePath) : undefined;
-  if (files.ok && lockfile === undefined)
-    findings.push({ path: lockfilePath, message: "is missing" });
   if (
     !ledger.ok ||
     cliVersion === undefined ||
     !hooks.ok ||
-    !closure.ok ||
-    !files.ok ||
-    lockfile === undefined
+    bundled.findings.length > 0 ||
+    !files.ok
   )
     return { ok: false, findings };
   const { model, judgeModel } = ledger.value;
@@ -116,8 +107,7 @@ export async function readSources(
     sources: {
       pins: { model, judgeModel, cliVersion },
       pluginHooks: hooks.hooks,
-      toolClosure: closure.files,
-      lockfile,
+      bundledClis: bundled.clis,
       files: files.value,
     },
   };

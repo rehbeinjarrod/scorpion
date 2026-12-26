@@ -60,13 +60,13 @@ names in ${skillsFolder}; a prompt.md's front matter declares neither.
 Each case has one case environment, everything that can change its result:
   the pins       The model and judge model pinned in ${ledgerPath}, and
                  the claude CLI version pinned in package.json.
-  the workspace  The package.json, the package-lock.json, every file
-                 scripts/wiki.ts and scripts/specs.ts import, from esbuild's
-                 metafile, the case's declared inputs, with
-                 evals/fixtures/wiki as docs/research and ${fakeGh.from}
-                 as ${fakeGh.to}, and over them the case's own files from its
-                 ${overlayFolder}/. The lockfile stands for the production packages
-                 it lists, laid from node_modules.
+  the workspace  scripts/wiki.ts and scripts/specs.ts, each a bundle with
+                 its packages inside, and the test reporter specs pinned
+                 needs beside them; a generated package.json holding only
+                 the module type and a script for each CLI laid; the
+                 case's declared inputs, with evals/fixtures/wiki as
+                 docs/research and ${fakeGh.from} as ${fakeGh.to}; and over
+                 them the case's own files from its ${overlayFolder}/.
   the plugin     The case's own folder, its prompt and graders included, its
                  skill, and each core and skill it declares, whole. An input
                  in ${skillsFolder}/<skill> or ${settingsPath} goes
@@ -74,6 +74,14 @@ Each case has one case environment, everything that can change its result:
                  hooks. A case tagged ${triggerTag} also gets every other skill as
                  a stub. A case tagged ${routingTag} gets each core it declares
                  as a stub, not whole.
+The bundles are built from the checkout as it stands, by the code that builds
+the plugin's, never read from plugin/dist. So a change to what a CLI does, or
+to a package it bundles, makes every case stale, and one to its comments or
+types only the cases that declare the file changed. A change to the lockfile,
+or to anything in package.json but the claude CLI pin, makes no case stale by
+itself. No packages are installed in the workspace, and npm run on a script
+not laid there fails with npm's "Missing script" error. A case that needs a
+CLI's source files declares them as inputs.
 A stub is the skill's own SKILL.md front matter, and this body:
 ${stubBody}So an edit to a skill's body leaves fresh the cases that only stub it, and an
 edit to its front matter, such as its description, makes them stale.
@@ -390,7 +398,7 @@ async function scaffoldCase(
   const target = resolve(repoRoot, workspace);
   if (!(await isEmptyFolder(target)))
     return refuse(`${workspace}: isn't an empty folder`);
-  await layWorkspace(read.built.environment, repoRoot, target);
+  await layWorkspace(read.built.environment, target);
   return { exitCode: 0, stdout: "", stderr: "" };
 }
 

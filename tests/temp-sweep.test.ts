@@ -213,7 +213,9 @@ async function makeEvalsRepo(): Promise<string> {
       judgeModel: "claude-haiku-5-5",
       cases: {},
     }),
-    "package-lock.json": '{ "packages": {} }\n',
+    "scripts/wiki.ts": "",
+    "scripts/specs.ts": "",
+    "src/specs/test-reporter.ts": "",
     "src/file.md": "# A file\n",
     "evals/fixtures/wiki/file.md": "# A page\n",
     [`${evalCase}/case.yaml`]: "inputs: [src, evals/fixtures/wiki]\n",
@@ -262,7 +264,9 @@ describe("temp sweep of the workspaces evals scaffold lays", () => {
     const workspace = join(temp, "workspace");
     await mkdir(workspace);
     const root = await makeEvalsRepo();
-    await writeFile(join(root, "package-lock.json"), "not JSON");
+    const overlay = join(root, evalCase, "workspace", "docs");
+    await mkdir(overlay, { recursive: true });
+    await writeFile(join(overlay, "research"), "a file where a folder is\n");
     await assert.rejects(
       runEvals({
         args: ["scaffold", evalCase, workspace],

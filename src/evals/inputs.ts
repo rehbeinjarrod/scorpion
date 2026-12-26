@@ -1,19 +1,10 @@
-import { existsSync } from "node:fs";
-import { basename, join } from "node:path";
-import { build } from "esbuild";
+import { basename } from "node:path";
 import type { EvalCase } from "./cases.ts";
-import { reasonOf } from "./files.ts";
 import type { Laid } from "./repo-files.ts";
 
 export const skillsFolder = ".claude/skills";
 
 export const settingsPath = ".claude/settings.json";
-
-const toolEntries = ["scripts/wiki.ts", "scripts/specs.ts"];
-
-export const lockfilePath = "package-lock.json";
-
-const packageFiles = ["package.json", lockfilePath];
 
 const rulesFileNames = ["AGENTS.md", "CLAUDE.md"];
 
@@ -34,29 +25,6 @@ export const routingTag = "routing";
 const fixtureWiki = { from: "evals/fixtures/wiki", to: "docs/research" };
 
 export const fakeGh = { from: "evals/fixtures/gh", to: "bin" };
-
-export type ToolClosure =
-  | { ok: true; files: string[] }
-  | { ok: false; reason: string };
-
-export async function toolClosure(root: string): Promise<ToolClosure> {
-  try {
-    const { metafile } = await build({
-      absWorkingDir: root,
-      entryPoints: toolEntries.filter((entry) => existsSync(join(root, entry))),
-      outdir: "closure",
-      write: false,
-      bundle: true,
-      packages: "external",
-      format: "esm",
-      metafile: true,
-      logLevel: "silent",
-    });
-    return { ok: true, files: Object.keys(metafile.inputs).sort() };
-  } catch (error) {
-    return { ok: false, reason: reasonOf(error) };
-  }
-}
 
 export type CaseInputs = {
   declared: Laid[];
@@ -111,13 +79,8 @@ export function caseInputs(evalCase: EvalCase): CaseInputs {
 
 export const overlayFolder = "workspace";
 
-export function workspaceFiles(
-  evalCase: EvalCase,
-  inputs: CaseInputs,
-  closure: readonly string[],
-): Laid[] {
+export function workspaceFiles(evalCase: EvalCase, inputs: CaseInputs): Laid[] {
   return [
-    ...[...packageFiles, ...closure].map((path) => ({ path, to: path })),
     ...inputs.declared,
     { path: `${evalCase.folder}/${overlayFolder}`, to: "." },
   ];

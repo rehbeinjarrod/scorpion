@@ -24,4 +24,5 @@ inputs:
   - docs/templates/docs/research-report.md
   - docs/templates/docs/research-clipping-clipper.json
   - docs/templates/docs/wiki-page.md
+  - src/schemas/wiki-source.ts
 cores: [wiki-guard]

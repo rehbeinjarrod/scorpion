@@ -30,11 +30,15 @@ tests:
   - file: tests/evals.test.ts
     name: "a change to a declared input makes only the cases that declare it stale"
   - file: tests/evals.test.ts
-    name: "a change to package.json, the lockfile, or a file either CLI imports makes every case stale"
+    name: "a change to what either CLI does, to the test reporter laid beside it, or to a package it bundles makes every case stale"
+  - file: tests/evals.test.ts
+    name: "a change to a comment or a type in either CLI or the test reporter makes no case stale"
+  - file: tests/evals.test.ts
+    name: "a change to a script or a development package in package.json, or to the lockfile, makes no case stale"
   - file: tests/evals.test.ts
     name: "a change to the pinned model, judge model or CLI version makes every case stale"
   - file: tests/evals.test.ts
-    name: "nothing else makes a case stale: a rules file, a template, a file no CLI imports, a hook the eval plugin leaves out, node_modules or a recorded result"
+    name: "nothing else makes a case stale: a rules file, a template, a file no CLI imports, a hook the eval plugin leaves out, a package no CLI bundles or a recorded result"
   - file: tests/evals.test.ts
     name: "moves every case fresh under the previous hash function to its current hash, recording nothing else"
   - file: tests/evals.test.ts
@@ -76,15 +80,15 @@ tests:
   - file: tests/evals.test.ts
     name: "lays only the stub of a core a routing case declares, even when it also declares the skill whole"
   - file: tests/evals.test.ts
-    name: "lays exactly a case's set: the package files, the files the CLIs import and its declared inputs, the fixture wiki as docs/research"
+    name: "lays exactly a case's set: a generated package.json, a bundle of each CLI at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
   - file: tests/evals.test.ts
     name: "for a plain, routing, trigger, hooks and fake gh case, a change to a file laid whole in its workspace or plugin makes it stale, and a change to any other doesn't"
   - file: tests/evals.test.ts
     name: "a file's executable bit, which a workspace keeps, is part of the case's environment, and its other permissions aren't"
   - file: tests/evals.test.ts
-    name: "a change to the lockfile makes a case stale even when the case lays a lockfile of its own, since it still decides the packages laid"
+    name: "exits 2 and says why when a CLI can't be bundled"
   - file: tests/evals.test.ts
-    name: "exits 2, naming the lockfile, when it is missing"
+    name: "fails, naming each CLI that can't be bundled and why"
   - file: tests/evals.test.ts
     name: "holds a trigger case's own skill and its declared cores and skills whole, and every other skill as a stub with its real front matter"
   - file: tests/evals.test.ts
@@ -94,11 +98,17 @@ tests:
   - file: tests/evals.test.ts
     name: "generates the eval plugin before each case, with only that case in its eval folder"
   - file: tests/evals.test.ts
-    name: "copies from node_modules only the production packages the lockfile lists"
+    name: "lays the wiki bundle a fresh build of the plugin ships, byte for byte, in this repo"
+  - file: tests/evals.test.ts
+    name: "gives a workspace on which npm run specs -- check passes, and specs pinned runs the workspace's own tests, with no packages installed, in this repo"
+  - file: tests/evals.test.ts
+    name: "gives a workspace where a script that isn't laid fails with npm's Missing script error"
+  - file: tests/evals.test.ts
+    name: "each case that mounts wiki-capture whole declares the source schema it points to, answers-from-the-code declares the wiki CLI's source, and none declares the test reporter"
   - file: tests/evals.test.ts
     name: "lays a case's overlay files over the base"
   - file: tests/evals.test.ts
-    name: "gives a wiki on which npm run wiki -- lint passes, in this repo"
+    name: "gives a wiki on which npm run wiki -- lint passes with no packages installed, in this repo"
   - file: tests/evals.test.ts
     name: "runs the canary first, then the chosen case, with the pinned CLI and flags, and records both"
   - file: tests/evals.test.ts
@@ -306,7 +316,7 @@ A case declares what it reads beyond its own skill in its `case.yaml`: `inputs:`
 Each case has one **case environment**: everything that can change its result, built in one place. The case's hash is its digest, and its workspace and eval plugin are written from one too, so what is hashed is what is laid. In a run, the case's `scaffold_script` builds the environment again to lay the workspace, so don't edit what a case uses while it waits or runs: an edit still there when its call to `claude` ends lists it to rerun, and one undone by then goes unnoticed. It holds:
 
 - **The pins**: the model, the judge model and the `claude` CLI version, so changing one makes every case stale.
-- **The workspace**: `package.json`, the lockfile (which stands for the production packages in `node_modules`), every file `scripts/wiki.ts` and `scripts/specs.ts` import, read from esbuild's metafile, the case's declared inputs, and the case's own `workspace/` files. A change to either CLI reruns every case, and no list goes out of date.
+- **The workspace**: `scripts/wiki.ts` and `scripts/specs.ts`, each a bundle with its packages inside, and beside them the test reporter `specs pinned` needs; a generated `package.json`, holding only the module type and a script for each CLI laid; the case's declared inputs; and the case's own `workspace/` files. The bundles are built from the checkout as it stands, by the same code as the plugin's, never read from `plugin/dist/`. A change to what either CLI does, or to a package it bundles, reruns every case. A change to a CLI's comments or types reruns only the cases that declare the file changed. A change to the lockfile, or to anything in `package.json` but the `claude` CLI pin, reruns none by itself.
 - **The eval plugin**: the case's own folder, its prompt and graders included, its skill's folder in `.claude/skills/`, and the folder of each core and skill it declares, whole. Declare `.claude/settings.json` to get the wiki's hooks, and hash only them.
 
 It leaves out the case's **coverage tags**, `spec:` and `story:`, in its `case.yaml` and in its `prompt.md`'s front matter: they are neither hashed nor laid, so recording what a case covers reruns nothing. Its other tags stay, such as `canary`, `trigger`, `routing` and `pass-k`, which decide how it runs, so changing one makes the case stale.
@@ -316,7 +326,7 @@ Some skills are mounted as a **stub**: the skill's own `SKILL.md` front matter, 
 - **A case tagged `routing`** gets a stub of each core it declares in place of the core, so the case grades only whether the orchestrator called the core.
 - **A case tagged `trigger`** gets its own skill, and the cores and skills it declares, whole, and every other skill as a stub, so every description still competes for the prompt. Tag every case that grades whether the model starts a skill `trigger`.
 
-So editing a rules file, a template or a file in `src/` that neither CLI imports reruns only the cases that declare it. Only files git sees count: tracked ones, and untracked ones not ignored. The runner's own code is left out: `run`, the steps of `scaffold` and the git setup of `fake-gh`. After a change to it that matters, start a full run by hand, with `npm run evals -- run --all`.
+So editing a rules file, a template or a file in `src/` that neither CLI bundles reruns only the cases that declare it. Only files git sees count: tracked ones, and untracked ones not ignored. The runner's own code is left out: `run`, the steps of `scaffold` and the git setup of `fake-gh`. After a change to it that matters, start a full run by hand, with `npm run evals -- run --all`.
 
 ## How to use it
 
@@ -324,7 +334,7 @@ So editing a rules file, a template or a file in `src/` that neither CLI imports
 - `npm run evals -- check` checks the ledger against the cases, and each case's `inputs:` and `cores:`: an input that names no file git sees, a skill only in part, or a rules file (`AGENTS.md` or `CLAUDE.md`, or a folder holding one), and a core that is no skill, are findings. So is any file in a repo skill's folder under `.claude/skills/` that names `AGENTS.md` or `CLAUDE.md`, as a name or a path, since a skill states its rules in its own files. A skill is a core when another skill's `SKILL.md` body tells it to call that skill, as "Call the `wiki-guard` skill" or "calls the `wiki-guard` skill", with no front-matter field to keep in step. A core that sets `disable-model-invocation: true`, which would block the call, is a finding, as is a core that doesn't set `user-invocable: false`, which would show it in the operator's menu, and so is a routing case whose `tool_used` grader on `Skill` has an `input_match` matching a call to a core it doesn't declare in `cores:`, since its stub would be missing, and so is a routing case that declares a core in `cores:` but has no `tool_used` grader on `Skill` whose `input_match` matches a call to it, since the call would go ungraded. A routing case's `Skill` grader whose `input_match` can't be read as a regular expression is a finding too, since the core it grades can't be checked. It is a step of `npm run check`, in [Keep the repo green](keep-the-repo-green.md).
 - `npm run evals -- rehash` moves each case's recorded hash from the previous hash function to the current one, so that a change to what cases hash starts no paid run. It refuses, naming them, while any case is stale under the previous function, records nothing else and runs no case. Run it by hand on the PR that changes the hash function, never in CI. That PR keeps the old function until it has run `rehash`, then deletes it.
 
-Each case runs in a workspace that `scaffold` lays from its case environment: `package.json`, the lockfile, the files the CLIs import and the production packages in `node_modules`, so `npm run wiki` and `npm run specs` work there as in the repo, and the case's declared inputs at their own paths, with the shared fixture wiki in `evals/fixtures/wiki/` as `docs/research/`. A declared skill or `.claude/settings.json` goes into the eval plugin instead. Then it lays the case's own files from its `workspace/` folder over them, at the same paths, so `workspace/docs/research/raw/x.md` adds a source to the wiki. A case's `scaffold_script` runs it from the repo root.
+Each case runs in a workspace that `scaffold` lays from its case environment. The bundled CLIs and the generated `package.json` make `npm run wiki` and `npm run specs` work there as in the repo with no packages installed, and any other script fails with npm's "Missing script" error. `node_modules` holds only the mark `temp sweep` looks for. A case that needs a CLI's source, such as the schema `wiki-capture` ([Capture and ingest research](capture-and-ingest-research.md)) points to, declares it in `inputs:`. The workspace also gets the case's declared inputs at their own paths, with the shared fixture wiki in `evals/fixtures/wiki/` as `docs/research/`. A declared skill or `.claude/settings.json` goes into the eval plugin instead. Then `scaffold` lays the case's own files from its `workspace/` folder over them, at the same paths, so `workspace/docs/research/raw/x.md` adds a source to the wiki. A case's `scaffold_script` runs it from the repo root.
 
 - `npm run evals -- scaffold <case> <workspace>` lays a case's workspace. It marks the workspace, so `npm run temp -- sweep` ([Raise a PR and clean up](raise-a-pr-and-clean-up.md)) removes it from the system temp folder once nothing in it has changed for an hour. Delete one laid anywhere else by hand.
 

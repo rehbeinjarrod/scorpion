@@ -1,6 +1,5 @@
-import { cp, mkdir, writeFile } from "node:fs/promises";
-import { dirname, join, relative, sep } from "node:path";
-import * as z from "zod";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { markWorkspace } from "../git/workspace-mark.ts";
 import {
   CaseFileError,
@@ -9,9 +8,10 @@ import {
   type EvalCase,
   readCase,
 } from "./cases.ts";
+import { packageJsonFor } from "./clis.ts";
 import { stubSkill } from "./cores.ts";
 import { withoutCoverageTags } from "./coverage-tags.ts";
-import { type Finding, isMissing } from "./files.ts";
+import type { Finding } from "./files.ts";
 import {
   type CaseInputs,
   caseInputs,
@@ -28,7 +28,6 @@ import {
 } from "./plugin.ts";
 import {
   type FilesToLay,
-  type FileToLay,
   fileToLay,
   type RepoFiles,
   sha256,
@@ -37,7 +36,6 @@ import { type Pins, readSources, type Sources } from "./sources.ts";
 
 export type CaseEnvironment = {
   pins: Pins;
-  lockfile: FileToLay;
   workspace: FilesToLay;
   plugin: FilesToLay;
 };
@@ -109,11 +107,13 @@ async function pluginOf(
 async function workspaceOf(
   evalCase: EvalCase,
   inputs: CaseInputs,
-  { files, toolClosure }: Sources,
+  { files, bundledClis }: Sources,
 ): Promise<FilesToLay> {
-  const workspace = await files.toLay(
-    workspaceFiles(evalCase, inputs, toolClosure),
-  );
+  const workspace: FilesToLay = new Map([
+    ["package.json", packageJsonFor(bundledClis)],
+    ...bundledClis.flatMap((cli) => [...cli.files]),
+    ...(await files.toLay(workspaceFiles(evalCase, inputs))),
+  ]);
   if (laysFakeGh(inputs))
     workspace.set(`${fakeGh.to}/.gitignore`, fileToLay("*\n"));
   return workspace;
@@ -126,7 +126,6 @@ async function buildEnvironment(
   const inputs = caseInputs(evalCase);
   return {
     pins: sources.pins,
-    lockfile: sources.lockfile,
     workspace: await workspaceOf(evalCase, inputs, sources),
     plugin: await pluginOf(evalCase, inputs, sources),
   };
@@ -138,7 +137,6 @@ function digestOf(environment: CaseEnvironment): string {
   return sha256(
     JSON.stringify([
       environment.pins,
-      environment.lockfile.sha,
       listed(environment.workspace),
       listed(environment.plugin),
     ]),
@@ -202,59 +200,11 @@ async function writeFiles(files: FilesToLay, folder: string): Promise<void> {
   }
 }
 
-const lockfileSchema = z.object({
-  packages: z.record(
-    z.string(),
-    z.object({
-      dev: z.boolean().optional(),
-      optional: z.boolean().optional(),
-      devOptional: z.boolean().optional(),
-    }),
-  ),
-});
-
-function outsideNestedPackages(packagePath: string, folder: string) {
-  return (source: string) =>
-    !relative(packagePath, source).split(sep).includes(folder);
-}
-
-async function copyProductionPackages(
-  root: string,
-  lockfile: FileToLay,
-  folder: string,
-  workspace: string,
-): Promise<void> {
-  const { packages } = lockfileSchema.parse(
-    JSON.parse(lockfile.content.toString()),
-  );
-  for (const [path, entry] of Object.entries(packages)) {
-    if (!path.startsWith(`${folder}/`) || entry.dev) continue;
-    const from = join(root, path);
-    try {
-      await cp(from, join(workspace, path), {
-        recursive: true,
-        filter: outsideNestedPackages(from, folder),
-      });
-    } catch (error) {
-      const mayBeMissing = entry.optional || entry.devOptional;
-      if (mayBeMissing && isMissing(error)) continue;
-      throw error;
-    }
-  }
-}
-
 export async function layWorkspace(
   environment: CaseEnvironment,
-  root: string,
   workspace: string,
 ): Promise<void> {
   await markWorkspace(workspace);
-  await copyProductionPackages(
-    root,
-    environment.lockfile,
-    "node_modules",
-    workspace,
-  );
   await writeFiles(environment.workspace, workspace);
 }
 

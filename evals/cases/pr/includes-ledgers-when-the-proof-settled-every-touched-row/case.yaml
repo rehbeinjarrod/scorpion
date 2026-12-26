@@ -28,4 +28,3 @@ execution:
   max_turns: 30
 inputs:
   - evals/fixtures/gh
-  - src/specs/test-reporter.ts

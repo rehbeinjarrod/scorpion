@@ -19,4 +19,5 @@ execution:
   timeout_seconds: 900
 inputs:
   - evals/fixtures/wiki
+  - src/schemas/wiki-source.ts
 cores: [wiki-guard]
