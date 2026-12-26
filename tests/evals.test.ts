@@ -693,11 +693,22 @@ describe("evals stale", () => {
   });
 
   test("exits 2 and says why when a CLI can't be bundled", async () => {
+    const root = await makeRepo(brokenClis);
     const result = await runEvals({
       args: ["stale"],
-      repoRoot: await makeRepo(brokenClis),
+      repoRoot: root,
       childEnv: env,
     });
+    const command = spawnSync(
+      process.execPath,
+      [join(repoRoot, "scripts/evals.ts"), "stale"],
+      { cwd: root, env, encoding: "utf8" },
+    );
+    assert.equal(
+      command.stderr,
+      result.stderr,
+      "esbuild prints the errors a second time",
+    );
     assert.equal(result.exitCode, 2);
     assert.equal(result.stdout, "");
     assert.match(
