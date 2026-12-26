@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.07204440000000001,
+      "costUsd": 0.047991900000000004,
       "date": "2026-12-26",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52004355165"
     },
     "evals/cases/classify-stories/artifact-is-a-test": {
       "hash": "37d9e9037f24cb86c5e21ddcac12b01397973325841c0da86abfbaee5d2adc14",
@@ -179,12 +179,12 @@
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
       "runs": 5,
-      "passes": 2,
+      "passes": 3,
       "verdict": "fail",
-      "score": 0.9076923076923077,
-      "costUsd": 0.6863959,
+      "score": 0.9384615384615385,
+      "costUsd": 0.7494607999999999,
       "date": "2026-12-26",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52004355165"
     },
     "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": {
       "hash": "5f25dcf0bcd30412f39fb785a3409f89e5da6124a40b4ecdbf49239d6e4baff6",
@@ -295,13 +295,13 @@
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 5,
+      "runs": 3,
       "passes": 3,
-      "verdict": "fail",
-      "score": 0.8800000000000001,
-      "costUsd": 0.5571649,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.3439298,
       "date": "2026-12-26",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52004355165"
     },
     "evals/cases/spec-review/reviews-a-second-findings-run-without-asking": {
       "hash": "8bd7e560da34bba2d0dfc81ce75931d47047d71f4bad13728c7b576614dc0e04",
@@ -1309,13 +1309,13 @@
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 5,
+      "runs": 3,
       "passes": 3,
-      "verdict": "fail",
-      "score": 0.8666666666666666,
-      "costUsd": 0.512476,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.2842179,
       "date": "2026-12-26",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52004355165"
     },
     "evals/cases/wiki-review/one-draft-at-a-time": {
       "hash": "6a250583bcb453b872df67a1d64fb1294b84277ab78613b182942c00637e932b",
