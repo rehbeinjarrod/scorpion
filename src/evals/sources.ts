@@ -34,7 +34,7 @@ export type Pins = { model: string; judgeModel: string; cliVersion: string };
 export type Sources = {
   pins: Pins;
   pluginHooks: EvalPluginHooks;
-  clis: Cli[];
+  bundledClis: Cli[];
   files: RepoFiles;
 };
 
@@ -107,7 +107,7 @@ export async function readSources(
     sources: {
       pins: { model, judgeModel, cliVersion },
       pluginHooks: hooks.hooks,
-      clis: bundled.clis,
+      bundledClis: bundled.clis,
       files: files.value,
     },
   };

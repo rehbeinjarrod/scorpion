@@ -1,7 +1,7 @@
 import { basename, dirname, posix } from "node:path";
 import { bundle } from "./bundle.ts";
 import { type Finding, reasonOf } from "./files.ts";
-import { type FilesToLay, fileToLay } from "./repo-files.ts";
+import { type FilesToLay, type FileToLay, fileToLay } from "./repo-files.ts";
 
 type CliSource = { script: string; entry: string; besideEntry: string[] };
 
@@ -44,13 +44,10 @@ export async function bundleClis(
   return { clis, findings };
 }
 
-export function filesOfClis(clis: readonly Cli[]): FilesToLay {
+export function packageJsonFor(clis: readonly Cli[]): FileToLay {
   const scripts = Object.fromEntries(
     clis.map(({ script, entry }) => [script, `node ${entry}`]),
   );
   const packageJson = { type: "module", scripts };
-  return new Map([
-    ["package.json", fileToLay(`${JSON.stringify(packageJson, null, 2)}\n`)],
-    ...clis.flatMap(({ files }) => [...files]),
-  ]);
+  return fileToLay(`${JSON.stringify(packageJson, null, 2)}\n`);
 }

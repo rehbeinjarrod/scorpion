@@ -75,13 +75,13 @@ Each case has one case environment, everything that can change its result:
                  a stub. A case tagged ${routingTag} gets each core it declares
                  as a stub, not whole.
 The bundles are built from the checkout as it stands, by the code that builds
-the plugin's, never read from plugin/dist. So a change to a CLI's comments or
-types makes no case stale, and one to what it does, or to a package it
-bundles, makes stale every case. Nor does a change to the lockfile, or to
-package.json but for the claude CLI pin, make a case stale by itself. No
-packages are installed in the workspace, and npm run on a script not laid
-there fails with npm's "Missing script" error. A case that needs a CLI's
-source files declares them as inputs.
+the plugin's, never read from plugin/dist. So a change to what a CLI does, or
+to a package it bundles, makes every case stale, and one to its comments or
+types only the cases that declare the file changed. A change to the lockfile,
+or to anything in package.json but the claude CLI pin, makes no case stale by
+itself. No packages are installed in the workspace, and npm run on a script
+not laid there fails with npm's "Missing script" error. A case that needs a
+CLI's source files declares them as inputs.
 A stub is the skill's own SKILL.md front matter, and this body:
 ${stubBody}So an edit to a skill's body leaves fresh the cases that only stub it, and an
 edit to its front matter, such as its description, makes them stale.

@@ -8,7 +8,7 @@ import {
   type EvalCase,
   readCase,
 } from "./cases.ts";
-import { filesOfClis } from "./clis.ts";
+import { packageJsonFor } from "./clis.ts";
 import { stubSkill } from "./cores.ts";
 import { withoutCoverageTags } from "./coverage-tags.ts";
 import type { Finding } from "./files.ts";
@@ -107,10 +107,11 @@ async function pluginOf(
 async function workspaceOf(
   evalCase: EvalCase,
   inputs: CaseInputs,
-  { files, clis }: Sources,
+  { files, bundledClis }: Sources,
 ): Promise<FilesToLay> {
   const workspace: FilesToLay = new Map([
-    ...filesOfClis(clis),
+    ["package.json", packageJsonFor(bundledClis)],
+    ...bundledClis.flatMap((cli) => [...cli.files]),
     ...(await files.toLay(workspaceFiles(evalCase, inputs))),
   ]);
   if (laysFakeGh(inputs))
