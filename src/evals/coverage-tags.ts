@@ -1,4 +1,11 @@
-import { isMap, isScalar, isSeq, parseDocument, stringify } from "yaml";
+import {
+  isMap,
+  isScalar,
+  isSeq,
+  type ParsedNode,
+  parseDocument,
+  stringify,
+} from "yaml";
 import { readFrontMatter } from "../markdown/front-matter.ts";
 import type { CaseFileName } from "./cases.ts";
 
@@ -25,10 +32,9 @@ function tagsLine(tags: readonly unknown[]): string {
 
 function yamlWithoutCoverageTags(text: string): string {
   const document = parseDocument(text);
-  if (!isMap(document.contents)) return text;
+  if (!isMap<ParsedNode, ParsedNode | null>(document.contents)) return text;
   for (const { key, value } of document.contents.items) {
     if (!isScalar(key) || key.value !== "tags" || !isSeq(value)) continue;
-    if (!key.range || !value.range) continue;
     const tags: unknown[] = value.toJS(document);
     const kept = tagsLine(tags.filter((tag) => !isCoverageTag(tag)));
     return text.slice(0, key.range[0]) + kept + text.slice(value.range[2]);

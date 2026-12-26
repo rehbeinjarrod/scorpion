@@ -304,6 +304,7 @@ describe("evals stale", () => {
     const prompt = (frontMatter: string) =>
       `${frontMatter}What do we know?\n\n---\n\nSay so.\n`;
     const spellings: [string, string[]][] = [
+      [`${guards}/case.yaml`, ["", "tags: [spec:a-spec, story:1]\n"]],
       [
         `${guards}/case.yaml`,
         [
@@ -330,6 +331,7 @@ describe("evals stale", () => {
           prompt(""),
           prompt("---\ntags: [spec:a-spec, story:2]\n---\n"),
           prompt("---\ntags: [spec:a-spec, story:3]\n---\n\n"),
+          prompt("---\n\ntags: [spec:a-spec, story:3]\n---\n\n\n"),
           prompt("---\r\ntags: [spec:a-spec, story:3]\r\n---\r\n\r\n"),
         ],
       ],
