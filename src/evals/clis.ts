@@ -3,24 +3,23 @@ import { bundle } from "./bundle.ts";
 import { type Finding, reasonOf } from "./files.ts";
 import { type FilesToLay, type FileToLay, fileToLay } from "./repo-files.ts";
 
-type CliSource = { script: string; entry: string; besideEntry: string[] };
+type CliSource = { script: string; entry: string; loadedByPath: string[] };
 
 const cliSources: CliSource[] = [
-  { script: "wiki", entry: "scripts/wiki.ts", besideEntry: [] },
+  { script: "wiki", entry: "scripts/wiki.ts", loadedByPath: [] },
   {
     script: "specs",
     entry: "scripts/specs.ts",
-    // `specs pinned` hands Node this file's path, which no bundler follows.
-    besideEntry: ["src/specs/test-reporter.ts"],
+    loadedByPath: ["src/specs/test-reporter.ts"],
   },
 ];
 
 export type Cli = { script: string; entry: string; files: FilesToLay };
 
 async function bundleCli(root: string, source: CliSource): Promise<Cli> {
-  const { script, entry, besideEntry } = source;
+  const { script, entry, loadedByPath } = source;
   const files: FilesToLay = new Map();
-  for (const path of [entry, ...besideEntry]) {
+  for (const path of [entry, ...loadedByPath]) {
     const { text } = await bundle(root, path, "silent");
     files.set(posix.join(dirname(entry), basename(path)), fileToLay(text));
   }
