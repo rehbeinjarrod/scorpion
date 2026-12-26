@@ -60,13 +60,14 @@ names in ${skillsFolder}; a prompt.md's front matter declares neither.
 Each case has one case environment, everything that can change its result:
   the pins       The model and judge model pinned in ${ledgerPath}, and
                  the claude CLI version pinned in package.json.
-  the workspace  scripts/wiki.ts and scripts/specs.ts, each a bundle with
-                 its packages inside, and the test reporter specs pinned
-                 needs beside them; a generated package.json holding only
-                 the module type and a script for each CLI laid; the
-                 case's declared inputs, with evals/fixtures/wiki as
-                 docs/research and ${fakeGh.from} as ${fakeGh.to}; and over
-                 them the case's own files from its ${overlayFolder}/.
+  the workspace  Each CLI the case uses, scripts/wiki.ts or
+                 scripts/specs.ts, as a bundle with its packages inside,
+                 and beside specs the test reporter specs pinned needs; a
+                 generated package.json holding only the module type and a
+                 script for each CLI laid; the case's declared inputs, with
+                 evals/fixtures/wiki as docs/research and
+                 ${fakeGh.from} as ${fakeGh.to}; and over them the case's own
+                 files from its ${overlayFolder}/.
   the plugin     The case's own folder, its prompt and graders included, its
                  skill, and each core and skill it declares, whole. An input
                  in ${skillsFolder}/<skill> or ${settingsPath} goes
@@ -74,14 +75,20 @@ Each case has one case environment, everything that can change its result:
                  hooks. A case tagged ${triggerTag} also gets every other skill as
                  a stub. A case tagged ${routingTag} gets each core it declares
                  as a stub, not whole.
+A case gets a CLI when its prompt, or any file of a skill it mounts whole,
+names that CLI's npm command, npm run wiki or npm run specs. A stub doesn't
+count, and nor does the rest of the case, such as its description. A case that
+declares ${settingsPath} gets the wiki CLI too, which the wiki's hooks
+run. This is worked out, never declared, and a case that uses neither CLI gets
+neither.
 The bundles are built from the checkout as it stands, by the code that builds
 the plugin's, never read from plugin/dist. So a change to what a CLI does, or
-to a package it bundles, makes every case stale, and one to its comments or
-types only the cases that declare the file changed. A change to the lockfile,
-or to anything in package.json but the claude CLI pin, makes no case stale by
-itself. No packages are installed in the workspace, and npm run on a script
-not laid there fails with npm's "Missing script" error. A case that needs a
-CLI's source files declares them as inputs.
+to a package it bundles, makes stale only the cases that get that CLI, or
+declare the file changed, and one to its comments or types only the cases that
+declare the file. A change to the lockfile, or to anything in package.json but
+the claude CLI pin, makes no case stale by itself. No packages are installed in
+the workspace, and npm run on a script not laid there fails with npm's "Missing
+script" error. A case that needs a CLI's source files declares them as inputs.
 A stub is the skill's own SKILL.md front matter, and this body:
 ${stubBody}So an edit to a skill's body leaves fresh the cases that only stub it, and an
 edit to its front matter, such as its description, makes them stale.

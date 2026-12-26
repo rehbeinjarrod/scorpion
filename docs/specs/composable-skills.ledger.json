@@ -24,7 +24,7 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to what either CLI does, to the test reporter laid beside it, or to a package it bundles makes every case stale"
+          "name": "a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale"
         },
         {
           "file": "tests/evals.test.ts",
@@ -68,7 +68,7 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to what either CLI does, to the test reporter laid beside it, or to a package it bundles makes every case stale"
+          "name": "a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale"
         }
       ],
       "deletion": "What a CLI's laid file holds no longer worked out by esbuild from the imports of scripts/wiki.ts and scripts/specs.ts, so a change to a file a CLI imports leaves every case fresh",
@@ -96,7 +96,7 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
+          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI it uses at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
         }
       ],
       "deletion": "A case's `inputs:` no longer bringing in what it declares: another skill into its eval plugin, a file or the fixture wiki (laid as docs/research) into its hash and workspace, or .claude/settings.json's wiki hooks into its eval plugin",
@@ -131,7 +131,7 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
+          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI it uses at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
         },
         {
           "file": "tests/evals.test.ts",
@@ -183,7 +183,7 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to what either CLI does, to the test reporter laid beside it, or to a package it bundles makes every case stale"
+          "name": "a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale"
         }
       ],
       "deletion": "The packages the CLIs need no longer laid in the workspace inside their bundles, so `npm run wiki` and `npm run specs` fail there, or the bundles no longer hashed, so a change to a package leaves cases fresh",

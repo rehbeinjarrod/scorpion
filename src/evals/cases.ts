@@ -13,6 +13,7 @@ export type EvalCase = {
   skill: string;
   file: CaseFileName;
   tags: string[];
+  prompt: string;
   allowedTools: string[];
   inputs: string[];
   cores: string[];
@@ -79,6 +80,7 @@ async function caseData(
   const promptFile = await readIfPresent(join(root, promptPath));
   if (caseFile === undefined && promptFile === undefined) return undefined;
   const tags: string[] = [];
+  const prompts: string[] = [];
   const allowedTools: string[] = [];
   let inputs: string[] = [];
   let cores: string[] = [];
@@ -92,8 +94,10 @@ async function caseData(
     tags.push(...tagsOf(data));
     inputs = declared(data, "inputs", casePath);
     cores = declared(data, "cores", casePath);
-    if (isMapping(data) && isMapping(data.execution))
+    if (isMapping(data) && isMapping(data.execution)) {
       allowedTools.push(...strings(data.execution.allowed_tools));
+      prompts.push(...strings([data.execution.prompt]));
+    }
   }
   if (promptFile !== undefined) {
     const misread = frontMatterMisreadByCli(promptFile);
@@ -111,9 +115,11 @@ async function caseData(
         allowedTools.push(...strings(frontMatter.data.allowed_tools));
     } else if (promptFile.startsWith("---"))
       throw new CaseFileError(promptPath, frontMatter.message);
+    prompts.push(frontMatter.ok ? frontMatter.body : promptFile);
   }
   const file = caseFile === undefined ? "prompt.md" : "case.yaml";
-  return { file, tags, allowedTools, inputs, cores };
+  const prompt = prompts.join("\n");
+  return { file, tags, prompt, allowedTools, inputs, cores };
 }
 
 export async function readCase(

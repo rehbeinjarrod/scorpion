@@ -187,7 +187,7 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
+          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI it uses at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
         },
         {
           "file": "tests/evals.test.ts",
@@ -220,7 +220,7 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
+          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI it uses at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
         }
       ],
       "deletion": "`evals scaffold` no longer laying what `npm run wiki` needs in the workspace: a `package.json` with its script, the CLIs, and the packages they need, inside their bundles",
@@ -302,7 +302,7 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "a change to what either CLI does, to the test reporter laid beside it, or to a package it bundles makes every case stale"
+          "name": "a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale"
         },
         {
           "file": "tests/evals.test.ts",
@@ -374,7 +374,7 @@
         },
         {
           "file": "tests/evals.test.ts",
-          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
+          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI it uses at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
         }
       ],
       "deletion": "The hash or the scaffold reading other than the one list of files in the case's environment",

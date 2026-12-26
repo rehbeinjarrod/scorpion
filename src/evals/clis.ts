@@ -5,8 +5,10 @@ import { type FilesToLay, type FileToLay, fileToLay } from "./repo-files.ts";
 
 type CliSource = { script: string; entry: string; loadedByPath: string[] };
 
+export const hooksCli = "wiki";
+
 const cliSources: CliSource[] = [
-  { script: "wiki", entry: "scripts/wiki.ts", loadedByPath: [] },
+  { script: hooksCli, entry: "scripts/wiki.ts", loadedByPath: [] },
   {
     script: "specs",
     entry: "scripts/specs.ts",
@@ -41,6 +43,10 @@ export async function bundleClis(
       });
     }
   return { clis, findings };
+}
+
+export function namesScript(text: string, script: string): boolean {
+  return new RegExp(`\\bnpm\\s+run\\s+${script}(?![\\w:-])`).test(text);
 }
 
 export function packageJsonFor(clis: readonly Cli[]): FileToLay {

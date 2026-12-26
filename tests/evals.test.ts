@@ -165,6 +165,61 @@ const brokenClis = {
   "src/specs/test-reporter.ts": null,
 };
 
+const usesClis: Record<string, string[]> = {
+  "evals/cases/linter/lints": ["wiki"],
+  "evals/cases/tool/calls-a-core": ["specs"],
+  "evals/cases/tool/calls-a-stubbed-core": [],
+  "evals/cases/tool/declares-a-skill": ["specs"],
+  "evals/cases/tool/declares-the-hooks": ["wiki"],
+  "evals/cases/tool/describes-a-cli": [],
+  "evals/cases/tool/names-both": ["wiki", "specs"],
+  "evals/cases/tool/names-other-scripts": [],
+  "evals/cases/tool/names-specs": ["specs"],
+  "evals/cases/tool/names-wiki": ["wiki"],
+  "evals/cases/tool/starts-a-skill": [],
+};
+
+const prompting = (prompt: string) =>
+  `execution:\n  prompt: >-\n    ${prompt}\n`;
+
+const usesClisFiles: Record<string, string> = {
+  ".claude/skills/linter/SKILL.md": skill(
+    "linter",
+    "Lint with npm run wiki.\nuser-invocable: false",
+    "Run `npm run wiki -- lint`.\n",
+  ),
+  ".claude/skills/ledgers/SKILL.md": skill(
+    "ledgers",
+    "Check ledgers.\nuser-invocable: false",
+  ),
+  ".claude/skills/ledgers/references/rules.md":
+    "Run `npm run specs -- check`.\n",
+  "evals/cases/linter/lints/case.yaml": prompting("Lint it."),
+  "evals/cases/tool/calls-a-core/case.yaml": "cores: [ledgers]\n",
+  "evals/cases/tool/calls-a-stubbed-core/case.yaml":
+    "tags: [routing]\ncores: [linter, ledgers]\n",
+  "evals/cases/tool/declares-a-skill/case.yaml":
+    "inputs: [.claude/skills/ledgers]\n",
+  "evals/cases/tool/declares-the-hooks/case.yaml":
+    "inputs: [.claude/settings.json]\n",
+  "evals/cases/tool/describes-a-cli/case.yaml": `description: Runs npm run wiki and npm run specs.\n${prompting("Do it.")}`,
+  "evals/cases/tool/names-both/case.yaml": prompting(
+    "Run `npm run specs -- check`, then `npm run wiki -- lint`.",
+  ),
+  "evals/cases/tool/names-other-scripts/case.yaml": prompting(
+    "Run `npm run wiki-links`, `npm run specs:all` and `npm run docs`.",
+  ),
+  "evals/cases/tool/names-specs/prompt.md":
+    "---\ntags: [ledger]\n---\nRun `npm run specs -- check`.\n",
+  "evals/cases/tool/names-wiki/case.yaml": prompting(
+    "Lint it with `npm run\n    wiki -- lint`.",
+  ),
+  "evals/cases/tool/starts-a-skill/case.yaml": "tags: [trigger]\n",
+};
+
+const casesUsing = (cli: string) =>
+  Object.keys(usesClis).filter((path) => usesClis[path]?.includes(cli));
+
 const env = cleanEnv();
 
 async function write(root: string, files: Record<string, string>) {
@@ -224,8 +279,10 @@ const passKFiles: Record<string, string> = {
     'schema_version: "1.1"\ntags: [pass-k]\ninputs: [docs/specs/a-spec.md]\n',
 };
 
-async function makeRecordedRepo(): Promise<string> {
-  const root = await makeRepo();
+async function makeRecordedRepo(
+  files: Record<string, string> = {},
+): Promise<string> {
+  const root = await makeRepo(files);
   const current = await stale(root);
   await write(root, {
     "evals/ledger.json": ledger(
@@ -237,8 +294,9 @@ async function makeRecordedRepo(): Promise<string> {
 
 async function staleAfter(
   change: (root: string) => Promise<void>,
+  files: Record<string, string> = {},
 ): Promise<string[]> {
-  const root = await makeRecordedRepo();
+  const root = await makeRecordedRepo(files);
   await change(root);
   return (await stale(root)).map((c) => c.case);
 }
@@ -533,18 +591,22 @@ describe("evals stale", () => {
       );
   });
 
-  test("a change to what either CLI does, to the test reporter laid beside it, or to a package it bundles makes every case stale", async () => {
-    for (const [path, from, to] of [
-      ["scripts/wiki.ts", "console.log", "console.warn"],
-      ["src/wiki/lint.ts", "= 1", "= 2"],
-      ["node_modules/yaml/index.js", "= 1", "= 2"],
-      ["scripts/specs.ts", "(check)", "(check, check)"],
-      ["src/specs/check.ts", "= 1", "= 2"],
-      ["src/specs/test-reporter.ts", "=> event", '=> event + "."'],
+  test("a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale", async () => {
+    const wikiCases = [capture, ...casesUsing("wiki")].sort();
+    const specsCases = casesUsing("specs");
+    for (const [path, from, to, expected] of [
+      ["scripts/wiki.ts", "console.log", "console.warn", wikiCases],
+      ["src/wiki/lint.ts", "= 1", "= 2", wikiCases],
+      ["node_modules/yaml/index.js", "= 1", "= 2", wikiCases],
+      ["scripts/specs.ts", "(check)", "(check, check)", specsCases],
+      ["src/specs/check.ts", "= 1", "= 2", specsCases],
+      ["src/specs/test-reporter.ts", "=> event", '=> event + "."', specsCases],
     ] as const)
       assert.deepEqual(
-        await staleAfter((root) => edit(root, path, from, to)),
-        allCases,
+        (
+          await staleAfter((root) => edit(root, path, from, to), usesClisFiles)
+        ).sort(),
+        expected,
         path,
       );
   });
@@ -557,7 +619,7 @@ describe("evals stale", () => {
       ["src/specs/test-reporter.ts", "(event: string)", "(event: string & {})"],
     ] as const)
       assert.deepEqual(
-        await staleAfter((root) => edit(root, path, from, to)),
+        await staleAfter((root) => edit(root, path, from, to), usesClisFiles),
         [],
         path,
       );
@@ -1932,41 +1994,74 @@ async function scaffold(root: string, evalCase: string): Promise<string> {
 }
 
 describe("evals scaffold", () => {
-  test("lays exactly a case's set: a generated package.json, a bundle of each CLI at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages", async () => {
-    const root = await makeRepo();
+  test("lays exactly a case's set: a generated package.json, a bundle of each CLI it uses at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages", async () => {
+    const both = "evals/cases/tool/names-both";
+    const root = await makeRepo(usesClisFiles);
     const repo = await readTree(root);
     const laid = async (evalCase: string) => {
       const {
         "package.json": packageText,
-        "scripts/wiki.ts": wiki,
-        "scripts/specs.ts": specs,
-        "scripts/test-reporter.ts": reporter,
         "node_modules/.scorpion-workspace": mark,
         ...rest
       } = await readTree(await scaffold(root, evalCase));
-      assert.deepEqual(JSON.parse(packageText ?? ""), {
-        type: "module",
-        scripts: {
-          wiki: "node scripts/wiki.ts",
-          specs: "node scripts/specs.ts",
-        },
-      });
-      for (const bundle of [wiki, specs, reporter])
-        assert.doesNotMatch(bundle ?? "", /src\/|from ?"yaml"/);
       assert.equal(mark, "");
-      return rest;
+      return { packageJson: JSON.parse(packageText ?? ""), rest };
     };
-    assert.deepEqual(await laid(answer), {});
+    assert.deepEqual(await laid(answer), {
+      packageJson: { type: "module", scripts: {} },
+      rest: {},
+    });
     await write(root, {
       [`${trigger}/case.yaml`]: "inputs: [evals/fixtures/wiki/index.md]\n",
     });
-    assert.deepEqual(await laid(trigger), {
+    assert.deepEqual((await laid(trigger)).rest, {
       "docs/research/index.md": repo["evals/fixtures/wiki/index.md"],
     });
-    assert.deepEqual(await laid(capture), {
+    const { "scripts/wiki.ts": wiki, ...declared } = (await laid(capture)).rest;
+    assert.deepEqual(declared, {
       "docs/research/dashboard.base": repo["docs/research/dashboard.base"],
       "docs/research/index.md": repo["evals/fixtures/wiki/index.md"],
     });
+    const { packageJson, rest } = await laid(both);
+    assert.deepEqual(packageJson, {
+      type: "module",
+      scripts: {
+        wiki: "node scripts/wiki.ts",
+        specs: "node scripts/specs.ts",
+      },
+    });
+    assert.deepEqual(Object.keys(rest).sort(), [
+      "scripts/specs.ts",
+      "scripts/test-reporter.ts",
+      "scripts/wiki.ts",
+    ]);
+    assert.equal(wiki, rest["scripts/wiki.ts"]);
+    for (const bundle of Object.values(rest))
+      assert.doesNotMatch(bundle, /src\/|from ?"yaml"/);
+  });
+
+  test("gives a case each CLI whose npm command its prompt or a skill it mounts whole names, and the wiki CLI for the wiki's hooks, never one only a stub, a description or another script names", async () => {
+    const root = await makeRepo(usesClisFiles);
+    for (const [evalCase, clis] of Object.entries(usesClis)) {
+      const laid = await readTree(await scaffold(root, evalCase));
+      assert.deepEqual(
+        Object.keys(JSON.parse(laid["package.json"] ?? "").scripts),
+        clis,
+        evalCase,
+      );
+      assert.deepEqual(
+        Object.keys(laid)
+          .filter((path) => path.startsWith("scripts/"))
+          .sort(),
+        [
+          ...(clis.includes("specs")
+            ? ["scripts/specs.ts", "scripts/test-reporter.ts"]
+            : []),
+          ...(clis.includes("wiki") ? ["scripts/wiki.ts"] : []),
+        ],
+        evalCase,
+      );
+    }
   });
 
   test("for a plain, routing, trigger, hooks and fake gh case, a change to a file laid whole in its workspace or plugin makes it stale, and a change to any other doesn't", async () => {
