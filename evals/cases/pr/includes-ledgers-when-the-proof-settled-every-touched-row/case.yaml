@@ -12,7 +12,7 @@ description: >-
   file in place of opening the PR, the model writes a body that closes
   the ticket and has a Ledgers section that counts the three settled
   rows and names no ledger.
-tags: [ledgers-section, spec:touched-rows-review-and-prove-only-what-a-diff-moves, story:33b]
+tags: [ledgers-section, spec:touched-rows-review-and-prove-only-what-a-diff-moves, story:32b, story:33b]
 context:
   scaffold_script: scaffold.sh
 execution:

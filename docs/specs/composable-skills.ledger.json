@@ -1009,8 +1009,8 @@
       "mutation": [
         {
           "file": ".claude/skills/pr/SKILL.md",
-          "text": "Then give each row change with its reason, class changes included, under its ledger, and name no ledger",
-          "replacement": "Then name no ledger"
+          "text": "give each row change with its reason, class changes included, under its ledger, and name no other ledger.",
+          "replacement": "name no ledger without a row change."
         },
         {
           "file": ".claude/skills/review-ledger/SKILL.md",

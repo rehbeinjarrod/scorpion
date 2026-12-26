@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.049213900000000005,
+      "costUsd": 0.049721,
       "date": "2026-12-26",
       "ranOn": "local"
     },
@@ -135,7 +135,7 @@
       "ranOn": "local"
     },
     "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row": {
-      "hash": "532636bbd1719aa594a333ac10cad99ed0bc3079172773d1c5267a77aaff3d3d",
+      "hash": "2f50dde510f1e4b9ea1cd4434fced946c26c30ba6588d8ae44430d0633c4dc16",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -143,7 +143,7 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.26145569999999996,
+      "costUsd": 0.2616399,
       "date": "2026-12-26",
       "ranOn": "local"
     },
