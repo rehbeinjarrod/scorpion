@@ -2,8 +2,9 @@ import { cp, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import * as z from "zod";
 import { markWorkspace } from "../git/workspace-mark.ts";
-import { casesFolder, type EvalCase } from "./cases.ts";
+import { caseFileNames, casesFolder, type EvalCase } from "./cases.ts";
 import { stubSkill } from "./cores.ts";
+import { withoutCoverageTags } from "./coverage-tags.ts";
 import { isMissing } from "./files.ts";
 import {
   type CaseInputs,
@@ -63,6 +64,7 @@ async function pluginOf(
   { files, pluginHooks }: Sources,
 ): Promise<FilesToLay> {
   const stubbed = stubbedSkills(inputs, files);
+  const caseTo = `${pluginCasesFolder}${evalCase.folder.slice(casesFolder.length)}`;
   const plugin = await files.toLay([
     ...inputs.skills
       .filter((skill) => !stubbed.has(skill))
@@ -70,11 +72,19 @@ async function pluginOf(
         path: `${skillsFolder}/${skill}`,
         to: `skills/${skill}`,
       })),
-    {
-      path: evalCase.folder,
-      to: `${pluginCasesFolder}${evalCase.folder.slice(casesFolder.length)}`,
-    },
+    { path: evalCase.folder, to: caseTo },
   ]);
+  for (const name of caseFileNames) {
+    const written = plugin.get(`${caseTo}/${name}`);
+    if (written !== undefined)
+      plugin.set(
+        `${caseTo}/${name}`,
+        fileToLay(
+          withoutCoverageTags[name](written.content.toString()),
+          written.executable,
+        ),
+      );
+  }
   const generate = (path: string, data: unknown) =>
     plugin.set(path, fileToLay(`${JSON.stringify(data, null, 2)}\n`));
   generate(".claude-plugin/plugin.json", pluginManifest);

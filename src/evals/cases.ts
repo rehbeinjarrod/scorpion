@@ -18,7 +18,9 @@ export type EvalCase = {
   cores: string[];
 };
 
-type CaseFileName = "case.yaml" | "prompt.md";
+export const caseFileNames = ["case.yaml", "prompt.md"] as const;
+
+export type CaseFileName = (typeof caseFileNames)[number];
 
 export class CaseFileError extends Error {
   readonly path: string;
@@ -59,7 +61,7 @@ export async function caseFile(
   root: string,
   folder: string,
 ): Promise<CaseFileName | undefined> {
-  for (const file of ["case.yaml", "prompt.md"] as const)
+  for (const file of caseFileNames)
     if ((await readIfPresent(join(root, folder, file))) !== undefined)
       return file;
   return undefined;

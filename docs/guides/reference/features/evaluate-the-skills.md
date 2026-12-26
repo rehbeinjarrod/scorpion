@@ -16,6 +16,12 @@ tests:
   - file: tests/evals.test.ts
     name: "a change to a case's own folder makes only that case stale"
   - file: tests/evals.test.ts
+    name: "adding, changing or removing a spec: or story: tag makes no case stale, in a case.yaml or a prompt.md"
+  - file: tests/evals.test.ts
+    name: "a change to a canary, trigger, routing or pass-k tag, or to any other tag but spec: and story:, makes its case stale"
+  - file: tests/evals.test.ts
+    name: "lays a case without its spec: and story: tags, and otherwise as written"
+  - file: tests/evals.test.ts
     name: "a change to a skill's folder makes only that skill's cases stale"
   - file: tests/evals.test.ts
     name: "a change to any skill's front matter also makes every trigger case stale, and one to another skill's body or other files leaves it fresh"
@@ -83,6 +89,8 @@ tests:
     name: "holds a trigger case's own skill and its declared cores and skills whole, and every other skill as a stub with its real front matter"
   - file: tests/evals.test.ts
     name: "says in its help what a case environment holds, and that the runner's own code is left out, so a runner change that matters needs a full run by hand"
+  - file: tests/evals.test.ts
+    name: "says in its help that spec: and story: tags are left out of a case environment, and the tags that decide how a case runs stay"
   - file: tests/evals.test.ts
     name: "generates the eval plugin before each case, with only that case in its eval folder"
   - file: tests/evals.test.ts
@@ -280,6 +288,8 @@ Each case has one **case environment**: everything that can change its result, b
 - **The pins**: the model, the judge model and the `claude` CLI version, so changing one makes every case stale.
 - **The workspace**: `package.json`, the lockfile (which stands for the production packages in `node_modules`), every file `scripts/wiki.ts` and `scripts/specs.ts` import, read from esbuild's metafile, the case's declared inputs, and the case's own `workspace/` files. A change to either CLI reruns every case, and no list goes out of date.
 - **The eval plugin**: the case's own folder, its prompt and graders included, its skill's folder in `.claude/skills/`, and the folder of each core and skill it declares, whole. Declare `.claude/settings.json` to get the wiki's hooks, and hash only them.
+
+It leaves out the case's **coverage tags**, `spec:` and `story:`, in its `case.yaml` and in its `prompt.md`'s front matter: they are neither hashed nor laid, so recording what a case covers reruns nothing. Its other tags stay, such as `canary`, `trigger`, `routing` and `pass-k`, which decide how it runs, so changing one makes the case stale.
 
 Some skills are mounted as a **stub**: the skill's own `SKILL.md` front matter, its real name and description, and a body saying "Reply `core called` and stop". Editing a skill's body leaves fresh every case that only stubs it, while editing its front matter makes them stale.
 
