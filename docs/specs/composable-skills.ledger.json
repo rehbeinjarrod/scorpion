@@ -50,7 +50,7 @@
         },
         {
           "file": "src/evals/environment.ts",
-          "text": "    ...bundledClis.flatMap((cli) => [...cli.files]),\n",
+          "text": "    ...clis.flatMap((cli) => [...cli.files]),\n",
           "replacement": ""
         },
         {

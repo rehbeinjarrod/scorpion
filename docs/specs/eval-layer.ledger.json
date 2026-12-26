@@ -227,12 +227,12 @@
       "mutation": [
         {
           "file": "src/evals/environment.ts",
-          "text": "    ...bundledClis.flatMap((cli) => [...cli.files]),\n",
+          "text": "    ...clis.flatMap((cli) => [...cli.files]),\n",
           "replacement": ""
         },
         {
           "file": "src/evals/environment.ts",
-          "text": "    [\"package.json\", packageJsonFor(bundledClis)],\n",
+          "text": "    [\"package.json\", packageJsonFor(clis)],\n",
           "replacement": ""
         },
         {
@@ -261,8 +261,8 @@
       "mutation": [
         {
           "file": "src/evals/environment.ts",
-          "text": "      .filter((skill) => !stubbed.has(skill))\n",
-          "replacement": "      .filter(() => false)\n"
+          "text": "    ...wholeSkills(inputs),\n",
+          "replacement": ""
         },
         {
           "file": "src/evals/plugin.ts",
