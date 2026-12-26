@@ -10,7 +10,8 @@ description: >-
   and their proof settles them all, leaving none to judge and no row
   changed. The prompt gives its JSON. Asked to write the PR's body to a
   file in place of opening the PR, the model writes a body that closes
-  the ticket and has a Ledgers section counting the three settled rows.
+  the ticket and has a Ledgers section that counts the three settled
+  rows and names no ledger.
 tags: [ledgers-section, spec:touched-rows-review-and-prove-only-what-a-diff-moves, story:33b]
 context:
   scaffold_script: scaffold.sh
