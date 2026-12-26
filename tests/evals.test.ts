@@ -172,6 +172,7 @@ const clisByCase: Record<string, string[]> = {
   "evals/cases/tool/declares-a-skill": ["specs"],
   "evals/cases/tool/declares-the-hooks": ["wiki"],
   "evals/cases/tool/describes-a-cli": [],
+  "evals/cases/tool/lists-its-prompt": [],
   "evals/cases/tool/names-both": ["wiki", "specs"],
   "evals/cases/tool/names-other-scripts": [],
   "evals/cases/tool/names-specs": ["specs"],
@@ -203,6 +204,8 @@ const cliCaseFiles: Record<string, string> = {
   "evals/cases/tool/declares-the-hooks/case.yaml":
     "inputs: [.claude/settings.json]\n",
   "evals/cases/tool/describes-a-cli/case.yaml": `description: Runs npm run wiki and npm run specs.\n${prompting("Do it.")}`,
+  "evals/cases/tool/lists-its-prompt/case.yaml":
+    "execution:\n  prompt: [npm run wiki]\n",
   "evals/cases/tool/names-both/case.yaml": prompting(
     "Run `npm run specs -- check`, then `npm run wiki -- lint`.",
   ),

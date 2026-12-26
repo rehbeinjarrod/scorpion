@@ -13,7 +13,7 @@ export type EvalCase = {
   skill: string;
   file: CaseFileName;
   tags: string[];
-  prompt: string;
+  prompts: string[];
   allowedTools: string[];
   inputs: string[];
   cores: string[];
@@ -119,8 +119,7 @@ async function caseData(
     prompts.push(frontMatter.ok ? frontMatter.body : promptFile);
   }
   const file = caseFile === undefined ? "prompt.md" : "case.yaml";
-  const prompt = prompts.join("\n");
-  return { file, tags, prompt, allowedTools, inputs, cores };
+  return { file, tags, prompts, allowedTools, inputs, cores };
 }
 
 export async function readCase(

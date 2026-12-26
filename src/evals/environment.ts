@@ -71,13 +71,13 @@ function wholeSkills({ skills }: CaseInputs): Laid[] {
 }
 
 async function clisFor(
-  { prompt }: EvalCase,
+  { prompts }: EvalCase,
   inputs: CaseInputs,
   { files, bundledClis }: Sources,
 ): Promise<Cli[]> {
   const skillFiles = await files.toLay(wholeSkills(inputs));
   const texts = [
-    prompt,
+    ...prompts,
     ...[...skillFiles.values()].map(({ content }) => content.toString()),
   ];
   return bundledClis.filter(
