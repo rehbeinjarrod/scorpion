@@ -98,7 +98,7 @@ Closes #N. Part of #<parent spec> (<the stories it covers>).
 
 ## Ledgers
 
-<How many touched rows the proof settled and how many were judged, then each row change with its reason, under its ledger.>
+<How many touched rows the proof settled and how many were judged, or were left with none judged. Once every row is settled or judged, then either that no row changed, and nothing more, or each row change with its reason, under its ledger.>
 
 ## Survivors
 
@@ -111,7 +111,13 @@ Closes #N. Part of #<parent spec> (<the stories it covers>).
 
 Leave out the "Part of" sentence when the ticket has no parent spec. `Closes` names the ticket alone, never the parent spec.
 
-`## Ledgers` is for work after which `npm run specs -- pinned --base origin/main` listed a row under `settled` or `judge`; leave it out otherwise. Fill it from the JSON of the implement's run, the one before the `review-ledger` agent started, and that agent's report: say how many rows the proof settled, the length of `settled`, and how many the agent judged, the length of `judge`. Then give each row change with its reason, class changes included, under its ledger, and name no ledger where nothing changed. When rows were left to judge and the thread has no report from that agent, say how many were left and that none was judged; don't make one up. When the thread has no run of the command, or only one that exited 2, leave the section out and say so in step 7's report.
+`## Ledgers` is for work after which `npm run specs -- pinned --base origin/main` listed a row under `settled` or `judge`; leave it out otherwise. Fill it from the JSON of the implement's run, the one before the `review-ledger` agent started, and that agent's report: say how many rows the proof settled, the length of `settled`, and how many the agent judged, the length of `judge`. Then:
+
+- **Every row was settled or judged, and none changed**: the whole section is "The proof settled <count> touched rows and <count> were judged. No row changed." Name no ledger, story or row in it, even in brackets after a count.
+- **Every row was settled or judged, and some changed**: give each row change with its reason, class changes included, under its ledger, and name no other ledger.
+- **Rows were left to judge and the thread has no report from that agent**: say how many were left and that none was judged. Don't make a report up, or say that no row changed.
+
+When the thread has no run of the command, or only one that exited 2, leave the section out and say so in step 7's report.
 
 `## Survivors` is for work that changed `src/` outside `src/schemas/`; leave it out otherwise. Fill it from what the thread says about the implement's one `mutate` run:
 

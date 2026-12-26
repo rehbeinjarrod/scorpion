@@ -992,6 +992,7 @@
     },
     {
       "story": 32,
+      "part": "a",
       "class": "test",
       "clause": 1,
       "tests": [
@@ -1004,7 +1005,7 @@
           "name": "the PR body gives each row change with its reason, from the review-ledger agent's report, and names no ledger where nothing changed"
         }
       ],
-      "deletion": "The PR's `## Ledgers` section no longer saying how many touched rows were settled and how many judged, or giving each row change with its reason, or naming a ledger where nothing changed",
+      "deletion": "The `pr` skill no longer saying that the `## Ledgers` section gives how many touched rows were settled and how many judged, and each row change with its reason, and names no ledger where nothing changed",
       "mutation": [
         {
           "file": ".claude/skills/pr/SKILL.md",
@@ -1013,11 +1014,28 @@
         },
         {
           "file": ".claude/skills/pr/SKILL.md",
-          "text": "Then give each row change with its reason, class changes included, under its ledger, and name no ledger where nothing changed.",
-          "replacement": "Then name each ledger reviewed."
+          "text": " Name no ledger, story or row in it, even in brackets after a count.",
+          "replacement": " Then name each ledger reviewed."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "give each row change with its reason, class changes included, under its ledger, and name no other ledger.",
+          "replacement": "name each ledger reviewed."
         }
       ],
       "evalCase": null
+    },
+    {
+      "story": 32,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent writing a `## Ledgers` section that doesn't say how many touched rows were settled and how many judged, leaves out a row change or its reason, or names a ledger where nothing changed",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row"
+      ]
     },
     {
       "story": 33,

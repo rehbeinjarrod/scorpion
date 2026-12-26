@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.050788900000000005,
+      "costUsd": 0.049721,
       "date": "2026-12-26",
       "ranOn": "local"
     },
@@ -135,7 +135,7 @@
       "ranOn": "local"
     },
     "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row": {
-      "hash": "ceacdd3507f553d2861f3e0ecca46a08bdaa7d426816037ed6be8eba32a2fb7c",
+      "hash": "2f50dde510f1e4b9ea1cd4434fced946c26c30ba6588d8ae44430d0633c4dc16",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -143,12 +143,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.27871539999999995,
+      "costUsd": 0.2616399,
       "date": "2026-12-26",
       "ranOn": "local"
     },
     "evals/cases/pr/leaves-out-ledgers-when-no-row-was-touched": {
-      "hash": "55a60e359dd20bac80955affe42c84bef738ad9212e627722b5f58d76cbdbdad",
+      "hash": "32f6870a1918f3d36ddd205dd81b63e8bfd5207001036d4d4c9b6113fcee66c6",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -156,7 +156,7 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2569643,
+      "costUsd": 0.2553998,
       "date": "2026-12-26",
       "ranOn": "local"
     },

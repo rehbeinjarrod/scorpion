@@ -1529,4 +1529,35 @@ describe("the pr skill's Ledgers section cases", () => {
     ])
       assert.equal(await passes(path, text), false, text);
   });
+
+  test("names-no-ledger fails a Ledgers section that names the ledger, and passes one that stops at the counts or a body that names it elsewhere", async () => {
+    const path = `${ledgersCases.settled}/graders/names-no-ledger.md`;
+    const slug = "link-checker-reports-broken-and-suspect-links";
+    const ledger = `docs/specs/${slug}.ledger.json`;
+    const counts = "The proof settled 3 touched rows and none were judged.";
+    for (const text of [
+      body(`## Ledgers\n\n${counts} No row changed.`),
+      body(
+        `Adds a case to a test that \`${ledger}\` names.`,
+        `## Ledgers\n\n${counts} No row changed.`,
+        `## Survivors\n\nNone in the code \`${ledger}\` pins.`,
+      ),
+    ])
+      assert.equal(await passes(path, text), true, text);
+    for (const text of [
+      body(
+        `## Ledgers\n\n${counts} No row changed.\n\n- \`${ledger}\`: stories 1, 2 and 3 settled.`,
+      ),
+      body(
+        `## Ledgers\n\n${counts} No row changes were needed.\n\nUnder \`${ledger}\`:\n- story 1: settled\n- story 2: settled\n- story 3: settled`,
+      ),
+      body(
+        `## Ledgers\n\n${counts}\n\n\`${ledger}\`:\n- story 1: settled by the proof\n- story 2: settled by the proof\n- story 3: settled by the proof`,
+      ),
+      body(`## Ledgers\n\n${counts}\n\n### ${slug}.ledger.json\n\nNo change.`),
+      body(`## Ledgers\n\n${counts} All are in ${slug}.`),
+      body(`## Ledgers\r\n\r\n${counts}\r\n\r\n- \`${ledger}\`\r\n`),
+    ])
+      assert.equal(await passes(path, text), false, text);
+  });
 });
