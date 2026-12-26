@@ -492,39 +492,14 @@
       "story": 20,
       "class": "test",
       "clause": 2,
-      "tests": [
-        {
-          "file": "tests/specs-pinned.test.ts",
-          "name": "with none of a ledger, --all and --base, or more than one, prints its usage, exits 2 and makes no clone"
-        },
-        {
-          "file": "tests/specs-pinned.test.ts",
-          "name": "runs on every ledger with --all, or only on the one named"
-        },
-        {
-          "file": "tests/specs-pinned.test.ts",
-          "name": "runs with only its arguments and folder, as the command line does"
-        }
-      ],
+      "tests": [],
       "deletion": "`specs pinned` with none of a ledger, `--base` and `--all` no longer printing its usage and exiting 2, or `--all` not accepted or not covering every ledger",
-      "mutation": [
-        {
-          "file": "src/specs/cli.ts",
-          "text": "  if (scopes.length === 0)\n    return usageError(\n      \"pinned needs a ledger, --base <ref>, or --all for every ledger\",\n    );\n",
-          "replacement": ""
-        },
-        {
-          "file": "src/specs/cli.ts",
-          "text": "(await ledgerNames(specs)).map(",
-          "replacement": "(await ledgerNames(specs)).slice(0, 1).map("
-        },
-        {
-          "file": "src/specs/cli.ts",
-          "text": "options: { all: { type: \"boolean\" }, base: { type: \"string\" } },",
-          "replacement": "options: { base: { type: \"string\" } },"
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+        "story": 18
+      }
     },
     {
       "story": 21,

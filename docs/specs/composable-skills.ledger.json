@@ -995,30 +995,15 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/pr-skill.test.ts",
-          "name": "the PR body gives each row change with its reason, from the review-ledger agent's report, and names no ledger where nothing changed"
-        },
-        {
-          "file": "tests/review-ledger-skill.test.ts",
-          "name": "it changes a judged row's class when a lower layer of the pyramid can now hold its story"
-        }
-      ],
+      "tests": [],
       "deletion": "review-ledger no longer saying a row changes class when a lower layer can now hold its story, or pr's PR body no longer giving each row change with its reason",
-      "mutation": [
-        {
-          "file": ".claude/skills/pr/SKILL.md",
-          "text": "give each row change with its reason, class changes included, under its ledger, and name no other ledger.",
-          "replacement": "name no ledger without a row change."
-        },
-        {
-          "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": " A judged row changes class when a lower layer of the pyramid can now hold its story, such as by a new check or test that holds what only an agent's judgement held: the first clause that matches now decides. When it changes class, name the tests that pin it, write its mutations and set `evalCase` as the new class needs.",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+        "story": 28,
+        "part": "a"
+      }
     },
     {
       "story": 41,
@@ -1028,9 +1013,12 @@
       "tests": [],
       "deletion": "review-ledger leaving a row in its old class when the diff lets a lower layer hold it",
       "mutation": null,
-      "evalCase": [
-        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces"
-      ]
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+        "story": 28,
+        "part": "b"
+      }
     },
     {
       "story": 42,
@@ -1039,7 +1027,11 @@
       "tests": [],
       "deletion": "`specs touched` no longer listing a ledger the diff changes or one whose rows name a changed test or mutation file, or diffing from the base rather than the merge base",
       "mutation": null,
-      "evalCase": null
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+        "story": 1
+      }
     },
     {
       "story": 43,
@@ -1049,82 +1041,42 @@
       "tests": [],
       "deletion": "`specs touched` running with no `--base`, or exiting other than 2 when git can't find the base",
       "mutation": null,
-      "evalCase": null
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+        "story": 20,
+        "part": "a"
+      }
     },
     {
       "story": 43,
       "part": "b",
       "class": "enforcer",
       "clause": 3,
-      "tests": [
-        {
-          "file": "tests/check.test.ts",
-          "name": "are typecheck, lint, test, check:generated, check:plugin, specs check, docs check and evals check, in that order"
-        }
-      ],
+      "tests": [],
       "deletion": "`specs touched` made a step of `npm run check`",
-      "mutation": [
-        {
-          "file": "src/check/cli.ts",
-          "text": "  {\n    name: \"evals check\",",
-          "replacement": "  { name: \"specs touched\", command: \"npm\", args: [\"run\", \"specs\", \"--\", \"touched\"] },\n  {\n    name: \"evals check\","
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+        "story": 20,
+        "part": "b"
+      }
     },
     {
       "story": 44,
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/review-ledger-skill.test.ts",
-          "name": "it takes a landed spec and a base ref"
-        },
-        {
-          "file": "tests/review-ledger-skill.test.ts",
-          "name": "it reads the spec, its ledger at the base and the diff"
-        },
-        {
-          "file": "tests/review-ledger-skill.test.ts",
-          "name": "it returns row changes, each with its reason and any class change"
-        }
-      ],
+      "tests": [],
       "deletion": "review-ledger's SKILL.md no longer taking a landed spec and a base, reading the spec, its ledger at the base and the diff, or returning row changes each with its reason and any class change",
-      "mutation": [
-        {
-          "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "- **The landed spec**: its path, `docs/specs/<slug>.md`. Its ledger sits beside it, as `docs/specs/<slug>.ledger.json`.\n",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "- **The base**: a git ref, such as `origin/main`.\n",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "- **The spec**: the landed spec in full: its stories are what the rows pin.\n- **The ledger at the base**: `git show <base>:docs/specs/<slug>.ledger.json`, or none when the base has no such file.\n",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "- **The diff**: from the merge base to `HEAD`: `git diff $(git merge-base <base> HEAD) HEAD`, and `git diff HEAD` too for work not yet committed.\n",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "Each change is a **row change**: the story and part, what changes (tests, mutations, class or `evalCase`), and its **reason**, quoting the part of the diff that caused it. A class change also gives the class before and after, and the clause that now decides.",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "- each row change, with its reason, and for a class change the class before and after and its clause; or that no row changed;\n",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+        "story": 25,
+        "part": "a"
+      }
     },
     {
       "story": 44,
@@ -1134,36 +1086,27 @@
       "tests": [],
       "deletion": "review-ledger, given a landed spec and a base, not returning the row changes the diff causes, each with its reason, or changing a row the diff doesn't move",
       "mutation": null,
-      "evalCase": [
-        "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move",
-        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces"
-      ]
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+        "story": 25,
+        "part": "b"
+      }
     },
     {
       "story": 45,
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/review-ledger-skill.test.ts",
-          "name": "it runs specs check, then specs pinned on a landed spec's ledger or with --base given rows"
-        }
-      ],
+      "tests": [],
       "deletion": "review-ledger's SKILL.md no longer running `specs check` and `specs pinned` on the ledger it changed",
-      "mutation": [
-        {
-          "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "npm run specs -- check\n",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "npm run specs -- pinned docs/specs/<slug>.ledger.json # given a landed spec\n",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+        "story": 27,
+        "part": "a"
+      }
     },
     {
       "story": 45,
@@ -1173,10 +1116,12 @@
       "tests": [],
       "deletion": "review-ledger handing back a ledger without running `specs check` and `specs pinned` on it",
       "mutation": null,
-      "evalCase": [
-        "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move",
-        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces"
-      ]
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+        "story": 27,
+        "part": "b"
+      }
     },
     {
       "story": 46,
@@ -1294,35 +1239,14 @@
       "story": 49,
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md has an agent commit its work, then run specs pinned --base, after acting on the code review"
-        },
-        {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md has one fresh agent, not a fork, call review-ledger with the rows left to judge, and its result committed"
-        }
-      ],
+      "tests": [],
       "deletion": "The root AGENTS.md losing its rule to run `specs pinned --base origin/main` after the code review and, when it leaves rows to judge, have a fresh agent, not a fork, call review-ledger with them and commit its result",
-      "mutation": [
-        {
-          "file": "AGENTS.md",
-          "text": "After acting on the code review, commit your work, then run `npm run specs -- pinned --base origin/main`.",
-          "replacement": "After acting on the code review, commit your work, then list the rows you touched."
-        },
-        {
-          "file": "AGENTS.md",
-          "text": "spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call",
-          "replacement": "call"
-        },
-        {
-          "file": "AGENTS.md",
-          "text": " Commit what it hands back.",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+        "story": 22
+      }
     },
     {
       "story": 50,
@@ -1458,40 +1382,14 @@
       "story": 56,
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/feature-map.test.ts",
-          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
-        },
-        {
-          "file": "tests/feature-map.test.ts",
-          "name": "says evals run --runs <n> --no-record measures each case n times and records nothing, and --runs needs --no-record"
-        }
-      ],
+      "tests": [],
       "deletion": "The feature map no longer carrying `evals rehash`, the wiki-guard and review-ledger cores, or how to use `evals run --runs`",
-      "mutation": [
-        {
-          "file": "docs/guides/reference/features/evaluate-the-skills.md",
-          "text": "  - npm run evals -- rehash\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/guides/reference/features/keep-the-wiki-sound.md",
-          "text": "  - .claude/skills/wiki-guard/SKILL.md\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/guides/reference/features/review-and-close-a-spec.md",
-          "text": "  - .claude/skills/review-ledger/SKILL.md\n",
-          "replacement": ""
-        },
-        {
-          "file": "docs/guides/reference/features/evaluate-the-skills.md",
-          "text": "- `npm run evals -- run --all --runs <n> --no-record` measures instead of recording:",
-          "replacement": "- `npm run evals -- run --all` runs:"
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/688",
+        "story": 37
+      }
     },
     {
       "story": 57,
