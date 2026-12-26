@@ -1317,7 +1317,7 @@
         },
         {
           "file": "CONTEXT.md",
-          "text": "**Stale case**:\nAn eval case whose inputs changed since its last recorded result, so that result no longer counts until it runs again.\n",
+          "text": "**Stale case**:\nAn eval case whose environment differs from the one its last recorded result came from, so that result no longer counts until it runs again.\n",
           "replacement": ""
         },
         {
