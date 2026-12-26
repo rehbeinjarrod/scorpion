@@ -1178,9 +1178,29 @@
       "story": 38,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Pin under Building the product"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Touched row under Building the product"
+        }
+      ],
       "deletion": "CONTEXT.md no longer defining Pin or Touched row",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "**Pin**:\nThe tests and mutations a story ledger's row names, which together hold its story. A row that names no tests has no pin.\n_Avoid_: evidence (a `done` row's evidence is the PR, issue or commit that shows it happened)\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "**Touched row**:\nA row of a landed spec's story ledger that a diff edits, or whose pin, the code its tests share, or what surrounds its mutations it changes, so it is proven again, and judged again where the proof can't settle it. A touched ledger is one with a touched row.\n_Avoid_: stale row, affected row\n\n",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
