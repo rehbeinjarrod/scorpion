@@ -7,14 +7,14 @@ import {
   passKRuns,
   passKTag,
 } from "./agreement.ts";
-import { CaseFileError, canaryTag, casesFolder, readCase } from "./cases.ts";
+import { canaryTag, casesFolder } from "./cases.ts";
 import { evalState } from "./check.ts";
 import { stubBody } from "./cores.ts";
 import {
-  buildEnvironment,
   type CaseHashes,
   layWorkspace,
   previousCaseHashes,
+  readAndBuildCase,
 } from "./environment.ts";
 import { addFakeGh, originFolder } from "./fake-gh.ts";
 import {
@@ -39,7 +39,7 @@ import {
   tokenVariable,
   tracesFolder,
 } from "./run.ts";
-import { ledgerPath, readSources } from "./sources.ts";
+import { ledgerPath } from "./sources.ts";
 
 export type EvalsInput = {
   args: readonly string[];
@@ -81,8 +81,10 @@ edit to its front matter, such as its description, makes them stale.
 A case's hash is the digest of its case environment, and its workspace and
 eval plugin are written from one too, so what is hashed is what is laid. In a
 run, the case's scaffold_script builds the environment again to lay the
-workspace, so don't edit what a case uses while it waits or runs. Only files
-git sees count: tracked ones, and untracked ones not ignored.
+workspace, so don't edit what a case uses while it waits or runs: an edit
+still there when its call to claude ends lists it to rerun, and one undone by
+then goes unnoticed. Only files git sees count: tracked ones, and untracked
+ones not ignored.
 A case is stale when its entry in ${ledgerPath} records another hash, or
 no result.
 
@@ -234,6 +236,13 @@ Commands:
           case's entry gets its hash, the models, the CLI version, its runs, its passes (runs in which every scored grader
           passed), its verdict (pass at 3 of 3 or at 4 or more of 5), score
           and costUsd, today's date, and where it ran: the Actions run URL on GitHub Actions, or local.
+          After each call to claude, it builds the case's environment again
+          and compares its digest with the one taken when the run started.
+          When it moved, or can't be built, the case keeps its entry
+          unchanged and is listed to rerun, with a reason saying so, and
+          starts no extra runs; the run's other cases are recorded as usual.
+          When the canary's moved, nothing is recorded. With --no-record, a
+          case whose environment moved is listed to rerun, not measured.
           Each case but the canary runs 3 times, the CLI's default; when 1
           or 2 of the 3 are passing runs, it runs claude again with the same
           flags and --runs 2, and the entry covers all 5: its runs and passes
@@ -376,24 +385,12 @@ async function scaffoldCase(
     !caseFolder.test(evalCase)
   )
     return { exitCode: 2, stdout: "", stderr: usage };
-  let read: Awaited<ReturnType<typeof readCase>>;
-  try {
-    read = await readCase(repoRoot, evalCase);
-  } catch (error) {
-    if (!(error instanceof CaseFileError)) throw error;
-    return refuse(`${error.path}: ${error.message}`);
-  }
-  if (read === undefined)
-    return refuse(
-      `${evalCase}: is no eval case: it has no case.yaml or prompt.md`,
-    );
+  const read = await readAndBuildCase(repoRoot, evalCase, env);
+  if (!read.ok) return refuseFor(read.findings);
   const target = resolve(repoRoot, workspace);
   if (!(await isEmptyFolder(target)))
     return refuse(`${workspace}: isn't an empty folder`);
-  const sources = await readSources(repoRoot, env);
-  if (!sources.ok) return refuseFor(sources.findings);
-  const environment = await buildEnvironment(read, sources.sources);
-  await layWorkspace(environment, repoRoot, target);
+  await layWorkspace(read.built.environment, repoRoot, target);
   return { exitCode: 0, stdout: "", stderr: "" };
 }
 

@@ -32,10 +32,10 @@ import {
 } from "./agreement.ts";
 import { canaryTag, casesFolder, type EvalCase } from "./cases.ts";
 import { evalState } from "./check.ts";
-import { type HashedCase, layPlugin } from "./environment.ts";
+import { type HashedCase, layPlugin, readAndBuildCase } from "./environment.ts";
 import { reasonOf } from "./files.ts";
 import { triggerTag } from "./inputs.ts";
-import { type EvalsOutput, refuse, refuseFor } from "./output.ts";
+import { type EvalsOutput, findingLines, refuse, refuseFor } from "./output.ts";
 import {
   evalPluginFolder,
   keepWritesToOwner,
@@ -374,6 +374,23 @@ async function runCase(
   return outcome;
 }
 
+async function movedReason(
+  root: string,
+  { evalCase, hash }: HashedCase,
+  env: NodeJS.ProcessEnv,
+): Promise<string | undefined> {
+  const notRebuilt = (why: string) =>
+    `its case environment can't be rebuilt after the run: ${why}`;
+  try {
+    const now = await readAndBuildCase(root, evalCase.folder, env);
+    if (!now.ok) return notRebuilt(findingLines(now.findings));
+    if (now.built.hash === hash) return undefined;
+  } catch (error) {
+    return notRebuilt(reasonOf(error));
+  }
+  return "its case environment changed during the run, so its result may not come from the files its hash covers";
+}
+
 function lowScore({ score, failedGraders }: Ran): string {
   const failing =
     failedGraders.length > 0 ? `, failing ${failedGraders.join(", ")}` : "";
@@ -523,11 +540,27 @@ export async function runCases(
       `no ${tokenVariable} in the environment or in ~/${tokenFile}: set it, or add a line ${tokenVariable}=<token> to the file`,
     );
   await rm(join(root, evalPluginFolder), { recursive: true, force: true });
-  const evaluate = (
+  const evaluate = async (
     hashed: HashedCase,
     runs: number | undefined,
     maxCostUsd: number,
-  ) => runCase(root, hashed, ledger, options, runs, maxCostUsd, claudeEnv);
+  ): Promise<Outcome> => {
+    const outcome = await runCase(
+      root,
+      hashed,
+      ledger,
+      options,
+      runs,
+      maxCostUsd,
+      claudeEnv,
+    );
+    const moved = await movedReason(root, hashed, env);
+    if (moved === undefined) return outcome;
+    return {
+      ok: false,
+      reason: outcome.ok ? moved : `${outcome.reason}\n${moved}`,
+    };
+  };
   const evaluateCase = async (
     hashed: HashedCase,
   ): Promise<Counted | Failed> => {
@@ -594,7 +627,6 @@ export async function runCases(
     await writeLedger(root, ledger);
   };
   const scorePassK = async (hashed: HashedCase): Promise<void> => {
-    const specStories = await specStoriesOf(root, hashed.evalCase);
     const outcome = await evaluate(
       hashed,
       passKRuns,
@@ -605,7 +637,7 @@ export async function runCases(
     if (!outcome.ok) return void toRerun(outcome.reason);
     const scored: Scored =
       outcome.runs === passKRuns
-        ? scoreRuns(outcome.kept, specStories)
+        ? scoreRuns(outcome.kept, await specStoriesOf(root, hashed.evalCase))
         : {
             ok: false,
             reason: `it ran ${outcome.runs} times, but a ${passKTag} case makes ${passKRuns}`,

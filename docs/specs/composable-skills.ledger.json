@@ -142,8 +142,8 @@
       "mutation": [
         {
           "file": "src/evals/cli.ts",
-          "text": "buildEnvironment(read, sources.sources)",
-          "replacement": "buildEnvironment(\n    { ...read, inputs: [] },\n    sources.sources,\n  )"
+          "text": "layWorkspace(read.built.environment, repoRoot, target);",
+          "replacement": "layWorkspace(\n    {\n      ...read.built.environment,\n      workspace: new Map(\n        [...read.built.environment.workspace].filter(\n          ([path]) =>\n            !read.built.evalCase.inputs.some((input) =>\n              path.startsWith(\n                input\n                  .replace(\"evals/fixtures/wiki\", \"docs/research\")\n                  .replace(\"evals/fixtures/gh\", \"bin\"),\n              ),\n            ),\n        ),\n      ),\n    },\n    repoRoot,\n    target,\n  );"
         }
       ],
       "evalCase": null
