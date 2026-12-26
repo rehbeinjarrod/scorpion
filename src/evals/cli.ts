@@ -81,7 +81,8 @@ edit to its front matter, such as its description, makes them stale.
 A case's hash is the digest of its case environment, and its workspace and
 eval plugin are written from one too, so what is hashed is what is laid. In a
 run, the case's scaffold_script builds the environment again to lay the
-workspace, so don't edit what a case uses while it waits or runs. Only files
+workspace. An edit to what a case uses, while it waits or runs, moves its
+digest, so its result isn't recorded and it is listed to rerun. Only files
 git sees count: tracked ones, and untracked ones not ignored.
 A case is stale when its entry in ${ledgerPath} records another hash, or
 no result.
@@ -234,6 +235,13 @@ Commands:
           case's entry gets its hash, the models, the CLI version, its runs, its passes (runs in which every scored grader
           passed), its verdict (pass at 3 of 3 or at 4 or more of 5), score
           and costUsd, today's date, and where it ran: the Actions run URL on GitHub Actions, or local.
+          After each call to claude, it builds the case's environment again
+          and compares its digest with the one taken when the run started.
+          When it moved, or can't be built, the case keeps its entry
+          unchanged and is listed to rerun, with a reason saying so, and
+          starts no extra runs; the run's other cases are recorded as usual.
+          When the canary's moved, nothing is recorded. With --no-record, a
+          case whose environment moved is listed to rerun, not measured.
           Each case but the canary runs 3 times, the CLI's default; when 1
           or 2 of the 3 are passing runs, it runs claude again with the same
           flags and --runs 2, and the entry covers all 5: its runs and passes

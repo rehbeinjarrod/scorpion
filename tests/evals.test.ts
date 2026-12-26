@@ -2613,6 +2613,7 @@ type Canned = {
   graders?: { name: string; passed: boolean; scored?: boolean }[][];
   withoutGraders?: { name: string; passed: boolean }[];
   second?: Canned;
+  whileRunning?: string;
   entries?: unknown[];
   tracePaths?: (string | null)[];
 };
@@ -2676,6 +2677,7 @@ mkdir "$TMPDIR/claude-eval-1/out" && echo "trace of $name" > "$TMPDIR/claude-eva
 if [ -e "$here/claude-results/$name.stderr" ]; then cat "$here/claude-results/$name.stderr" >&2; fi
 if [ -e "$here/claude-results/$name.seal" ]; then mkdir "$TMPDIR/claude-eval-1/sealed" && chmod 000 "$TMPDIR/claude-eval-1/sealed" && chmod 500 "$TMPDIR/claude-eval-1"; fi
 if [ -e "$here/claude-results/$name.lock" ]; then chmod 555 "$(dirname "$TMPDIR")"; fi
+if [ -e "\${result%.json}.sh" ]; then (cd "$here" && sh "\${result%.json}.sh"); fi
 if [ -e "$here/claude-results/$name.uninstall" ]; then rm "$0"; fi
 if [ -d "$here/claude-results/$name.runs" ]; then
   for kept in "$here/claude-results/$name.runs"/*; do
@@ -2753,6 +2755,16 @@ async function withFakeClaude(
       [`claude-results/${skillName}__${name}.json`]:
         typeof result === "string" ? result : canned(name ?? "", result),
     });
+    for (const [call, script] of typeof result === "string"
+      ? []
+      : [
+          ["", result.whileRunning],
+          [".second", result.second?.whileRunning],
+        ])
+      if (script !== undefined)
+        await write(root, {
+          [`claude-results/${skillName}__${name}${call}.sh`]: script,
+        });
     if (typeof result !== "string" && result.entries)
       await layKept(root, evalCase, result.entries);
     if (typeof result !== "string" && result.second)
@@ -3432,6 +3444,178 @@ describe("evals run", () => {
       );
       assert.match(rerun[0].reason, /^in its 2 extra runs: /);
     }
+  });
+
+  const editSkill = (name: string) =>
+    `echo 'Do it twice.' >> .claude/skills/${name}/SKILL.md\n`;
+  const environmentChanged =
+    "its case environment changed during the run, so its result may not come from the files its hash covers";
+
+  test("lists a case to rerun, its entry unchanged, when a skill it mounts is edited while it runs, and records the run's other cases", async () => {
+    const root = await makeRunRepo({
+      [capture]: { whileRunning: editSkill("wiki-capture") },
+      [answer]: {},
+      [trigger]: {},
+    });
+    const old = { ...entry("a".repeat(64)), score: 0.5 };
+    await write(root, {
+      "evals/ledger.json": ledger({
+        ...Object.fromEntries(runCases.map((path) => [path, null])),
+        [capture]: old,
+      }),
+    });
+    const answerHash = await hashOf(root, answer);
+    const result = await run(root, ["--all"]);
+    assert.equal(result.exitCode, 1, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      recorded: [canary, answer, trigger].map((path) => ({
+        case: path,
+        score: 1,
+      })),
+      regressed: [],
+      rerun: [{ case: capture, reason: environmentChanged }],
+    });
+    const cases = await ledgerCases(root);
+    assert.deepEqual(cases[capture], old);
+    assert.deepEqual(cases[answer], {
+      ...entry(answerHash),
+      costUsd: 0.5,
+      date: localDate(),
+    });
+  });
+
+  test("lists a case to rerun when a skill it mounts was edited while it waited its turn", async () => {
+    const root = await makeRunRepo({
+      [canary]: { whileRunning: editSkill("wiki-capture") },
+      [capture]: {},
+    });
+    const result = await run(root, ["--case", "wiki-capture/report"]);
+    assert.equal(result.exitCode, 1, result.stderr);
+    const { recorded, rerun } = JSON.parse(result.stdout);
+    assert.deepEqual(recorded, [{ case: canary, score: 1 }]);
+    assert.deepEqual(rerun, [{ case: capture, reason: environmentChanged }]);
+    assert.equal((await ledgerCases(root))[capture], null);
+  });
+
+  test("lists a mixed case to rerun when its environment moves in its 2 extra runs, and starts no extra runs when it moved in its first 3", async () => {
+    const graders = [failedRun, [], []];
+    const whileRunning = editSkill("wiki-capture");
+    for (const [mixed, reason, callCount] of [
+      [
+        { graders, second: { whileRunning } },
+        `in its 2 extra runs: ${environmentChanged}`,
+        3,
+      ],
+      [{ graders, whileRunning, second: {} }, environmentChanged, 2],
+    ] as const) {
+      const root = await makeRunRepo({ [capture]: mixed });
+      const result = await run(root, ["--case", "wiki-capture/report"]);
+      assert.equal(result.exitCode, 1, result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout).rerun, [
+        { case: capture, reason },
+      ]);
+      assert.equal((await ledgerCases(root))[capture], null);
+      assert.equal((await calls(root)).length, callCount);
+    }
+  });
+
+  test("records nothing from the run when the canary's environment moves while it runs", async () => {
+    const root = await makeRunRepo({
+      [canary]: { whileRunning: `echo '# edited' >> ${canary}/case.yaml\n` },
+      [capture]: {},
+    });
+    const before = await readFile(join(root, "evals/ledger.json"), "utf8");
+    const result = await run(root, ["--all"]);
+    assert.equal(result.exitCode, 1);
+    assert.equal(result.stdout, "");
+    assert.equal(
+      result.stderr,
+      `The canary case ${canary} failed, so nothing recorded: ${environmentChanged}\n`,
+    );
+    assert.equal((await calls(root)).length, 1);
+    assert.equal(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      before,
+    );
+  });
+
+  test("records a case when a file outside its environment is edited while it runs", async () => {
+    const root = await makeRunRepo({
+      [answer]: {
+        whileRunning: `${editSkill("wiki-capture")}echo edited >> README.md\n`,
+      },
+    });
+    const result = await run(root, ["--case", "wiki-query/answer"]);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      recorded: [canary, answer].map((path) => ({ case: path, score: 1 })),
+      regressed: [],
+      rerun: [],
+    });
+  });
+
+  test("lists a case to rerun, saying why, when its environment can't be rebuilt after it ran", async () => {
+    for (const [whileRunning, why] of [
+      [`rm -r ${capture}\n`, /: it has no case\.yaml or prompt\.md$/],
+      [
+        `printf 'tags: [' > ${capture}/case.yaml\n`,
+        /: evals\/cases\/wiki-capture\/report\/case\.yaml: ./,
+      ],
+      [
+        "echo 'import \"./gone.ts\";' >> scripts/wiki.ts\n",
+        /: scripts: can't be bundled/,
+      ],
+    ] as const) {
+      const root = await makeRunRepo({ [capture]: { whileRunning } });
+      const result = await run(root, ["--case", "wiki-capture/report"]);
+      assert.equal(result.exitCode, 1, result.stderr);
+      const { recorded, rerun } = JSON.parse(result.stdout);
+      assert.deepEqual(recorded, [{ case: canary, score: 1 }]);
+      assert.equal(rerun.length, 1);
+      assert.equal(rerun[0].case, capture);
+      assert.match(
+        rerun[0].reason,
+        /^its case environment can't be rebuilt after the run: /,
+      );
+      assert.match(rerun[0].reason, why);
+      assert.equal((await ledgerCases(root))[capture], null);
+    }
+  });
+
+  test("gives both reasons for a case that failed and whose environment moved while it ran", async () => {
+    const root = await makeRunRepo({
+      [capture]: { partial: true, whileRunning: editSkill("wiki-capture") },
+    });
+    const result = await run(root, ["--case", "wiki-capture/report"]);
+    assert.deepEqual(JSON.parse(result.stdout).rerun, [
+      { case: capture, reason: `ended partial\n${environmentChanged}` },
+    ]);
+  });
+
+  test("with --no-record, lists a case whose environment moved to rerun instead of measuring it", async () => {
+    const root = await makeRunRepo({
+      [capture]: { whileRunning: editSkill("wiki-capture") },
+    });
+    const result = await run(root, [
+      "--case",
+      "wiki-capture/report",
+      "--no-record",
+    ]);
+    assert.equal(result.exitCode, 1, result.stderr);
+    const { measured, rerun } = JSON.parse(result.stdout);
+    assert.deepEqual(
+      measured.map((m: { case: string }) => m.case),
+      [canary],
+    );
+    assert.deepEqual(rerun, [{ case: capture, reason: environmentChanged }]);
+  });
+
+  test("says in its help that a case whose environment moves during a run is listed to rerun", async () => {
+    const help = await runEvals({ args: ["--help"], repoRoot: "/nowhere" });
+    assert.match(
+      help.stdout.replace(/\s+/g, " "),
+      /After each call to claude, it builds the case's environment again and compares its digest with the one taken when the run started\. When it moved, or can't be built, the case keeps its entry unchanged and is listed to rerun, .* the run's other cases are recorded as usual\. When the canary's moved, nothing is recorded\./,
+    );
   });
 
   test("with --no-record, never runs a mixed case again", async () => {
@@ -4384,6 +4568,21 @@ describe("evals run on a pass-k case", () => {
     assert.deepEqual(JSON.parse(result.stdout).rerun, [
       { case: passK, reason: "it ran 3 times, but a pass-k case makes 5" },
     ]);
+  });
+
+  test("lists the case to rerun, scoring no agreement, when a file it lays is edited while it runs", async () => {
+    const root = await makePassKRunRepo({
+      entries: runsDisagreeingOn(3, 0),
+      whileRunning: "echo edited >> docs/specs/a-spec.md\n",
+    });
+    const result = await run(root, passKScope);
+    assert.equal(result.exitCode, 1, result.stderr);
+    assert.equal((await ledgerCases(root))[passK], null);
+    const { recorded, rerun, agreement } = JSON.parse(result.stdout);
+    assert.deepEqual(recorded, [{ case: canary, score: 1 }]);
+    assert.equal(rerun[0].case, passK);
+    assert.match(rerun[0].reason, /^its case environment changed/);
+    assert.equal(agreement, undefined);
   });
 
   test("reports its agreement with the committed story ledger of the spec it declares, story by story, without recording it or changing the exit code, with --no-record too", async () => {

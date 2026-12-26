@@ -30,9 +30,15 @@ import {
   type Scored,
   scoreRuns,
 } from "./agreement.ts";
-import { canaryTag, casesFolder, type EvalCase } from "./cases.ts";
+import {
+  CaseFileError,
+  canaryTag,
+  casesFolder,
+  type EvalCase,
+  readCase,
+} from "./cases.ts";
 import { evalState } from "./check.ts";
-import { type HashedCase, layPlugin } from "./environment.ts";
+import { buildCases, type HashedCase, layPlugin } from "./environment.ts";
 import { reasonOf } from "./files.ts";
 import { triggerTag } from "./inputs.ts";
 import { type EvalsOutput, refuse, refuseFor } from "./output.ts";
@@ -42,7 +48,7 @@ import {
   pluginCasesFolder,
   pluginResultsFolder,
 } from "./plugin.ts";
-import { writeLedger } from "./sources.ts";
+import { readSources, writeLedger } from "./sources.ts";
 import {
   extraRuns,
   givesVerdict,
@@ -374,6 +380,37 @@ async function runCase(
   return outcome;
 }
 
+async function hashNow(
+  root: string,
+  folder: string,
+  env: NodeJS.ProcessEnv,
+): Promise<string | undefined> {
+  const evalCase = await readCase(root, folder);
+  if (evalCase === undefined)
+    throw new Error("it has no case.yaml or prompt.md");
+  const read = await readSources(root, env);
+  if (!read.ok)
+    throw new Error(
+      read.findings.map((f) => `${f.path}: ${f.message}`).join("; "),
+    );
+  const [built] = await buildCases([evalCase], read.sources);
+  return built?.hash;
+}
+
+async function environmentMoved(
+  root: string,
+  { evalCase, hash }: HashedCase,
+  env: NodeJS.ProcessEnv,
+): Promise<string | undefined> {
+  try {
+    if ((await hashNow(root, evalCase.folder, env)) === hash) return undefined;
+  } catch (error) {
+    const path = error instanceof CaseFileError ? `${error.path}: ` : "";
+    return `its case environment can't be rebuilt after the run: ${path}${reasonOf(error)}`;
+  }
+  return "its case environment changed during the run, so its result may not come from the files its hash covers";
+}
+
 function lowScore({ score, failedGraders }: Ran): string {
   const failing =
     failedGraders.length > 0 ? `, failing ${failedGraders.join(", ")}` : "";
@@ -523,11 +560,27 @@ export async function runCases(
       `no ${tokenVariable} in the environment or in ~/${tokenFile}: set it, or add a line ${tokenVariable}=<token> to the file`,
     );
   await rm(join(root, evalPluginFolder), { recursive: true, force: true });
-  const evaluate = (
+  const evaluate = async (
     hashed: HashedCase,
     runs: number | undefined,
     maxCostUsd: number,
-  ) => runCase(root, hashed, ledger, options, runs, maxCostUsd, claudeEnv);
+  ): Promise<Outcome> => {
+    const outcome = await runCase(
+      root,
+      hashed,
+      ledger,
+      options,
+      runs,
+      maxCostUsd,
+      claudeEnv,
+    );
+    const moved = await environmentMoved(root, hashed, env);
+    if (moved === undefined) return outcome;
+    return {
+      ok: false,
+      reason: outcome.ok ? moved : `${outcome.reason}\n${moved}`,
+    };
+  };
   const evaluateCase = async (
     hashed: HashedCase,
   ): Promise<Counted | Failed> => {
