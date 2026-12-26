@@ -2,10 +2,16 @@ import { cp, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import * as z from "zod";
 import { markWorkspace } from "../git/workspace-mark.ts";
-import { caseFileNames, casesFolder, type EvalCase } from "./cases.ts";
+import {
+  CaseFileError,
+  caseFileNames,
+  casesFolder,
+  type EvalCase,
+  readCase,
+} from "./cases.ts";
 import { stubSkill } from "./cores.ts";
 import { withoutCoverageTags } from "./coverage-tags.ts";
-import { isMissing } from "./files.ts";
+import { type Finding, isMissing } from "./files.ts";
 import {
   type CaseInputs,
   caseInputs,
@@ -27,7 +33,7 @@ import {
   type RepoFiles,
   sha256,
 } from "./repo-files.ts";
-import type { Pins, Sources } from "./sources.ts";
+import { type Pins, readSources, type Sources } from "./sources.ts";
 
 export type CaseEnvironment = {
   pins: Pins;
@@ -113,7 +119,7 @@ async function workspaceOf(
   return workspace;
 }
 
-export async function buildEnvironment(
+async function buildEnvironment(
   evalCase: EvalCase,
   sources: Sources,
 ): Promise<CaseEnvironment> {
@@ -139,16 +145,51 @@ function digestOf(environment: CaseEnvironment): string {
   );
 }
 
+async function buildCase(
+  evalCase: EvalCase,
+  sources: Sources,
+): Promise<HashedCase> {
+  const environment = await buildEnvironment(evalCase, sources);
+  return { evalCase, environment, hash: digestOf(environment) };
+}
+
 export async function buildCases(
   cases: readonly EvalCase[],
   sources: Sources,
 ): Promise<HashedCase[]> {
-  return Promise.all(
-    cases.map(async (evalCase) => {
-      const environment = await buildEnvironment(evalCase, sources);
-      return { evalCase, environment, hash: digestOf(environment) };
-    }),
-  );
+  return Promise.all(cases.map((evalCase) => buildCase(evalCase, sources)));
+}
+
+export async function readAndBuildCase(
+  root: string,
+  folder: string,
+  env: NodeJS.ProcessEnv,
+): Promise<
+  { ok: true; built: HashedCase } | { ok: false; findings: Finding[] }
+> {
+  let evalCase: EvalCase | undefined;
+  try {
+    evalCase = await readCase(root, folder);
+  } catch (error) {
+    if (!(error instanceof CaseFileError)) throw error;
+    return {
+      ok: false,
+      findings: [{ path: error.path, message: error.message }],
+    };
+  }
+  if (evalCase === undefined)
+    return {
+      ok: false,
+      findings: [
+        {
+          path: folder,
+          message: "is no eval case: it has no case.yaml or prompt.md",
+        },
+      ],
+    };
+  const read = await readSources(root, env);
+  if (!read.ok) return read;
+  return { ok: true, built: await buildCase(evalCase, read.sources) };
 }
 
 export const previousCaseHashes: CaseHashes = buildCases;

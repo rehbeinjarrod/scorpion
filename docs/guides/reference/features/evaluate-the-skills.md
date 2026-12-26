@@ -148,7 +148,7 @@ tests:
   - file: tests/evals.test.ts
     name: "says in its help that a case whose environment moves during a run is listed to rerun"
   - file: tests/evals.test.ts
-    name: "lists the case to rerun, scoring no agreement, when a file it lays is edited while it runs"
+    name: "lists the case to rerun, scoring no agreement, when a file it lays is edited, or its spec deleted, while it runs or waits"
   - file: tests/evals.test.ts
     name: "with --no-record, never runs a mixed case again"
   - file: tests/evals.test.ts
@@ -303,7 +303,7 @@ A record of how each eval case last scored, and which cases a change needs run a
 
 A case declares what it reads beyond its own skill in its `case.yaml`: `inputs:`, a list of repo paths, files or folders, such as a rules file, a template, `evals/fixtures/wiki` or another skill's folder, and `cores:`, the names of the core skills it calls. A `prompt.md`'s front matter declares neither.
 
-Each case has one **case environment**: everything that can change its result, built in one place. The case's hash is its digest, and its workspace and eval plugin are written from one too, so what is hashed is what is laid. In a run, the case's `scaffold_script` builds the environment again to lay the workspace, so an edit to what a case uses, while it waits or runs, could change its run. `run` notices: once the case has run, it builds the environment again, and when the digest isn't the one the run started from, it lists the case to rerun and records nothing for it. It holds:
+Each case has one **case environment**: everything that can change its result, built in one place. The case's hash is its digest, and its workspace and eval plugin are written from one too, so what is hashed is what is laid. In a run, the case's `scaffold_script` builds the environment again to lay the workspace, so don't edit what a case uses while it waits or runs: an edit still there when its call to `claude` ends lists it to rerun, and one undone by then goes unnoticed. It holds:
 
 - **The pins**: the model, the judge model and the `claude` CLI version, so changing one makes every case stale.
 - **The workspace**: `package.json`, the lockfile (which stands for the production packages in `node_modules`), every file `scripts/wiki.ts` and `scripts/specs.ts` import, read from esbuild's metafile, the case's declared inputs, and the case's own `workspace/` files. A change to either CLI reruns every case, and no list goes out of date.

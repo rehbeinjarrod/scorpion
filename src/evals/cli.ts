@@ -7,14 +7,14 @@ import {
   passKRuns,
   passKTag,
 } from "./agreement.ts";
-import { CaseFileError, canaryTag, casesFolder, readCase } from "./cases.ts";
+import { canaryTag, casesFolder } from "./cases.ts";
 import { evalState } from "./check.ts";
 import { stubBody } from "./cores.ts";
 import {
-  buildEnvironment,
   type CaseHashes,
   layWorkspace,
   previousCaseHashes,
+  readAndBuildCase,
 } from "./environment.ts";
 import { addFakeGh, originFolder } from "./fake-gh.ts";
 import {
@@ -39,7 +39,7 @@ import {
   tokenVariable,
   tracesFolder,
 } from "./run.ts";
-import { ledgerPath, readSources } from "./sources.ts";
+import { ledgerPath } from "./sources.ts";
 
 export type EvalsInput = {
   args: readonly string[];
@@ -81,9 +81,10 @@ edit to its front matter, such as its description, makes them stale.
 A case's hash is the digest of its case environment, and its workspace and
 eval plugin are written from one too, so what is hashed is what is laid. In a
 run, the case's scaffold_script builds the environment again to lay the
-workspace. An edit to what a case uses, while it waits or runs, moves its
-digest, so its result isn't recorded and it is listed to rerun. Only files
-git sees count: tracked ones, and untracked ones not ignored.
+workspace, so don't edit what a case uses while it waits or runs: an edit
+still there when its call to claude ends lists it to rerun, and one undone by
+then goes unnoticed. Only files git sees count: tracked ones, and untracked
+ones not ignored.
 A case is stale when its entry in ${ledgerPath} records another hash, or
 no result.
 
@@ -384,24 +385,12 @@ async function scaffoldCase(
     !caseFolder.test(evalCase)
   )
     return { exitCode: 2, stdout: "", stderr: usage };
-  let read: Awaited<ReturnType<typeof readCase>>;
-  try {
-    read = await readCase(repoRoot, evalCase);
-  } catch (error) {
-    if (!(error instanceof CaseFileError)) throw error;
-    return refuse(`${error.path}: ${error.message}`);
-  }
-  if (read === undefined)
-    return refuse(
-      `${evalCase}: is no eval case: it has no case.yaml or prompt.md`,
-    );
+  const read = await readAndBuildCase(repoRoot, evalCase, env);
+  if (!read.ok) return refuseFor(read.findings);
   const target = resolve(repoRoot, workspace);
   if (!(await isEmptyFolder(target)))
     return refuse(`${workspace}: isn't an empty folder`);
-  const sources = await readSources(repoRoot, env);
-  if (!sources.ok) return refuseFor(sources.findings);
-  const environment = await buildEnvironment(read, sources.sources);
-  await layWorkspace(environment, repoRoot, target);
+  await layWorkspace(read.built.environment, repoRoot, target);
   return { exitCode: 0, stdout: "", stderr: "" };
 }
 

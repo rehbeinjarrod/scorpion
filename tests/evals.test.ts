@@ -3556,7 +3556,10 @@ describe("evals run", () => {
 
   test("lists a case to rerun, saying why, when its environment can't be rebuilt after it ran", async () => {
     for (const [whileRunning, why] of [
-      [`rm -r ${capture}\n`, /: it has no case\.yaml or prompt\.md$/],
+      [
+        `rm -r ${capture}\n`,
+        /: evals\/cases\/wiki-capture\/report: is no eval case: it has no case\.yaml or prompt\.md$/,
+      ],
       [
         `printf 'tags: [' > ${capture}/case.yaml\n`,
         /: evals\/cases\/wiki-capture\/report\/case\.yaml: ./,
@@ -3565,6 +3568,7 @@ describe("evals run", () => {
         "echo 'import \"./gone.ts\";' >> scripts/wiki.ts\n",
         /: scripts: can't be bundled/,
       ],
+      ["ln -sf SKILL.md .claude/skills/wiki-capture/SKILL.md\n", /: ELOOP/],
     ] as const) {
       const root = await makeRunRepo({ [capture]: { whileRunning } });
       const result = await run(root, ["--case", "wiki-capture/report"]);
@@ -4570,19 +4574,30 @@ describe("evals run on a pass-k case", () => {
     ]);
   });
 
-  test("lists the case to rerun, scoring no agreement, when a file it lays is edited while it runs", async () => {
-    const root = await makePassKRunRepo({
-      entries: runsDisagreeingOn(3, 0),
-      whileRunning: "echo edited >> docs/specs/a-spec.md\n",
-    });
-    const result = await run(root, passKScope);
-    assert.equal(result.exitCode, 1, result.stderr);
-    assert.equal((await ledgerCases(root))[passK], null);
-    const { recorded, rerun, agreement } = JSON.parse(result.stdout);
-    assert.deepEqual(recorded, [{ case: canary, score: 1 }]);
-    assert.equal(rerun[0].case, passK);
-    assert.match(rerun[0].reason, /^its case environment changed/);
-    assert.equal(agreement, undefined);
+  test("lists the case to rerun, scoring no agreement, when a file it lays is edited, or its spec deleted, while it runs or waits", async () => {
+    const editSpec = "echo edited >> docs/specs/a-spec.md\n";
+    const deleteSpec = "rm docs/specs/a-spec.md\n";
+    for (const [whileRunning, whileWaiting] of [
+      [editSpec, "true\n"],
+      [deleteSpec, "true\n"],
+      ["true\n", deleteSpec],
+    ] as const) {
+      const root = await makePassKRunRepo({
+        entries: runsDisagreeingOn(3, 0),
+        whileRunning,
+      });
+      await write(root, {
+        "claude-results/canary__bash-works.sh": whileWaiting,
+      });
+      const result = await run(root, passKScope);
+      assert.equal(result.exitCode, 1, result.stderr);
+      assert.equal((await ledgerCases(root))[passK], null);
+      const { recorded, rerun, agreement } = JSON.parse(result.stdout);
+      assert.deepEqual(recorded, [{ case: canary, score: 1 }]);
+      assert.equal(rerun[0].case, passK);
+      assert.match(rerun[0].reason, /^its case environment changed/);
+      assert.equal(agreement, undefined);
+    }
   });
 
   test("reports its agreement with the committed story ledger of the spec it declares, story by story, without recording it or changing the exit code, with --no-record too", async () => {

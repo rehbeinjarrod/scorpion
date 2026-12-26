@@ -30,25 +30,19 @@ import {
   type Scored,
   scoreRuns,
 } from "./agreement.ts";
-import {
-  CaseFileError,
-  canaryTag,
-  casesFolder,
-  type EvalCase,
-  readCase,
-} from "./cases.ts";
+import { canaryTag, casesFolder, type EvalCase } from "./cases.ts";
 import { evalState } from "./check.ts";
-import { buildCases, type HashedCase, layPlugin } from "./environment.ts";
+import { type HashedCase, layPlugin, readAndBuildCase } from "./environment.ts";
 import { reasonOf } from "./files.ts";
 import { triggerTag } from "./inputs.ts";
-import { type EvalsOutput, refuse, refuseFor } from "./output.ts";
+import { type EvalsOutput, findingLines, refuse, refuseFor } from "./output.ts";
 import {
   evalPluginFolder,
   keepWritesToOwner,
   pluginCasesFolder,
   pluginResultsFolder,
 } from "./plugin.ts";
-import { readSources, writeLedger } from "./sources.ts";
+import { writeLedger } from "./sources.ts";
 import {
   extraRuns,
   givesVerdict,
@@ -380,33 +374,19 @@ async function runCase(
   return outcome;
 }
 
-async function hashNow(
-  root: string,
-  folder: string,
-  env: NodeJS.ProcessEnv,
-): Promise<string | undefined> {
-  const evalCase = await readCase(root, folder);
-  if (evalCase === undefined)
-    throw new Error("it has no case.yaml or prompt.md");
-  const read = await readSources(root, env);
-  if (!read.ok)
-    throw new Error(
-      read.findings.map((f) => `${f.path}: ${f.message}`).join("; "),
-    );
-  const [built] = await buildCases([evalCase], read.sources);
-  return built?.hash;
-}
-
-async function environmentMoved(
+async function movedReason(
   root: string,
   { evalCase, hash }: HashedCase,
   env: NodeJS.ProcessEnv,
 ): Promise<string | undefined> {
+  const notRebuilt = (why: string) =>
+    `its case environment can't be rebuilt after the run: ${why}`;
   try {
-    if ((await hashNow(root, evalCase.folder, env)) === hash) return undefined;
+    const now = await readAndBuildCase(root, evalCase.folder, env);
+    if (!now.ok) return notRebuilt(findingLines(now.findings));
+    if (now.built.hash === hash) return undefined;
   } catch (error) {
-    const path = error instanceof CaseFileError ? `${error.path}: ` : "";
-    return `its case environment can't be rebuilt after the run: ${path}${reasonOf(error)}`;
+    return notRebuilt(reasonOf(error));
   }
   return "its case environment changed during the run, so its result may not come from the files its hash covers";
 }
@@ -574,7 +554,7 @@ export async function runCases(
       maxCostUsd,
       claudeEnv,
     );
-    const moved = await environmentMoved(root, hashed, env);
+    const moved = await movedReason(root, hashed, env);
     if (moved === undefined) return outcome;
     return {
       ok: false,
@@ -647,7 +627,6 @@ export async function runCases(
     await writeLedger(root, ledger);
   };
   const scorePassK = async (hashed: HashedCase): Promise<void> => {
-    const specStories = await specStoriesOf(root, hashed.evalCase);
     const outcome = await evaluate(
       hashed,
       passKRuns,
@@ -658,7 +637,7 @@ export async function runCases(
     if (!outcome.ok) return void toRerun(outcome.reason);
     const scored: Scored =
       outcome.runs === passKRuns
-        ? scoreRuns(outcome.kept, specStories)
+        ? scoreRuns(outcome.kept, await specStoriesOf(root, hashed.evalCase))
         : {
             ok: false,
             reason: `it ran ${outcome.runs} times, but a ${passKTag} case makes ${passKRuns}`,

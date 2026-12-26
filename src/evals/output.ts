@@ -10,6 +10,10 @@ export function refuse(reason: string): EvalsOutput {
   return { exitCode: 2, stdout: "", stderr: `${reason}\n` };
 }
 
+export function findingLines(findings: readonly Finding[]): string {
+  return findings.map((f) => `${f.path}: ${f.message}`).join("\n");
+}
+
 export function refuseFor(findings: readonly Finding[]): EvalsOutput {
-  return refuse(findings.map((f) => `${f.path}: ${f.message}`).join("\n"));
+  return refuse(findingLines(findings));
 }
