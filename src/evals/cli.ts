@@ -75,14 +75,14 @@ Each case has one case environment, everything that can change its result:
                  a stub. A case tagged ${routingTag} gets each core it declares
                  as a stub, not whole.
 A stub is the skill's own SKILL.md front matter, and this body:
-${stubBody.trim()}
-So an edit to a skill's body leaves fresh the cases that only stub it, and an
+${stubBody}So an edit to a skill's body leaves fresh the cases that only stub it, and an
 edit to its front matter, such as its description, makes them stale.
 
 A case's hash is the digest of its case environment, and its workspace and
 eval plugin are written from one too, so what is hashed is what is laid. In a
 run, the case's scaffold_script builds the environment again to lay the
-workspace, so don't edit what a case uses while it waits or runs. Only files git sees count: tracked ones, and untracked ones not ignored.
+workspace, so don't edit what a case uses while it waits or runs. Only files
+git sees count: tracked ones, and untracked ones not ignored.
 A case is stale when its entry in ${ledgerPath} records another hash, or
 no result.
 

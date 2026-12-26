@@ -664,6 +664,15 @@ describe("evals stale", () => {
     );
   });
 
+  test("fails on a file it can't read, rather than leaving it out of the hash", async () => {
+    const root = await makeRecordedRepo();
+    await symlink(
+      join(root, "docs"),
+      join(root, "evals/fixtures/wiki/linked-folder"),
+    );
+    await assert.rejects(stale(root), /EISDIR/);
+  });
+
   test("a file's executable bit, which a workspace keeps, is part of the case's environment, and its other permissions aren't", async () => {
     const root = await makeRecordedRepo();
     const page = join(root, "evals/fixtures/wiki/index.md");
@@ -2127,6 +2136,8 @@ describe("evals fake-gh", () => {
     const laid = await readTree(workspace);
     assert.equal(laid["bin/gh"], "#!/usr/bin/env bash\n");
     assert.equal(laid["bin/.gitignore"], "*\n");
+    const generated = await stat(join(workspace, "bin/.gitignore"));
+    assert.equal(generated.mode & 0o111, 0);
     assert.equal(
       (await readTree(await scaffold(root, answer)))["bin/.gitignore"],
       undefined,

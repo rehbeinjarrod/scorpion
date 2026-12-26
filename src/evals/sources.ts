@@ -1,9 +1,8 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as z from "zod";
-import { GitError } from "../git/run.ts";
 import { type EvalLedger, evalLedger } from "../schemas/eval-ledger.ts";
-import { type Finding, readJson } from "./files.ts";
+import { type Finding, readJson, reasonOf } from "./files.ts";
 import { lockfilePath, toolClosure } from "./inputs.ts";
 import { type EvalPluginHooks, readEvalPluginHooks } from "./plugin.ts";
 import { type FileToLay, RepoFiles } from "./repo-files.ts";
@@ -70,8 +69,7 @@ async function listFiles(
   try {
     return { ok: true, value: await RepoFiles.list(root, env) };
   } catch (error) {
-    if (!(error instanceof GitError)) throw error;
-    return { ok: false, finding: { path: ".", message: error.message } };
+    return { ok: false, finding: { path: ".", message: reasonOf(error) } };
   }
 }
 

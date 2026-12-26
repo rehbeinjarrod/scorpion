@@ -44,20 +44,15 @@ export type CaseHashes = (
   sources: Sources,
 ) => Promise<CaseHash[]>;
 
-function skillsOf(files: RepoFiles): string[] {
-  return files.under(skillsFolder).flatMap((file) => {
-    const [skill, name, ...rest] = file
-      .slice(skillsFolder.length + 1)
-      .split("/");
-    return skill !== undefined && name === "SKILL.md" && rest.length === 0
-      ? [skill]
-      : [];
-  });
+function skillFolders(files: RepoFiles): string[] {
+  return files
+    .under(skillsFolder)
+    .flatMap((file) => file.slice(skillsFolder.length + 1).split("/", 1));
 }
 
 function stubbedSkills(inputs: CaseInputs, files: RepoFiles): Set<string> {
   const others = inputs.stubsOtherSkills
-    ? skillsOf(files).filter((skill) => !inputs.skills.includes(skill))
+    ? skillFolders(files).filter((skill) => !inputs.skills.includes(skill))
     : [];
   return new Set([...inputs.stubCores, ...others]);
 }
@@ -123,10 +118,7 @@ export async function buildEnvironment(
 
 function digestOf(environment: CaseEnvironment): string {
   const listed = (files: FilesToLay) =>
-    [...files.keys()].sort().map((path) => {
-      const file = files.get(path);
-      return [path, file?.sha, file?.executable];
-    });
+    [...files].map(([path, { sha, executable }]) => [path, sha, executable]);
   return sha256(
     JSON.stringify([
       environment.pins,
