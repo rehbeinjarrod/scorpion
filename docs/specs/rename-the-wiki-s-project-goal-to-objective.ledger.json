@@ -618,7 +618,7 @@
       "tests": [
         {
           "file": "tests/evals.test.ts",
-          "name": "gives a wiki on which npm run wiki -- lint passes, in this repo"
+          "name": "gives a wiki on which npm run wiki -- lint passes with no packages installed, in this repo"
         },
         {
           "file": "tests/evals.test.ts",
