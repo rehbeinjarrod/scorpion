@@ -866,6 +866,7 @@ None.
 `,
   "data.json": '{ "adds": true, "limit": 0 }\n',
   "data.yaml": "# Adds\nadds: true\nlimit: 0\n",
+  "data.tsv": "adds\ttrue\nlimit\t0\n",
 };
 
 const mutationOf = (file: string, text: string) => ({
@@ -1027,6 +1028,7 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
     ],
     ["the rest of a JSON file", "data.json", '"adds"', "0", "1"],
     ["the rest of a YAML file", "data.yaml", "adds: true", "0", "1"],
+    ["the rest of a TSV file", "data.tsv", "adds\ttrue", "0", "1"],
   ] as const) {
     test(`leaves a row alone when what changed isn't around its mutation's text: ${change}`, async () => {
       const cwd = await changeFile(file, mutationOf(file, text), from, to);
