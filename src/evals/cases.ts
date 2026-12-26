@@ -96,7 +96,8 @@ async function caseData(
     cores = declared(data, "cores", casePath);
     if (isMapping(data) && isMapping(data.execution)) {
       allowedTools.push(...strings(data.execution.allowed_tools));
-      prompts.push(...strings([data.execution.prompt]));
+      if (typeof data.execution.prompt === "string")
+        prompts.push(data.execution.prompt);
     }
   }
   if (promptFile !== undefined) {

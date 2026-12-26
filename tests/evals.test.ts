@@ -165,7 +165,7 @@ const brokenClis = {
   "src/specs/test-reporter.ts": null,
 };
 
-const usesClis: Record<string, string[]> = {
+const clisByCase: Record<string, string[]> = {
   "evals/cases/linter/lints": ["wiki"],
   "evals/cases/tool/calls-a-core": ["specs"],
   "evals/cases/tool/calls-a-stubbed-core": [],
@@ -182,7 +182,7 @@ const usesClis: Record<string, string[]> = {
 const prompting = (prompt: string) =>
   `execution:\n  prompt: >-\n    ${prompt}\n`;
 
-const usesClisFiles: Record<string, string> = {
+const cliCaseFiles: Record<string, string> = {
   ".claude/skills/linter/SKILL.md": skill(
     "linter",
     "Lint with npm run wiki.\nuser-invocable: false",
@@ -218,7 +218,7 @@ const usesClisFiles: Record<string, string> = {
 };
 
 const casesUsing = (cli: string) =>
-  Object.keys(usesClis).filter((path) => usesClis[path]?.includes(cli));
+  Object.keys(clisByCase).filter((path) => clisByCase[path]?.includes(cli));
 
 const env = cleanEnv();
 
@@ -604,7 +604,7 @@ describe("evals stale", () => {
     ] as const)
       assert.deepEqual(
         (
-          await staleAfter((root) => edit(root, path, from, to), usesClisFiles)
+          await staleAfter((root) => edit(root, path, from, to), cliCaseFiles)
         ).sort(),
         expected,
         path,
@@ -619,7 +619,7 @@ describe("evals stale", () => {
       ["src/specs/test-reporter.ts", "(event: string)", "(event: string & {})"],
     ] as const)
       assert.deepEqual(
-        await staleAfter((root) => edit(root, path, from, to), usesClisFiles),
+        await staleAfter((root) => edit(root, path, from, to), cliCaseFiles),
         [],
         path,
       );
@@ -1996,7 +1996,7 @@ async function scaffold(root: string, evalCase: string): Promise<string> {
 describe("evals scaffold", () => {
   test("lays exactly a case's set: a generated package.json, a bundle of each CLI it uses at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages", async () => {
     const both = "evals/cases/tool/names-both";
-    const root = await makeRepo(usesClisFiles);
+    const root = await makeRepo(cliCaseFiles);
     const repo = await readTree(root);
     const laid = async (evalCase: string) => {
       const {
@@ -2041,8 +2041,8 @@ describe("evals scaffold", () => {
   });
 
   test("gives a case each CLI whose npm command its prompt or a skill it mounts whole names, and the wiki CLI for the wiki's hooks, never one only a stub, a description or another script names", async () => {
-    const root = await makeRepo(usesClisFiles);
-    for (const [evalCase, clis] of Object.entries(usesClis)) {
+    const root = await makeRepo(cliCaseFiles);
+    for (const [evalCase, clis] of Object.entries(clisByCase)) {
       const laid = await readTree(await scaffold(root, evalCase));
       assert.deepEqual(
         Object.keys(JSON.parse(laid["package.json"] ?? "").scripts),
