@@ -157,6 +157,16 @@ const baseFiles: Record<string, string> = {
   ".gitignore": "node_modules/\n*.swp\n",
 };
 
+const casesWithoutCoverageTags = {
+  ...Object.fromEntries(
+    [`${capture}/case.yaml`, `${trigger}/case.yaml`].map((path) => [
+      path,
+      (baseFiles[path] ?? "").replace(/spec:a-spec, story:\w+, /, ""),
+    ]),
+  ),
+  [`${answer}/prompt.md`]: "What do we know?\n",
+};
+
 const env = cleanEnv();
 
 async function write(root: string, files: Record<string, string>) {
@@ -286,6 +296,86 @@ describe("evals stale", () => {
       ),
       [answer],
     );
+  });
+
+  test("adding, changing or removing a spec: or story: tag makes no case stale, in a case.yaml or a prompt.md", async () => {
+    const yaml = (tags: string) =>
+      `schema_version: "1.1"\n${tags}# What it reads.\ninputs: []\n`;
+    const prompt = (frontMatter: string) =>
+      `${frontMatter}What do we know?\n\n---\n\nSay so.\n`;
+    const spellings: [string, string[]][] = [
+      [
+        `${guards}/case.yaml`,
+        [
+          yaml(""),
+          yaml("tags: []\n"),
+          yaml("tags: [spec:a-spec, story:1]\n"),
+          yaml("tags: [spec:a-spec, story:2b] # both parts\n"),
+          yaml("tags:\n  - spec:a-spec\n  # the first story\n  - story:1\n"),
+        ],
+      ],
+      [
+        `${capture}/case.yaml`,
+        [
+          yaml("tags: [trigger, 'a, b']\n"),
+          yaml("tags: [spec:a-spec, story:1, trigger, 'a, b']\n"),
+          yaml(
+            "tags:\n  - trigger\n  - spec:a-spec\n  - story:1\n  - 'a, b'\n",
+          ),
+        ],
+      ],
+      [
+        `${answer}/prompt.md`,
+        [
+          prompt(""),
+          prompt("---\ntags: [spec:a-spec, story:2]\n---\n"),
+          prompt("---\ntags: [spec:a-spec, story:3]\n---\n\n"),
+          prompt("---\r\ntags: [spec:a-spec, story:3]\r\n---\r\n\r\n"),
+        ],
+      ],
+      [
+        `${answer}/prompt.md`,
+        [
+          prompt("---\nmax_turns: 5\n---\n"),
+          prompt("---\nmax_turns: 5\ntags: [spec:a-spec, story:2]\n---\n"),
+          prompt("---\ntags:\n  - spec:a-spec\nmax_turns: 5\n---\n"),
+        ],
+      ],
+    ];
+    const root = await makeRepo();
+    for (const [path, texts] of spellings) {
+      const hashes = new Map<string, string | undefined>();
+      for (const text of texts) {
+        await write(root, { [path]: text });
+        const listed = await stale(root);
+        hashes.set(text, listed.find((c) => c.case === dirname(path))?.hash);
+      }
+      const [first] = hashes.values();
+      assert.ok(first);
+      for (const [text, hash] of hashes) assert.equal(hash, first, text);
+    }
+  });
+
+  test("a change to a canary, trigger, routing or pass-k tag, or to any other tag but spec: and story:, makes its case stale", async () => {
+    const root = await makeRepo();
+    const hashWith = async (path: string, text: string) => {
+      await write(root, { [path]: text });
+      return (await stale(root)).find((c) => c.case === dirname(path))?.hash;
+    };
+    for (const tag of ["canary", "trigger", "routing", "pass-k", "specs"]) {
+      for (const [path, text] of [
+        [`${guards}/case.yaml`, (tags: string) => `tags: [${tags}]\n`],
+        [
+          `${answer}/prompt.md`,
+          (tags: string) => `---\ntags: [${tags}]\n---\nWhat do we know?\n`,
+        ],
+      ] as const) {
+        const without = await hashWith(path, text("spec:a-spec, story:1"));
+        const tagged = await hashWith(path, text(`spec:a-spec, ${tag}`));
+        assert.ok(without && tagged);
+        assert.notEqual(tagged, without, `${tag} in ${path}`);
+      }
+    }
   });
 
   test("a change to a skill's folder makes only that skill's cases stale", async () => {
@@ -1855,6 +1945,7 @@ describe("evals scaffold", () => {
     const folders = [...allCases, fakeGh];
     const root = await withFakeClaude(
       await makeRepo({
+        ...casesWithoutCoverageTags,
         [`${fakeGh}/case.yaml`]:
           'schema_version: "1.1"\ninputs: [evals/fixtures/gh]\n',
         [`${fakeGh}/workspace/bin/gh.json`]: "{}\n",
@@ -2301,8 +2392,7 @@ describe("the eval plugin", () => {
     const root = await makePluginRepo({
       ".claude/skills/wiki-capture/references/rules.md": "# Rules\n",
       ".claude/skills/wiki-capture/SKILL.md.swp": "ignored\n",
-      [`${answer}/prompt.md`]:
-        "---\ntags: [spec:a-spec, story:2]\n---\nWhat do we know?\n",
+      ...casesWithoutCoverageTags,
       [`${trigger}/case.yaml`]:
         'schema_version: "1.1"\ninputs: [.claude/skills/wiki-capture]\n',
     });
@@ -2339,6 +2429,36 @@ describe("the eval plugin", () => {
       );
       assert.equal(validate.status, 0, `${validate.stdout}${validate.stderr}`);
     }
+  });
+
+  test("lays a case without its spec: and story: tags, and otherwise as written", async () => {
+    const root = await makePluginRepo({
+      [`${capture}/case.yaml`]:
+        'schema_version: "1.1" # as the CLI wants\ntags: [spec:a-spec, wiki, story:1b]\n\n# Reads nothing.\ninputs:   []\ndescription: >-\n  Covers story:1b\n  of spec:a-spec.\n',
+      [`${capture}/prompt.md`]:
+        "---\nmax_turns:   5\ntags:\n  - story:1b\n---\n\ntags: [story:1b]\n",
+      [`${capture}/graders/wrote.md`]:
+        "---\ntype: file_exists\ntags: [story:1b]\n---\n",
+      [`${answer}/prompt.md`]:
+        "---\ntags: [spec:a-spec, story:2]\n---\nWhat do we know?\n\n---\n\nSay so.\n",
+    });
+    const laid = await pluginOf(root, capture);
+    assert.equal(
+      laid["evals/wiki-capture/report/case.yaml"],
+      'schema_version: "1.1" # as the CLI wants\ntags: [wiki]\n\n# Reads nothing.\ninputs:   []\ndescription: >-\n  Covers story:1b\n  of spec:a-spec.\n',
+    );
+    assert.equal(
+      laid["evals/wiki-capture/report/prompt.md"],
+      "---\nmax_turns:   5\n---\n\ntags: [story:1b]\n",
+    );
+    assert.equal(
+      laid["evals/wiki-capture/report/graders/wrote.md"],
+      "---\ntype: file_exists\ntags: [story:1b]\n---\n",
+    );
+    assert.equal(
+      (await pluginOf(root, answer))["evals/wiki-query/answer/prompt.md"],
+      "What do we know?\n\n---\n\nSay so.\n",
+    );
   });
 
   test("lays only the stub of a core a routing case declares, even when it also declares the skill whole", async () => {
@@ -3463,6 +3583,14 @@ describe("evals run", () => {
     assert.match(
       text,
       /The environment leaves out the runner's own code: .* after one that matters, start a full run by hand, with run --all\./,
+    );
+  });
+
+  test("says in its help that spec: and story: tags are left out of a case environment, and the tags that decide how a case runs stay", async () => {
+    const help = await runEvals({ args: ["--help"], repoRoot: "/nowhere" });
+    assert.match(
+      help.stdout.replace(/\s+/g, " "),
+      /The environment also leaves out a case's coverage tags, spec: and story:, so recording what a case covers reruns nothing\. Its other tags stay, such as canary, trigger, routing and pass-k, which decide how it runs\./,
     );
   });
 

@@ -89,6 +89,9 @@ no result.
 The environment leaves out the runner's own code: run, the steps of scaffold
 and the git setup of fake-gh. So a change to the runner makes no case stale:
 after one that matters, start a full run by hand, with run --all.
+The environment also leaves out a case's coverage tags, spec: and story:, so
+recording what a case covers reruns nothing. Its other tags stay, such as
+${canaryTag}, ${triggerTag}, ${routingTag} and ${passKTag}, which decide how it runs.
 
 A skill is a core when another skill's SKILL.md body tells it to call it, as
 "call the \`<core>\` skill".

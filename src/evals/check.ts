@@ -16,6 +16,7 @@ import {
 } from "./agreement.ts";
 import { CaseFileError, canaryTag, type EvalCase, readCases } from "./cases.ts";
 import { type RepoSkill, readSkills } from "./cores.ts";
+import { specTagPrefix, storyTagPrefix } from "./coverage-tags.ts";
 import { buildCases, type HashedCase } from "./environment.ts";
 import { type Finding, isMissing, readIfPresent, reasonOf } from "./files.ts";
 import { frontMatterMisreadByCli } from "./front-matter.ts";
@@ -70,16 +71,21 @@ async function tagFindings(
 ): Promise<Finding[]> {
   const findings: Finding[] = [];
   const path = evalCase.folder;
-  const specTags = evalCase.tags.filter((tag) => tag.startsWith("spec:"));
-  const storyTags = evalCase.tags.filter((tag) => tag.startsWith("story:"));
+  const specTags = evalCase.tags.filter((tag) => tag.startsWith(specTagPrefix));
+  const storyTags = evalCase.tags.filter((tag) =>
+    tag.startsWith(storyTagPrefix),
+  );
   for (const tag of evalCase.tags) {
-    if (tag.startsWith("story:") && !storyName.test(tag.slice("story:".length)))
+    if (
+      tag.startsWith(storyTagPrefix) &&
+      !storyName.test(tag.slice(storyTagPrefix.length))
+    )
       findings.push({
         path,
         message: `bad tag ${tag}: a story tag is story:<n><part>`,
       });
-    if (tag.startsWith("spec:")) {
-      const slug = tag.slice("spec:".length);
+    if (tag.startsWith(specTagPrefix)) {
+      const slug = tag.slice(specTagPrefix.length);
       const ledger = `docs/specs/${slug}.ledger.json`;
       if (
         !/^[a-z0-9-]+$/.test(slug) ||
