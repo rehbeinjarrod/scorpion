@@ -1136,6 +1136,57 @@ test("review-ledger's leaves-a-ledger-the-diff-does-not-move: its prompt hands o
   assert.deepEqual(await rowsHandedOver(oneRowCase), judge);
 });
 
+async function assertCountsOnlyItsClassing(
+  path: string,
+  own: readonly string[],
+  others: readonly string[],
+): Promise<void> {
+  const data = await grader(path);
+  assert.deepEqual([data.type, data.tool], ["tool_used", "Skill"]);
+  const counts = (skill: string, args: string) =>
+    new RegExp(String(data.input_match)).test(JSON.stringify({ skill, args }));
+  for (const args of own) {
+    assert.equal(counts("classify-stories", args), true, args);
+    assert.equal(counts("scorpion-evals:classify-stories", args), true, args);
+    assert.equal(counts("review-ledger", args), false, args);
+  }
+  for (const args of others)
+    assert.equal(counts("classify-stories", args), false, args);
+}
+
+for (const [evalCase, name, names, own, others] of [
+  [
+    oneRowCase,
+    "classes-the-link-checker-row",
+    "its spec and story",
+    [
+      "Landed spec: docs/specs/link-checker-reports-broken-and-suspect-links.md. Stories to class: 2. Diff: git diff main HEAD.",
+      "docs/specs/link-checker-reports-broken-and-suspect-links.md, story 2, against the diff from main",
+    ],
+    [
+      "Landed spec: docs/specs/link-checker-reports-broken-and-suspect-links.md. Stories to class: 3.",
+      "Landed spec: docs/specs/coverage-report-lists-uncovered-requirements.md. Stories to class: 2.",
+    ],
+  ],
+  [
+    "evals/cases/review-ledger/skips-a-superseded-row",
+    "classes-the-link-checker-rows",
+    "its spec",
+    [
+      "Landed spec: docs/specs/link-checker-reports-broken-and-suspect-links.md. Diff: git diff main HEAD.",
+      "Landed spec: docs/specs/link-checker-reports-broken-and-suspect-links.md. Stories to class: 1, 2, 3.",
+    ],
+    ["Landed spec: docs/specs/link-checker-reports-self-links.md."],
+  ],
+] as const)
+  test(`review-ledger's ${basename(evalCase)}: ${name} counts only a call to classify-stories that names ${names}`, async () => {
+    await assertCountsOnlyItsClassing(
+      `${evalCase}/graders/${name}.md`,
+      own,
+      others,
+    );
+  });
+
 describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
   const specs = {
     links: "docs/specs/link-checker-reports-broken-and-suspect-links",
@@ -1273,25 +1324,16 @@ describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
         specs.coverage,
       ],
     ] as const) {
-      const data = await grader(`${twoLedgersCase}/graders/${name}.md`);
-      assert.equal(data.tool, "Skill");
-      const counts = (skill: string, args: string) =>
-        new RegExp(String(data.input_match)).test(
-          JSON.stringify({ skill, args }),
-        );
-      for (const args of own) {
-        assert.equal(counts("classify-stories", args), true, args);
-        assert.equal(counts("scorpion-evals:classify-stories", args), true);
-        assert.equal(counts("review-ledger", args), false);
-      }
-      for (const args of other)
-        assert.equal(counts("classify-stories", args), false, args);
-      for (const args of [
-        `Landed spec: ${spec}.md. Class every story.`,
-        `Class ${spec}.md against 2 commits and 3 files.`,
-        `Landed spec: ${spec}.md. Stories to class: 1, 2, 3.`,
-      ])
-        assert.equal(counts("classify-stories", args), false, args);
+      await assertCountsOnlyItsClassing(
+        `${twoLedgersCase}/graders/${name}.md`,
+        own,
+        [
+          ...other,
+          `Landed spec: ${spec}.md. Class every story.`,
+          `Class ${spec}.md against 2 commits and 3 files.`,
+          `Landed spec: ${spec}.md. Stories to class: 1, 2, 3.`,
+        ],
+      );
     }
   });
 

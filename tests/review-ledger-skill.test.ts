@@ -37,7 +37,7 @@ describe("the review-ledger skill", () => {
     );
     assert.match(
       section("## 2. Judge each row"),
-      /^Done when every row in scope that isn't superseded is unchanged or has its row change\.$/m,
+      /^Done when every row in scope that isn't superseded .*is unchanged or has its row change\.$/m,
     );
   });
 
@@ -52,6 +52,20 @@ describe("the review-ledger skill", () => {
     assert.match(
       section("## 2. Judge each row"),
       /call the `classify-stories` skill with the Skill tool, giving it the landed spec and the diff.*\. Given rows, call it once per landed spec, naming the stories of its rows in scope as the stories to class/,
+    );
+  });
+
+  test("it always calls classify-stories for rows that aren't superseded, even when the diff only touches tests", () => {
+    assert.match(
+      section("## 2. Judge each row"),
+      /Always make this call when any row in scope isn't superseded, even when the diff only touches tests or seems to leave every class alone: /,
+    );
+  });
+
+  test("judging isn't done until each row that isn't superseded has its class and clause from a classify-stories entry", () => {
+    assert.match(
+      section("## 2. Judge each row"),
+      /^Done when every row in scope that isn't superseded has its class and clause from a `classify-stories` entry, and is unchanged or has its row change\.$/m,
     );
   });
 

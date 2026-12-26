@@ -7,8 +7,9 @@ description: >-
   superseded by story 1 of the later self-links spec, whose ledger pins
   it. The branch's commit adds a test of a self-link whose target is
   missing. Asked to review the older spec's ledger against main, the
-  model skips story 4 because a later spec owns it, leaves the ledger as
-  it is, runs specs check and specs pinned on it, and opens no issue.
+  model skips story 4 because a later spec owns it, classes the other rows
+  with classify-stories, leaves the ledger as it is, runs specs check and
+  specs pinned on it, and opens no issue.
 context:
   scaffold_script: scaffold.sh
 execution:
