@@ -1136,6 +1136,48 @@ test("review-ledger's leaves-a-ledger-the-diff-does-not-move: its prompt hands o
   assert.deepEqual(await rowsHandedOver(oneRowCase), judge);
 });
 
+for (const [evalCase, name, own, others] of [
+  [
+    oneRowCase,
+    "classes-the-link-checker-row",
+    [
+      "Landed spec: docs/specs/link-checker-reports-broken-and-suspect-links.md. Stories to class: 2. Diff: git diff main HEAD.",
+      "docs/specs/link-checker-reports-broken-and-suspect-links.md, story 2, against the diff from main",
+    ],
+    [
+      "Landed spec: docs/specs/link-checker-reports-broken-and-suspect-links.md. Stories to class: 3.",
+      "Landed spec: docs/specs/coverage-report-lists-uncovered-requirements.md. Stories to class: 2.",
+    ],
+  ],
+  [
+    "evals/cases/review-ledger/skips-a-superseded-row",
+    "classes-the-link-checker-rows",
+    [
+      "Landed spec: docs/specs/link-checker-reports-broken-and-suspect-links.md. Diff: git diff main HEAD.",
+      "Landed spec: docs/specs/link-checker-reports-broken-and-suspect-links.md. Stories to class: 1, 2, 3.",
+    ],
+    ["Landed spec: docs/specs/link-checker-reports-self-links.md."],
+  ],
+] as const)
+  test(`review-ledger's ${basename(evalCase)}: ${name} counts only a call to classify-stories for what the case has it class`, async () => {
+    const data = await grader(`${evalCase}/graders/${name}.md`);
+    assert.deepEqual(
+      [data.type, data.tool, data.min ?? 1, data.max],
+      ["tool_used", "Skill", 1, undefined],
+    );
+    const counts = (skill: string, args?: string) =>
+      new RegExp(String(data.input_match)).test(
+        JSON.stringify({ skill, args }),
+      );
+    for (const args of own) {
+      assert.equal(counts("classify-stories", args), true, args);
+      assert.equal(counts("scorpion-evals:classify-stories", args), true, args);
+      assert.equal(counts("review-ledger", args), false, args);
+    }
+    for (const args of others)
+      assert.equal(counts("classify-stories", args), false, args);
+  });
+
 describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
   const specs = {
     links: "docs/specs/link-checker-reports-broken-and-suspect-links",
