@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  copyFile,
+  mkdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -256,6 +263,183 @@ end of test`,
     const result = await runCli(["hook", "stop", "--skip"], false);
     assert.equal(result.exitCode, 2);
     assert.match(result.stderr, /Usage: check/);
+  });
+});
+
+describe("check hook stop on a commit check has passed on", () => {
+  async function aheadCheckout(): Promise<string> {
+    const cwd = await pushedCheckout();
+    await commit(cwd, "ahead.txt");
+    return cwd;
+  }
+
+  async function check(cwd: string, steps: readonly Step[]) {
+    return runCheck({ args: [], repoRoot: cwd, steps });
+  }
+
+  async function skips(cwd: string): Promise<void> {
+    const { traced, ran } = tracedStep(cwd);
+    silent(await stop(cwd, [traced]));
+    assert.equal(ran(), false, "a step ran");
+  }
+
+  test("after check passes on a clean tree, is silent without running a step", async () => {
+    const cwd = await aheadCheckout();
+    assert.equal((await check(cwd, green)).exitCode, 0);
+    await skips(cwd);
+  });
+
+  test("after its own run passes on a clean tree, is silent without running a step", async () => {
+    const cwd = await aheadCheckout();
+    silent(await stop(cwd, green));
+    await skips(cwd);
+  });
+
+  test("is silent there even with node_modules missing, which blocks a commit not yet passed", async () => {
+    const cwd = await aheadCheckout();
+    await rm(join(cwd, "node_modules"), { recursive: true });
+    assert.match(block(await stop(cwd, green)), /npm ci/);
+    await check(cwd, green);
+    await skips(cwd);
+  });
+
+  test("runs the steps again after a red check or a red run of its own", async () => {
+    const cwd = await aheadCheckout();
+    assert.equal((await check(cwd, red)).exitCode, 1);
+    block(await stop(cwd, red));
+    block(await stop(cwd, red));
+  });
+
+  test("runs the steps again when a later check of the same commit is red", async () => {
+    const cwd = await aheadCheckout();
+    await check(cwd, green);
+    await check(cwd, red);
+    block(await stop(cwd, red));
+  });
+
+  test("runs the steps on an uncommitted change or an untracked file, and is silent again once it is gone", async () => {
+    const cwd = await aheadCheckout();
+    await check(cwd, green);
+    for (const file of ["ahead.txt", "new.txt"]) {
+      await writeFile(join(cwd, file), "changed\n");
+      block(await stop(cwd, red));
+      git(cwd, "stash", "--quiet", "--include-untracked");
+      await skips(cwd);
+    }
+  });
+
+  test("runs the steps after a new commit, whose red run leaves the passed commit's record", async () => {
+    const cwd = await aheadCheckout();
+    await check(cwd, green);
+    await commit(cwd, "next.txt");
+    block(await stop(cwd, red));
+    git(cwd, "reset", "--quiet", "--hard", "HEAD~1");
+    await skips(cwd);
+  });
+
+  test("keeps only the last commit check passed on", async () => {
+    const cwd = await aheadCheckout();
+    await check(cwd, green);
+    await commit(cwd, "next.txt");
+    await check(cwd, green);
+    await skips(cwd);
+    git(cwd, "reset", "--quiet", "--hard", "HEAD~1");
+    block(await stop(cwd, red));
+  });
+
+  test("a check that passes on a dirty tree records nothing", async () => {
+    for (const file of ["new.txt", "# branch.oid abc"]) {
+      const cwd = await aheadCheckout();
+      await writeFile(join(cwd, file), "new\n");
+      assert.equal((await check(cwd, green)).exitCode, 0);
+      silent(await stop(cwd, green));
+      block(await stop(cwd, red));
+      await rm(join(cwd, file));
+      block(await stop(cwd, red));
+    }
+  });
+
+  test("a check that passes beside an untracked file git is set to hide records nothing", async () => {
+    const cwd = await aheadCheckout();
+    git(cwd, "config", "status.showUntrackedFiles", "no");
+    await writeFile(join(cwd, "new.txt"), "new\n");
+    await check(cwd, green);
+    await rm(join(cwd, "new.txt"));
+    block(await stop(cwd, red));
+  });
+
+  test("a pass that can't be recorded is still a pass, and the hook runs the steps again", async () => {
+    const cwd = await aheadCheckout();
+    const gitFolder = join(cwd, ".git");
+    await chmod(gitFolder, 0o555);
+    try {
+      const result = await check(cwd, green);
+      assert.equal(result.exitCode, 0);
+      assert.match(result.stdout, /^pass {2}lint$/m);
+      silent(await stop(cwd, green));
+      block(await stop(cwd, red));
+    } finally {
+      await chmod(gitFolder, 0o755);
+    }
+  });
+
+  test("a red check clears the commit's record even when its git folder takes no change", async () => {
+    const cwd = await aheadCheckout();
+    await check(cwd, green);
+    const gitFolder = join(cwd, ".git");
+    await chmod(gitFolder, 0o555);
+    try {
+      assert.equal((await check(cwd, red)).exitCode, 1);
+      block(await stop(cwd, red));
+    } finally {
+      await chmod(gitFolder, 0o755);
+    }
+  });
+
+  test("a check whose tree changes while it runs records nothing", async () => {
+    const cwd = await aheadCheckout();
+    const runsGit = (...args: string[]): Step => ({
+      name: "git",
+      command: "git",
+      args,
+    });
+    await check(cwd, [
+      runsGit("commit", "--quiet", "--allow-empty", "-m", "during"),
+    ]);
+    block(await stop(cwd, red));
+    await check(cwd, [runsGit("rm", "--quiet", "ahead.txt")]);
+    git(cwd, "reset", "--quiet", "--hard");
+    block(await stop(cwd, red));
+  });
+
+  test("a worktree and a clone at the same commit don't share the record, which is no file in the tree", async () => {
+    const cwd = await aheadCheckout();
+    await check(cwd, green);
+    assert.equal(
+      git(cwd, "status", "--porcelain", "--ignored"),
+      "",
+      "the record is a file in the tree",
+    );
+    const worktree = join(cwd, "..", "worktree");
+    git(cwd, "worktree", "add", "--quiet", "-b", "other", worktree);
+    const clone = join(cwd, "..", "clone");
+    git(cwd, "clone", "--quiet", cwd, clone);
+    git(clone, "remote", "remove", "origin");
+    for (const other of [worktree, clone]) {
+      await mkdir(join(other, "node_modules"));
+      block(await stop(other, red));
+    }
+    await check(worktree, green);
+    await skips(worktree);
+    await skips(cwd);
+  });
+
+  test("check itself still runs every step there, so pre-push and CI do", async () => {
+    const cwd = await aheadCheckout();
+    await check(cwd, green);
+    const { traced, ran } = tracedStep(cwd);
+    assert.equal((await check(cwd, [traced])).exitCode, 1);
+    assert.equal(ran(), true, "no step ran");
   });
 });
 

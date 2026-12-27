@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { refusalOfGeneratedEdit } from "./generated-guard.ts";
 import { judgePush } from "./push-guard.ts";
@@ -54,16 +54,20 @@ const usage = `Usage: check
 check: runs every step in order, each with its output captured, and never
 stops at a failure: typecheck, lint, test, check:generated, check:plugin,
 specs check, docs check and evals check.
-Prints each step's output, then a summary line per step. Exits 1 when any
-step failed, 0 when none did. Changes no file, so it leaves out build. Gives
-the same answer in every clone, so it leaves out wiki lint: the research wiki
+Prints each step's output, then a summary line per step. Exits 1 when any step
+failed, 0 when none did. Changes no file in the tree, so it leaves out build.
+Gives the same answer in every clone, so it leaves out wiki lint, whose wiki
 is local only. CI runs it too, and so does .githooks/pre-push, which aborts a
 push while it fails.
+When every step passes on a clean tree, records the commit in the checkout's
+own git folder, for check hook stop alone to read. There is one record: the
+next pass replaces it, and a red run on the same clean commit removes it.
 
 check hook stop: the repo's Claude Code Stop hook. Silent when the tree is
-clean and not ahead of its upstream, or of origin/main with no upstream.
-Otherwise blocks when node_modules is missing, or runs the same steps and
-blocks when any failed. Always exits 0.
+clean and not ahead of its upstream, or of origin/main with no upstream, and
+when it is clean and at the commit check last recorded as passing. Otherwise
+blocks when node_modules is missing, or runs the same steps, records the result
+as check does, and blocks when any failed. Always exits 0.
 
 check hook push: the repo's Claude Code PreToolUse hook on Bash. Reads the
 hook's JSON on stdin and refuses a git push that skips the pre-push hook, with
@@ -107,9 +111,17 @@ async function runSteps(
   steps: readonly Step[],
   cwd: string,
 ): Promise<StepResult[]> {
+  const commit = cleanCommit(cwd);
+  if (commit !== undefined) clearRecordOf(cwd, commit);
   const results: StepResult[] = [];
   for (const step of steps)
     results.push({ name: step.name, ...(await runStep(step, cwd)) });
+  if (
+    commit !== undefined &&
+    results.every(({ passed }) => passed) &&
+    commit === cleanCommit(cwd)
+  )
+    recordPass(cwd, commit);
   return results;
 }
 
@@ -139,6 +151,7 @@ async function check(input: CheckInput): Promise<CheckOutput> {
 async function hookStop(input: CheckInput): Promise<CheckOutput> {
   const silent = { exitCode: 0, stdout: "", stderr: "" };
   if (gitConfirmsCleanAndPushed(input.repoRoot)) return silent;
+  if (isAtPassedCommit(input.repoRoot)) return silent;
   if (!existsSync(join(input.repoRoot, "node_modules")))
     return blockWith(
       "node_modules is missing, so npm run check can't run. Run `npm ci`, then finish your turn again.",
@@ -191,6 +204,44 @@ function gitConfirmsCleanAndPushed(cwd: string): boolean {
     git(cwd, ["rev-list", "--count", "@{upstream}..HEAD"]) ??
     git(cwd, ["rev-list", "--count", "origin/main..HEAD"]);
   return ahead === "0";
+}
+
+function isAtPassedCommit(cwd: string): boolean {
+  const commit = cleanCommit(cwd);
+  return commit !== undefined && commit === recordedCommit(cwd);
+}
+
+function cleanCommit(cwd: string): string | undefined {
+  const status = git(cwd, [
+    "status",
+    "--porcelain=v2",
+    "--branch",
+    "--untracked-files=normal",
+  ]);
+  return /^# branch\.oid ([0-9a-f]+)(?:\n#.*)*$/.exec(status ?? "")?.[1];
+}
+
+function recordedCommit(cwd: string): string | undefined {
+  const path = recordPath(cwd);
+  return existsSync(path) ? readFileSync(path, "utf8") : undefined;
+}
+
+function clearRecordOf(cwd: string, commit: string): void {
+  if (recordedCommit(cwd) === commit) writeFileSync(recordPath(cwd), "");
+}
+
+function recordPass(cwd: string, commit: string): void {
+  try {
+    writeFileSync(recordPath(cwd), commit);
+  } catch {
+    return;
+  }
+}
+
+function recordPath(cwd: string): string {
+  const gitFolder = git(cwd, ["rev-parse", "--absolute-git-dir"]);
+  if (gitFolder === undefined) throw new Error(`${cwd} has no git folder`);
+  return join(gitFolder, "scorpion-check-passed");
 }
 
 function git(cwd: string, args: string[]): string | undefined {
