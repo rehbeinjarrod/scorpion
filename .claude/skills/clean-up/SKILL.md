@@ -1,6 +1,6 @@
 ---
 name: clean-up
-description: Close out a merged ticket, updating local main, deleting the merged branch, checking that the ticket closed and sweeping the temp folder.
+description: Close out a merged ticket, updating local main, deleting the merged branch, checking that the ticket closed and sweeping up the temp and eval folders.
 disable-model-invocation: true
 argument-hint: "[PR number]"
 ---
@@ -102,7 +102,7 @@ The ticket is the issue the PR's body names with `Closes #N`. An issue it only m
 
 Done when the ticket is closed, or you know why there is none to close.
 
-## 7. Sweep the temp folder
+## 7. Sweep up the temp and eval folders
 
 Run `npm run temp -- sweep`. It also removes the eval folders killed runs left in the home folder. It prints as JSON the folders it removed and those it couldn't, and exits 1 when there are any of those. `unread` gives the reason when it couldn't read the home folder.
 

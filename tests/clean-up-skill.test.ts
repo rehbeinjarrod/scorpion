@@ -266,7 +266,7 @@ describe("closing out the ticket with the clean-up skill", () => {
 describe("finishing the clean-up skill", () => {
   test("it sweeps the temp folder", () => {
     assert.match(
-      section("## 7. Sweep the temp folder"),
+      section("## 7. Sweep up the temp and eval folders"),
       /`npm run temp -- sweep`/,
     );
   });

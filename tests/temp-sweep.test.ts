@@ -749,6 +749,20 @@ describe("temp sweep of the folders evals run makes in the home folder", () => {
     assert.deepEqual(await readdir(temp), []);
   });
 
+  test("says so when the home folder can be listed but not entered", {
+    skip: process.getuid?.() === 0 && "root can enter anything",
+  }, async () => {
+    const home = await makeTempFolder("sweep-home");
+    await makeEvalFolder(join(home, ".scorpion-evals-a"));
+    await chmod(home, 0o600);
+    const result = await sweep(await makeTempFolder("sweep"), {
+      homeFolder: home,
+    }).finally(() => chmod(home, 0o700));
+    assert.equal(result.json.unread.folder, home);
+    assert.match(result.json.unread.reason, /EACCES/);
+    assert.deepEqual(await readdir(home), [".scorpion-evals-a"]);
+  });
+
   test("npm run temp -- sweep sweeps the user's home folder as of now", async () => {
     const home = await makeTempFolder("sweep-home");
     const old = join(home, ".scorpion-evals-old");

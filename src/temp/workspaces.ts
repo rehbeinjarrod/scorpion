@@ -60,17 +60,21 @@ async function workspacesIn(folder: string, uid: number): Promise<string[]> {
 
 async function readableSubfolders(folder: string): Promise<string[]> {
   try {
-    const entries = await readdir(folder, { withFileTypes: true });
-    return entries
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort();
+    return await subfolders(folder);
   } catch {
     return [];
   }
 }
 
-export async function isOwnedBy(folder: string, uid: number): Promise<boolean> {
+export async function subfolders(folder: string): Promise<string[]> {
+  const entries = await readdir(folder, { withFileTypes: true });
+  return entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
+async function isOwnedBy(folder: string, uid: number): Promise<boolean> {
   const stats = await lstat(folder).catch(() => undefined);
   return stats?.uid === uid;
 }
