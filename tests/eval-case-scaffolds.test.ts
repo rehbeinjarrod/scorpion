@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { copyFile, mkdir, rm, symlink, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { cleanEnv, git } from "./helpers/git.ts";
@@ -50,42 +50,64 @@ const baselineCase = join(
   "raises-a-baseline-finding",
 );
 
-async function layBaselineCaseAndListStale() {
+async function layBaselineCase() {
   const workspace = await makeTempFolder("scaffold");
   execFileSync("bash", [join(baselineCase, "scaffold.sh")], {
     cwd: workspace,
     env: cleanEnv({}),
     stdio: "ignore",
   });
-  const staleOutput = execFileSync(
-    "npm",
-    ["run", "--silent", "evals", "--", "stale"],
-    { cwd: workspace, env: cleanEnv({}), encoding: "utf8" },
-  );
-  return { workspace, staleOutput };
+  const npmRun = (...args: string[]) =>
+    execFileSync("npm", ["run", "--silent", ...args], {
+      cwd: workspace,
+      env: cleanEnv({}),
+      encoding: "utf8",
+    });
+  return { workspace, npmRun };
 }
 
-test("the spec-review baseline case's history shows the evals stale output its workspace prints", async () => {
-  const { staleOutput } = await layBaselineCaseAndListStale();
-  const blocks = readFileSync(join(baselineCase, "history.jsonl"), "utf8")
+const baselineHistory = () =>
+  readFileSync(join(baselineCase, "history.jsonl"), "utf8")
     .trimEnd()
     .split("\n")
     .flatMap((line) => JSON.parse(line).message.content);
-  const calls = blocks.filter(
-    (block) =>
-      block.type === "tool_use" &&
-      block.input.command === "npm run evals -- stale",
+
+for (const [script, subcommand] of [
+  ["evals", "stale"],
+  ["specs", "check"],
+] as const)
+  test(`the spec-review baseline case's history shows the ${script} ${subcommand} output its workspace prints`, async () => {
+    const { npmRun } = await layBaselineCase();
+    const history = baselineHistory();
+    const calls = history.filter(
+      (block) =>
+        block.type === "tool_use" &&
+        block.input.command === `npm run ${script} -- ${subcommand}`,
+    );
+    assert.equal(calls.length, 1);
+    const result = history.find((block) => block.tool_use_id === calls[0].id);
+    const npmBanner = /^\n(?:> .*\n)+\n/;
+    assert.match(result.content, npmBanner);
+    assert.equal(
+      result.content.replace(npmBanner, ""),
+      npmRun(script, "--", subcommand).trimEnd(),
+    );
+  });
+
+test("the spec-review baseline case's history writes the ledger its workspace holds", async () => {
+  const { workspace } = await layBaselineCase();
+  const writes = baselineHistory().filter((block) => block.name === "Write");
+  assert.equal(writes.length, 1);
+  const { file_path, content } = writes[0].input;
+  assert.equal(
+    content,
+    readFileSync(join(workspace, relative("/workspace", file_path)), "utf8"),
   );
-  assert.equal(calls.length, 1);
-  const result = blocks.find((block) => block.tool_use_id === calls[0].id);
-  const npmBanner = /^\n(?:> .*\n)+\n/;
-  assert.match(result.content, npmBanner);
-  assert.equal(result.content.replace(npmBanner, ""), staleOutput.trimEnd());
 });
 
 test("the spec-review baseline case's workspace answers evals stale with a case that has a result and one with none", async () => {
-  const { workspace, staleOutput } = await layBaselineCaseAndListStale();
-  const { stale } = JSON.parse(staleOutput) as {
+  const { workspace, npmRun } = await layBaselineCase();
+  const { stale } = JSON.parse(npmRun("evals", "--", "stale")) as {
     stale: { case: string; hash: string }[];
   };
   const { cases } = JSON.parse(
