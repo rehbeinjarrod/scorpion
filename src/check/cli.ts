@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { refusalOfGeneratedEdit } from "./generated-guard.ts";
 import { judgePush } from "./push-guard.ts";
@@ -112,15 +112,16 @@ async function runSteps(
   cwd: string,
 ): Promise<StepResult[]> {
   const commit = cleanCommit(cwd);
+  if (commit !== undefined) clearRecordOf(cwd, commit);
   const results: StepResult[] = [];
   for (const step of steps)
     results.push({ name: step.name, ...(await runStep(step, cwd)) });
-  if (commit !== undefined && commit === cleanCommit(cwd))
-    updateRecord(
-      cwd,
-      commit,
-      results.every(({ passed }) => passed),
-    );
+  if (
+    commit !== undefined &&
+    results.every(({ passed }) => passed) &&
+    commit === cleanCommit(cwd)
+  )
+    recordPass(cwd, commit);
   return results;
 }
 
@@ -225,10 +226,13 @@ function recordedCommit(cwd: string): string | undefined {
   return existsSync(path) ? readFileSync(path, "utf8") : undefined;
 }
 
-function updateRecord(cwd: string, commit: string, passed: boolean): void {
+function clearRecordOf(cwd: string, commit: string): void {
+  if (recordedCommit(cwd) === commit) writeFileSync(recordPath(cwd), "");
+}
+
+function recordPass(cwd: string, commit: string): void {
   try {
-    if (passed) writeFileSync(recordPath(cwd), commit);
-    else if (recordedCommit(cwd) === commit) rmSync(recordPath(cwd));
+    writeFileSync(recordPath(cwd), commit);
   } catch {
     return;
   }

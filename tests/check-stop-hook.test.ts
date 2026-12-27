@@ -380,6 +380,19 @@ describe("check hook stop on a commit check has passed on", () => {
     }
   });
 
+  test("a red check clears the commit's record even when its git folder takes no change", async () => {
+    const cwd = await aheadCheckout();
+    await check(cwd, green);
+    const gitFolder = join(cwd, ".git");
+    await chmod(gitFolder, 0o555);
+    try {
+      assert.equal((await check(cwd, red)).exitCode, 1);
+      block(await stop(cwd, red));
+    } finally {
+      await chmod(gitFolder, 0o755);
+    }
+  });
+
   test("a check whose tree changes while it runs records nothing", async () => {
     const cwd = await aheadCheckout();
     const runsGit = (...args: string[]): Step => ({
