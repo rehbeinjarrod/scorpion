@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  copyFile,
+  mkdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -347,6 +354,30 @@ describe("check hook stop on a commit check has passed on", () => {
     silent(await stop(cwd, green));
     await rm(join(cwd, "new.txt"));
     block(await stop(cwd, red));
+  });
+
+  test("a check that passes beside an untracked file git is set to hide records nothing", async () => {
+    const cwd = await aheadCheckout();
+    git(cwd, "config", "status.showUntrackedFiles", "no");
+    await writeFile(join(cwd, "new.txt"), "new\n");
+    await check(cwd, green);
+    await rm(join(cwd, "new.txt"));
+    block(await stop(cwd, red));
+  });
+
+  test("a pass that can't be recorded is still a pass, and the hook runs the steps again", async () => {
+    const cwd = await aheadCheckout();
+    const gitFolder = join(cwd, ".git");
+    await chmod(gitFolder, 0o555);
+    try {
+      const result = await check(cwd, green);
+      assert.equal(result.exitCode, 0);
+      assert.match(result.stdout, /^pass {2}lint$/m);
+      silent(await stop(cwd, green));
+      block(await stop(cwd, red));
+    } finally {
+      await chmod(gitFolder, 0o755);
+    }
   });
 
   test("a check whose tree changes while it runs records nothing", async () => {

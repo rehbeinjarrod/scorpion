@@ -54,10 +54,9 @@ const usage = `Usage: check
 check: runs every step in order, each with its output captured, and never
 stops at a failure: typecheck, lint, test, check:generated, check:plugin,
 specs check, docs check and evals check.
-Prints each step's output, then a summary line per step. Exits 1 when any
-step failed, 0 when none did. Changes no file in the tree, so it
-leaves out build. Gives the same answer in every clone, so it
-leaves out wiki lint: the research wiki
+Prints each step's output, then a summary line per step. Exits 1 when any step
+failed, 0 when none did. Changes no file in the tree, so it leaves out build.
+Gives the same answer in every clone, so it leaves out wiki lint, whose wiki
 is local only. CI runs it too, and so does .githooks/pre-push, which aborts a
 push while it fails.
 When every step passes on a clean tree, records the commit in the checkout's
@@ -67,8 +66,8 @@ next pass replaces it, and a red run on the same clean commit removes it.
 check hook stop: the repo's Claude Code Stop hook. Silent when the tree is
 clean and not ahead of its upstream, or of origin/main with no upstream, and
 when it is clean and at the commit check last recorded as passing. Otherwise
-blocks when node_modules is missing, or runs the same steps, records a pass as
-check does, and blocks when any failed. Always exits 0.
+blocks when node_modules is missing, or runs the same steps, records the result
+as check does, and blocks when any failed. Always exits 0.
 
 check hook push: the repo's Claude Code PreToolUse hook on Bash. Reads the
 hook's JSON on stdin and refuses a git push that skips the pre-push hook, with
@@ -117,7 +116,7 @@ async function runSteps(
   for (const step of steps)
     results.push({ name: step.name, ...(await runStep(step, cwd)) });
   if (commit !== undefined && commit === cleanCommit(cwd))
-    recordResult(
+    updateRecord(
       cwd,
       commit,
       results.every(({ passed }) => passed),
@@ -208,22 +207,31 @@ function gitConfirmsCleanAndPushed(cwd: string): boolean {
 
 function isAtPassedCommit(cwd: string): boolean {
   const commit = cleanCommit(cwd);
-  return commit !== undefined && commit === passedCommit(cwd);
+  return commit !== undefined && commit === recordedCommit(cwd);
 }
 
 function cleanCommit(cwd: string): string | undefined {
-  const status = git(cwd, ["status", "--porcelain=v2", "--branch"]);
+  const status = git(cwd, [
+    "status",
+    "--porcelain=v2",
+    "--branch",
+    "--untracked-files=normal",
+  ]);
   return /^# branch\.oid ([0-9a-f]+)(?:\n#.*)*$/.exec(status ?? "")?.[1];
 }
 
-function passedCommit(cwd: string): string | undefined {
+function recordedCommit(cwd: string): string | undefined {
   const path = recordPath(cwd);
   return existsSync(path) ? readFileSync(path, "utf8") : undefined;
 }
 
-function recordResult(cwd: string, commit: string, passed: boolean): void {
-  if (passed) writeFileSync(recordPath(cwd), commit);
-  else if (passedCommit(cwd) === commit) rmSync(recordPath(cwd));
+function updateRecord(cwd: string, commit: string, passed: boolean): void {
+  try {
+    if (passed) writeFileSync(recordPath(cwd), commit);
+    else if (recordedCommit(cwd) === commit) rmSync(recordPath(cwd));
+  } catch {
+    return;
+  }
 }
 
 function recordPath(cwd: string): string {
