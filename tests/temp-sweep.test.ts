@@ -18,6 +18,7 @@ import { setImmediate } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { runEvals } from "../src/evals/cli.ts";
 import { runTemp, type TempInput } from "../src/temp/cli.ts";
+import type { SweepResult } from "../src/temp/sweep.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
@@ -54,15 +55,17 @@ async function modeOf(path: string): Promise<number> {
   return (await lstat(path)).mode & 0o7777;
 }
 
+async function assertStillSealed(run: string) {
+  assert.equal(await modeOf(run), 0o500);
+  assert.equal(await modeOf(join(run, "sealed")), 0);
+}
+
 async function sweep(tempFolder: string, input: Partial<TempInput> = {}) {
   const result = await runTemp({ args: ["sweep"], tempFolder, now, ...input });
   return { ...result, json: JSON.parse(result.stdout) };
 }
 
-function assertFailed(
-  { failed }: { failed: { folder: string; reason: string }[] },
-  folders: string[],
-) {
+function assertFailed({ failed }: SweepResult, folders: string[]) {
   assert.deepEqual(
     failed.map(({ folder }) => folder),
     folders,
@@ -175,8 +178,7 @@ describe("temp sweep", () => {
         uid: someoneElse,
         now: inTwoHours,
       });
-      assert.equal(await modeOf(run), 0o500);
-      assert.equal(await modeOf(join(run, "sealed")), 0);
+      await assertStillSealed(run);
     } finally {
       unseal(temp);
     }
@@ -479,8 +481,7 @@ describe("temp sweep of the workspaces evals scaffold lays", () => {
       await utimes(path, underAnHourAgo, underAnHourAgo);
       try {
         await assertLeaves(temp, ["workspace"]);
-        assert.equal(await modeOf(run), 0o500);
-        assert.equal(await modeOf(join(run, "sealed")), 0);
+        await assertStillSealed(run);
       } finally {
         unseal(temp);
       }

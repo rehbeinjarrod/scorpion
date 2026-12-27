@@ -31,6 +31,10 @@ tests:
   - file: tests/temp-sweep.test.ts
     name: "removes a workspace holding a sealed folder, and one holding a folder it can list but not search"
   - file: tests/temp-sweep.test.ts
+    name: "leaves the permissions of a sealed folder it doesn't remove, as less than an hour old or another user's"
+  - file: tests/temp-sweep.test.ts
+    name: "changes nothing a link in a sealed folder it removes points to"
+  - file: tests/temp-sweep.test.ts
     name: "removes workspaces an hour old, at the top of the temp folder and nested in it, and reports them"
   - file: tests/temp-sweep.test.ts
     name: "leaves a workspace where only a nested file changed within the hour"
