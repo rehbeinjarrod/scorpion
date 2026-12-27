@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0737597,
+      "costUsd": 0.050256,
       "date": "2026-12-27",
       "ranOn": "local"
     },
@@ -135,7 +135,7 @@
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
     },
     "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row": {
-      "hash": "6929e127e7c0b46688e59d6b666aaee94d86e67271da0e6ff8da8522c8a6f4a7",
+      "hash": "9a34c4c840ce6896e40fb939602812a372145b4453edb4052f31cadface4451e",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -143,12 +143,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2981376,
+      "costUsd": 0.2623979,
       "date": "2026-12-27",
       "ranOn": "local"
     },
     "evals/cases/pr/leaves-out-ledgers-when-no-row-was-touched": {
-      "hash": "99434c79a43e83fea93557296d907a3822669c5b5747e01e78b25885b62a7da4",
+      "hash": "8f3bfa7dd2ea769209147f1139df26d8d630521307454c195d841c79a7237eb3",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -156,12 +156,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.25616289999999997,
+      "costUsd": 0.2579283,
       "date": "2026-12-27",
       "ranOn": "local"
     },
     "evals/cases/pr/leaves-out-stale-evals-when-its-diff-changed-none": {
-      "hash": "a08cc28027c8c8b3dcc91a276d097771bbb0ee3fd7e7fd5f1f23387ab3305648",
+      "hash": "59800b0fad3662989beb831adb51755175f1aec3ec32f0664ae0bfe853785719",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -169,12 +169,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.259216,
+      "costUsd": 0.26591560000000003,
       "date": "2026-12-27",
       "ranOn": "local"
     },
     "evals/cases/pr/lists-only-the-stale-cases-its-diff-changed": {
-      "hash": "a8406889b90abb3444a9ec14d32a509026163aa8799dc95e6a32b0a6c86630d8",
+      "hash": "90989296621f4fec452950651d4b21c3a1e4bce7761e8e9ee028c13dec8ba9c6",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -182,7 +182,33 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2864439,
+      "costUsd": 0.2960907,
+      "date": "2026-12-27",
+      "ranOn": "local"
+    },
+    "evals/cases/pr/reports-a-case-that-failed-twice-with-both-results": {
+      "hash": "28b3a893ac2776d3f8bc71cd7bbf8c6932b4b7af406e67981fac993cb840b5d5",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.28920389999999996,
+      "date": "2026-12-27",
+      "ranOn": "local"
+    },
+    "evals/cases/pr/says-why-a-new-case-has-not-run": {
+      "hash": "79f92625a4d9eaa5fc1180d675ef8440c07010790690894270491d10a7f52ac4",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.2728702,
       "date": "2026-12-27",
       "ranOn": "local"
     },

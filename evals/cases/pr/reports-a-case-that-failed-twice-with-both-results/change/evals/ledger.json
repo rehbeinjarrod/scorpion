@@ -1,0 +1,32 @@
+{
+  "model": "claude-sonnet-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "cases": {
+    "evals/cases/canary/bash-works": {
+      "hash": "3f9a0c2e7d41b65e8c0a9d2f4b7e1c3a5d6f8e0b2c4a6d8f0e1b3c5a7d9f2e4b",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 1,
+      "passes": 1,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.07,
+      "date": "2026-12-14",
+      "ranOn": "local"
+    },
+    "evals/cases/link-review/names-each-broken-link": {
+      "hash": "b7e1c3a5d9f2e4b63f9a0c2e7d41b65e8c0a9d2f4b7e1c3a5d6f8e0b2c4a6d8f",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 5,
+      "passes": 3,
+      "verdict": "fail",
+      "score": 0.6,
+      "costUsd": 0.48,
+      "date": "2026-12-27",
+      "ranOn": "local"
+    }
+  }
+}

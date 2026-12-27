@@ -269,11 +269,39 @@ describe("raising the PR with the pr skill", () => {
 
     assert.match(
       open,
-      /When `changed` is empty, leave the section out, whatever `other` holds\./,
+      /When `changed` is empty and the thread gives no such case, leave the section out, whatever `other` holds\./,
     );
     assert.match(
       open,
       /When the command exits 2, say in the section that the stale cases couldn't be listed, and why\./,
+    );
+  });
+
+  test("the PR body gives, from the thread, each eval case that failed twice with both results, and why a new or edited one hasn't run, even when no case is stale", () => {
+    const open = pr();
+
+    assert.match(
+      open,
+      /^Then add to the section what the thread says of the build's own eval run, even when `changed` is empty:$/m,
+    );
+    assert.match(
+      open,
+      /^- \*\*A case that failed twice and wasn't fixed\*\*: its path, with both results\.$/m,
+    );
+    assert.match(
+      open,
+      /^- \*\*A new or edited case that hasn't run\*\*: its path, and why, on its own line above when it is listed there\. Don't make a reason up: when the thread gives none, say so\.$/m,
+    );
+    assert.match(
+      open,
+      /^## Stale evals\n\n<.*Then, from the thread, each case that failed twice and wasn't fixed, with both results, and why any new or edited case hasn't run\.>$/m,
+    );
+  });
+
+  test("the PR body says cases wait for the next batch only when it lists a stale one", () => {
+    assert.match(
+      pr(),
+      /When `changed` is empty, say nothing of the next batch\./,
     );
   });
 
@@ -325,6 +353,10 @@ describe("raising the PR with the pr skill", () => {
 
   test("it lists stale eval cases but never runs them", () => {
     assert.match(pr(), /List them only: running them is the operator's\./);
+    assert.match(
+      skill(),
+      /Never run an eval case here either: the PR reports what the build said of them\./,
+    );
     assert.doesNotMatch(skill(), /evals -- run|evals run/);
   });
 

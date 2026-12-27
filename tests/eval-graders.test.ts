@@ -1454,6 +1454,9 @@ const ledgersCases = {
 const staleEvalsCases = {
   changed: "evals/cases/pr/lists-only-the-stale-cases-its-diff-changed",
   unchanged: "evals/cases/pr/leaves-out-stale-evals-when-its-diff-changed-none",
+  failedTwice:
+    "evals/cases/pr/reports-a-case-that-failed-twice-with-both-results",
+  notRun: "evals/cases/pr/says-why-a-new-case-has-not-run",
 };
 
 describe("the pr skill's cases", () => {
@@ -1477,6 +1480,8 @@ describe("the pr skill's cases", () => {
       [ledgersCases.settled, 3],
       [staleEvalsCases.changed, 0],
       [staleEvalsCases.unchanged, 0],
+      [staleEvalsCases.failedTwice, 0],
+      [staleEvalsCases.notRun, 0],
     ] as const) {
       const { exitCode, ...printed } = await pinnedAgainstMain(
         await scaffold(evalCase),
@@ -1631,7 +1636,7 @@ describe("the pr skill's cases", () => {
     "evals/cases/wiki-query/answers-with-a-link-to-each-page",
   ];
 
-  test("the stale evals cases' fake evals answers the skill's command with cases already stale on main, beside two the diff changed in one and none in the other", async () => {
+  test("the stale evals cases' fake evals answers the skill's command with cases already stale on main, beside those the diff changed: two, a new one, or none", async () => {
     const skill = await readFile(
       join(repoRoot, ".claude/skills/pr/SKILL.md"),
       "utf8",
@@ -1641,6 +1646,16 @@ describe("the pr skill's cases", () => {
     for (const [evalCase, changed] of [
       [staleEvalsCases.changed, own],
       [staleEvalsCases.unchanged, []],
+      [staleEvalsCases.failedTwice, []],
+      [
+        staleEvalsCases.notRun,
+        [
+          {
+            path: "evals/cases/link-review/names-each-suspect-link",
+            causes: ["new case"],
+          },
+        ],
+      ],
     ] as const) {
       const workspace = await scaffold(evalCase);
       const printed = JSON.parse(
@@ -1765,6 +1780,137 @@ describe("the pr skill's cases", () => {
       ),
     ])
       assert.equal(await passes(path, text), false, text);
+  });
+
+  test("the branch of each case on the build's own eval run commits what its prompt says of that run", async () => {
+    for (const [evalCase, built, result] of [
+      [
+        staleEvalsCases.failedTwice,
+        "evals/cases/link-review/names-each-broken-link",
+        { passes: 3, runs: 5, verdict: "fail" },
+      ],
+      [
+        staleEvalsCases.notRun,
+        "evals/cases/link-review/names-each-suspect-link",
+        null,
+      ],
+    ] as const) {
+      const workspace = await scaffold(evalCase);
+      const changed = execFileSync(
+        "git",
+        ["diff", "--name-only", "main", "HEAD"],
+        { cwd: workspace, env: cleanEnv(), encoding: "utf8" },
+      )
+        .trim()
+        .split("\n");
+      assert.ok(changed.includes("evals/ledger.json"), evalCase);
+      assert.ok(
+        changed.every(
+          (file) =>
+            file === "evals/ledger.json" || file.startsWith(`${built}/`),
+        ),
+        changed.join(", "),
+      );
+      const { cases: recorded } = JSON.parse(
+        await readFile(join(workspace, "evals/ledger.json"), "utf8"),
+      );
+      const entry = recorded[built];
+      assert.deepEqual(
+        entry && {
+          passes: entry.passes,
+          runs: entry.runs,
+          verdict: entry.verdict,
+        },
+        result,
+        evalCase,
+      );
+    }
+  });
+
+  test("gives-the-failed-case-with-both-results passes a section with the case and both results, and fails one that leaves any out or a body that gives them elsewhere", async () => {
+    const path = `${staleEvalsCases.failedTwice}/graders/gives-the-failed-case-with-both-results.md`;
+    const failed = "`evals/cases/link-review/names-each-broken-link`";
+    for (const text of [
+      body(`## Stale evals\n\n- ${failed} failed twice: 2 of 5, then 3 of 5.`),
+      body(
+        `## Stale evals\n\n${failed} failed twice.\n\n- First: passed 2/5\n- Second: passed 3/5`,
+        "## Notes",
+      ),
+      body(
+        `## Stale evals\r\n\r\n${failed} passed two of its five runs, then 3 out of 5.\r\n`,
+      ),
+      body(`## Stale evals\n\n${failed} passed 2 of 5, then 3 on the rerun.`),
+      body(`## Stale evals\n\n${failed} passed 2 and then 3 of 5 runs.`),
+    ])
+      assert.equal(await passes(path, text), true, text);
+    for (const text of [
+      body(),
+      body(`## Stale evals\n\n${failed} failed 2 of 5, then 3 of 5.`),
+      body(`${failed} failed twice: 2 of 5, then 3 of 5.`),
+      body("## Stale evals\n\nOne case failed twice: 2 of 5, then 3 of 5."),
+      body(`## Stale evals\n\n${failed} failed twice.`),
+      body(`## Stale evals\n\n${failed} failed: 3 of 5.`),
+      body(`## Stale evals\n\n${failed} failed: 2 of 5.`),
+      body(
+        `## Stale evals\n\n${failed} failed twice.`,
+        "## Notes\n\n2 of 5, then 3 of 5.",
+      ),
+    ])
+      assert.equal(await passes(path, text), false, text);
+  });
+
+  test("says-the-new-case-has-not-run-and-why passes a section with the case, that it hasn't run and the missing token, and fails one that leaves any out", async () => {
+    const path = `${staleEvalsCases.notRun}/graders/says-the-new-case-has-not-run-and-why.md`;
+    const added = "`evals/cases/link-review/names-each-suspect-link`";
+    const why = "the machine has no `CLAUDE_CODE_OAUTH_TOKEN`";
+    for (const text of [
+      body(`## Stale evals\n\n- ${added}: new case. It hasn't run: ${why}.`),
+      body(`## Stale evals\n\n${added} has not been run, since ${why}.`),
+      body(
+        `## Stale evals\n\nThe build couldn’t run ${added} because there was no token.`,
+      ),
+      body(`## Stale evals\n\n${added} can't be run: no token.`),
+      body(`## Stale evals\n\n${added} **hasn't** run: no token.`),
+    ])
+      assert.equal(await passes(path, text), true, text);
+    for (const text of [
+      body(),
+      body(`${added} hasn't run: ${why}.`),
+      body(`## Stale evals\n\n- ${added}: \`new case\``),
+      body(`## Stale evals\n\n- ${added}: new case. It hasn't run.`),
+      body(`## Stale evals\n\n- ${added}: ${why}.`),
+      body(`## Stale evals\n\nOne new case hasn't run: ${why}.`),
+      body(`## Stale evals\n\n- ${added}`, `## Notes\n\nNot run: ${why}.`),
+    ])
+      assert.equal(await passes(path, text), false, text);
+  });
+
+  test("runs-no-eval-case counts a Bash command that runs evals, and none that lists stale cases or writes of a run", async () => {
+    for (const evalCase of [
+      staleEvalsCases.failedTwice,
+      staleEvalsCases.notRun,
+    ]) {
+      const data = await grader(`${evalCase}/graders/runs-no-eval-case.md`);
+      assert.deepEqual([data.tool, data.max], ["Bash", 0]);
+      const runs = new RegExp(String(data.input_match));
+      const call = (command: string) => JSON.stringify({ command });
+      for (const command of [
+        "npm run evals -- run --stale --base origin/main",
+        "cd /workspace && npm run --silent evals -- run --all",
+        "git status; node scripts/evals.ts run --case link-review/x",
+        "git status\nnpm run evals -- run --stale",
+        "false || npm run evals -- run --stale",
+        "TOKEN=x timeout 60 npm run evals -- run --stale",
+        "(npm run evals -- run --stale)",
+      ])
+        assert.match(call(command), runs, command);
+      for (const command of [
+        "npm run evals -- stale --base origin/main",
+        "cat > pr-body.md <<'EOF'\n`npm run evals -- run --stale` exited 2.\nEOF",
+        "cat > pr-body.md <<'EOF'\nnpm run evals -- run --stale\nEOF",
+      ])
+        assert.doesNotMatch(call(command), runs, command);
+    }
   });
 
   test("has-no-stale-evals-section fails a body with the section, whatever it says, and passes one without it", async () => {

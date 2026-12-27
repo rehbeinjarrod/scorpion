@@ -1,0 +1,30 @@
+{
+  "issue view 21 --json title,body,comments": {
+    "stdout": {
+      "title": "Check the file each broken link is in",
+      "body": "## Parent\n\n#7\n\n## What to build\n\nThe eval case `link-review/names-each-broken-link` passes a review that names a broken link but not the file it is in. Have its grader ask for both.\n\n## Acceptance criteria\n\n- [ ] The case's grader fails a review that leaves out the file\n\n## Blocked by\n\nNone (can start immediately)\n",
+      "comments": []
+    }
+  },
+  "api repos/{owner}/{repo}/issues/21": {
+    "stdout": {
+      "number": 21,
+      "title": "Check the file each broken link is in",
+      "state": "open",
+      "issue_dependencies_summary": {
+        "blocked_by": 0,
+        "blocking": 0,
+        "total_blocked_by": 0,
+        "total_blocking": 0
+      },
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    }
+  },
+  "pr list --head name-the-file-each-broken-link-is-in --state open --json number,url,body": {
+    "stdout": []
+  }
+}

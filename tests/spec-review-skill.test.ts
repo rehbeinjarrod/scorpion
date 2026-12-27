@@ -440,6 +440,20 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
     );
   });
 
+  test("the skill says recording its baseline findings is the operator's run to start, not that only the operator starts a recording run", () => {
+    assert.match(
+      section("### Findings"),
+      /labelled `ready-for-human` in place of `ready-for-agent`, since recording them is the operator's run to start\./,
+    );
+    assert.doesNotMatch(
+      readFileSync(
+        join(repoRoot, ".claude/skills/spec-review/SKILL.md"),
+        "utf8",
+      ),
+      /only the operator starts/i,
+    );
+  });
+
   test("the skill skips a waived baseline finding only while its case still has the hash the finding names", () => {
     assert.match(
       section("## 5. Sift"),
