@@ -1,6 +1,7 @@
-import { lstat, readdir, rm } from "node:fs/promises";
+import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { sweptFolderPrefix } from "../git/clone.ts";
+import { removeTempFolder } from "../git/remove.ts";
 import { isMissing, reasonOf } from "./errors.ts";
 import { sweepWorkspaces } from "./workspaces.ts";
 
@@ -24,7 +25,7 @@ export async function sweepTemp(
       const stats = await lstat(folder);
       if (!stats.isDirectory() || stats.uid !== uid) continue;
       if (now.getTime() - stats.mtimeMs < abandonedAfterMs) continue;
-      await rm(folder, { recursive: true });
+      await removeTempFolder(folder, uid);
       result.removed.push(folder);
     } catch (error) {
       if (isMissing(error)) continue;
