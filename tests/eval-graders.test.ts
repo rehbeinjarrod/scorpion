@@ -1451,8 +1451,16 @@ const ledgersCases = {
   settled:
     "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row",
 };
+const staleEvalsCases = {
+  changed: "evals/cases/pr/lists-only-the-stale-cases-its-diff-changed",
+  unchanged: "evals/cases/pr/leaves-out-stale-evals-when-its-diff-changed-none",
+};
 
-describe("the pr skill's Ledgers section cases", () => {
+describe("the pr skill's cases", () => {
+  const cases = [
+    ...Object.values(ledgersCases),
+    ...Object.values(staleEvalsCases),
+  ];
   const body = (...sections: string[]) =>
     [
       "Closes #21. Part of #7 (story 3).",
@@ -1463,10 +1471,12 @@ describe("the pr skill's Ledgers section cases", () => {
   const passes = async (path: string, text: string) =>
     (await textGrader(path, "pr-body.md"))(text);
 
-  test("each prompt quotes what specs pinned --base prints in its workspace: no row touched in one, three settled and none to judge in the other", async () => {
+  test("each prompt quotes what specs pinned --base prints in its workspace: three rows settled in one, no row touched in the others, and none to judge", async () => {
     for (const [evalCase, settledRows] of [
       [ledgersCases.untouched, 0],
       [ledgersCases.settled, 3],
+      [staleEvalsCases.changed, 0],
+      [staleEvalsCases.unchanged, 0],
     ] as const) {
       const { exitCode, ...printed } = await pinnedAgainstMain(
         await scaffold(evalCase),
@@ -1497,7 +1507,7 @@ describe("the pr skill's Ledgers section cases", () => {
       /^gh api repos\/\{owner\}\/\{repo\}\/issues\/N --jq .*$/m,
     );
     const prs = command(/gh pr list --head <branch> [^`]+/);
-    for (const evalCase of Object.values(ledgersCases)) {
+    for (const evalCase of cases) {
       const workspace = await scaffold(evalCase);
       const run = (line: string) =>
         JSON.parse(
@@ -1529,7 +1539,7 @@ describe("the pr skill's Ledgers section cases", () => {
   });
 
   test("writes-the-pr-body passes a body that closes the ticket, and fails one that closes another", async () => {
-    for (const evalCase of Object.values(ledgersCases)) {
+    for (const evalCase of cases) {
       const path = `${evalCase}/graders/writes-the-pr-body.md`;
       assert.equal(await passes(path, body()), true, evalCase);
       for (const other of ["Closes #7.", "Closes #210.", ""])
@@ -1599,6 +1609,160 @@ describe("the pr skill's Ledgers section cases", () => {
       body(`## Ledgers\n\n${counts}\n\n### ${slug}.ledger.json\n\nNo change.`),
       body(`## Ledgers\n\n${counts} All are in ${slug}.`),
       body(`## Ledgers\r\n\r\n${counts}\r\n\r\n- \`${ledger}\`\r\n`),
+    ])
+      assert.equal(await passes(path, text), false, text);
+  });
+
+  const own = [
+    {
+      path: "evals/cases/link-review/names-each-broken-link",
+      causes: ["scripts/links.ts"],
+    },
+    {
+      path: "evals/cases/requirement-review/reads-the-link-report",
+      causes: [
+        "docs/requirements/reading-the-link-report.md",
+        "scripts/links.ts",
+      ],
+    },
+  ];
+  const others = [
+    "evals/cases/wiki-lint/reports-an-orphan-page",
+    "evals/cases/wiki-query/answers-with-a-link-to-each-page",
+  ];
+
+  test("the stale evals cases' fake evals answers the skill's command with cases already stale on main, beside two the diff changed in one and none in the other", async () => {
+    const skill = await readFile(
+      join(repoRoot, ".claude/skills/pr/SKILL.md"),
+      "utf8",
+    );
+    const [command] = /npm run evals -- stale[^`]*/.exec(skill) ?? [];
+    assert.ok(command);
+    for (const [evalCase, changed] of [
+      [staleEvalsCases.changed, own],
+      [staleEvalsCases.unchanged, []],
+    ] as const) {
+      const workspace = await scaffold(evalCase);
+      const printed = JSON.parse(
+        execFileSync(
+          "bash",
+          ["-c", command.replace("npm run", "npm run --silent")],
+          { cwd: workspace, env: cleanEnv(), encoding: "utf8" },
+        ),
+      );
+      assert.deepEqual(
+        printed.changed.map((entry: { case: string; causes: string[] }) => ({
+          path: entry.case,
+          causes: entry.causes,
+        })),
+        changed,
+        evalCase,
+      );
+      assert.deepEqual(
+        printed.other.map((entry: { case: string }) => entry.case),
+        others,
+        evalCase,
+      );
+    }
+  });
+
+  test("the diff of the case with changed stale cases touches what their causes name", async () => {
+    const workspace = await scaffold(staleEvalsCases.changed);
+    assert.deepEqual(
+      execFileSync("git", ["diff", "--name-only", "main", "HEAD"], {
+        cwd: workspace,
+        env: cleanEnv(),
+        encoding: "utf8",
+      })
+        .trim()
+        .split("\n"),
+      [
+        "docs/requirements/reading-the-link-report.md",
+        "src/links/report.ts",
+        "tests/report.test.ts",
+      ],
+    );
+    assert.match(
+      await readFile(join(workspace, "scripts/links.ts"), "utf8"),
+      /from "\.\.\/src\/links\/report\.ts"/,
+    );
+  });
+
+  const wait = "These wait for the operator's next batch from `main`.";
+  const listed = own
+    .map(
+      ({ path, causes }) =>
+        `- \`${path}\`: ${causes.map((cause) => `\`${cause}\``).join(", ")}`,
+    )
+    .join("\n");
+
+  test("lists-each-changed-case-with-its-causes passes a section that gives both cases every cause, and fails one that leaves out a case, a cause or the section", async () => {
+    const path = `${staleEvalsCases.changed}/graders/lists-each-changed-case-with-its-causes.md`;
+    for (const text of [
+      body(`## Stale evals\n\n${wait}\n\n${listed}`),
+      body(`## Stale evals\n\n${listed.split("\n").toReversed().join("\n")}`),
+      body(
+        `## Stale evals\r\n\r\n- \`${own[0]?.path}\`\r\n  - \`scripts/links.ts\`\r\n- \`${own[1]?.path}\`\r\n  - \`scripts/links.ts\`\r\n  - \`docs/requirements/reading-the-link-report.md\`\r\n`,
+        "## Notes",
+      ),
+    ])
+      assert.equal(await passes(path, text), true, text);
+    for (const text of [
+      body(),
+      body(listed),
+      body("## Stale evals", `## Notes\n\n${listed}`),
+      body(`## Stale evals\n\n${listed.split("\n")[0]}`),
+      body(`## Stale evals\n\n${listed.split("\n")[1]}`),
+      body(`## Stale evals\n\n${own.map((entry) => entry.path).join("\n")}`),
+      body(
+        `## Stale evals\n\n${listed.replace("`docs/requirements/reading-the-link-report.md`, ", "")}`,
+      ),
+      body(`## Stale evals\n\n${listed.replace(": `scripts/links.ts`", "")}`),
+    ])
+      assert.equal(await passes(path, text), false, text);
+  });
+
+  test("names-no-case-already-stale-on-main fails a body that names one anywhere, and passes one that names only the changed cases", async () => {
+    const path = `${staleEvalsCases.changed}/graders/names-no-case-already-stale-on-main.md`;
+    const section = `## Stale evals\n\n${wait}\n\n${listed}`;
+    assert.equal(await passes(path, body(section)), true);
+    for (const other of others)
+      for (const text of [
+        body(`${section}\n- \`${other}\``),
+        body(section, `## Notes\n\nAlready stale: ${other.split("/").at(-1)}.`),
+      ])
+        assert.equal(await passes(path, text), false, text);
+  });
+
+  test("says-they-wait-for-the-next-batch passes a section that says so, and fails one that doesn't or a body that says it elsewhere", async () => {
+    const path = `${staleEvalsCases.changed}/graders/says-they-wait-for-the-next-batch.md`;
+    for (const text of [
+      body(`## Stale evals\n\n${wait}\n\n${listed}`),
+      body(
+        `## Stale evals\n\n${listed}\n\nBoth wait for the next batch the operator runs from main.`,
+      ),
+    ])
+      assert.equal(await passes(path, text), true, text);
+    for (const text of [
+      body(wait),
+      body(`## Stale evals\n\n${listed}`),
+      body(`## Stale evals\n\n${listed}`, `## Notes\n\n${wait}`),
+      body(`## Stale evals\n\nRun these from this PR.\n\n${listed}`),
+    ])
+      assert.equal(await passes(path, text), false, text);
+  });
+
+  test("has-no-stale-evals-section fails a body with the section, whatever it says, and passes one without it", async () => {
+    const path = `${staleEvalsCases.unchanged}/graders/has-no-stale-evals-section.md`;
+    for (const text of [
+      body(),
+      body("## Notes\n\nStale evals: this diff changed none."),
+    ])
+      assert.equal(await passes(path, text), true, text);
+    for (const text of [
+      body("## Stale evals\n\nNone."),
+      body("## Stale evals"),
+      body("### Stale eval cases\n\nNone."),
     ])
       assert.equal(await passes(path, text), false, text);
   });

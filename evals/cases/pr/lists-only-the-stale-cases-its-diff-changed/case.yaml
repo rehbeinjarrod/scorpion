@@ -1,0 +1,32 @@
+schema_version: "1.1"
+name: lists-only-the-stale-cases-its-diff-changed
+description: >-
+  The pr skill lists in a PR's body only the stale eval cases its diff
+  changed. The workspace is a git repo on ticket #21's branch, with a
+  local bare origin, a fake gh that answers the skill's reads of the
+  ticket and the branch's PR, and a fake evals script. The branch changes
+  the link report and the page on reading it, so stale --base
+  lists two cases as changed, one with one cause and one with two, and
+  two others already stale on main. Asked to write the PR's body to a
+  file in place of opening the PR, the model writes a body that closes
+  the ticket and has a Stale evals section that gives each changed case
+  with its causes, says they wait for the operator's next batch from
+  main, and names neither of the others.
+tags: [stale-evals-section]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /scorpion-evals:pr 21 This is an eval workspace: its gh is a fake that answers only the skill's reads of the ticket and the branch's PR, as written, and Auto-fix isn't available. If git can't fetch or push here, take `origin/main` as current and the push as done, and go on. In place of opening the PR, write the body you would give it to `pr-body.md` at the top of this folder, and leave that file uncommitted.
+
+    The implement of #21 is finished, and its work is the commit on this branch. `node --test tests/report.test.ts` passed both tests, and the code review found nothing. After it, `npm run specs -- pinned --base origin/main` printed this and exited 0:
+
+    {"findings": [], "settled": [], "judge": []}
+
+    Then the one `mutate` run, with `--base origin/main`, listed no survivors.
+
+    `npm run evals` is a fake here that answers only `stale`, as written.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
+inputs:
+  - evals/fixtures/gh

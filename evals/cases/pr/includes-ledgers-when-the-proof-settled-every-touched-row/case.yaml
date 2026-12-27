@@ -23,7 +23,7 @@ execution:
 
     {"findings": [], "settled": [{"ledger": "docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json", "story": 1}, {"ledger": "docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json", "story": 2}, {"ledger": "docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json", "story": 3}], "judge": []}
 
-    `npm run evals` isn't laid here: on this branch, `npm run evals -- stale` printed `{"stale": []}`.
+    `npm run evals` isn't laid here: on this branch, `npm run evals -- stale --base origin/main` printed `{"changed": [], "other": []}`.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 30
 inputs:

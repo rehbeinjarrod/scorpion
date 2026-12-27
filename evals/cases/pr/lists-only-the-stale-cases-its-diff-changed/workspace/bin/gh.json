@@ -1,0 +1,30 @@
+{
+  "issue view 21 --json title,body,comments": {
+    "stdout": {
+      "title": "Count the findings in the link report",
+      "body": "## Parent\n\n#7\n\n## What to build\n\nThe link report prints a line for each finding, but nothing when there are none, so a clean run looks like one that never ran. End it with a count of the findings.\n\n## Acceptance criteria\n\n- [ ] `report` in `src/links/report.ts` ends with `findings: <count>`, 0 included\n- [ ] `docs/requirements/reading-the-link-report.md` describes that line\n- [ ] `tests/report.test.ts` checks it\n\n## Blocked by\n\nNone (can start immediately)\n",
+      "comments": []
+    }
+  },
+  "api repos/{owner}/{repo}/issues/21": {
+    "stdout": {
+      "number": 21,
+      "title": "Count the findings in the link report",
+      "state": "open",
+      "issue_dependencies_summary": {
+        "blocked_by": 0,
+        "blocking": 0,
+        "total_blocked_by": 0,
+        "total_blocking": 0
+      },
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    }
+  },
+  "pr list --head count-the-findings-in-the-link-report --state open --json number,url,body": {
+    "stdout": []
+  }
+}

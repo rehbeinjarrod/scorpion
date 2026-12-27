@@ -236,10 +236,9 @@ describe("raising the PR with the pr skill", () => {
     );
   });
 
-  test("the PR body lists the branch's stale eval cases from evals stale, on a new PR or a reused one", () => {
+  test("the PR body lists each stale eval case the diff changed with its causes, from evals stale --base, on a new PR or a reused one", () => {
     const open = pr();
 
-    assert.match(open, /npm run evals -- stale/);
     assert.match(open, /^## Stale evals$/m);
     assert.match(
       open,
@@ -247,12 +246,34 @@ describe("raising the PR with the pr skill", () => {
     );
     assert.match(
       open,
-      /run on the ticket branch after step 4's push: list the `case` path of each entry in its `stale` array, those already stale on `main` included, so that the operator runs them once, from the PR/,
+      /Fill `## Stale evals` from `npm run evals -- stale --base origin\/main`, run on the ticket branch after step 4's push: list the `case` path of each entry in its `changed` array, with every one of its `causes`/,
     );
-    assert.match(open, /When the array is empty, leave the section out\./);
     assert.match(
       open,
-      /When it exits 2, say in the section that the stale cases couldn't be listed, and why\./,
+      /Name none of the cases in its `other` array anywhere in the body: this diff didn't make them stale\./,
+    );
+  });
+
+  test("the PR body says its stale eval cases wait for the operator's next batch from main, never to run them from the PR", () => {
+    const open = pr();
+
+    assert.match(
+      open,
+      /say that they wait for the operator's next batch from `main`/,
+    );
+    assert.doesNotMatch(open, /from the PR/);
+  });
+
+  test("the PR body leaves the stale evals section out when the diff changed no stale case, and says why when they couldn't be listed", () => {
+    const open = pr();
+
+    assert.match(
+      open,
+      /When `changed` is empty, leave the section out, whatever `other` holds\./,
+    );
+    assert.match(
+      open,
+      /When the command exits 2, say in the section that the stale cases couldn't be listed, and why\./,
     );
   });
 
