@@ -32,6 +32,8 @@ tests:
   - file: tests/evals.test.ts
     name: "a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale"
   - file: tests/evals.test.ts
+    name: "a change to the wiki CLI's source no build has followed makes its cases stale, and evals scaffold lays a bundle of it, never the committed plugin bundle"
+  - file: tests/evals.test.ts
     name: "a change to a comment or a type in either CLI or the test reporter makes no case stale"
   - file: tests/evals.test.ts
     name: "a change to a script or a development package in package.json, or to the lockfile, makes no case stale"

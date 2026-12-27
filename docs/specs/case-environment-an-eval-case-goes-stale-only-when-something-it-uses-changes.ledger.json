@@ -1,0 +1,852 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/730",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "for a plain, routing, trigger, hooks and fake gh case, a change to a file laid whole in its workspace or plugin makes it stale, and a change to any other doesn't"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "nothing else makes a case stale: a rules file, a template, a file no CLI imports, a hook the eval plugin leaves out, a package no CLI bundles or a recorded result"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a file's executable bit, which a workspace keeps, is part of the case's environment, and its other permissions aren't"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a case's own folder makes only that case stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a declared input makes only the cases that declare it stale"
+        }
+      ],
+      "deletion": "A case's hash leaving out part of its case environment, its workspace, its eval plugin or a file's executable bit, so a change there leaves it fresh, or taking in something that can't change its result, such as a hook the eval plugin leaves out",
+      "mutation": [
+        {
+          "file": "src/evals/environment.ts",
+          "text": "      listed(environment.workspace),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/environment.ts",
+          "text": "      listed(environment.plugin),\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/environment.ts",
+          "text": "[path, sha, executable]",
+          "replacement": "[path, sha]"
+        },
+        {
+          "file": "src/evals/plugin.ts",
+          "text": "hooks: group.hooks.filter((hook) => wikiHook.test(hook.command)),",
+          "replacement": "hooks: group.hooks,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "for a plain, routing, trigger, hooks and fake gh case, a change to a file laid whole in its workspace or plugin makes it stale, and a change to any other doesn't"
+        }
+      ],
+      "deletion": "A workspace or an eval plugin written with other files than the environment the hash is taken from holds, so a hashed file isn't laid or a laid file isn't hashed",
+      "mutation": [
+        {
+          "file": "src/evals/environment.ts",
+          "text": "  await writeFiles(environment.workspace, workspace);",
+          "replacement": "  await writeFiles(\n    new Map(\n      [...environment.workspace].filter(([path]) => !path.endsWith(\".base\")),\n    ),\n    workspace,\n  );"
+        },
+        {
+          "file": "src/evals/environment.ts",
+          "text": "  await writeFiles(environment.plugin, plugin);",
+          "replacement": "  await writeFiles(\n    new Map(\n      [...environment.plugin].filter(([path]) => !path.includes(\"/references/\")),\n    ),\n    plugin,\n  );"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to the pinned model, judge model or CLI version makes every case stale"
+        }
+      ],
+      "deletion": "A case environment leaving out the pinned model, judge model or `claude` CLI version, so changing a pin leaves cases fresh",
+      "mutation": [
+        {
+          "file": "src/evals/environment.ts",
+          "text": "      environment.pins,\n",
+          "replacement": "      { ...environment.pins, model: \"\" },\n"
+        },
+        {
+          "file": "src/evals/sources.ts",
+          "text": "pins: { model, judgeModel, cliVersion },",
+          "replacement": "pins: { model, judgeModel: \"\", cliVersion },"
+        },
+        {
+          "file": "src/evals/environment.ts",
+          "text": "      environment.pins,\n",
+          "replacement": "      { ...environment.pins, cliVersion: \"\" },\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a skill's folder makes only that skill's cases stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to any skill's front matter also makes every trigger case stale, and one to another skill's body or other files leaves it fresh"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a core's rule makes only its own cases and the cases that run it in full stale"
+        }
+      ],
+      "deletion": "An edit to a skill's body making stale the cases that only stub it, or an edit to its front matter leaving those cases fresh",
+      "mutation": [
+        {
+          "file": "src/evals/environment.ts",
+          "text": "        fileToLay(stubSkill(real.content.toString())),",
+          "replacement": "        real,"
+        },
+        {
+          "file": "src/evals/cores.ts",
+          "text": "return `${frontMatter.endsWith(\"\\n\") ? frontMatter : `${frontMatter}\\n`}\\n${stubBody}`;",
+          "replacement": "return stubBody;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "holds a trigger case's own skill and its declared cores and skills whole, and every other skill as a stub with its real front matter"
+        }
+      ],
+      "deletion": "A trigger case mounting its own skill, or a core or skill it declares, as a stub or not at all, instead of whole",
+      "mutation": [
+        {
+          "file": "src/evals/environment.ts",
+          "text": "skillFolders(files).filter((skill) => !inputs.skills.includes(skill))",
+          "replacement": "skillFolders(files)"
+        },
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "else if (skill !== undefined) skills.add(skill);",
+          "replacement": "else if (skill !== undefined) continue;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "holds a trigger case's own skill and its declared cores and skills whole, and every other skill as a stub with its real front matter"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "in this repo, holds every skill in .claude/skills for a trigger case, and the wiki's hook guard, hook lint and hook summary for a case that declares them, in git-ignored evals/plugin"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to any skill's front matter also makes every trigger case stale, and one to another skill's body or other files leaves it fresh"
+        }
+      ],
+      "deletion": "A trigger case no longer mounting every other skill, or mounting one whole or without its real front matter",
+      "mutation": [
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "stubsOtherSkills: evalCase.tags.includes(triggerTag),",
+          "replacement": "stubsOtherSkills: false,"
+        },
+        {
+          "file": "src/evals/environment.ts",
+          "text": "        fileToLay(stubSkill(real.content.toString())),",
+          "replacement": "        real,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives a routing case a stub of each core it declares: the core's own front matter, and a body saying Reply `core called` and stop"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lays only the stub of a core a routing case declares, even when it also declares the skill whole"
+        }
+      ],
+      "deletion": "A routing case mounting the cores it declares whole instead of as stubs",
+      "mutation": [
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "(routing ? stubCores : skills).add(core);",
+          "replacement": "skills.add(core);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "adding, changing or removing a spec: or story: tag makes no case stale, in a case.yaml or a prompt.md"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lays a case without its spec: and story: tags, and otherwise as written"
+        }
+      ],
+      "deletion": "A case's `spec:` and `story:` tags hashed and laid with its `case.yaml` or `prompt.md`, so tagging a case makes it stale",
+      "mutation": [
+        {
+          "file": "src/evals/coverage-tags.ts",
+          "text": "  \"case.yaml\": yamlWithoutCoverageTags,",
+          "replacement": "  \"case.yaml\": (text) => text,"
+        },
+        {
+          "file": "src/evals/coverage-tags.ts",
+          "text": "  \"prompt.md\": promptWithoutCoverageTags,",
+          "replacement": "  \"prompt.md\": (text) => text,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a canary, trigger, routing or pass-k tag, or to any other tag but spec: and story:, makes its case stale"
+        }
+      ],
+      "deletion": "The tags that decide how a case runs left out of its environment, so changing one leaves the case fresh",
+      "mutation": [
+        {
+          "file": "src/evals/coverage-tags.ts",
+          "text": "tags.filter((tag) => !isCoverageTag(tag))",
+          "replacement": "[]"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a case's own folder makes only that case stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "for a plain, routing, trigger, hooks and fake gh case, a change to a file laid whole in its workspace or plugin makes it stale, and a change to any other doesn't"
+        }
+      ],
+      "deletion": "A case's hash leaving out its prompt, its graders or its own workspace files",
+      "mutation": [
+        {
+          "file": "src/evals/environment.ts",
+          "text": "      listed(environment.plugin),\n",
+          "replacement": "      listed(\n        new Map(\n          [...environment.plugin].filter(\n            ([path]) => !path.startsWith(`${pluginCasesFolder}/`),\n          ),\n        ),\n      ),\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case to rerun, its entry unchanged, when a skill it mounts is edited while it runs, and records the run's other cases"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case to rerun when a skill it mounts was edited while it waited its turn"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a mixed case to rerun when its environment moves in its 2 extra runs, and starts no extra runs when it moved in its first 3"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "records nothing from the run when the canary's environment moves while it runs"
+        }
+      ],
+      "deletion": "`evals run` no longer rebuilding a case's environment after it ran and comparing digests, so an edit during the run goes unnoticed",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "if (moved === undefined) return outcome;",
+          "replacement": "return outcome;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case to rerun, its entry unchanged, when a skill it mounts is edited while it runs, and records the run's other cases"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case to rerun when a skill it mounts was edited while it waited its turn"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case to rerun, saying why, when its environment can't be rebuilt after it ran"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "with --no-record, lists a case whose environment moved to rerun instead of measuring it"
+        }
+      ],
+      "deletion": "A case whose digest moved while it ran being recorded, or listed to rerun without that reason",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "if (moved === undefined) return outcome;",
+          "replacement": "if (moved === undefined || outcome.ok) return outcome;"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "reason: outcome.ok ? moved :",
+          "replacement": "reason: outcome.ok ? \"run it again\" :"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case to rerun, its entry unchanged, when a skill it mounts is edited while it runs, and records the run's other cases"
+        }
+      ],
+      "deletion": "One case whose environment moved stopping the run's other cases from being recorded",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "      rerun.push({ case: hashed.evalCase.folder, reason: outcome.reason });\n      continue;",
+          "replacement": "      rerun.push({ case: hashed.evalCase.folder, reason: outcome.reason });\n      break;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI it uses at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives a wiki on which npm run wiki -- lint passes with no packages installed, in this repo"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives a workspace on which npm run specs -- check passes, and specs pinned runs the workspace's own tests, with no packages installed, in this repo"
+        }
+      ],
+      "deletion": "A workspace's CLIs laid without their packages inside, or away from their sources' paths, so `npm run wiki` and `npm run specs` fail there",
+      "mutation": [
+        {
+          "file": "src/evals/bundle.ts",
+          "text": "    bundle: true,\n",
+          "replacement": "    bundle: true,\n    packages: \"external\",\n"
+        },
+        {
+          "file": "src/evals/clis.ts",
+          "text": "posix.join(dirname(entry), basename(path))",
+          "replacement": "posix.join(\"bundles\", basename(path))"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives a case each CLI whose npm command its prompt or a skill it mounts whole names, and the wiki CLI for the wiki's hooks, never one only a stub, a description or another script names"
+        }
+      ],
+      "deletion": "A case no longer getting a CLI whose npm command its prompt, or a skill it mounts whole, names",
+      "mutation": [
+        {
+          "file": "src/evals/environment.ts",
+          "text": "    ...prompts,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/environment.ts",
+          "text": "    ...[...skillFiles.values()].map(({ content }) => content.toString()),\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives a case each CLI whose npm command its prompt or a skill it mounts whole names, and the wiki CLI for the wiki's hooks, never one only a stub, a description or another script names"
+        }
+      ],
+      "deletion": "A case that declares the wiki's hooks no longer getting the wiki CLI",
+      "mutation": [
+        {
+          "file": "src/evals/environment.ts",
+          "text": "      (inputs.hooks && script === hooksCli) ||\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives a case each CLI whose npm command its prompt or a skill it mounts whole names, and the wiki CLI for the wiki's hooks, never one only a stub, a description or another script names"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI it uses at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale"
+        }
+      ],
+      "deletion": "A case that uses neither CLI getting one, so a change to that CLI makes it stale",
+      "mutation": [
+        {
+          "file": "src/evals/environment.ts",
+          "text": "      texts.some((text) => namesScript(text, script)),",
+          "replacement": "      true,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale"
+        }
+      ],
+      "deletion": "A change to one CLI making stale the cases that get only the other",
+      "mutation": [
+        {
+          "file": "src/evals/environment.ts",
+          "text": "texts.some((text) => namesScript(text, script)),",
+          "replacement": "texts.some((text) => bundledClis.some((cli) => namesScript(text, cli.script))),"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a comment or a type in either CLI or the test reporter makes no case stale"
+        }
+      ],
+      "deletion": "A change to a CLI's comments or types making stale the cases that get it",
+      "mutation": [
+        {
+          "file": "src/evals/bundle.ts",
+          "text": "    minify: true,\n",
+          "replacement": "    minify: true,\n    sourcemap: \"inline\",\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives a workspace on which npm run specs -- check passes, and specs pinned runs the workspace's own tests, with no packages installed, in this repo"
+        }
+      ],
+      "deletion": "`specs pinned` in a workspace no longer running the workspace's own tests, for want of the test reporter it passes to Node by path",
+      "mutation": [
+        {
+          "file": "src/evals/clis.ts",
+          "text": "loadedByPath: [\"src/specs/test-reporter.ts\"],",
+          "replacement": "loadedByPath: [],"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lays the wiki bundle a fresh build of the plugin ships, byte for byte, in this repo"
+        }
+      ],
+      "deletion": "The wiki CLI laid in a workspace differing from the bundle the plugin ships",
+      "mutation": [
+        {
+          "file": "src/evals/clis.ts",
+          "text": "await bundle(root, path, \"silent\");",
+          "replacement": "{\n      text: (await bundle(root, path, \"silent\")).text.replaceAll(\"\\n\", \"\\n\\n\"),\n    };"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to the wiki CLI's source no build has followed makes its cases stale, and evals scaffold lays a bundle of it, never the committed plugin bundle"
+        }
+      ],
+      "deletion": "The wiki CLI's bundle read from the committed `plugin/dist/wiki.mjs`, so a source change no build has followed leaves its cases fresh",
+      "mutation": [
+        {
+          "file": "src/evals/clis.ts",
+          "text": "const { text } = await bundle(root, path, \"silent\");",
+          "replacement": "const { existsSync, readFileSync } = await import(\"node:fs\");\n    const committed = posix.join(root, \"plugin/dist/wiki.mjs\");\n    const { text } =\n      script === hooksCli && existsSync(committed)\n        ? { text: readFileSync(committed, \"utf8\") }\n        : await bundle(root, path, \"silent\");"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "exits 2 and says why when a CLI can't be bundled"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming each CLI that can't be bundled and why"
+        }
+      ],
+      "deletion": "`evals check` or `evals stale` no longer saying that a CLI can't be bundled, or why",
+      "mutation": [
+        {
+          "file": "src/evals/clis.ts",
+          "text": "message: `can't be bundled: ${reasonOf(error)}`,",
+          "replacement": "message: \"can't be bundled\","
+        },
+        {
+          "file": "src/evals/sources.ts",
+          "text": "  findings.push(...bundled.findings);\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI it uses at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a script or a development package in package.json, or to the lockfile, makes no case stale"
+        }
+      ],
+      "deletion": "The workspace's `package.json` copied from the repo's, or holding more than the module type and a script for each CLI laid, so an edit to the repo's scripts or development packages makes cases stale",
+      "mutation": [
+        {
+          "file": "src/evals/environment.ts",
+          "text": "    [\"package.json\", packageJsonFor(clis)],\n",
+          "replacement": "    ...(await sources.files.toLay([\n      { path: \"package.json\", to: \"package.json\" },\n    ])),\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives a workspace where a script that isn't laid fails with npm's Missing script error"
+        }
+      ],
+      "deletion": "A script that isn't laid still named in the workspace's `package.json`, so running it fails with another error than npm's \"Missing script\"",
+      "mutation": [
+        {
+          "file": "src/evals/clis.ts",
+          "text": "const packageJson = { type: \"module\", scripts };",
+          "replacement": "const packageJson = {\n    type: \"module\",\n    scripts: { evals: \"node scripts/evals.ts\", ...scripts },\n  };"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a script or a development package in package.json, or to the lockfile, makes no case stale"
+        }
+      ],
+      "deletion": "A package upgrade leaving fresh a case whose CLI bundles that package, or making stale a case whose CLIs don't",
+      "mutation": [
+        {
+          "file": "src/evals/bundle.ts",
+          "text": "    bundle: true,\n",
+          "replacement": "    bundle: true,\n    packages: \"external\",\n"
+        },
+        {
+          "file": "src/evals/environment.ts",
+          "text": "    [\"package.json\", packageJsonFor(clis)],\n",
+          "replacement": "    [\"package.json\", packageJsonFor(clis)],\n    ...(await sources.files.toLay([\n      { path: \"package-lock.json\", to: \"package-lock.json\" },\n    ])),\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "each case that mounts wiki-capture whole declares the source schema it points to, answers-from-the-code declares the wiki CLI's source, and none declares the test reporter"
+        }
+      ],
+      "deletion": "`wiki-query/answers-from-the-code` no longer declaring `src/wiki` under `inputs:`",
+      "mutation": [
+        {
+          "file": "evals/cases/wiki-query/answers-from-the-code/case.yaml",
+          "text": "  - src/wiki\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "each case that mounts wiki-capture whole declares the source schema it points to, answers-from-the-code declares the wiki CLI's source, and none declares the test reporter"
+        }
+      ],
+      "deletion": "A case that mounts `wiki-capture` whole no longer declaring `src/schemas/wiki-source.ts`",
+      "mutation": [
+        {
+          "file": "evals/cases/wiki-capture/report-file/case.yaml",
+          "text": "  - src/schemas/wiki-source.ts\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "each case that mounts wiki-capture whole declares the source schema it points to, answers-from-the-code declares the wiki CLI's source, and none declares the test reporter"
+        }
+      ],
+      "deletion": "A case declaring the test reporter `specs pinned` needs",
+      "mutation": [
+        {
+          "file": "evals/cases/review-ledger/opens-an-unpinned-row-as-an-issue/case.yaml",
+          "text": "cores: [classify-stories]\n",
+          "replacement": "cores: [classify-stories]\ninputs: [src/specs/test-reporter.ts]\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help what a case environment holds, and that the runner's own code is left out, so a runner change that matters needs a full run by hand"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help how a case gets its CLIs, and that a change to a CLI makes stale only the cases that get it or declare the file"
+        }
+      ],
+      "deletion": "`evals --help` no longer saying what a case environment holds or how a case gets its CLIs",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": "Each case has one case environment, everything that can change its result:",
+          "replacement": "Each case has:"
+        },
+        {
+          "file": "src/evals/cli.ts",
+          "text": "A case gets a CLI when its prompt, or any file of a skill it mounts whole,\nnames that CLI's npm command, npm run wiki or npm run specs.",
+          "replacement": "A case gets the CLIs it uses."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help what a case environment holds, and that the runner's own code is left out, so a runner change that matters needs a full run by hand"
+        }
+      ],
+      "deletion": "`evals --help` no longer saying that the runner's own code is left out, or to start a full run by hand after a runner change that matters",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": "The environment leaves out the runner's own code: run, the steps of scaffold\nand the git setup of fake-gh. So a change to the runner makes no case stale:\nafter one that matters, start a full run by hand, with run --all.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The feature map's `evaluate-the-skills.md` no longer describing the case environment, or no longer naming the tests that pin it",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Case environment under Building the product"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Stale case under Building the product"
+        }
+      ],
+      "deletion": "The glossary no longer defining **Case environment**, or defining **Stale case** by something else",
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": "**Case environment**:\nEverything that can change an eval case's result:",
+          "replacement": "**Case environment**:\nWhat an eval case uses:"
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": "An eval case whose environment differs from the one its last recorded result came from",
+          "replacement": "An eval case whose inputs differ from those of its last recorded result"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "Issue #736: after #732, #733 and #735 landed, Actions run 51950394020 ran and recorded all 105 cases, landed by PR #744; PR #745 landed a rerun of the three regressed cases",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}

@@ -614,6 +614,19 @@ describe("evals stale", () => {
       );
   });
 
+  test("a change to the wiki CLI's source no build has followed makes its cases stale, and evals scaffold lays a bundle of it, never the committed plugin bundle", async () => {
+    const root = await makeRecordedRepo({
+      "plugin/dist/wiki.mjs": 'console.log("committed");\n',
+    });
+    await edit(root, "src/wiki/lint.ts", "= 1", '= "changed"');
+    assert.deepEqual(
+      (await stale(root)).map((c) => c.case),
+      [capture],
+    );
+    const laid = await readTree(await scaffold(root, capture));
+    assert.match(laid["scripts/wiki.ts"] ?? "", /"changed"/);
+  });
+
   test("a change to a comment or a type in either CLI or the test reporter makes no case stale", async () => {
     for (const [path, from, to] of [
       ["scripts/wiki.ts", "console", "// Prints both.\nconsole"],
