@@ -23,8 +23,10 @@ export function nestedTestRunEnv(
   return env;
 }
 
+const noBackgroundMaintenance = ["-c", "maintenance.auto=false"];
+
 export function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, {
+  return execFileSync("git", [...noBackgroundMaintenance, ...args], {
     cwd,
     env: cleanEnv(),
     encoding: "utf8",
