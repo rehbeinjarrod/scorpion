@@ -12,6 +12,7 @@ import { runHistory } from "../src/history/cli.ts";
 import { runMutate } from "../src/mutate/cli.ts";
 import { runSpecs } from "../src/specs/cli.ts";
 import { runTemp } from "../src/temp/cli.ts";
+import { runTestRun } from "../src/test-run/cli.ts";
 import { runWiki } from "../src/wiki/cli.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
@@ -125,6 +126,19 @@ const commands: Command[] = [
     unknownArgs: [["nonsense"], ["sweep", "--bogus"]],
   },
   {
+    name: "test-run",
+    run: (args, { root, temp }) =>
+      runTestRun({
+        args,
+        cwd: root,
+        tempFolder: temp,
+        childEnv: noGit,
+        output: { stdout: 1, stderr: 2 },
+      }),
+    helpArgs: [["--help"], ["tests/**/*.test.ts", "--help"]],
+    unknownArgs: [[]],
+  },
+  {
     name: "wiki",
     run: (args, { root }) =>
       runWiki({ args, cwd: root, stdin: '{"tool_name":"Edit"}' }),
@@ -181,7 +195,8 @@ describe("--help", () => {
   test("every command prints its usage and exits 0, alone and after a subcommand", async () => {
     for (const command of commands) {
       const sandbox = await makeSandbox(command.name);
-      const refusal = (await command.run(["nonsense"], sandbox)).stderr;
+      const refusal = (await command.run(command.unknownArgs[0] ?? [], sandbox))
+        .stderr;
       const usage = refusal.slice(refusal.indexOf("Usage: "));
       assert.match(usage, /^Usage: /, command.name);
       for (const args of command.helpArgs) {

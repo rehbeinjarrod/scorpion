@@ -417,6 +417,28 @@ describe("the feature map", () => {
     );
   });
 
+  test("a command that hands every argument to Node's test runner has no subcommands", async () => {
+    const testRun = (...lines: string[]) =>
+      problemsWith({
+        "package.json": (definitions["package.json"] ?? "").replace(
+          "node --test",
+          "node scripts/test.ts",
+        ),
+        "scripts/test.ts": script("test-run"),
+        "src/test-run/cli.ts": cli(
+          'if (input.args.includes("--help")) return usage;',
+          "if (input.args.length === 0) return usage;",
+          ...lines,
+          'spawn(process.execPath, ["--test", ...input.args]);',
+        ),
+      });
+    assert.deepEqual(await testRun(), []);
+    await assert.rejects(
+      testRun("if (known.includes(input.args[0])) return other();"),
+      /Can't read the subcommands in src\/test-run\/cli\.ts/,
+    );
+  });
+
   test("a command whose subcommands can't be read fails, so none can hide", async () => {
     for (const lines of [
       ["const [command] = input.args;", "return commands[command]();"],

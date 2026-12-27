@@ -2771,7 +2771,7 @@
         },
         {
           "file": "package.json",
-          "text": "    \"test\": \"node --test --experimental-test-coverage --test-coverage-include=\\\"src/**\\\" --test-coverage-include=\\\"scripts/**\\\" --test-coverage-exclude=\\\"tests/**\\\" --test-coverage-lines=97 --test-coverage-branches=89 --test-coverage-functions=98 \\\"tests/**/*.test.ts\\\"\",\n",
+          "text": "    \"test\": \"node scripts/test.ts --experimental-test-coverage --test-coverage-include=\\\"src/**\\\" --test-coverage-include=\\\"scripts/**\\\" --test-coverage-exclude=\\\"tests/**\\\" --test-coverage-lines=97 --test-coverage-branches=89 --test-coverage-functions=98 \\\"tests/**/*.test.ts\\\"\",\n",
           "replacement": ""
         }
       ],

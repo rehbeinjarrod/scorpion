@@ -16,6 +16,13 @@ export function cleanEnv(
   };
 }
 
+export function nestedTestRunEnv(
+  extra: Record<string, string> = {},
+): NodeJS.ProcessEnv {
+  const { NODE_TEST_CONTEXT, ...env } = cleanEnv(extra);
+  return env;
+}
+
 export function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, {
     cwd,

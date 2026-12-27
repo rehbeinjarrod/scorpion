@@ -81,6 +81,8 @@ function subcommandsScannedFromSource(
   )
     return [""];
 
+  if (handsEveryArgumentToNodeTest(entry)) return [""];
+
   const name = /const \[(\w+)[^\]]*\] = input\.args;/.exec(entry)?.[1];
   const marked =
     name === undefined
@@ -106,4 +108,10 @@ function subcommandsScannedFromSource(
   )
     throw unreadable;
   return [...subcommands];
+}
+
+function handsEveryArgumentToNodeTest(entry: string): boolean {
+  const handedOn = '["--test", ...input.args]';
+  const rest = entry.replace(handedOn, "").replaceAll("input.args.length", "");
+  return entry.includes(handedOn) && !/\bargs\b/.test(rest);
 }

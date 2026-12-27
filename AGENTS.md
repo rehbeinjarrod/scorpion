@@ -38,7 +38,7 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm run lint` | Biome check, with this repo's rules in `biome.json`; fails on any warning |
 | `npm run format` | Biome fix and format |
-| `npm test` | Runs `tests/**/*.test.ts`, and fails below the coverage floors in the `test` script |
+| `npm test` | Runs `tests/**/*.test.ts`, fails below the coverage floors in the `test` script, and removes its `scorpion-coverage-*` folder when it ends |
 | `node --test tests/<name>.test.ts` | Runs one test file, without the coverage floors |
 | `npm run build` | Regenerates `schemas/*.json`, `plugin/dist/` and `plugin/LICENSE` from their sources |
 | `npm run check:generated` | Fails when the committed generated files differ from a fresh build |

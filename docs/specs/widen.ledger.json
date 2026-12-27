@@ -654,9 +654,13 @@
         {
           "file": "tests/toolchain.test.ts",
           "name": "is measured over src and scripts, with floors for lines, branches and functions"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "below a floor makes npm test exit 1, though every test passes"
         }
       ],
-      "deletion": "The test script no longer measuring coverage of src/** and scripts/** with Node's built-in coverage",
+      "deletion": "The test script no longer measuring coverage of src/** and scripts/** with Node's built-in coverage, or the command it runs no longer handing the coverage flag to Node",
       "mutation": [
         {
           "file": "package.json",
@@ -672,6 +676,11 @@
           "file": "package.json",
           "text": " --test-coverage-include=\\\"scripts/**\\\"",
           "replacement": ""
+        },
+        {
+          "file": "src/test-run/cli.ts",
+          "text": "[\"--test\", ...input.args]",
+          "replacement": "[\"--test\", ...input.args.filter((arg) => arg !== \"--experimental-test-coverage\")]"
         }
       ],
       "evalCase": null
