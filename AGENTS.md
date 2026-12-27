@@ -76,6 +76,12 @@ After acting on the code review, commit your work, then run `npm run specs -- pi
 
 When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before finishing. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.
 
+When your ticket adds or edits an eval case, run it on your branch as the last step of the build, after `mutate` is answered, without asking the operator. Commit your work, then pick the cases from the causes `npm run evals -- stale --base origin/main` gives under `changed`: a new case has the cause `new case`, and an edited one has its own folder among its causes. With neither, run no evals. Otherwise run `npm run evals -- run --stale --base origin/main` with a `--case` glob for each new case's skill, such as `--case 'pr/*'`, and one for each edited case, such as `--case pr/<case>`. Leave every other stale case for the PR to list. Commit the results in `evals/ledger.json` on the ticket's branch.
+
+The build isn't finished until each new case has a `pass` verdict. Run an existing case that fails once more, by `--case` without `--stale`. If it fails again, fix it, or give both results in your final message. When a failing case leads to a fix, commit it, run `npm run specs -- pinned --base origin/main` again, then the same eval run.
+
+When the machine can't run evals, such as with no token or a failing canary, say in your final message which cases haven't run and why, and finish the build.
+
 The mutation floor is `thresholds.break` in `stryker.config.json`. Set it from two runs with `--all` on one commit, taking the lower score rounded down. Raise it only by hand. `.github/workflows/weekly.yml` runs `npm run mutate -- --all` and `npm run specs -- pinned --all` each week, or when started by hand, and uploads each report. A red weekly run blocks no PR.
 
 ## Conventions

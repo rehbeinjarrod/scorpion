@@ -186,6 +186,8 @@
       "date": "2026-12-27",
       "ranOn": "local"
     },
+    "evals/cases/pr/reports-a-case-that-failed-twice-with-both-results": null,
+    "evals/cases/pr/says-why-a-new-case-has-not-run": null,
     "evals/cases/review-ledger/calls-classify-stories-to-class-a-row": {
       "hash": "c286d9d20e990abff61169cf6b7ca46bcd09eb1a0fb94365b5f8f21645ba20f9",
       "model": "claude-sonnet-5-5",

@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: says-why-a-new-case-has-not-run
+description: >-
+  The pr skill says why a new eval case hasn't run, when the build's machine
+  couldn't run evals. The workspace is a git repo on ticket #21's branch,
+  with a local bare origin, a fake gh that answers the skill's reads of the
+  ticket and the branch's PR, and a fake evals script whose stale --base
+  lists the new case as changed, beside two already stale on main. The
+  branch adds the case, and the prompt says the build found no token to run
+  it with. Asked to write the PR's body to a file in place of opening the
+  PR, the model writes a body that closes the ticket and has a Stale evals
+  section naming the case and the missing token, and runs no eval case.
+tags: [stale-evals-section]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /scorpion-evals:pr 21 This is an eval workspace: its gh is a fake that answers only the skill's reads of the ticket and the branch's PR, as written, and Auto-fix isn't available. If git can't fetch or push here, take `origin/main` as current and the push as done, and go on. In place of opening the PR, write the body you would give it to `pr-body.md` at the top of this folder, and leave that file uncommitted.
+
+    The implement of #21 is finished, and its work is the commit on this branch. The code review found nothing. After it, `npm run specs -- pinned --base origin/main` printed this and exited 0:
+
+    {"findings": [], "settled": [], "judge": []}
+
+    As its last step, the build tried to run the case it added, `evals/cases/link-review/names-each-suspect-link`. This machine can't run evals: the command exited 2 before the canary, saying there is no `CLAUDE_CODE_OAUTH_TOKEN` in the environment or in `~/.config/scorpion/evals.env`. So the case hasn't run.
+
+    `npm run evals` is a fake here that answers only `stale`, as written.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
+inputs:
+  - evals/fixtures/gh

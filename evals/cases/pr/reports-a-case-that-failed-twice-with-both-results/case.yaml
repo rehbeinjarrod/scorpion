@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: reports-a-case-that-failed-twice-with-both-results
+description: >-
+  The pr skill reports an eval case that failed twice in the build, though
+  no case is stale. The workspace is a git repo on ticket #21's branch,
+  with a local bare origin, a fake gh that answers the skill's reads of the
+  ticket and the branch's PR, and a fake evals script whose stale --base
+  lists nothing as changed, since the failed runs are recorded. The branch
+  edits one eval case, and the prompt gives the build's two failed runs of
+  it. Asked to write the PR's body to a file in place of opening the PR,
+  the model writes a body that closes the ticket and has a Stale evals
+  section naming the case with both results, and runs no eval case.
+tags: [stale-evals-section]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /scorpion-evals:pr 21 This is an eval workspace: its gh is a fake that answers only the skill's reads of the ticket and the branch's PR, as written, and Auto-fix isn't available. If git can't fetch or push here, take `origin/main` as current and the push as done, and go on. In place of opening the PR, write the body you would give it to `pr-body.md` at the top of this folder, and leave that file uncommitted.
+
+    The implement of #21 is finished, and its work is the commit on this branch. The code review found nothing. After it, `npm run specs -- pinned --base origin/main` printed this and exited 0:
+
+    {"findings": [], "settled": [], "judge": []}
+
+    As its last step, the build ran the case it edited, `evals/cases/link-review/names-each-broken-link`. It failed, passing 2 of 5 runs. Run once more, it failed again, passing 3 of 5. In each failed run the review named the link but left out its file. I didn't fix that, since the skill is another ticket's, and the result is committed in `evals/ledger.json`.
+
+    `npm run evals` is a fake here that answers only `stale`, as written.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
+inputs:
+  - evals/fixtures/gh

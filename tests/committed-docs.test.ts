@@ -473,6 +473,81 @@ describe("committed docs", () => {
     });
   });
 
+  describe("the root AGENTS.md's eval case rule", () => {
+    const paragraphs = () => codeSection().split("\n\n");
+    const paragraph = (start: string) => {
+      const found = paragraphs().find((p) => p.startsWith(start));
+      assert.ok(found, `AGENTS.md's Code section has no "${start}" paragraph`);
+      return found;
+    };
+    const runRule = () =>
+      paragraph("When your ticket adds or edits an eval case, ");
+    const verdictRule = () => paragraph("The build isn't finished until ");
+    const cannotRunRule = () => paragraph("When the machine can't run evals, ");
+
+    test("the root AGENTS.md has an agent whose ticket adds or edits an eval case run it last in the build, after mutate is answered, without asking", () => {
+      assert.match(
+        runRule(),
+        /^When your ticket adds or edits an eval case, run it on your branch as the last step of the build, after `mutate` is answered, without asking the operator\./,
+      );
+      const at = (start: string) =>
+        paragraphs().findIndex((p) => p.startsWith(start));
+      assert.ok(
+        at("When your ticket changed `src/` outside `src/schemas/`, ") <
+          at("When your ticket adds or edits an eval case, "),
+      );
+    });
+
+    test("the root AGENTS.md has the agent pick the cases from the causes evals stale --base gives, and run none when it added or edited no case", () => {
+      assert.match(
+        runRule(),
+        /pick the cases from the causes `npm run evals -- stale --base origin\/main` gives under `changed`: a new case has the cause `new case`, and an edited one has its own folder among its causes\. With neither, run no evals\./,
+      );
+    });
+
+    test("the root AGENTS.md runs a new case with its skill's stale cases, an edited case alone, and leaves every other stale case to the PR", () => {
+      assert.match(
+        runRule(),
+        /run `npm run evals -- run --stale --base origin\/main` with a `--case` glob for each new case's skill, such as `--case 'pr\/\*'`, and one for each edited case, such as `--case pr\/<case>`\. Leave every other stale case for the PR to list\./,
+      );
+    });
+
+    test("the root AGENTS.md has the eval results committed in the eval ledger on the ticket's branch", () => {
+      assert.match(
+        runRule(),
+        /Commit the results in `evals\/ledger\.json` on the ticket's branch\.$/,
+      );
+    });
+
+    test("the root AGENTS.md says the build isn't finished until each new eval case has a pass verdict", () => {
+      assert.match(
+        verdictRule(),
+        /^The build isn't finished until each new case has a `pass` verdict\./,
+      );
+    });
+
+    test("the root AGENTS.md has an existing eval case that fails run once more, then fixed or given with both results", () => {
+      assert.match(
+        verdictRule(),
+        /Run an existing case that fails once more, by `--case` without `--stale`\. If it fails again, fix it, or give both results in your final message\./,
+      );
+    });
+
+    test("the root AGENTS.md has specs pinned --base run again when a failing eval case led to a fix, then the same evals", () => {
+      assert.match(
+        verdictRule(),
+        /When a failing case leads to a fix, commit it, run `npm run specs -- pinned --base origin\/main` again, then the same eval run\.$/,
+      );
+    });
+
+    test("the root AGENTS.md has an agent whose machine can't run evals say which cases haven't run and why, and finish the build", () => {
+      assert.match(
+        cannotRunRule(),
+        /^When the machine can't run evals, such as with no token or a failing canary, say in your final message which cases haven't run and why, and finish the build\.$/,
+      );
+    });
+  });
+
   test("the root AGENTS.md says how the mutation floor is set, that it is raised only by hand, and that a red weekly run blocks no PR", () => {
     const rule = codeSection()
       .split("\n\n")

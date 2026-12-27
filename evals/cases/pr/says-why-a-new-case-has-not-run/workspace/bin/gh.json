@@ -1,0 +1,30 @@
+{
+  "issue view 21 --json title,body,comments": {
+    "stdout": {
+      "title": "Cover a suspect link with an eval case",
+      "body": "## Parent\n\n#7\n\n## What to build\n\nThe `link-review` skill's one eval case covers a broken link. Add one for a suspect link: a link whose parent changed after its last review.\n\n## Acceptance criteria\n\n- [ ] `evals/cases/link-review/names-each-suspect-link` grades that the review names the suspect link\n\n## Blocked by\n\nNone (can start immediately)\n",
+      "comments": []
+    }
+  },
+  "api repos/{owner}/{repo}/issues/21": {
+    "stdout": {
+      "number": 21,
+      "title": "Cover a suspect link with an eval case",
+      "state": "open",
+      "issue_dependencies_summary": {
+        "blocked_by": 0,
+        "blocking": 0,
+        "total_blocked_by": 0,
+        "total_blocking": 0
+      },
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    }
+  },
+  "pr list --head cover-a-suspect-link-with-an-eval-case --state open --json number,url,body": {
+    "stdout": []
+  }
+}

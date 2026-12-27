@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: names-each-suspect-link
+description: >-
+  The link-review skill names each suspect link: one whose parent changed
+  after its last review.
+execution:
+  prompt: |
+    /scorpion-evals:link-review Review the links in `reqs/`.
+  allowed_tools: [Skill, Read, Glob, Grep]
+  max_turns: 10
