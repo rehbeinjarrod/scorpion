@@ -25,7 +25,7 @@ async function bundleCli(root: string, source: CliSource): Promise<Cli> {
     const { text } = await bundle(root, path, "silent");
     files.set(posix.join(dirname(entry), basename(path)), {
       ...fileToLay(text),
-      origin: entry,
+      origin: { path: entry, as: "cli" },
     });
   }
   return { script, entry, files };

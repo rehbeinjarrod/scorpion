@@ -9,7 +9,7 @@ import {
   passKTag,
 } from "./agreement.ts";
 import { canaryTag, casesFolder } from "./cases.ts";
-import { byFolder, newCase } from "./causes.ts";
+import { newCase } from "./causes.ts";
 import { evalState } from "./check.ts";
 import { stubBody } from "./cores.ts";
 import {
@@ -499,14 +499,7 @@ async function staleSince(
   if (!state.readable) return refuseFor(state.findings);
   let split: SplitStale;
   try {
-    split = await splitStale(
-      state.stale,
-      { cases: byFolder(state.cases), sources: state.sources },
-      repoRoot,
-      base,
-      env,
-      tempFolder,
-    );
+    split = await splitStale(state, repoRoot, base, env, tempFolder);
   } catch (error) {
     return refuse(`Can't compare with ${base}: ${reasonOf(error)}`);
   }

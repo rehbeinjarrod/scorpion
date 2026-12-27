@@ -33,6 +33,7 @@ import {
   type FileToLay,
   fileToLay,
   type Laid,
+  type Origin,
   type RepoFiles,
   sha256,
 } from "./repo-files.ts";
@@ -101,13 +102,13 @@ async function pluginOf(
     ...wholeSkills(inputs),
     { path: evalCase.folder, to: caseTo },
   ]);
-  const lay = (origin: string, path: string, file: FileToLay) =>
+  const lay = (origin: Origin, path: string, file: FileToLay) =>
     plugin.set(path, { ...file, origin });
   for (const name of caseFileNames) {
     const written = plugin.get(`${caseTo}/${name}`);
     if (written !== undefined)
       lay(
-        evalCase.folder,
+        { path: evalCase.folder, as: "files" },
         `${caseTo}/${name}`,
         fileToLay(
           withoutCoverageTags[name](written.content.toString()),
@@ -119,16 +120,16 @@ async function pluginOf(
     fileToLay(`${JSON.stringify(data, null, 2)}\n`);
   plugin.set(".claude-plugin/plugin.json", generate(pluginManifest));
   lay(
-    settingsPath,
+    { path: settingsPath, as: "hooks" },
     "hooks/hooks.json",
     generate(inputs.hooks ? pluginHooks : { hooks: {} }),
   );
   for (const skill of stubbed) {
-    const folder = `${skillsFolder}/${skill}`;
-    const real = await files.read(`${folder}/SKILL.md`);
+    const path = `${skillsFolder}/${skill}`;
+    const real = await files.read(`${path}/SKILL.md`);
     if (real !== undefined)
       lay(
-        folder,
+        { path, as: "stub" },
         `skills/${skill}/SKILL.md`,
         fileToLay(stubSkill(real.content.toString())),
       );

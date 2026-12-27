@@ -58,6 +58,8 @@ tests:
   - file: tests/evals.test.ts
     name: "names a declared input as the cause, as the case declares it, when a file of it is changed, added or removed"
   - file: tests/evals.test.ts
+    name: "names a declared input as the cause when a file of it that the case's own workspace covers is added or removed"
+  - file: tests/evals.test.ts
     name: "names the settings file as the cause of a change to the wiki's hooks"
   - file: tests/evals.test.ts
     name: "names the file holding a changed pin as every case's cause"

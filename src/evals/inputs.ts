@@ -34,7 +34,7 @@ export type CaseInputs = {
   stubsOtherSkills: boolean;
 };
 
-function isUnder(path: string, folder: string): boolean {
+export function isUnder(path: string, folder: string): boolean {
   return path === folder || path.startsWith(`${folder}/`);
 }
 
@@ -82,10 +82,6 @@ export const overlayFolder = "workspace";
 export function workspaceFiles(evalCase: EvalCase, inputs: CaseInputs): Laid[] {
   return [
     ...inputs.declared,
-    {
-      path: `${evalCase.folder}/${overlayFolder}`,
-      to: ".",
-      origin: evalCase.folder,
-    },
+    { path: `${evalCase.folder}/${overlayFolder}`, to: "." },
   ];
 }

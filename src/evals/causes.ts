@@ -1,21 +1,14 @@
+import { stubSkill } from "./cores.ts";
 import {
   type CaseEnvironment,
   type HashedCase,
   listed,
 } from "./environment.ts";
-import type { FilesToLay } from "./repo-files.ts";
+import { isUnder } from "./inputs.ts";
+import type { FilesToLay, LaidFile, Origin } from "./repo-files.ts";
 import { ledgerPath, type Pins, type Sources } from "./sources.ts";
 
-export type BuiltCases = {
-  cases: ReadonlyMap<string, HashedCase>;
-  sources: Sources;
-};
-
-export function byFolder(
-  built: readonly HashedCase[],
-): Map<string, HashedCase> {
-  return new Map(built.map((each) => [each.evalCase.folder, each]));
-}
+export type BuiltCases = { cases: readonly HashedCase[]; sources: Sources };
 
 export const newCase = "new case";
 
@@ -26,62 +19,78 @@ const pinFiles: Record<keyof Pins, string> = {
 };
 
 export async function causesOf(
-  folder: string,
-  before: BuiltCases,
-  now: BuiltCases,
+  { evalCase: { folder }, environment: now }: HashedCase,
+  before: CaseEnvironment,
+  sourcesBefore: Sources,
+  sourcesNow: Sources,
 ): Promise<string[]> {
-  const was = before.cases.get(folder)?.environment;
-  const is = now.cases.get(folder)?.environment;
-  if (was === undefined || is === undefined) return [newCase];
-  const causes = new Set(changedPinFiles(was.pins, is.pins));
-  for (const origin of changedOrigins(was, is))
-    if (await moved(origin, before.sources, now.sources)) causes.add(origin);
+  const causes = new Set(changedPinFiles(before.pins, now.pins));
+  const origins = [
+    ...changedOrigins(before.workspace, now.workspace),
+    ...changedOrigins(before.plugin, now.plugin),
+  ];
+  const unique = new Map(origins.map((each) => [JSON.stringify(each), each]));
+  for (const origin of unique.values()) {
+    const contentBefore = await contentOf(origin, sourcesBefore);
+    if (contentBefore !== (await contentOf(origin, sourcesNow)))
+      causes.add(isUnder(origin.path, folder) ? folder : origin.path);
+  }
   return [...causes].sort();
 }
 
-function changedPinFiles(was: Pins, is: Pins): string[] {
+function changedPinFiles(before: Pins, now: Pins): string[] {
   const pins: (keyof Pins)[] = ["model", "judgeModel", "cliVersion"];
-  return pins.filter((pin) => was[pin] !== is[pin]).map((pin) => pinFiles[pin]);
+  return pins
+    .filter((pin) => before[pin] !== now[pin])
+    .map((pin) => pinFiles[pin]);
 }
 
-function changedOrigins(was: CaseEnvironment, is: CaseEnvironment): string[] {
-  return [
-    ...originsOfChanges(was.workspace, is.workspace),
-    ...originsOfChanges(was.plugin, is.plugin),
-  ];
+function changedOrigins(before: FilesToLay, now: FilesToLay): Origin[] {
+  return [...new Set([...before.keys(), ...now.keys()])].flatMap((path) => {
+    const sides = [before.get(path), now.get(path)];
+    return [
+      ...originsIfDiffer(sides, contentKey, (file) => file.origin),
+      ...originsIfDiffer(
+        sides,
+        ({ firstOrigin }) => JSON.stringify(firstOrigin),
+        (file) => file.firstOrigin,
+      ),
+    ];
+  });
 }
 
-function originsOfChanges(was: FilesToLay, is: FilesToLay): string[] {
-  const origins = new Set<string>();
-  for (const path of new Set([...was.keys(), ...is.keys()])) {
-    const sides = [was.get(path), is.get(path)];
-    const [old, current] = sides;
-    if (old?.sha === current?.sha && old?.executable === current?.executable)
-      continue;
-    for (const side of sides)
-      if (side?.origin !== undefined) origins.add(side.origin);
-  }
-  return [...origins];
+function originsIfDiffer(
+  sides: readonly (LaidFile | undefined)[],
+  keyOf: (file: LaidFile) => string | undefined,
+  originOf: (file: LaidFile) => Origin | undefined,
+): Origin[] {
+  const [before, now] = sides.map((file) => file && keyOf(file));
+  if (before === now) return [];
+  return sides.flatMap((file) => (file && originOf(file)) ?? []);
 }
 
-// An edited case or skill can bring in an input, a skill or a CLI that
-// didn't itself change.
-async function moved(
-  origin: string,
-  before: Sources,
-  now: Sources,
-): Promise<boolean> {
-  return (await contentOf(origin, before)) !== (await contentOf(origin, now));
+function contentKey({ sha, executable }: LaidFile): string {
+  return JSON.stringify([sha, executable]);
 }
 
 async function contentOf(
-  origin: string,
-  { files, bundledClis }: Sources,
+  { as, path }: Origin,
+  { files, bundledClis, pluginHooks }: Sources,
 ): Promise<string> {
-  const laid = await files.toLay([{ path: origin, to: origin }]);
-  const bundles = bundledClis.filter(({ entry }) => entry === origin);
-  return JSON.stringify([
-    listed(laid),
-    bundles.map((cli) => listed(cli.files)),
-  ]);
+  switch (as) {
+    case "files":
+      return JSON.stringify(listed(await files.toLay([{ path, to: path }])));
+    case "stub": {
+      const real = await files.read(`${path}/SKILL.md`);
+      return real === undefined ? "" : stubSkill(real.content.toString());
+    }
+    case "hooks":
+      return JSON.stringify(pluginHooks);
+    case "cli":
+      return JSON.stringify(
+        bundledClis
+          .filter(({ entry }) => entry === path)
+          .map((cli) => listed(cli.files)),
+      );
+  }
 }

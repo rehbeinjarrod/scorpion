@@ -1048,6 +1048,26 @@ describe("evals stale --base", () => {
       assert.deepEqual(await causesOf(change), { [capture]: [input] });
   });
 
+  test("names a declared input as the cause when a file of it that the case's own workspace covers is added or removed", async () => {
+    const wiki = "evals/fixtures/wiki";
+    const covered = `${capture}/workspace/docs/research/index.md`;
+    const files = {
+      [covered]: "# Its own index\n",
+      [`${wiki}/log.md`]: "# Log\n",
+    };
+    assert.deepEqual(
+      await causesOf((root) => rm(join(root, wiki, "index.md")), files),
+      { [capture]: [wiki] },
+    );
+    const early = `${capture}/workspace/docs/research/a.md`;
+    assert.deepEqual(
+      await causesOf((root) => write(root, { [`${wiki}/a.md`]: "# A\n" }), {
+        [early]: "# Its own\n",
+      }),
+      { [capture]: [wiki] },
+    );
+  });
+
   test("names the settings file as the cause of a change to the wiki's hooks", async () => {
     assert.deepEqual(
       await causesOf((root) =>
@@ -1160,6 +1180,25 @@ describe("evals stale --base", () => {
         },
       ],
       [(root: string) => rm(join(root, overlay)), { [capture]: [capture] }],
+      [
+        async (root: string) => {
+          await write(root, {
+            [`${canary}/case.yaml`]:
+              "tags: [canary, trigger]\ninputs: [.claude/settings.json]\n",
+            ".claude/settings.json": settings(wikiHook, "true"),
+          });
+          await edit(root, ".claude/skills/wiki-query/SKILL.md", "Do", "Did");
+        },
+        {
+          [canary]: [canary],
+          ...Object.fromEntries(
+            [answer, routing, trigger].map((path) => [
+              path,
+              [".claude/skills/wiki-query"],
+            ]),
+          ),
+        },
+      ],
     ] as const)
       assert.deepEqual(
         await causesOf(change, { [overlay]: "# Its own index\n" }),

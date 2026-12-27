@@ -21,11 +21,15 @@ export function fileToLay(
   return { content, sha: sha256(content), executable };
 }
 
-export type LaidFile = FileToLay & { origin?: string };
+export type Origin = { path: string; as: "files" | "stub" | "hooks" | "cli" };
+
+// firstOrigin sets the file's place in the hash, even when a later origin
+// lays its content over the first one's.
+export type LaidFile = FileToLay & { origin?: Origin; firstOrigin?: Origin };
 
 export type FilesToLay = Map<string, LaidFile>;
 
-export type Laid = { path: string; to: string; origin?: string };
+export type Laid = { path: string; to: string };
 
 const ownerExecutes = 0o100;
 
@@ -85,14 +89,14 @@ export class RepoFiles {
 
   async toLay(laid: readonly Laid[]): Promise<FilesToLay> {
     const files: FilesToLay = new Map();
-    for (const { path, to, origin = path } of laid)
+    for (const { path, to } of laid)
       for (const file of this.under(path)) {
         const read = await this.#read(file);
-        if (read !== undefined)
-          files.set(posix.join(to, file.slice(path.length)), {
-            ...read,
-            origin,
-          });
+        if (read === undefined) continue;
+        const target = posix.join(to, file.slice(path.length));
+        const origin: Origin = { path, as: "files" };
+        const firstOrigin = files.get(target)?.firstOrigin ?? origin;
+        files.set(target, { ...read, origin, firstOrigin });
       }
     return files;
   }

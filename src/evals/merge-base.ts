@@ -3,8 +3,12 @@ import { join } from "node:path";
 import { mergeBaseOf } from "../git/changes.ts";
 import { type ThrowawayClone, withClone } from "../git/clone.ts";
 import { runGit } from "../git/run.ts";
-import { type BuiltCases, byFolder, causesOf } from "./causes.ts";
-import { loadCasesAndSources, type StaleCase } from "./check.ts";
+import { type BuiltCases, causesOf, newCase } from "./causes.ts";
+import {
+  loadCasesAndSources,
+  type ReadableState,
+  type StaleCase,
+} from "./check.ts";
 import { buildCases } from "./environment.ts";
 import { reasonOf } from "./files.ts";
 import { findingLines } from "./output.ts";
@@ -15,8 +19,7 @@ export type ChangedCase = StaleCase & { causes: string[] };
 export type SplitStale = { changed: ChangedCase[]; other: StaleCase[] };
 
 export async function splitStale(
-  stale: readonly StaleCase[],
-  now: BuiltCases,
+  now: ReadableState,
   root: string,
   base: string,
   env: NodeJS.ProcessEnv,
@@ -34,14 +37,20 @@ export async function splitStale(
       );
     }
     const split: SplitStale = { changed: [], other: [] };
-    for (const listed of stale)
-      if (before.cases.get(listed.case)?.hash === listed.hash)
-        split.other.push(listed);
-      else
-        split.changed.push({
-          ...listed,
-          causes: await causesOf(listed.case, before, now),
-        });
+    const stale = new Map(now.stale.map((each) => [each.case, each]));
+    for (const built of now.cases) {
+      const { folder } = built.evalCase;
+      const staleCase = stale.get(folder);
+      if (staleCase === undefined) continue;
+      const old = before.cases.find((each) => each.evalCase.folder === folder);
+      if (old?.hash === built.hash) split.other.push(staleCase);
+      else {
+        const causes = old
+          ? await causesOf(built, old.environment, before.sources, now.sources)
+          : [newCase];
+        split.changed.push({ ...staleCase, causes });
+      }
+    }
     return split;
   });
 }
@@ -85,6 +94,6 @@ async function buildCasesIn(
 ): Promise<BuiltCases> {
   const loaded = await loadCasesAndSources(root, env, pinnedModels);
   if (!loaded.ok) throw new Error(findingLines(loaded.findings));
-  const built = await buildCases(loaded.cases, loaded.sources);
-  return { cases: byFolder(built), sources: loaded.sources };
+  const { sources } = loaded;
+  return { cases: await buildCases(loaded.cases, sources), sources };
 }
