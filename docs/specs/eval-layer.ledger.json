@@ -1162,19 +1162,19 @@
       "tests": [
         {
           "file": "tests/pr-skill.test.ts",
-          "name": "the PR body lists the branch's stale eval cases from evals stale, on a new PR or a reused one"
+          "name": "the PR body lists each stale eval case the diff changed with its causes, from evals stale --base, on a new PR or a reused one"
         },
         {
           "file": "tests/pr-skill.test.ts",
           "name": "it lists stale eval cases but never runs them"
         }
       ],
-      "deletion": "The `pr` skill no longer saying to list the branch's stale cases from `npm run evals -- stale` in the PR body, and only list them",
+      "deletion": "The `pr` skill no longer saying to list the stale cases the branch's diff changed, from `npm run evals -- stale --base origin/main`, in the PR body, and only list them",
       "mutation": [
         {
           "file": ".claude/skills/pr/SKILL.md",
-          "text": "Fill `## Stale evals` from `npm run evals -- stale`, run on the ticket branch after step 4's push: list the `case` path of each entry in its `stale` array, those already stale on `main` included, so that the operator runs them once, from the PR. ",
-          "replacement": ""
+          "text": "list the `case` path of each entry in its `changed` array, with every one of its `causes`, and say that they wait",
+          "replacement": "say that they wait"
         },
         {
           "file": ".claude/skills/pr/SKILL.md",

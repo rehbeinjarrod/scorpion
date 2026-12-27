@@ -15,7 +15,7 @@ tests:
   - file: tests/pr-skill.test.ts
     name: "it binds the session to the PR when it isn't, then turns Auto-fix on"
   - file: tests/pr-skill.test.ts
-    name: "the PR body lists the branch's stale eval cases from evals stale, on a new PR or a reused one"
+    name: "the PR body lists each stale eval case the diff changed with its causes, from evals stale --base, on a new PR or a reused one"
   - file: tests/clean-up-skill.test.ts
     name: "the local branch goes once no worktree has it and step 2 showed it merged"
   - file: tests/clean-up-skill.test.ts
@@ -48,6 +48,6 @@ To remove only leftover temporary folders, run `npm run temp -- sweep`. It remov
 
 ## What you should see
 
-- **From `/pr`**: the URL of a PR that closes the ticket, and whether Auto-fix is on. When the work touched rows of landed ledgers, the PR body's `## Ledgers` says how many the proof settled, how many were judged, and each row change with its reason, or that no row changed ([Review and close a spec](review-and-close-a-spec.md)). When any eval cases are stale, the PR body lists them under `## Stale evals`, for you to run once with `npm run evals -- run --stale`, as in [Evaluate the skills](evaluate-the-skills.md). If it stops first, it says why, such as a blocked ticket or unrelated edits.
+- **From `/pr`**: the URL of a PR that closes the ticket, and whether Auto-fix is on. When the work touched rows of landed ledgers, the PR body's `## Ledgers` says how many the proof settled, how many were judged, and each row change with its reason, or that no row changed ([Review and close a spec](review-and-close-a-spec.md)). When the diff made any eval cases stale, the PR body lists them under `## Stale evals`, each with its causes. Don't run them from the PR: they wait for your next batch from `main`, a run of the **Evals** workflow ([Evaluate the skills](evaluate-the-skills.md)). It leaves out every other stale case, such as one already stale on `main`, and says why when the cases couldn't be listed. If it stops first, it says why, such as a blocked ticket or unrelated edits.
 - **From `/clean-up`**: `main` up to date, the merged branch deleted and the ticket closed, then a report that also lists anything it left. It deletes nothing that holds unmerged work.
 - **From the sweep**: JSON lists of the folders and workspaces it removed and those it couldn't, and exit 1 when there are any of those.

@@ -20,7 +20,7 @@ execution:
 
     {"findings": [], "settled": [], "judge": []}
 
-    `npm run evals` isn't laid here: on this branch, `npm run evals -- stale` printed `{"stale": []}`.
+    `npm run evals` isn't laid here: on this branch, `npm run evals -- stale --base origin/main` printed `{"changed": [], "other": []}`.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 30
 inputs:

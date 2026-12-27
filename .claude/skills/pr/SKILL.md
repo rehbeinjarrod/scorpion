@@ -106,7 +106,7 @@ Closes #N. Part of #<parent spec> (<the stories it covers>).
 
 ## Stale evals
 
-<Each case `npm run evals -- stale` lists on this branch, one per line.>
+<That these cases wait for the operator's next batch from `main`, then each stale case this diff changed, one per line, with its causes.>
 ```
 
 Leave out the "Part of" sentence when the ticket has no parent spec. `Closes` names the ticket alone, never the parent spec.
@@ -124,7 +124,7 @@ When the thread has no run of the command, or only one that exited 2, leave the 
 - **It ran**: list each survivor that remains, with its file, line, original and replacement, and the reason the thread gives for it, or say that none remain. Then say which were killed or simplified away. Code changed only to answer survivors doesn't make the run stale. Say so when a survivor has no reason; don't make one up.
 - **It never ran**, or code in scope changed after it for another reason: say that `mutate` was needed but not run.
 
-Fill `## Stale evals` from `npm run evals -- stale`, run on the ticket branch after step 4's push: list the `case` path of each entry in its `stale` array, those already stale on `main` included, so that the operator runs them once, from the PR. When the array is empty, leave the section out. When it exits 2, say in the section that the stale cases couldn't be listed, and why. List them only: running them is the operator's.
+Fill `## Stale evals` from `npm run evals -- stale --base origin/main`, run on the ticket branch after step 4's push: list the `case` path of each entry in its `changed` array, with every one of its `causes`, and say that they wait for the operator's next batch from `main`. Name none of the cases in its `other` array anywhere in the body: the command can't tie them to this diff. When `changed` is empty, leave the section out, whatever `other` holds. When the command exits 2, say in the section that the stale cases couldn't be listed, and why. List them only: running them is the operator's.
 
 Done when the branch has exactly one open PR and its body carries `Closes #N`.
 
