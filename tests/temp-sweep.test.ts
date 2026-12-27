@@ -8,6 +8,7 @@ import {
   lutimes,
   mkdir,
   readdir,
+  rename,
   symlink,
   utimes,
   writeFile,
@@ -485,6 +486,34 @@ describe("temp sweep of the workspaces evals scaffold lays", () => {
       } finally {
         unseal(temp);
       }
+    }
+  });
+
+  test("reports a workspace whose age it can't tell because a path in it is too long to read, and leaves it whole", async () => {
+    const temp = await makeTempFolder("sweep");
+    const outside = await makeTempFolder("sweep-outside");
+    const workspace = join(temp, "workspace");
+    await layWorkspace(workspace);
+    const halfTheLongestPath = Array(10).fill("d".repeat(220));
+    const upper = join(workspace, ...halfTheLongestPath);
+    const lower = join(outside, "lower");
+    await mkdir(upper, { recursive: true });
+    await mkdir(join(lower, ...halfTheLongestPath), { recursive: true });
+    await setModified(workspace, anHourAgo);
+    await setModified(lower, anHourAgo);
+    await rename(lower, join(upper, "lower"));
+    await utimes(upper, anHourAgo, anHourAgo);
+    const before = await readdir(workspace);
+    try {
+      const result = await sweep(temp);
+      assert.deepEqual(result.json.removed, []);
+      assert.equal(result.json.failed.length, 1);
+      assert.equal(result.json.failed[0].folder, workspace);
+      assert.match(result.json.failed[0].reason, /ENAMETOOLONG/);
+      assert.equal(result.exitCode, 1);
+      assert.deepEqual(await readdir(workspace), before);
+    } finally {
+      spawnSync("rm", ["-rf", workspace]);
     }
   });
 
