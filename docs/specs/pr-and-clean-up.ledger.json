@@ -152,15 +152,24 @@
         },
         {
           "file": "tests/temp-sweep.test.ts",
+          "name": "removes a scorpion-* folder holding a read-only folder with an unopenable one inside"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
           "name": "npm run temp -- sweep sweeps the system temp folder as of now"
         }
       ],
-      "deletion": "temp sweep no longer removing old scorpion-* folders, or no longer running on the system temp folder through npm run temp",
+      "deletion": "temp sweep no longer removing old scorpion-* folders, or one that holds a sealed folder, or no longer running on the system temp folder through npm run temp",
       "mutation": [
         {
           "file": "src/temp/sweep.ts",
-          "text": "      await rm(folder, { recursive: true });\n",
+          "text": "      await removeTempFolder(folder, uid);\n",
           "replacement": ""
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "removeTempFolder(folder, uid)",
+          "replacement": "(await import(\"node:fs/promises\")).rm(folder, { recursive: true })"
         },
         {
           "file": "src/temp/sweep.ts",
@@ -310,8 +319,8 @@
         },
         {
           "file": "src/temp/sweep.ts",
-          "text": "import { lstat, readdir, rm }",
-          "replacement": "import { stat as lstat, readdir, rm }"
+          "text": "import { lstat, readdir }",
+          "replacement": "import { stat as lstat, readdir }"
         }
       ],
       "evalCase": null
