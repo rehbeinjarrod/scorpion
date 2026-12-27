@@ -78,7 +78,7 @@ When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- -
 
 When your ticket adds or edits an eval case, run it on your branch as the last step of the build, after `mutate` is answered, without asking the operator. Commit your work, then pick the cases from the causes `npm run evals -- stale --base origin/main` gives under `changed`: a new case has the cause `new case`, and an edited one has its own folder among its causes. With neither, run no evals. Otherwise run `npm run evals -- run --stale --base origin/main` with a `--case` glob for each new case's skill, such as `--case 'pr/*'`, and one for each edited case, such as `--case pr/<case>`. Leave every other stale case for the PR to list. Commit the results in `evals/ledger.json` on the ticket's branch.
 
-The build isn't finished until each new case has a `pass` verdict. Run an existing case that fails once more, by `--case` without `--stale`. If it fails again, fix it, or give both results in your final message. When a failing case leads to a fix, commit it, run `npm run specs -- pinned --base origin/main` again, then the same eval run.
+The build isn't finished until each new case has a `pass` verdict, so fix one that fails. Repeat the run for a case it lists under `rerun`, which has no result. Run an existing case that fails once more, by `--case` without `--stale`. If it fails again, fix it, or give both results in your final message. When a regressed case leads to a fix, commit it, run `npm run specs -- pinned --base origin/main` again, then the same eval run.
 
 When the machine can't run evals, such as with no token or a failing canary, say in your final message which cases haven't run and why, and finish the build.
 

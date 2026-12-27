@@ -384,6 +384,12 @@ tests:
   - file: tests/committed-docs.test.ts
     name: "the root AGENTS.md has an agent whose ticket adds or edits an eval case run it last in the build, after mutate is answered, without asking"
   - file: tests/committed-docs.test.ts
+    name: "the root AGENTS.md says the build isn't finished until each new eval case has a pass verdict"
+  - file: tests/committed-docs.test.ts
+    name: "the root AGENTS.md has an existing eval case that fails run once more, then fixed or given with both results"
+  - file: tests/committed-docs.test.ts
+    name: "the root AGENTS.md has an agent whose machine can't run evals say which cases haven't run and why, and finish the build"
+  - file: tests/committed-docs.test.ts
     name: "the root AGENTS.md runs a new case with its skill's stale cases, an edited case alone, and leaves every other stale case to the PR"
 ---
 

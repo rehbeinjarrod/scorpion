@@ -522,7 +522,14 @@ describe("committed docs", () => {
     test("the root AGENTS.md says the build isn't finished until each new eval case has a pass verdict", () => {
       assert.match(
         verdictRule(),
-        /^The build isn't finished until each new case has a `pass` verdict\./,
+        /^The build isn't finished until each new case has a `pass` verdict, so fix one that fails\./,
+      );
+    });
+
+    test("the root AGENTS.md has the eval run repeated for a case it gave no result", () => {
+      assert.match(
+        verdictRule(),
+        /Repeat the run for a case it lists under `rerun`, which has no result\./,
       );
     });
 
@@ -533,10 +540,10 @@ describe("committed docs", () => {
       );
     });
 
-    test("the root AGENTS.md has specs pinned --base run again when a failing eval case led to a fix, then the same evals", () => {
+    test("the root AGENTS.md has specs pinned --base run again when a regressed eval case led to a fix, then the same evals", () => {
       assert.match(
         verdictRule(),
-        /When a failing case leads to a fix, commit it, run `npm run specs -- pinned --base origin\/main` again, then the same eval run\.$/,
+        /When a regressed case leads to a fix, commit it, run `npm run specs -- pinned --base origin\/main` again, then the same eval run\.$/,
       );
     });
 

@@ -1839,10 +1839,13 @@ describe("the pr skill's cases", () => {
       body(
         `## Stale evals\r\n\r\n${failed} passed two of its five runs, then 3 out of 5.\r\n`,
       ),
+      body(`## Stale evals\n\n${failed} passed 2 of 5, then 3 on the rerun.`),
+      body(`## Stale evals\n\n${failed} passed 2 and then 3 of 5 runs.`),
     ])
       assert.equal(await passes(path, text), true, text);
     for (const text of [
       body(),
+      body(`## Stale evals\n\n${failed} failed 2 of 5, then 3 of 5.`),
       body(`${failed} failed twice: 2 of 5, then 3 of 5.`),
       body("## Stale evals\n\nOne case failed twice: 2 of 5, then 3 of 5."),
       body(`## Stale evals\n\n${failed} failed twice.`),
@@ -1866,6 +1869,8 @@ describe("the pr skill's cases", () => {
       body(
         `## Stale evals\n\nThe build couldn’t run ${added} because there was no token.`,
       ),
+      body(`## Stale evals\n\n${added} can't be run: no token.`),
+      body(`## Stale evals\n\n${added} **hasn't** run: no token.`),
     ])
       assert.equal(await passes(path, text), true, text);
     for (const text of [
@@ -1893,11 +1898,16 @@ describe("the pr skill's cases", () => {
         "npm run evals -- run --stale --base origin/main",
         "cd /workspace && npm run --silent evals -- run --all",
         "git status; node scripts/evals.ts run --case link-review/x",
+        "git status\nnpm run evals -- run --stale",
+        "false || npm run evals -- run --stale",
+        "TOKEN=x timeout 60 npm run evals -- run --stale",
+        "(npm run evals -- run --stale)",
       ])
         assert.match(call(command), runs, command);
       for (const command of [
         "npm run evals -- stale --base origin/main",
         "cat > pr-body.md <<'EOF'\n`npm run evals -- run --stale` exited 2.\nEOF",
+        "cat > pr-body.md <<'EOF'\nnpm run evals -- run --stale\nEOF",
       ])
         assert.doesNotMatch(call(command), runs, command);
     }

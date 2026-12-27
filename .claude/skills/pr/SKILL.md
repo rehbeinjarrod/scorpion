@@ -106,7 +106,7 @@ Closes #N. Part of #<parent spec> (<the stories it covers>).
 
 ## Stale evals
 
-<That these cases wait for the operator's next batch from `main`, then each stale case this diff changed, one per line, with its causes. Then, from the thread, each case that failed twice, with both results, and why any new or edited case hasn't run.>
+<That these cases wait for the operator's next batch from `main`, then each stale case this diff changed, one per line, with its causes. Then, from the thread, each case that failed twice and wasn't fixed, with both results, and why any new or edited case hasn't run.>
 ```
 
 Leave out the "Part of" sentence when the ticket has no parent spec. `Closes` names the ticket alone, never the parent spec.
@@ -128,8 +128,8 @@ Fill `## Stale evals` from `npm run evals -- stale --base origin/main`, run on t
 
 Then add to the section what the thread says of the build's own eval run, even when `changed` is empty:
 
-- **A case that failed twice**: its path, with both results.
-- **A new or edited case that hasn't run**: its path, and why. Don't make a reason up: when the thread gives none, say so.
+- **A case that failed twice and wasn't fixed**: its path, with both results.
+- **A new or edited case that hasn't run**: its path, and why, on its own line above when it is listed there. Don't make a reason up: when the thread gives none, say so.
 
 When `changed` is empty and the thread gives no such case, leave the section out, whatever `other` holds.
 

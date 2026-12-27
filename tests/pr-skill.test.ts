@@ -286,15 +286,15 @@ describe("raising the PR with the pr skill", () => {
     );
     assert.match(
       open,
-      /^- \*\*A case that failed twice\*\*: its path, with both results\.$/m,
+      /^- \*\*A case that failed twice and wasn't fixed\*\*: its path, with both results\.$/m,
     );
     assert.match(
       open,
-      /^- \*\*A new or edited case that hasn't run\*\*: its path, and why\. Don't make a reason up: when the thread gives none, say so\.$/m,
+      /^- \*\*A new or edited case that hasn't run\*\*: its path, and why, on its own line above when it is listed there\. Don't make a reason up: when the thread gives none, say so\.$/m,
     );
     assert.match(
       open,
-      /^## Stale evals\n\n<.*Then, from the thread, each case that failed twice, with both results, and why any new or edited case hasn't run\.>$/m,
+      /^## Stale evals\n\n<.*Then, from the thread, each case that failed twice and wasn't fixed, with both results, and why any new or edited case hasn't run\.>$/m,
     );
   });
 
