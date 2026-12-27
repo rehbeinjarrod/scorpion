@@ -4,9 +4,11 @@ import { existsSync, rmSync } from "node:fs";
 import {
   chmod,
   cp,
+  lstat,
   lutimes,
   mkdir,
   readdir,
+  rename,
   symlink,
   utimes,
   writeFile,
@@ -17,6 +19,7 @@ import { setImmediate } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { runEvals } from "../src/evals/cli.ts";
 import { runTemp, type TempInput } from "../src/temp/cli.ts";
+import type { SweepResult } from "../src/temp/sweep.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
@@ -32,9 +35,43 @@ async function makeFolder(path: string, modified = anHourAgo) {
   await utimes(path, modified, modified);
 }
 
+/** Seals a run's folder as `claude plugin eval --keep-temp` does. */
+async function makeSealedRun(parent: string, modified = anHourAgo) {
+  const run = join(parent, "claude-eval-1");
+  await mkdir(join(run, "out"), { recursive: true });
+  await writeFile(join(run, "out", "trace.jsonl"), "");
+  await mkdir(join(run, "sealed", "home", "cwd"), { recursive: true });
+  await writeFile(join(run, "sealed", "home", "cwd", "file"), "");
+  await setModified(parent, modified);
+  await chmod(join(run, "sealed"), 0);
+  await chmod(run, 0o500);
+  return run;
+}
+
+function unseal(folder: string) {
+  spawnSync("chmod", ["-R", "u+rwx", folder]);
+}
+
+async function modeOf(path: string): Promise<number> {
+  return (await lstat(path)).mode & 0o7777;
+}
+
+async function assertStillSealed(run: string) {
+  assert.equal(await modeOf(run), 0o500);
+  assert.equal(await modeOf(join(run, "sealed")), 0);
+}
+
 async function sweep(tempFolder: string, input: Partial<TempInput> = {}) {
   const result = await runTemp({ args: ["sweep"], tempFolder, now, ...input });
   return { ...result, json: JSON.parse(result.stdout) };
+}
+
+function assertFailed({ failed }: SweepResult, folders: string[]) {
+  assert.deepEqual(
+    failed.map(({ folder }) => folder),
+    folders,
+  );
+  for (const { reason } of failed) assert.match(reason, /EACCES/);
 }
 
 async function assertLeaves(
@@ -120,24 +157,77 @@ describe("temp sweep", () => {
     assert.deepEqual(await readdir(join(temp, "target")), ["file"]);
   });
 
+  test("removes a scorpion-* folder holding a read-only folder with an unopenable one inside", async () => {
+    const temp = await makeTempFolder("sweep");
+    const folder = join(temp, "scorpion-evals-a");
+    await makeSealedRun(folder);
+    const result = await sweep(temp).finally(() => unseal(temp));
+    assert.deepEqual(result.json, { removed: [folder], failed: [] });
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(await readdir(temp), []);
+  });
+
+  test("leaves the permissions of a sealed folder it doesn't remove, as less than an hour old or another user's", async () => {
+    const temp = await makeTempFolder("sweep");
+    const recent = join(temp, "scorpion-recent");
+    const run = await makeSealedRun(recent, underAnHourAgo);
+    const someoneElse = (process.getuid?.() ?? 0) + 1;
+    const inTwoHours = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+    try {
+      await assertLeaves(temp, ["scorpion-recent"]);
+      await assertLeaves(temp, ["scorpion-recent"], {
+        uid: someoneElse,
+        now: inTwoHours,
+      });
+      await assertStillSealed(run);
+    } finally {
+      unseal(temp);
+    }
+  });
+
+  test("changes nothing a link in a sealed folder it removes points to", async () => {
+    const temp = await makeTempFolder("sweep");
+    const outside = await makeTempFolder("sweep-outside");
+    const target = join(outside, "target");
+    await makeFolder(target);
+    await chmod(join(target, "file"), 0o400);
+    await chmod(target, 0o500);
+    const folder = join(temp, "scorpion-evals-a");
+    const sealed = join(folder, "claude-eval-1", "sealed");
+    await mkdir(sealed, { recursive: true });
+    await symlink(target, join(sealed, "a-link-to-a-folder"));
+    await symlink(join(target, "file"), join(sealed, "a-link-to-a-file"));
+    await makeSealedRun(folder);
+    try {
+      assert.deepEqual((await sweep(temp)).json.removed, [folder]);
+      assert.equal(await modeOf(target), 0o500);
+      assert.equal(await modeOf(join(target, "file")), 0o400);
+      assert.deepEqual(await readdir(target), ["file"]);
+    } finally {
+      unseal(temp);
+      unseal(outside);
+    }
+  });
+
   test("reports a folder it couldn't remove, removes the rest and exits 1", {
     skip: process.getuid?.() === 0 && "root can remove anything",
   }, async () => {
     const temp = await makeTempFolder("sweep");
-    const stuck = join(temp, "scorpion-a-stuck");
-    const locked = join(stuck, "locked");
-    await makeFolder(locked);
-    await chmod(locked, 0o500);
-    await utimes(stuck, anHourAgo, anHourAgo);
-    await makeFolder(join(temp, "scorpion-b"));
+    const stuck = [join(temp, "scorpion-a"), join(temp, "scorpion-b")];
+    for (const folder of stuck) await makeFolder(folder);
+    const workspace = join(temp, "claude", "workspace");
+    await layWorkspace(workspace);
+    await chmod(temp, 0o500);
 
-    const result = await sweep(temp).finally(() => chmod(locked, 0o700));
-    assert.deepEqual(result.json.removed, [join(temp, "scorpion-b")]);
-    assert.equal(result.json.failed.length, 1);
-    assert.equal(result.json.failed[0].folder, stuck);
-    assert.match(result.json.failed[0].reason, /EACCES/);
+    const result = await sweep(temp).finally(() => chmod(temp, 0o700));
+    assert.deepEqual(result.json.removed, [workspace]);
+    assertFailed(result.json, stuck);
     assert.equal(result.exitCode, 1);
-    assert.deepEqual(await readdir(temp), ["scorpion-a-stuck"]);
+    assert.deepEqual(await readdir(temp), [
+      "claude",
+      "scorpion-a",
+      "scorpion-b",
+    ]);
   });
 
   test("doesn't count a folder already gone as a failure, or as removed", async () => {
@@ -362,32 +452,86 @@ describe("temp sweep of the workspaces evals scaffold lays", () => {
     assert.equal(result.exitCode, 0);
   });
 
-  test("reports a workspace it couldn't remove, or whose age it can't tell, removes the rest and exits 1", {
+  test("removes a workspace holding a sealed folder, and one holding a folder it can list but not search", async () => {
+    const temp = await makeTempFolder("sweep");
+    const sealed = join(temp, "a-sealed");
+    const unsearchable = join(temp, "b-unsearchable");
+    await layWorkspace(sealed);
+    await layWorkspace(unsearchable);
+    await makeSealedRun(sealed);
+    await chmod(join(unsearchable, "src"), 0o600);
+    const result = await sweep(temp).finally(() => unseal(temp));
+    assert.deepEqual(result.json, {
+      removed: [sealed, unsearchable],
+      failed: [],
+    });
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(await readdir(temp), []);
+  });
+
+  test("leaves a workspace holding a sealed folder, permissions and all, when that folder or a file beside it changed within the hour", async () => {
+    for (const changed of ["claude-eval-1/sealed", "z-file"]) {
+      const temp = await makeTempFolder("sweep");
+      const workspace = join(temp, "workspace");
+      await layWorkspace(workspace);
+      const run = await makeSealedRun(workspace);
+      await writeFile(join(workspace, "z-file"), "");
+      for (const name of ["z-file", "."])
+        await utimes(join(workspace, name), anHourAgo, anHourAgo);
+      const path = join(workspace, changed);
+      await utimes(path, underAnHourAgo, underAnHourAgo);
+      try {
+        await assertLeaves(temp, ["workspace"]);
+        await assertStillSealed(run);
+      } finally {
+        unseal(temp);
+      }
+    }
+  });
+
+  test("reports a workspace whose age it can't tell because a path in it is too long to read, and leaves it whole", async () => {
+    const temp = await makeTempFolder("sweep");
+    const outside = await makeTempFolder("sweep-outside");
+    const workspace = join(temp, "workspace");
+    await layWorkspace(workspace);
+    const halfTheLongestPath = Array(10).fill("d".repeat(220));
+    const upper = join(workspace, ...halfTheLongestPath);
+    const lower = join(outside, "lower");
+    await mkdir(upper, { recursive: true });
+    await mkdir(join(lower, ...halfTheLongestPath), { recursive: true });
+    await setModified(workspace, anHourAgo);
+    await setModified(lower, anHourAgo);
+    await rename(lower, join(upper, "lower"));
+    await utimes(upper, anHourAgo, anHourAgo);
+    const before = await readdir(workspace);
+    try {
+      const result = await sweep(temp);
+      assert.deepEqual(result.json.removed, []);
+      assert.equal(result.json.failed.length, 1);
+      assert.equal(result.json.failed[0].folder, workspace);
+      assert.match(result.json.failed[0].reason, /ENAMETOOLONG/);
+      assert.equal(result.exitCode, 1);
+      assert.deepEqual(await readdir(workspace), before);
+    } finally {
+      spawnSync("rm", ["-rf", workspace]);
+    }
+  });
+
+  test("reports a workspace it couldn't remove, removes the rest and exits 1", {
     skip: process.getuid?.() === 0 && "root can remove anything",
   }, async () => {
     const temp = await makeTempFolder("sweep");
-    const stuck = join(temp, "a-stuck");
-    const unknown = join(temp, "b-unknown");
-    const workspace = join(temp, "c-workspace");
-    for (const path of [stuck, unknown, workspace]) await layWorkspace(path);
-    const locked = [join(stuck, "src"), join(unknown, "src")] as const;
-    await chmod(locked[0], 0o500);
-    await chmod(locked[1], 0);
+    const locked = join(temp, "a-locked");
+    const stuck = [join(locked, "a"), join(locked, "b")];
+    const workspace = join(temp, "b-workspace");
+    for (const path of [...stuck, workspace]) await layWorkspace(path);
+    await chmod(locked, 0o500);
 
-    const result = await sweep(temp).finally(async () => {
-      for (const path of locked) await chmod(path, 0o700);
-    });
+    const result = await sweep(temp).finally(() => chmod(locked, 0o700));
     assert.deepEqual(result.json.removed, [workspace]);
-    const { failed } = result.json as {
-      failed: { folder: string; reason: string }[];
-    };
-    assert.deepEqual(
-      failed.map(({ folder }) => folder),
-      [stuck, unknown],
-    );
-    for (const { reason } of failed) assert.match(reason, /EACCES/);
+    assertFailed(result.json, stuck);
     assert.equal(result.exitCode, 1);
-    assert.ok(existsSync(join(unknown, "package.json")));
+    assert.deepEqual(await readdir(temp), ["a-locked"]);
   });
 
   test("reports workspaces in name order, and doesn't count one already gone as a failure, or as removed", async () => {

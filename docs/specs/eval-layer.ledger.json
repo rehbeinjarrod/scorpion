@@ -1295,6 +1295,10 @@
         },
         {
           "file": "tests/temp-sweep.test.ts",
+          "name": "removes a workspace holding a sealed folder, and one holding a folder it can list but not search"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
           "name": "leaves a workspace where only a nested file changed within the hour"
         },
         {
@@ -1310,12 +1314,22 @@
           "name": "leaves a workspace reached only through a symbolic link, at any depth"
         }
       ],
-      "deletion": "`temp sweep` no longer removing old marked workspaces at any depth, or removing one by its top folder's age, one with no mark, one another user owns, or one reached through a link; or `scaffold` no longer marking the workspace",
+      "deletion": "`temp sweep` no longer removing old marked workspaces at any depth, or failing on one that holds a folder it can't open, or removing one by its top folder's age, one with no mark, one another user owns, or one reached through a link; or `scaffold` no longer marking the workspace",
       "mutation": [
         {
           "file": "src/temp/workspaces.ts",
-          "text": "      await rm(folder, { recursive: true });\n      result.removed.push(folder);\n",
+          "text": "      await removeTempFolder(folder, uid);\n      result.removed.push(folder);\n",
           "replacement": ""
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "removeTempFolder(folder, uid)",
+          "replacement": "(await import(\"node:fs/promises\")).rm(folder, { recursive: true })"
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "if (!isDenied(error)) throw error;",
+          "replacement": "throw error;"
         },
         {
           "file": "src/temp/workspaces.ts",
@@ -1324,7 +1338,7 @@
         },
         {
           "file": "src/temp/workspaces.ts",
-          "text": "  for (const name of await readdir(path))\n    if (await changedAfter(join(path, name), cutoffMs)) return true;\n",
+          "text": "    for (const name of await readdir(path))\n      if (await changedAfter(join(path, name), cutoffMs)) return true;\n",
           "replacement": ""
         },
         {

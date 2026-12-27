@@ -1,8 +1,9 @@
-import { lstat, readdir, rm } from "node:fs/promises";
+import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { sweptFolderPrefix } from "../git/clone.ts";
+import { removeTempFolder } from "../git/remove.ts";
 import { isMarkedWorkspace } from "../git/workspace-mark.ts";
-import { isMissing, reasonOf } from "./errors.ts";
+import { isDenied, isMissing, reasonOf } from "./errors.ts";
 import type { SweepResult } from "./sweep.ts";
 
 export async function sweepWorkspaces(
@@ -14,7 +15,7 @@ export async function sweepWorkspaces(
   for (const folder of await findWorkspaces(tempFolder, uid)) {
     try {
       if (await changedAfter(folder, cutoffMs)) continue;
-      await rm(folder, { recursive: true });
+      await removeTempFolder(folder, uid);
       result.removed.push(folder);
     } catch (error) {
       if (isMissing(error)) continue;
@@ -70,7 +71,11 @@ async function changedAfter(path: string, cutoffMs: number): Promise<boolean> {
   const stats = await lstat(path);
   if (stats.mtimeMs > cutoffMs) return true;
   if (!stats.isDirectory()) return false;
-  for (const name of await readdir(path))
-    if (await changedAfter(join(path, name), cutoffMs)) return true;
+  try {
+    for (const name of await readdir(path))
+      if (await changedAfter(join(path, name), cutoffMs)) return true;
+  } catch (error) {
+    if (!isDenied(error)) throw error;
+  }
   return false;
 }

@@ -26,7 +26,14 @@ Also removes the workspaces evals scaffold laid anywhere under the temp
 folder, once nothing in one has changed for an hour. It knows them by the
 mark scaffold leaves, looks only in folders the current user owns, and passes
 over a folder it can't read. One inside a scorpion-* folder goes only with
-that folder.
+that folder. A folder inside one that can't be opened counts by its own last
+change.
+
+Once it has decided to remove a folder or workspace, and only then, it gives
+the owner full permissions on the folders in it when one blocks the removal,
+such as one claude plugin eval --keep-temp sealed. It changes only folders the
+current user owns, and nothing through a symbolic link. A folder it decides to
+leave keeps its permissions.
 
 Files, symbolic links and everything else stay. Prints as JSON the folders
 and workspaces removed and those it couldn't remove, each with the reason,

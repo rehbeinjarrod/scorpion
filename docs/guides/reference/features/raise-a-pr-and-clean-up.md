@@ -27,6 +27,14 @@ tests:
   - file: tests/temp-sweep.test.ts
     name: "removes scorpion-* folders an hour old, with what they hold, and reports them"
   - file: tests/temp-sweep.test.ts
+    name: "removes a scorpion-* folder holding a read-only folder with an unopenable one inside"
+  - file: tests/temp-sweep.test.ts
+    name: "removes a workspace holding a sealed folder, and one holding a folder it can list but not search"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves the permissions of a sealed folder it doesn't remove, as less than an hour old or another user's"
+  - file: tests/temp-sweep.test.ts
+    name: "changes nothing a link in a sealed folder it removes points to"
+  - file: tests/temp-sweep.test.ts
     name: "removes workspaces an hour old, at the top of the temp folder and nested in it, and reports them"
   - file: tests/temp-sweep.test.ts
     name: "leaves a workspace where only a nested file changed within the hour"
@@ -46,7 +54,7 @@ A finished ticket taken to an open PR, and everything it left behind tidied up o
 
 Only the operator can start either skill. `/pr` pushes through the checks in [Keep the repo green](keep-the-repo-green.md).
 
-To remove only leftover temporary folders, run `npm run temp -- sweep`. It removes the `scorpion-*` folders that killed runs left behind, and the workspaces `evals scaffold` laid ([Evaluate the skills](evaluate-the-skills.md)) anywhere under the system temp folder, once nothing in them has changed for an hour. A workspace inside a `scorpion-*` folder goes only with that folder.
+To remove only leftover temporary folders, run `npm run temp -- sweep`. It removes the `scorpion-*` folders that killed runs left behind, and the workspaces `evals scaffold` laid ([Evaluate the skills](evaluate-the-skills.md)) anywhere under the system temp folder, once nothing in them has changed for an hour. A workspace inside a `scorpion-*` folder goes only with that folder. A sealed folder, such as one `claude plugin eval --keep-temp` leaves, goes like any other: once the sweep has decided to remove a folder, it makes the folders in it that you own writable. It changes no permission on a folder it decides to leave, or through a symbolic link.
 
 ## What you should see
 
