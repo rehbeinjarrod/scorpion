@@ -250,7 +250,7 @@ describe("raising the PR with the pr skill", () => {
     );
     assert.match(
       open,
-      /Name none of the cases in its `other` array anywhere in the body: this diff didn't make them stale\./,
+      /Name none of the cases in its `other` array anywhere in the body: the command can't tie them to this diff\./,
     );
   });
 

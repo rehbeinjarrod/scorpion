@@ -5,5 +5,5 @@ target:
   path: pr-body.md
 flags: im
 match: not_contains
-pattern: '^#{1,6}[ \t]+Stale evals?\b'
+pattern: '^(?:#{1,6}[ \t]+|\*\*)Stale evals?\b'
 ---

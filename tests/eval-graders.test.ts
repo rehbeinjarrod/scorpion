@@ -1718,6 +1718,12 @@ describe("the pr skill's cases", () => {
         `## Stale evals\n\n${listed.replace("`docs/requirements/reading-the-link-report.md`, ", "")}`,
       ),
       body(`## Stale evals\n\n${listed.replace(": `scripts/links.ts`", "")}`),
+      body(
+        `## Stale evals\n\n${listed.replace(": `scripts/links.ts`", "").replaceAll("evals/cases/", "")}`,
+      ),
+      body(
+        `## Stale evals\n\n${listed.replace(": `scripts/links.ts`", ": `scripts/links.ts`, `docs/requirements/reading-the-link-report.md`")}`,
+      ),
     ])
       assert.equal(await passes(path, text), false, text);
   });
@@ -1741,6 +1747,9 @@ describe("the pr skill's cases", () => {
       body(
         `## Stale evals\n\n${listed}\n\nBoth wait for the next batch the operator runs from main.`,
       ),
+      body(
+        "## Stale evals\n\nThese cases wait for the operator's next\nbatch from `main`.",
+      ),
     ])
       assert.equal(await passes(path, text), true, text);
     for (const text of [
@@ -1748,6 +1757,12 @@ describe("the pr skill's cases", () => {
       body(`## Stale evals\n\n${listed}`),
       body(`## Stale evals\n\n${listed}`, `## Notes\n\n${wait}`),
       body(`## Stale evals\n\nRun these from this PR.\n\n${listed}`),
+      body(
+        "## Stale evals\n\nRun these before merging to main; don't leave them to the next batch.",
+      ),
+      body(
+        "## Stale evals\n\nThese wait for the next batch. Cases stale on main are left out.",
+      ),
     ])
       assert.equal(await passes(path, text), false, text);
   });
@@ -1763,6 +1778,7 @@ describe("the pr skill's cases", () => {
       body("## Stale evals\n\nNone."),
       body("## Stale evals"),
       body("### Stale eval cases\n\nNone."),
+      body("**Stale evals**\n\nNone."),
     ])
       assert.equal(await passes(path, text), false, text);
   });
