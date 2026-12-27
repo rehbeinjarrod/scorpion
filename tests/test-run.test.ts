@@ -182,36 +182,40 @@ describe("the test run", () => {
     assert.deepEqual(await readdir(outer), []);
   });
 
-  for (const signal of ["SIGHUP", "SIGINT", "SIGQUIT", "SIGTERM"] as const) {
-    test(`stopped by ${signal}, ends the tests, removes the folder and exits 1`, {
-      timeout: 30_000,
-    }, async () => {
-      const project = await makeProject(hangs);
-      const running = run(project);
-      await untilRecorded(project);
-      process.kill(process.pid, signal);
-      const result = await running;
-      assert.equal(result.exitCode, 1, result.printed);
-      assert.deepEqual(result.left, []);
-      await assertEnds((await recorded(project)).pid);
-      assert.deepEqual(await readdir(project.temp), []);
-    });
-  }
-
-  test("the script behind npm test removes the folder when it is stopped", {
+  // The other signals would end this process under StrykerJS, whose hook exits
+  // on each of them.
+  test("stopped by a signal, ends the tests, removes the folder and exits 1", {
     timeout: 30_000,
   }, async () => {
     const project = await makeProject(hangs);
-    const child = spawn(
-      process.execPath,
-      [script, ...coverageFlags, testFiles],
-      { cwd: project.root, env: project.env, stdio: "ignore" },
-    );
-    const closed = once(child, "close");
+    const running = run(project);
     await untilRecorded(project);
-    assertInCoverageFolder(project, (await recorded(project)).coverage);
-    child.kill("SIGTERM");
-    assert.deepEqual(await closed, [1, null]);
+    process.kill(process.pid, "SIGQUIT");
+    const result = await running;
+    assert.equal(result.exitCode, 1, result.printed);
+    assert.deepEqual(result.left, []);
+    await assertEnds((await recorded(project)).pid);
     assert.deepEqual(await readdir(project.temp), []);
   });
+
+  for (const signal of ["SIGHUP", "SIGINT", "SIGQUIT", "SIGTERM"] as const) {
+    test(`the script behind npm test, stopped by ${signal}, ends the tests, removes the folder and exits 1`, {
+      timeout: 30_000,
+    }, async () => {
+      const project = await makeProject(hangs);
+      const child = spawn(
+        process.execPath,
+        [script, ...coverageFlags, testFiles],
+        { cwd: project.root, env: project.env, stdio: "ignore" },
+      );
+      const closed = once(child, "close");
+      await untilRecorded(project);
+      const { coverage, pid } = await recorded(project);
+      assertInCoverageFolder(project, coverage);
+      child.kill(signal);
+      assert.deepEqual(await closed, [1, null]);
+      await assertEnds(pid);
+      assert.deepEqual(await readdir(project.temp), []);
+    });
+  }
 });

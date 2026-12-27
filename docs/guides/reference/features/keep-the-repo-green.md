@@ -45,7 +45,7 @@ tests:
   - file: tests/test-run.test.ts
     name: "removes the folder after a failing run, and exits with the tests' exit code"
   - file: tests/test-run.test.ts
-    name: "the script behind npm test removes the folder when it is stopped"
+    name: "stopped by a signal, ends the tests, removes the folder and exits 1"
   - file: tests/docs-check.test.ts
     name: "reports a missing file and a missing heading anchor as JSON findings, and exits 1"
   - file: tests/history-check.test.ts
