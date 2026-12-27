@@ -3,38 +3,56 @@ import { join } from "node:path";
 import { mergeBaseOf } from "../git/changes.ts";
 import { type ThrowawayClone, withClone } from "../git/clone.ts";
 import { runGit } from "../git/run.ts";
-import { loadCasesAndSources, type StaleCase } from "./check.ts";
+import { type BuiltCases, causesOf, newCase } from "./causes.ts";
+import {
+  loadCasesAndSources,
+  type ReadableState,
+  type StaleCase,
+} from "./check.ts";
 import { buildCases } from "./environment.ts";
 import { reasonOf } from "./files.ts";
 import { findingLines } from "./output.ts";
 import { pinnedModels } from "./sources.ts";
 
-export type SplitStale = { changed: StaleCase[]; other: StaleCase[] };
+export type ChangedCase = StaleCase & { causes: string[] };
+
+export type SplitStale = { changed: ChangedCase[]; other: StaleCase[] };
 
 export async function splitStale(
-  stale: readonly StaleCase[],
+  now: ReadableState,
   root: string,
   base: string,
   env: NodeJS.ProcessEnv,
   tempFolder: string,
 ): Promise<SplitStale> {
   const mergeBase = await findMergeBase(root, base, env);
-  const hashes = await withClone(root, env, tempFolder, async (clone) => {
+  return withClone(root, env, tempFolder, async (clone) => {
     const folder = await checkOut(mergeBase, clone);
+    let before: BuiltCases;
     try {
-      return await caseHashesIn(folder, clone.env);
+      before = await buildCasesIn(folder, clone.env);
     } catch (error) {
       throw new Error(
         `the case environments at the merge base ${mergeBase} can't be built:\n${reasonOf(error)}`,
       );
     }
+    const split: SplitStale = { changed: [], other: [] };
+    const stale = new Map(now.stale.map((each) => [each.case, each]));
+    for (const built of now.cases) {
+      const { folder } = built.evalCase;
+      const staleCase = stale.get(folder);
+      if (staleCase === undefined) continue;
+      const old = before.cases.find((each) => each.evalCase.folder === folder);
+      if (old?.hash === built.hash) split.other.push(staleCase);
+      else {
+        const causes = old
+          ? await causesOf(built, old.environment, before.sources, now.sources)
+          : [newCase];
+        split.changed.push({ ...staleCase, causes });
+      }
+    }
+    return split;
   });
-  const split: SplitStale = { changed: [], other: [] };
-  for (const listed of stale) {
-    const unchanged = hashes.get(listed.case) === listed.hash;
-    split[unchanged ? "other" : "changed"].push(listed);
-  }
-  return split;
 }
 
 async function findMergeBase(
@@ -70,12 +88,12 @@ async function checkOut(
   return folder;
 }
 
-async function caseHashesIn(
+async function buildCasesIn(
   root: string,
   env: NodeJS.ProcessEnv,
-): Promise<Map<string, string>> {
+): Promise<BuiltCases> {
   const loaded = await loadCasesAndSources(root, env, pinnedModels);
   if (!loaded.ok) throw new Error(findingLines(loaded.findings));
-  const built = await buildCases(loaded.cases, loaded.sources);
-  return new Map(built.map(({ evalCase, hash }) => [evalCase.folder, hash]));
+  const { sources } = loaded;
+  return { cases: await buildCases(loaded.cases, sources), sources };
 }

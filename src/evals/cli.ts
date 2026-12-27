@@ -9,6 +9,7 @@ import {
   passKTag,
 } from "./agreement.ts";
 import { canaryTag, casesFolder } from "./cases.ts";
+import { newCase } from "./causes.ts";
 import { evalState } from "./check.ts";
 import { stubBody } from "./cores.ts";
 import {
@@ -156,6 +157,15 @@ Commands:
           stale case. Uncommitted files count, and so do untracked ones not
           ignored. A case with a result for its current environment is in
           neither list.
+          Each case in changed lists its causes, sorted: the repo path of
+          each thing that moved: a skill's folder, mounted whole or as a
+          stub, a CLI's entry script, whichever of its source files changed,
+          the case's own folder, a declared input,
+          ${settingsPath} for the wiki's hooks, and
+          ${ledgerPath} or package.json for a pin. A case that isn't at
+          the merge base has the one cause ${newCase}. An input, skill or CLI
+          that an edit brings in unchanged is no cause: the edited case or
+          skill is. A case in other has no causes.
           The environments at the merge base are built by this checkout's
           code with its installed packages, in a throwaway clone in the
           system temp folder, so the checkout never changes. So other holds
@@ -489,7 +499,7 @@ async function staleSince(
   if (!state.readable) return refuseFor(state.findings);
   let split: SplitStale;
   try {
-    split = await splitStale(state.stale, repoRoot, base, env, tempFolder);
+    split = await splitStale(state, repoRoot, base, env, tempFolder);
   } catch (error) {
     return refuse(`Can't compare with ${base}: ${reasonOf(error)}`);
   }

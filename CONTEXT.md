@@ -75,6 +75,10 @@ _Avoid_: story tag (for both kinds), tag (alone; other tags decide how a case ru
 An eval case whose environment differs from the one its last recorded result came from, so that result no longer counts until it runs again.
 _Avoid_: outdated case, failing case
 
+**Cause**:
+A repo path whose change since the merge base made an eval case stale, such as a skill's folder or a CLI's entry script, or `new case` when the case isn't at the merge base. Something unchanged that an edit brings into the case environment is no cause.
+_Avoid_: reason (why a case is listed to rerun)
+
 **Canary case**:
 The eval case run first in every eval run, to show the run's environment works. When it fails, nothing from the run is recorded.
 _Avoid_: smoke test, health check

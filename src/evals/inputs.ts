@@ -34,7 +34,7 @@ export type CaseInputs = {
   stubsOtherSkills: boolean;
 };
 
-function isUnder(path: string, folder: string): boolean {
+export function isUnder(path: string, folder: string): boolean {
   return path === folder || path.startsWith(`${folder}/`);
 }
 

@@ -55,6 +55,8 @@ export type EvalState =
     }
   | { readable: false; findings: Finding[] };
 
+export type ReadableState = Extract<EvalState, { readable: true }>;
+
 type Loaded<Ledger> =
   | { ok: true; ledger: Ledger; cases: EvalCase[]; sources: Sources }
   | { ok: false; findings: Finding[] };

@@ -21,7 +21,11 @@ export function fileToLay(
   return { content, sha: sha256(content), executable };
 }
 
-export type FilesToLay = Map<string, FileToLay>;
+export type Origin = { path: string; as: "files" | "stub" | "hooks" | "cli" };
+
+export type LaidFile = FileToLay & { origin?: Origin; positionOrigin?: Origin };
+
+export type FilesToLay = Map<string, LaidFile>;
 
 export type Laid = { path: string; to: string };
 
@@ -86,8 +90,11 @@ export class RepoFiles {
     for (const { path, to } of laid)
       for (const file of this.under(path)) {
         const read = await this.#read(file);
-        if (read !== undefined)
-          files.set(posix.join(to, file.slice(path.length)), read);
+        if (read === undefined) continue;
+        const target = posix.join(to, file.slice(path.length));
+        const origin: Origin = { path, as: "files" };
+        const positionOrigin = files.get(target)?.positionOrigin ?? origin;
+        files.set(target, { ...read, origin, positionOrigin });
       }
     return files;
   }

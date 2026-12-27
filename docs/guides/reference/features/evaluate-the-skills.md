@@ -48,6 +48,30 @@ tests:
   - file: tests/evals.test.ts
     name: "lists a case that isn't at the merge base and has no result as changed"
   - file: tests/evals.test.ts
+    name: "names a skill's folder as the cause, whether the case mounts it whole or as a stub"
+  - file: tests/evals.test.ts
+    name: "names the folder of a skill added or removed as the cause of a case that stubs every skill"
+  - file: tests/evals.test.ts
+    name: "names a CLI's entry script as its one cause, whichever of its source files changed"
+  - file: tests/evals.test.ts
+    name: "names the case's own folder as the cause of a change to its prompt, a grader or a workspace file"
+  - file: tests/evals.test.ts
+    name: "names a declared input as the cause, as the case declares it, when a file of it is changed, added or removed"
+  - file: tests/evals.test.ts
+    name: "names a declared input as the cause when a file of it that the case's own workspace covers is added or removed"
+  - file: tests/evals.test.ts
+    name: "names the settings file as the cause of a change to the wiki's hooks"
+  - file: tests/evals.test.ts
+    name: "names the file holding a changed pin as every case's cause"
+  - file: tests/evals.test.ts
+    name: "lists every cause of a case with more than one, sorted"
+  - file: tests/evals.test.ts
+    name: "gives new case as the only cause of a case that isn't at the merge base"
+  - file: tests/evals.test.ts
+    name: "gives no cause for a change to coverage tags, alone or beside another change"
+  - file: tests/evals.test.ts
+    name: "blames an edit to a case or a skill, not the unchanged input, skill, hooks or CLI it adds or uncovers"
+  - file: tests/evals.test.ts
     name: "lists a case in neither list once the branch records a result for its current environment"
   - file: tests/evals.test.ts
     name: "counts uncommitted files and untracked ones git doesn't ignore"
@@ -71,6 +95,8 @@ tests:
     name: "with no ref, prints its usage and exits 2"
   - file: tests/evals.test.ts
     name: "says in its help what each list holds, and what the comparison can't tell apart"
+  - file: tests/evals.test.ts
+    name: "says in its help what each kind of cause is"
   - file: tests/evals.test.ts
     name: "moves every case fresh under the previous hash function to its current hash, recording nothing else"
   - file: tests/evals.test.ts
@@ -371,7 +397,7 @@ So editing a rules file, a template or a file in `src/` that neither CLI bundles
 ## How to use it
 
 - `npm run evals -- stale` lists the stale cases, each with its current hash.
-- `npm run evals -- stale --base <ref>` splits that list in two, so a ticket can answer for its own diff alone: the cases changed since `HEAD`'s merge base with the ref, and every other stale case. Any ref works, such as `origin/main`, an older commit or another branch. Uncommitted files count, and so do untracked ones git doesn't ignore. This checkout's code and installed packages build the environments on both sides, the merge base's in a throwaway clone in the system temp folder, so the checkout never changes.
+- `npm run evals -- stale --base <ref>` splits that list in two, so a ticket can answer for its own diff alone: the cases changed since `HEAD`'s merge base with the ref, each with what made it stale, and every other stale case. Any ref works, such as `origin/main`, an older commit or another branch. Uncommitted files count, and so do untracked ones git doesn't ignore. This checkout's code and installed packages build the environments on both sides, the merge base's in a throwaway clone in the system temp folder, so the checkout never changes.
 - `npm run evals -- check` checks the ledger against the cases, and each case's `inputs:` and `cores:`: an input that names no file git sees, a skill only in part, or a rules file (`AGENTS.md` or `CLAUDE.md`, or a folder holding one), and a core that is no skill, are findings. So is any file in a repo skill's folder under `.claude/skills/` that names `AGENTS.md` or `CLAUDE.md`, as a name or a path, since a skill states its rules in its own files. A skill is a core when another skill's `SKILL.md` body tells it to call that skill, as "Call the `wiki-guard` skill" or "calls the `wiki-guard` skill", with no front-matter field to keep in step. A core that sets `disable-model-invocation: true`, which would block the call, is a finding, as is a core that doesn't set `user-invocable: false`, which would show it in the operator's menu, and so is a routing case whose `tool_used` grader on `Skill` has an `input_match` matching a call to a core it doesn't declare in `cores:`, since its stub would be missing, and so is a routing case that declares a core in `cores:` but has no `tool_used` grader on `Skill` whose `input_match` matches a call to it, since the call would go ungraded. A routing case's `Skill` grader whose `input_match` can't be read as a regular expression is a finding too, since the core it grades can't be checked. It is a step of `npm run check`, in [Keep the repo green](keep-the-repo-green.md).
 - `npm run evals -- rehash` moves each case's recorded hash from the previous hash function to the current one, so that a change to what cases hash starts no paid run. It refuses, naming them, while any case is stale under the previous function, records nothing else and runs no case. Run it by hand on the PR that changes the hash function, never in CI. That PR keeps the old function until it has run `rehash`, then deletes it.
 
@@ -401,7 +427,7 @@ The model can't start a skill that sets `disable-model-invocation: true`, such a
 ## What you should see
 
 - **From `stale`**: JSON `stale`, each with its `case` and `hash`, and exit 0. It exits 2, saying why, when the ledger can't be read or an environment can't be built, as when the CLIs can't be bundled.
-- **From `stale --base`**: JSON `changed` and `other`, each a list like `stale`'s, and exit 0. `changed` holds the stale cases whose environment differs from the one at the merge base, a case that isn't there included. `other` holds the rest: cases already stale at the merge base, and cases moved by a package upgrade or by a change to how environments are built, which look the same on both sides. A case with a result for its current environment is in neither. It also exits 2, saying why, when the ref doesn't exist, it has no merge base with `HEAD`, or the environments there can't be built.
+- **From `stale --base`**: JSON `changed` and `other`, each a list like `stale`'s, and exit 0. `changed` holds the stale cases whose environment differs from the one at the merge base, a case that isn't there included. Each also has its `causes`, the repo path of each thing that moved: a skill's folder, mounted whole or as a stub; a CLI's entry script, whichever of its source files changed; the case's own folder; a declared input; `.claude/settings.json` for the wiki's hooks; and `evals/ledger.json` or `package.json` for a pin. A case that isn't at the merge base has the one cause `new case`. An input, skill or CLI that an edit brings in unchanged is no cause: the edited case or skill is. `other` holds the rest: cases already stale at the merge base, and cases moved by a package upgrade or by a change to how environments are built, which look the same on both sides. These have no causes. A case with a result for its current environment is in neither. It also exits 2, saying why, when the ref doesn't exist, it has no merge base with `HEAD`, or the environments there can't be built.
 - **From `rehash`**: JSON `moved`, the cases whose hash it moved, and exit 0. It exits 2, naming them, while any case is stale under the previous hash function, and changes nothing.
 - **From `scaffold`**: nothing printed, and exit 0. It exits 2, saying why, on a missing case, a workspace that isn't an empty folder, or when the case's environment can't be built, as when the ledger can't be read or git fails.
 - **From `fake-gh`**: nothing printed, and exit 0. It exits 2, saying why and changing nothing, on a workspace with no `bin/gh`, no `main`, or already an `origin`, so it never runs twice; and exits 2, saying why, when git fails.

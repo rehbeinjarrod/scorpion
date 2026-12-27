@@ -863,8 +863,9 @@ function commitAll(root: string, message: string) {
 
 async function makeBranch(
   files: Record<string, string | null> = {},
+  recorded: Record<string, string> = {},
 ): Promise<string> {
-  const root = await makeRecordedRepo();
+  const root = await makeRecordedRepo(recorded);
   git(root, "symbolic-ref", "HEAD", "refs/heads/main");
   git(root, "config", "user.name", "Test");
   git(root, "config", "user.email", "test@example.com");
@@ -892,12 +893,19 @@ async function staleSince(root: string, ref = "main") {
   return result;
 }
 
-async function splitSince(root: string, ref?: string) {
+async function splitWithCauses(root: string, ref?: string) {
   const result = await staleSince(root, ref);
   assert.equal(result.exitCode, 0, result.stderr);
   assert.equal(result.stderr, "");
-  const lists: { changed: Stale[]; other: Stale[] } = JSON.parse(result.stdout);
-  const listed = [...lists.changed, ...lists.other];
+  const lists: { changed: (Stale & { causes: string[] })[]; other: Stale[] } =
+    JSON.parse(result.stdout);
+  const listed = [
+    ...lists.changed.map(({ causes, ...listed }) => {
+      assert.notEqual(causes.length, 0, `${listed.case} has no cause`);
+      return listed;
+    }),
+    ...lists.other,
+  ];
   assert.deepEqual(
     listed.sort((a, b) => a.case.localeCompare(b.case)),
     (await stale(root)).sort((a, b) => a.case.localeCompare(b.case)),
@@ -906,7 +914,22 @@ async function splitSince(root: string, ref?: string) {
   return {
     changed: lists.changed.map((c) => c.case),
     other: lists.other.map((c) => c.case),
+    causes: Object.fromEntries(lists.changed.map((c) => [c.case, c.causes])),
   };
+}
+
+async function splitSince(root: string, ref?: string) {
+  const { changed, other } = await splitWithCauses(root, ref);
+  return { changed, other };
+}
+
+async function causesOf(
+  change: (root: string) => Promise<void>,
+  recorded: Record<string, string> = {},
+): Promise<Record<string, string[]>> {
+  const root = await makeBranch({}, recorded);
+  await change(root);
+  return (await splitWithCauses(root)).causes;
 }
 
 const editedAnswer = { [`${answer}/prompt.md`]: "What did we know?\n" };
@@ -936,6 +959,258 @@ describe("evals stale --base", () => {
     await write(root, { [`${added}/prompt.md`]: "What else?\n" });
     commitAll(root, "add a case");
     assert.deepEqual(await splitSince(root), { changed: [added], other: [] });
+  });
+
+  test("names a skill's folder as the cause, whether the case mounts it whole or as a stub", async () => {
+    const guard = ".claude/skills/guard";
+    assert.deepEqual(
+      await causesOf((root) =>
+        edit(root, `${guard}/SKILL.md`, "Guard the wiki.", "Guard it."),
+      ),
+      {
+        [capture]: [guard],
+        [guards]: [guard],
+        [routing]: [guard],
+        [trigger]: [guard],
+      },
+    );
+    assert.deepEqual(
+      await causesOf((root) =>
+        write(root, { [`${guard}/references/rules.md`]: "Rules.\n" }),
+      ),
+      { [capture]: [guard], [guards]: [guard] },
+    );
+  });
+
+  test("names the folder of a skill added or removed as the cause of a case that stubs every skill", async () => {
+    const lint = ".claude/skills/wiki-lint";
+    const added = { [`${lint}/SKILL.md`]: skill("wiki-lint", "Lint it.") };
+    assert.deepEqual(await causesOf((root) => write(root, added)), {
+      [trigger]: [lint],
+    });
+    assert.deepEqual(
+      await causesOf(
+        (root) => rm(join(root, lint), { recursive: true }),
+        added,
+      ),
+      { [trigger]: [lint] },
+    );
+  });
+
+  test("names a CLI's entry script as its one cause, whichever of its source files changed", async () => {
+    const lintsOtherwise = (root: string) =>
+      edit(root, "src/wiki/lint.ts", "1", "2");
+    const reportsOtherwise = (root: string) =>
+      edit(root, "src/specs/test-reporter.ts", "=> event", "=> event.trim()");
+    const both = async (root: string) => {
+      await edit(root, "src/specs/check.ts", "1", "2");
+      await reportsOtherwise(root);
+    };
+    for (const [change, cli, script] of [
+      [lintsOtherwise, "wiki", "scripts/wiki.ts"],
+      [reportsOtherwise, "specs", "scripts/specs.ts"],
+      [both, "specs", "scripts/specs.ts"],
+    ] as const) {
+      const causes = await causesOf(change, cliCaseFiles);
+      for (const path of casesUsing(cli))
+        assert.deepEqual(causes[path], [script], path);
+      assert.deepEqual([...new Set(Object.values(causes).flat())], [script]);
+    }
+  });
+
+  test("names the case's own folder as the cause of a change to its prompt, a grader or a workspace file", async () => {
+    for (const change of [
+      (root: string) => write(root, editedAnswer),
+      (root: string) =>
+        write(root, { [`${answer}/graders/says.md`]: "---\ntype: llm\n---\n" }),
+      (root: string) =>
+        write(root, { [`${answer}/workspace/notes.md`]: "# Notes\n" }),
+    ])
+      assert.deepEqual(await causesOf(change), { [answer]: [answer] });
+  });
+
+  test("names a declared input as the cause, as the case declares it, when a file of it is changed, added or removed", async () => {
+    const wiki = "evals/fixtures/wiki";
+    const dashboard = "docs/research/dashboard.base";
+    for (const [change, input] of [
+      [
+        (root: string) => write(root, { [dashboard]: "name: Wiki\n" }),
+        dashboard,
+      ],
+      [
+        (root: string) =>
+          write(root, { [`${wiki}/index.md`]: "# New index\n" }),
+        wiki,
+      ],
+      [(root: string) => write(root, { [`${wiki}/new.md`]: "# New\n" }), wiki],
+      [(root: string) => rm(join(root, wiki, "index.md")), wiki],
+    ] as const)
+      assert.deepEqual(await causesOf(change), { [capture]: [input] });
+  });
+
+  test("names a declared input as the cause when a file of it that the case's own workspace covers is added or removed", async () => {
+    const wiki = "evals/fixtures/wiki";
+    const covered = `${capture}/workspace/docs/research/index.md`;
+    const files = {
+      [covered]: "# Its own index\n",
+      [`${wiki}/log.md`]: "# Log\n",
+    };
+    assert.deepEqual(
+      await causesOf((root) => rm(join(root, wiki, "index.md")), files),
+      { [capture]: [wiki] },
+    );
+    const early = `${capture}/workspace/docs/research/a.md`;
+    assert.deepEqual(
+      await causesOf((root) => write(root, { [`${wiki}/a.md`]: "# A\n" }), {
+        [early]: "# Its own\n",
+      }),
+      { [capture]: [wiki] },
+    );
+  });
+
+  test("names the settings file as the cause of a change to the wiki's hooks", async () => {
+    assert.deepEqual(
+      await causesOf((root) =>
+        write(root, {
+          ".claude/settings.json": settings(`${wikiHook} --fix`, stopHook),
+        }),
+      ),
+      { [capture]: [".claude/settings.json"] },
+    );
+  });
+
+  test("names the file holding a changed pin as every case's cause", async () => {
+    const pinned = (from: string, to: string) => (root: string) =>
+      edit(root, "evals/ledger.json", from, to);
+    for (const [change, file] of [
+      [
+        pinned('"model": "claude-sonnet-5-5"', '"model": "claude-opus-5-5"'),
+        "evals/ledger.json",
+      ],
+      [
+        pinned(
+          '"judgeModel": "claude-haiku-5-5"',
+          '"judgeModel": "claude-sonnet-5-5"',
+        ),
+        "evals/ledger.json",
+      ],
+      [
+        (root: string) => write(root, { "package.json": packageJson("9.9.9") }),
+        "package.json",
+      ],
+    ] as const)
+      assert.deepEqual(
+        await causesOf(change),
+        Object.fromEntries(allCases.map((path) => [path, [file]])),
+      );
+  });
+
+  test("lists every cause of a case with more than one, sorted", async () => {
+    assert.deepEqual(
+      await causesOf(async (root) => {
+        await write(root, {
+          ...editedAnswer,
+          "evals/fixtures/wiki/index.md": "# New index\n",
+        });
+        await edit(root, `${capture}/graders/wrote.md`, "file_exists", "regex");
+      }),
+      {
+        [answer]: [answer],
+        [capture]: [capture, "evals/fixtures/wiki"],
+      },
+    );
+  });
+
+  test("gives new case as the only cause of a case that isn't at the merge base", async () => {
+    const added = "evals/cases/wiki-query/added";
+    assert.deepEqual(
+      await causesOf(async (root) => {
+        await write(root, { [`${added}/prompt.md`]: "What else?\n" });
+        await edit(root, ".claude/skills/wiki-query/SKILL.md", "Do", "Answer");
+      }),
+      {
+        [added]: ["new case"],
+        ...Object.fromEntries(
+          [answer, routing, trigger].map((path) => [
+            path,
+            [".claude/skills/wiki-query"],
+          ]),
+        ),
+      },
+    );
+  });
+
+  test("gives no cause for a change to coverage tags, alone or beside another change", async () => {
+    const retag = async (root: string) => {
+      await edit(root, `${capture}/case.yaml`, "story:1b", "story:4");
+      await edit(root, `${answer}/prompt.md`, "story:2", "story:5");
+    };
+    assert.deepEqual(await causesOf(retag), {});
+    assert.deepEqual(
+      await causesOf(async (root) => {
+        await retag(root);
+        await write(root, { "evals/fixtures/wiki/index.md": "# New index\n" });
+      }),
+      { [capture]: ["evals/fixtures/wiki"] },
+    );
+  });
+
+  test("blames an edit to a case or a skill, not the unchanged input, skill, hooks or CLI it adds or uncovers", async () => {
+    const overlay = `${capture}/workspace/docs/research/index.md`;
+    for (const [change, causes] of [
+      [
+        (root: string) =>
+          write(root, {
+            [`${guards}/case.yaml`]:
+              "tags: [trigger]\ninputs: [README.md, .claude/settings.json]\n",
+          }),
+        { [guards]: [guards] },
+      ],
+      [
+        (root: string) =>
+          write(root, { [`${answer}/prompt.md`]: "Run `npm run specs`.\n" }),
+        { [answer]: [answer] },
+      ],
+      [
+        async (root: string) => {
+          await write(root, { [`${answer}/prompt.md`]: "`npm run specs`\n" });
+          await edit(root, "src/wiki/lint.ts", "1", "2");
+        },
+        { [answer]: [answer], [capture]: ["scripts/wiki.ts"] },
+      ],
+      [
+        (root: string) =>
+          edit(root, ".claude/skills/guard/SKILL.md", "Do it", "npm run specs"),
+        {
+          [capture]: [".claude/skills/guard"],
+          [guards]: [".claude/skills/guard"],
+        },
+      ],
+      [(root: string) => rm(join(root, overlay)), { [capture]: [capture] }],
+      [
+        async (root: string) => {
+          await write(root, {
+            [`${canary}/case.yaml`]:
+              "tags: [canary, trigger]\ninputs: [.claude/settings.json]\n",
+            ".claude/settings.json": settings(wikiHook, "true"),
+          });
+          await edit(root, ".claude/skills/wiki-query/SKILL.md", "Do", "Did");
+        },
+        {
+          [canary]: [canary],
+          ...Object.fromEntries(
+            [answer, routing, trigger].map((path) => [
+              path,
+              [".claude/skills/wiki-query"],
+            ]),
+          ),
+        },
+      ],
+    ] as const)
+      assert.deepEqual(
+        await causesOf(change, { [overlay]: "# Its own index\n" }),
+        causes,
+      );
   });
 
   test("lists a case in neither list once the branch records a result for its current environment", async () => {
@@ -1119,6 +1394,14 @@ describe("evals stale --base", () => {
     assert.match(
       text,
       /other holds cases already stale at the merge base, and cases moved by a package upgrade or by a change to how environments are built/,
+    );
+  });
+
+  test("says in its help what each kind of cause is", async () => {
+    const help = await runEvals({ args: ["--help"], repoRoot: "/nowhere" });
+    assert.match(
+      help.stdout.replace(/\s+/g, " "),
+      /Each case in changed lists its causes, .* the repo path of each thing that moved: a skill's folder, .* a CLI's entry script, .* the case's own folder, a declared input, \.claude\/settings\.json for the wiki's hooks, .* evals\/ledger\.json or package\.json for a pin\. A case that isn't at the merge base has the one cause new case\./,
     );
   });
 });
