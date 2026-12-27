@@ -849,6 +849,41 @@
         },
         {
           "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": " A stub doesn't count, and nor does the rest of the case, such as its description.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": " A case that uses neither CLI gets neither, so no change to a CLI reruns it unless it declares the file.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "It leaves out the case's **coverage tags**, `spec:` and `story:`, in its `case.yaml` and in its `prompt.md`'s front matter: they are neither hashed nor laid, so recording what a case covers reruns nothing. ",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": " Its other tags stay, such as `canary`, `trigger`, `routing` and `pass-k`, which decide how it runs, so changing one makes the case stale.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "Some skills are mounted as a **stub**: the skill's own `SKILL.md` front matter, its real name and description, and a body saying \"Reply `core called` and stop\". Editing a skill's body leaves fresh every case that only stubs it, while editing its front matter makes them stale.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "- **A case tagged `routing`** gets a stub of each core it declares in place of the core, so the case grades only whether the orchestrator called the core.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "- **A case tagged `trigger`** gets its own skill, and the cores and skills it declares, whole, and every other skill as a stub, so every description still competes for the prompt. Tag every case that grades whether the model starts a skill `trigger`.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
           "text": " The runner's own code is left out: `run`, the steps of `scaffold` and the git setup of `fake-gh`. After a change to it that matters, start a full run by hand, with `npm run evals -- run --all`.",
           "replacement": ""
         },
