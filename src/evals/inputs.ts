@@ -82,6 +82,10 @@ export const overlayFolder = "workspace";
 export function workspaceFiles(evalCase: EvalCase, inputs: CaseInputs): Laid[] {
   return [
     ...inputs.declared,
-    { path: `${evalCase.folder}/${overlayFolder}`, to: "." },
+    {
+      path: `${evalCase.folder}/${overlayFolder}`,
+      to: ".",
+      origin: evalCase.folder,
+    },
   ];
 }

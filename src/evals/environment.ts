@@ -18,6 +18,7 @@ import {
   caseInputs,
   fakeGh,
   laysFakeGh,
+  settingsPath,
   skillsFolder,
   workspaceFiles,
 } from "./inputs.ts";
@@ -29,6 +30,7 @@ import {
 } from "./plugin.ts";
 import {
   type FilesToLay,
+  type FileToLay,
   fileToLay,
   type Laid,
   type RepoFiles,
@@ -99,10 +101,13 @@ async function pluginOf(
     ...wholeSkills(inputs),
     { path: evalCase.folder, to: caseTo },
   ]);
+  const lay = (origin: string, path: string, file: FileToLay) =>
+    plugin.set(path, { ...file, origin });
   for (const name of caseFileNames) {
     const written = plugin.get(`${caseTo}/${name}`);
     if (written !== undefined)
-      plugin.set(
+      lay(
+        evalCase.folder,
         `${caseTo}/${name}`,
         fileToLay(
           withoutCoverageTags[name](written.content.toString()),
@@ -110,14 +115,20 @@ async function pluginOf(
         ),
       );
   }
-  const generate = (path: string, data: unknown) =>
-    plugin.set(path, fileToLay(`${JSON.stringify(data, null, 2)}\n`));
-  generate(".claude-plugin/plugin.json", pluginManifest);
-  generate("hooks/hooks.json", inputs.hooks ? pluginHooks : { hooks: {} });
+  const generate = (data: unknown) =>
+    fileToLay(`${JSON.stringify(data, null, 2)}\n`);
+  plugin.set(".claude-plugin/plugin.json", generate(pluginManifest));
+  lay(
+    settingsPath,
+    "hooks/hooks.json",
+    generate(inputs.hooks ? pluginHooks : { hooks: {} }),
+  );
   for (const skill of stubbed) {
-    const real = await files.read(`${skillsFolder}/${skill}/SKILL.md`);
+    const folder = `${skillsFolder}/${skill}`;
+    const real = await files.read(`${folder}/SKILL.md`);
     if (real !== undefined)
-      plugin.set(
+      lay(
+        folder,
         `skills/${skill}/SKILL.md`,
         fileToLay(stubSkill(real.content.toString())),
       );
@@ -153,9 +164,10 @@ async function buildEnvironment(
   };
 }
 
+export const listed = (files: FilesToLay) =>
+  [...files].map(([path, { sha, executable }]) => [path, sha, executable]);
+
 function digestOf(environment: CaseEnvironment): string {
-  const listed = (files: FilesToLay) =>
-    [...files].map(([path, { sha, executable }]) => [path, sha, executable]);
   return sha256(
     JSON.stringify([
       environment.pins,

@@ -21,9 +21,11 @@ export function fileToLay(
   return { content, sha: sha256(content), executable };
 }
 
-export type FilesToLay = Map<string, FileToLay>;
+export type LaidFile = FileToLay & { origin?: string };
 
-export type Laid = { path: string; to: string };
+export type FilesToLay = Map<string, LaidFile>;
+
+export type Laid = { path: string; to: string; origin?: string };
 
 const ownerExecutes = 0o100;
 
@@ -83,11 +85,14 @@ export class RepoFiles {
 
   async toLay(laid: readonly Laid[]): Promise<FilesToLay> {
     const files: FilesToLay = new Map();
-    for (const { path, to } of laid)
+    for (const { path, to, origin = path } of laid)
       for (const file of this.under(path)) {
         const read = await this.#read(file);
         if (read !== undefined)
-          files.set(posix.join(to, file.slice(path.length)), read);
+          files.set(posix.join(to, file.slice(path.length)), {
+            ...read,
+            origin,
+          });
       }
     return files;
   }

@@ -23,7 +23,10 @@ async function bundleCli(root: string, source: CliSource): Promise<Cli> {
   const files: FilesToLay = new Map();
   for (const path of [entry, ...loadedByPath]) {
     const { text } = await bundle(root, path, "silent");
-    files.set(posix.join(dirname(entry), basename(path)), fileToLay(text));
+    files.set(posix.join(dirname(entry), basename(path)), {
+      ...fileToLay(text),
+      origin: entry,
+    });
   }
   return { script, entry, files };
 }
