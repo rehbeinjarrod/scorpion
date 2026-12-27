@@ -1353,8 +1353,8 @@
         },
         {
           "file": "src/temp/workspaces.ts",
-          "text": "      .filter((entry) => entry.isDirectory())",
-          "replacement": "      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())"
+          "text": "    .filter((entry) => entry.isDirectory())",
+          "replacement": "    .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())"
         },
         {
           "file": "src/evals/environment.ts",

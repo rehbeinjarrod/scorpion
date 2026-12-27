@@ -1416,7 +1416,7 @@
       "mutation": [
         {
           "file": ".claude/skills/clean-up/SKILL.md",
-          "text": "Starting this skill is the operator's approval for these deletions and no others: the merged PR's branch, locally and on the remote, that branch's worktree, and the temp folders the sweep removes. It also approves closing",
+          "text": "Starting this skill is the operator's approval for these deletions and no others: the merged PR's branch, locally and on the remote, that branch's worktree, the temp folders the sweep removes, and the eval folders it finds in the home folder, `~/.scorpion-evals-*`. It also approves closing",
           "replacement": "Starting this skill approves closing"
         },
         {
@@ -2032,8 +2032,8 @@
       "mutation": [
         {
           "file": ".claude/skills/clean-up/SKILL.md",
-          "text": "Run `npm run temp -- sweep`. It prints",
-          "replacement": "It prints"
+          "text": "Run `npm run temp -- sweep`. It also removes",
+          "replacement": "It removes"
         },
         {
           "file": ".claude/skills/clean-up/SKILL.md",
@@ -2073,7 +2073,7 @@
         },
         {
           "file": ".claude/skills/clean-up/SKILL.md",
-          "text": "- **Deleted**: the local branch, the remote branch and the worktree, each by name, and how many temp folders.\n",
+          "text": "- **Deleted**: the local branch, the remote branch and the worktree, each by name, and how many temp folders and how many eval folders.\n",
           "replacement": ""
         },
         {
@@ -2088,18 +2088,18 @@
         },
         {
           "file": ".claude/skills/clean-up/SKILL.md",
-          "text": "- **Couldn't do**: each command that failed or refused, with its output, and each temp folder the sweep couldn't remove.\n",
+          "text": "- **Couldn't do**: each command that failed or refused, with its output, each folder the sweep couldn't remove, with its reason, and the home folder when the sweep couldn't read it.\n",
           "replacement": ""
         },
         {
           "file": ".claude/skills/clean-up/SKILL.md",
-          "text": ", and each temp folder the sweep couldn't remove.",
+          "text": ", each folder the sweep couldn't remove, with its reason, and the home folder when the sweep couldn't read it.",
           "replacement": "."
         },
         {
           "file": ".claude/skills/clean-up/SKILL.md",
-          "text": "and each temp folder the sweep couldn't remove.",
-          "replacement": "and each temp folder the sweep couldn't remove.\n\n## 9. Start the next ticket\n\nPick the next open ticket and build it."
+          "text": "and the home folder when the sweep couldn't read it.",
+          "replacement": "and the home folder when the sweep couldn't read it.\n\n## 9. Start the next ticket\n\nPick the next open ticket and build it."
         }
       ],
       "evalCase": null
@@ -2153,7 +2153,7 @@
       "mutation": [
         {
           "file": "AGENTS.md",
-          "text": "| `npm run temp -- sweep` | Removes the `scorpion-*` folders killed runs left in the system temp folder, and the workspaces `evals scaffold` laid anywhere under it |\n",
+          "text": "| `npm run temp -- sweep` | Removes the `scorpion-*` folders and `evals scaffold` workspaces left in the system temp folder, and the `.scorpion-evals-*` folders left in the home folder |\n",
           "replacement": ""
         }
       ],
