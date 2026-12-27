@@ -52,8 +52,8 @@ function changedOrigins(before: FilesToLay, now: FilesToLay): Origin[] {
       ...originsIfDiffer(sides, contentKey, (file) => file.origin),
       ...originsIfDiffer(
         sides,
-        ({ firstOrigin }) => JSON.stringify(firstOrigin),
-        (file) => file.firstOrigin,
+        ({ positionOrigin }) => JSON.stringify(positionOrigin),
+        (file) => file.positionOrigin,
       ),
     ];
   });

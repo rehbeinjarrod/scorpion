@@ -23,9 +23,7 @@ export function fileToLay(
 
 export type Origin = { path: string; as: "files" | "stub" | "hooks" | "cli" };
 
-// firstOrigin sets the file's place in the hash, even when a later origin
-// lays its content over the first one's.
-export type LaidFile = FileToLay & { origin?: Origin; firstOrigin?: Origin };
+export type LaidFile = FileToLay & { origin?: Origin; positionOrigin?: Origin };
 
 export type FilesToLay = Map<string, LaidFile>;
 
@@ -95,8 +93,8 @@ export class RepoFiles {
         if (read === undefined) continue;
         const target = posix.join(to, file.slice(path.length));
         const origin: Origin = { path, as: "files" };
-        const firstOrigin = files.get(target)?.firstOrigin ?? origin;
-        files.set(target, { ...read, origin, firstOrigin });
+        const positionOrigin = files.get(target)?.positionOrigin ?? origin;
+        files.set(target, { ...read, origin, positionOrigin });
       }
     return files;
   }
