@@ -1180,6 +1180,11 @@
           "file": ".claude/skills/pr/SKILL.md",
           "text": " List them only: running them is the operator's.",
           "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": " Never run an eval case here either: the PR reports what the build said of them.",
+          "replacement": ""
         }
       ],
       "evalCase": null
