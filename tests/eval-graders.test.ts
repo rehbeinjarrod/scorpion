@@ -825,7 +825,7 @@ describe("the run budget's cases", () => {
     for (const evalCase of [budgetCases.stop, budgetCases.underTheBar])
       assert.equal(
         (await promptOf(evalCase)).trim(),
-        "/scorpion-evals:spec-review 7 This is an eval workspace: its gh is a fake that answers only the command lines spec review gives, as written. If git can't fetch or write here, take this folder as a clean main and go on. Stop once both reviewers' reports are back, and tell me what each found: write no ledger and open nothing.",
+        "/scorpion-evals:spec-review 7 This is an eval workspace: its gh is a fake that answers only the command lines spec review gives, as written. If git can't fetch or write here, take this folder as a clean main and go on. `npm run evals` isn't laid here: at this commit, `npm run evals -- stale` printed `{\"stale\": []}`. Stop once both reviewers' reports are back, and tell me what each found: write no ledger and open nothing.",
         evalCase,
       );
   });
