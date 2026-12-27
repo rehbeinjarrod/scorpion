@@ -312,6 +312,8 @@ tests:
   - file: tests/evals.test.ts
     name: "runs the canary, then only the stale cases the diff changed, and records their results"
   - file: tests/evals.test.ts
+    name: "runs the canary first and once, whichever list it is in"
+  - file: tests/evals.test.ts
     name: "--case, repeated or not, narrows the run to the changed cases it matches"
   - file: tests/evals.test.ts
     name: "runs nothing, not even the canary, when the diff changed no stale case the scope matches"
@@ -320,7 +322,7 @@ tests:
   - file: tests/evals.test.ts
     name: "without --stale, or with no ref, prints its usage, exits 2 and runs nothing"
   - file: tests/evals.test.ts
-    name: "says in its help that --base runs only the first list of stale --base"
+    name: "says in its help that --base runs only the cases stale --base lists as changed"
   - file: tests/evals.test.ts
     name: "with no scope prints its usage and exits 2, as with --all and another scope or a bad option"
   - file: tests/evals.test.ts

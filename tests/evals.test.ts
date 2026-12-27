@@ -5133,6 +5133,26 @@ describe("evals run --stale --base", () => {
     );
   });
 
+  test("runs the canary first and once, whichever list it is in", async () => {
+    const editedCanary = `${baseFiles[`${canary}/case.yaml`]}\n# Edited\n`;
+    const staleCanary = { [`${canary}/case.yaml`]: editedCanary };
+    const changed = await makeRunBranch();
+    await write(changed, { ...staleCanary, ...editedAnswer });
+    const other = await makeRunBranch(staleCanary);
+    await write(other, editedAnswer);
+    for (const [root, list] of [
+      [changed, "changed"],
+      [other, "other"],
+    ] as const) {
+      const split = await splitSince(root);
+      assert.ok(split[list].includes(canary), list);
+      const result = await runSince(root);
+      assert.equal(result.exitCode, 0, result.stderr);
+      assert.deepEqual(await casesRun(root), [canary, answer], list);
+      assert.deepEqual(await stale(root), [], list);
+    }
+  });
+
   test("--case, repeated or not, narrows the run to the changed cases it matches", async () => {
     const change = {
       ...editedAnswer,
@@ -5224,7 +5244,7 @@ describe("evals run --stale --base", () => {
     assert.deepEqual(await calls(root), []);
   });
 
-  test("says in its help that --base runs only the first list of stale --base", async () => {
+  test("says in its help that --base runs only the cases stale --base lists as changed", async () => {
     const help = await runEvals({ args: ["--help"], repoRoot: "/nowhere" });
     const text = help.stdout.replace(/\s+/g, " ");
     assert.match(text, /run \(--stale \[--base <ref>\] \[--case <glob>\] \|/);

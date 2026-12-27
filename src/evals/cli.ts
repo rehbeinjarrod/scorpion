@@ -423,9 +423,9 @@ function runOptions(args: readonly string[]): RunOptions | undefined {
   } catch {
     return undefined;
   }
-  const stale = values.stale ?? false;
   const { base } = values;
-  if (base !== undefined && !stale) return undefined;
+  if (base !== undefined && !values.stale) return undefined;
+  const stale = values.stale ? { base } : false;
   const noRecord = values["no-record"] ?? false;
   if (values.runs !== undefined && !/^[1-9]\d*$/.test(values.runs))
     return undefined;
@@ -436,9 +436,9 @@ function runOptions(args: readonly string[]): RunOptions | undefined {
   if (values.all)
     return stale || values.case !== undefined
       ? undefined
-      : { stale, base, globs: [], ...howToRun };
+      : { stale, globs: [], ...howToRun };
   if (!stale && values.case === undefined) return undefined;
-  return { stale, base, globs: values.case ?? [], ...howToRun };
+  return { stale, globs: values.case ?? [], ...howToRun };
 }
 
 const caseFolder = new RegExp(`^${casesFolder}/[^/.][^/]*/[^/.][^/]*$`);

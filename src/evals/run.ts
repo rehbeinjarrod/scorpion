@@ -69,8 +69,7 @@ export const tokenVariable = "CLAUDE_CODE_OAUTH_TOKEN";
 export const tokenFile = ".config/scorpion/evals.env";
 
 export type RunOptions = {
-  stale: boolean;
-  base: string | undefined;
+  stale: false | { base: string | undefined };
   globs: string[];
   noSkillArm: boolean;
   runs: number | undefined;
@@ -496,7 +495,7 @@ export async function runCases(
   root: string,
   options: RunOptions,
   env: NodeJS.ProcessEnv,
-  tempFolder: string,
+  cloneParent: string,
 ): Promise<EvalsOutput> {
   const state = await evalState(root, env);
   if (!state.readable || state.findings.length > 0)
@@ -509,13 +508,13 @@ export async function runCases(
   if (unmatched !== undefined)
     return refuse(`${unmatched} matches no eval case`);
   let staleCases = state.stale;
-  if (options.base !== undefined) {
+  if (options.stale && options.stale.base !== undefined) {
     const compared = await compareWithBase(
       state,
       root,
-      options.base,
+      options.stale.base,
       env,
-      tempFolder,
+      cloneParent,
     );
     if (!compared.ok) return refuse(compared.reason);
     staleCases = compared.split.changed;
