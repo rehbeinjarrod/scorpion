@@ -1454,6 +1454,56 @@ describe("committed docs", () => {
         /It exits 1 only when a case is listed to rerun or the canary failed, whatever the verdicts/,
       );
     });
+
+    test("the evals feature reference says what a case environment holds, how a case gets its CLIs, and that the runner's own code is left out", () => {
+      for (const says of [
+        /Each case has one \*\*case environment\*\*: everything that can change its result, built in one place\./,
+        /- \*\*The pins\*\*: the model, the judge model and the `claude` CLI version/,
+        /- \*\*The workspace\*\*: each CLI the case uses, .*? as a bundle with its packages inside, .*?; a generated `package\.json`, .*?; the case's declared inputs; and the case's own `workspace\/` files\./,
+        /- \*\*The eval plugin\*\*: the case's own folder, its prompt and graders included, its skill's folder in `\.claude\/skills\/`, and the folder of each core and skill it declares, whole\./,
+        /\*\*The CLIs a case gets\*\* are worked out, never declared\. It gets a CLI when its prompt, or any file of a skill it mounts whole, names that CLI's npm command, `npm run wiki` or `npm run specs`\./,
+        /A case that declares `\.claude\/settings\.json` gets the wiki CLI too/,
+        /The runner's own code is left out: .*? After a change to it that matters, start a full run by hand, with `npm run evals -- run --all`\./,
+      ]) {
+        assert.match(text(), says);
+      }
+    });
+
+    test("the evals feature reference names every evals test that the case environment's story ledger names", () => {
+      const evalsTests = "tests/evals.test.ts";
+      const { rows } = storyLedger.parse(
+        JSON.parse(
+          readFileSync(
+            join(
+              repoRoot,
+              "docs/specs/case-environment-an-eval-case-goes-stale-only-when-something-it-uses-changes.ledger.json",
+            ),
+            "utf8",
+          ),
+        ),
+      );
+      const pinning = new Set(
+        rows
+          .flatMap((row) => row.tests)
+          .filter(({ file }) => file === evalsTests)
+          .map(({ name }) => name),
+      );
+      assert.ok(pinning.size > 0, `the ledger names no test in ${evalsTests}`);
+
+      const read = readFrontMatter(readFileSync(join(repoRoot, path), "utf8"));
+      assert.ok(read.ok, path);
+      const listed = new Set(
+        feature
+          .parse(read.data)
+          .tests.filter(({ file }) => file === evalsTests)
+          .map(({ name }) => name),
+      );
+
+      assert.deepEqual(
+        [...pinning].filter((name) => !listed.has(name)),
+        [],
+      );
+    });
   });
 
   test("the Eval layer ledger's story 10 row names #505 story 3 as its successor", () => {
