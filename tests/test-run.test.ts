@@ -9,6 +9,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { runTestRun } from "../src/test-run/cli.ts";
 import { nestedTestRunEnv } from "./helpers/git.ts";
+import { assertEnds } from "./helpers/processes.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const script = fileURLToPath(new URL("../scripts/test.ts", import.meta.url));
@@ -95,19 +96,6 @@ function assertInCoverageFolder({ temp }: Project, coverage: string): void {
   const folder = dirname(coverage);
   assert.equal(dirname(folder), temp);
   assert.match(basename(folder), /^scorpion-coverage-/);
-}
-
-async function assertEnds(pid: number): Promise<void> {
-  const deadline = Date.now() + 5_000;
-  while (Date.now() < deadline) {
-    try {
-      process.kill(pid, 0);
-    } catch {
-      return;
-    }
-    await sleep(20);
-  }
-  assert.fail(`process ${pid} is still running`);
 }
 
 const passes = "";

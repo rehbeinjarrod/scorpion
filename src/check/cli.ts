@@ -47,6 +47,8 @@ export const checkSteps: readonly Step[] = [
   },
 ];
 
+const stopSignals = ["SIGHUP", "SIGINT", "SIGTERM"] as const;
+
 const settingsStopLimitMs = 300_000;
 const defaultStopLimitMs = settingsStopLimitMs - 15_000;
 
@@ -74,7 +76,8 @@ blocks when node_modules is missing, or runs the same steps, records the result
 as check does, and blocks when any failed. The repo's settings give it
 ${settingsStopLimitMs / 1000} seconds. It stops its own run after ${defaultStopLimitMs / 1000} seconds, ends the steps it
 started, records no pass, and blocks naming the steps that hadn't finished.
-Always exits 0.
+Always exits 0, unless SIGHUP, SIGINT or SIGTERM stops it, when it ends its
+step first.
 
 check hook push: the repo's Claude Code PreToolUse hook on Bash. Reads the
 hook's JSON on stdin and refuses a git push that skips the pre-push hook, with
@@ -324,9 +327,17 @@ function runStep(
       child.stdout.destroy();
       child.stderr.destroy();
     };
-    timeLimit?.addEventListener("abort", stop);
+    const stopWithHook = (signal: NodeJS.Signals) => {
+      stop();
+      process.kill(process.pid, signal);
+    };
+    if (timeLimit !== undefined) {
+      timeLimit.addEventListener("abort", stop);
+      for (const signal of stopSignals) process.once(signal, stopWithHook);
+    }
     const end = (result: Omit<StepResult, "name">) => {
       timeLimit?.removeEventListener("abort", stop);
+      for (const signal of stopSignals) process.off(signal, stopWithHook);
       resolve(timeLimit?.aborted ? unfinished : result);
     };
     child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));

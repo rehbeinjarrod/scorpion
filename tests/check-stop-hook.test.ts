@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, readdirSync } from "node:fs";
 import {
   chmod,
@@ -15,6 +16,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { runCheck, type Step } from "../src/check/cli.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
+import { assertEnds, isRunning } from "./helpers/processes.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -78,12 +80,17 @@ function tracedStep(cwd: string): { traced: Step; ran: () => boolean } {
   return { traced, ran: () => existsSync(marker) };
 }
 
-async function runCli(args: string[], stopHookActive: boolean) {
+async function checkoutWithCli(): Promise<string> {
   const cwd = await pushedCheckout();
   for (const path of checkFiles) {
     await mkdir(join(cwd, path, ".."), { recursive: true });
     await copyFile(join(repoRoot, path), join(cwd, path));
   }
+  return cwd;
+}
+
+async function runCli(args: string[], stopHookActive: boolean) {
+  const cwd = await checkoutWithCli();
   const result = spawnSync(process.execPath, ["scripts/check.ts", ...args], {
     cwd,
     env: cleanEnv(),
@@ -444,8 +451,8 @@ describe("check hook stop on a commit check has passed on", () => {
   });
 });
 
-describe("check hook stop at its time limit", () => {
-  const limitMs = 2_000;
+describe("check hook stop at its time limit", { concurrency: true }, () => {
+  const limitMs = 5_000;
 
   function slowStep(cwd: string, name: string, script: string) {
     const pidFile = join(cwd, "..", `${name}.pid`);
@@ -456,23 +463,6 @@ describe("check hook stop at its time limit", () => {
     };
     const pid = async () => Number(await readFile(pidFile, "utf8"));
     return { slow, pid };
-  }
-
-  function isRunning(pid: number): boolean {
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  async function assertEnds(pid: number): Promise<void> {
-    const deadline = Date.now() + 5_000;
-    while (isRunning(pid)) {
-      assert.ok(Date.now() < deadline, `process ${pid} is still running`);
-      await sleep(20);
-    }
   }
 
   async function stopAtLimit(cwd: string, steps: readonly Step[]) {
@@ -501,7 +491,7 @@ describe("check hook stop at its time limit", () => {
     assert.equal(ran(), false, "a step started after the limit");
     assert.equal(
       reason,
-      "npm run check timed out after 2 seconds, before these steps finished: test, traced. Run `npm run check` yourself and fix what fails, then finish your turn again.",
+      "npm run check timed out after 5 seconds, before these steps finished: test, traced. Run `npm run check` yourself and fix what fails, then finish your turn again.",
     );
   });
 
@@ -514,7 +504,7 @@ describe("check hook stop at its time limit", () => {
     );
     assert.match(
       reason,
-      /timed out after 2 seconds, before these steps finished: test\. .*\n\nnpm run check failed: typecheck\. [^\n]*\n\n== typecheck ==\n…\n(noise line\n)+the last line$/,
+      /timed out after 5 seconds, before these steps finished: test\. .*\n\nnpm run check failed: typecheck\. [^\n]*\n\n== typecheck ==\n…\n(noise line\n)+the last line$/,
     );
     const bytes = Buffer.byteLength(reason);
     assert.ok(bytes <= 4000, `${bytes} bytes`);
@@ -564,6 +554,31 @@ describe("check hook stop at its time limit", () => {
     );
     silent(await stopAtLimit(cwd, green));
   });
+
+  for (const signal of ["SIGHUP", "SIGINT", "SIGTERM"] as const)
+    test(`stopped by ${signal} before the limit, ends its step and itself`, async () => {
+      const cwd = await checkoutWithCli();
+      const pidFile = join(cwd, "..", "typecheck.pid");
+      const typecheck =
+        "echo $$ > ../typecheck.part && mv ../typecheck.part ../typecheck.pid && exec sleep 60";
+      await writeFile(
+        join(cwd, "package.json"),
+        JSON.stringify({ scripts: { typecheck } }),
+      );
+      const hook = spawn(
+        process.execPath,
+        ["scripts/check.ts", "hook", "stop"],
+        { cwd, env: cleanEnv(), stdio: "ignore" },
+      );
+      const ended = once(hook, "exit");
+      while (!existsSync(pidFile)) {
+        assert.equal(hook.exitCode, null, "the hook ended before its step ran");
+        await sleep(20);
+      }
+      hook.kill(signal);
+      assert.deepEqual(await ended, [null, signal]);
+      await assertEnds(Number(await readFile(pidFile, "utf8")));
+    });
 
   test("check itself has no limit", async () => {
     const cwd = await aheadCheckout();
@@ -625,6 +640,10 @@ describe("check hook stop's wiring", () => {
       steps: [],
     });
     const usage = stdout.replace(/\s+/g, " ");
+    assert.match(
+      usage,
+      new RegExp(`settings give it ${settings?.timeout} seconds\\.`),
+    );
     const limit = /stops its own run after (\d+) seconds/.exec(usage)?.[1];
     const spare = (settings?.timeout ?? 0) - Number(limit);
     assert.ok(spare >= 5 && spare <= 30, `${spare} seconds to spare`);
