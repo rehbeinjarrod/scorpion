@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { mkdir, open, readdir, readFile, writeFile } from "node:fs/promises";
@@ -112,6 +112,11 @@ async function assertEnds(pid: number): Promise<void> {
 
 const passes = "";
 const fails = 'test("fails", () => assert.fail("on purpose"));\n';
+const killsItsRunner = `test("kills its runner", () => {
+  process.kill(process.ppid, "SIGKILL");
+  process.kill(process.pid, "SIGKILL");
+});
+`;
 const hangs =
   'test("hangs", () => new Promise((end) => setTimeout(end, 60_000)));\n';
 
@@ -140,8 +145,29 @@ describe("the test run", () => {
     assert.equal(result.stdout, "");
     assert.equal(result.stderr, "");
     const unknown = await run(project, ["--no-such-flag"]);
-    assert.notEqual(unknown.exitCode, 0);
+    assert.equal(unknown.exitCode, 9);
     assert.match(unknown.printedErrors, /bad option: --no-such-flag/);
+  });
+
+  test("the script behind npm test passes both of the tests' outputs through", async () => {
+    const project = await makeProject(fails);
+    const runScript = (...args: string[]) =>
+      spawnSync(process.execPath, [script, ...args], {
+        cwd: project.root,
+        env: project.env,
+        encoding: "utf8",
+      });
+    const failing = runScript(testFiles);
+    assert.equal(failing.status, 1);
+    assert.match(failing.stdout, /on purpose/);
+    assert.match(runScript("--no-such-flag").stderr, /bad option/);
+  });
+
+  test("exits 1 when Node's test runner is killed", async () => {
+    const project = await makeProject(killsItsRunner);
+    const result = await run(project);
+    assert.equal(result.exitCode, 1, result.printed);
+    assert.deepEqual(result.left, []);
   });
 
   test("gives two runs at once a folder each", async () => {

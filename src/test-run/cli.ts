@@ -10,8 +10,8 @@ export type TestRunInput = {
   args: readonly string[];
   cwd: string;
   tempFolder?: string;
-  childEnv?: NodeJS.ProcessEnv;
-  output?: { stdout: number; stderr: number };
+  childEnv: NodeJS.ProcessEnv;
+  output: { stdout: number; stderr: number };
 };
 
 export type TestRunOutput = {
@@ -43,26 +43,24 @@ export async function runTestRun(input: TestRunInput): Promise<TestRunOutput> {
     return { exitCode: 0, stdout: usage, stderr: "" };
   if (input.args.length === 0)
     return { exitCode: 2, stdout: "", stderr: usage };
-  const { stdout, stderr } = input.output ?? { stdout: 1, stderr: 2 };
   const stopped = new AbortController();
   const stop = () => stopped.abort();
   for (const signal of stopSignals) process.on(signal, stop);
-  let folder: string | undefined;
+  const folder = mkdtempSync(
+    join(input.tempFolder ?? tmpdir(), `${sweptFolderPrefix}coverage-`),
+  );
   try {
-    folder = mkdtempSync(
-      join(input.tempFolder ?? tmpdir(), `${sweptFolderPrefix}coverage-`),
-    );
     const child = spawn(process.execPath, ["--test", ...input.args], {
       cwd: input.cwd,
       env: {
-        ...(input.childEnv ?? process.env),
+        ...input.childEnv,
         // Node writes coverage to a folder it makes in the temp folder, and
         // only copies it to NODE_V8_COVERAGE once the tests end.
         TMPDIR: folder,
         // Left out rather than unset, Node would copy its own value to the child.
         NODE_V8_COVERAGE: undefined,
       },
-      stdio: [0, stdout, stderr],
+      stdio: [0, input.output.stdout, input.output.stderr],
     });
     // Node's runner ends its test processes on SIGTERM, but not on SIGHUP.
     stopped.signal.addEventListener("abort", () => child.kill("SIGTERM"));
@@ -70,8 +68,7 @@ export async function runTestRun(input: TestRunInput): Promise<TestRunOutput> {
     const exitCode = stopped.signal.aborted ? 1 : (code ?? 1);
     return { exitCode, stdout: "", stderr: "" };
   } finally {
-    if (folder !== undefined)
-      await removeTempFolder(folder, process.getuid?.());
+    await removeTempFolder(folder, process.getuid?.());
     for (const signal of stopSignals) process.off(signal, stop);
   }
 }

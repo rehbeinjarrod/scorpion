@@ -128,7 +128,13 @@ const commands: Command[] = [
   {
     name: "test-run",
     run: (args, { root, temp }) =>
-      runTestRun({ args, cwd: root, tempFolder: temp }),
+      runTestRun({
+        args,
+        cwd: root,
+        tempFolder: temp,
+        childEnv: noGit,
+        output: { stdout: 1, stderr: 2 },
+      }),
     helpArgs: [["--help"], ["tests/**/*.test.ts", "--help"]],
     unknownArgs: [[]],
   },
