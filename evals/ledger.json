@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0721856,
-      "date": "2026-12-26",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52020657286"
+      "costUsd": 0.0472103,
+      "date": "2026-12-27",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52045666716"
     },
     "evals/cases/classify-stories/artifact-is-a-test": {
       "hash": "37d9e9037f24cb86c5e21ddcac12b01397973325841c0da86abfbaee5d2adc14",
@@ -291,17 +291,17 @@
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52020657286"
     },
     "evals/cases/spec-review/raises-a-baseline-finding": {
-      "hash": "6f969ce8b686ef44e310447e9d9065fdf9fc922e09b2c5972f6f7d7c81a8fe9a",
+      "hash": "95bdef61923ec2c66afa0598b38693cd9469a314be6b81b16c518d488c4586d4",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 3,
+      "runs": 5,
       "passes": 3,
-      "verdict": "pass",
-      "score": 1,
-      "costUsd": 0.3365832,
-      "date": "2026-12-26",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52020657286"
+      "verdict": "fail",
+      "score": 0.85,
+      "costUsd": 0.574779,
+      "date": "2026-12-27",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52045666716"
     },
     "evals/cases/spec-review/reviews-a-second-findings-run-without-asking": {
       "hash": "5f75e856b684188f1e810e181f3209c0090ce6058b038cee5b175b6387944971",
