@@ -3477,6 +3477,7 @@ async function run(
   root: string,
   args: string[],
   extraEnv: NodeJS.ProcessEnv = {},
+  tempFolder?: string,
 ) {
   const globalBin = await makeTempFolder("evals-global-bin");
   await writeFile(join(globalBin, "claude"), globalClaude);
@@ -3495,6 +3496,7 @@ async function run(
       }),
       ...extraEnv,
     },
+    ...(tempFolder === undefined ? {} : { tempFolder }),
   });
   return result;
 }
@@ -5068,6 +5070,194 @@ async function makePassKRunRepo(
 const passKScope = ["--case", "classify-stories/*"];
 
 const mixedRuns = [failedRun, [], failedRun, [], []];
+
+async function makeRunBranch(
+  files: Record<string, string | null> = {},
+): Promise<string> {
+  return withFakeClaude(
+    await makeBranch(files),
+    Object.fromEntries(allCases.map((path) => [path, {}])),
+  );
+}
+
+async function runSince(root: string, args: string[] = [], ref = "main") {
+  const tempFolder = await makeTempFolder("evals-run-base");
+  const result = await run(
+    root,
+    ["--stale", "--base", ref, ...args],
+    {},
+    tempFolder,
+  );
+  assert.deepEqual(await readdir(tempFolder), [], "a folder was left");
+  return result;
+}
+
+async function casesRun(root: string): Promise<string[]> {
+  return (await calls(root)).map(
+    (call) =>
+      `evals/cases/${ranTarget(call).split("/").slice(-3, -1).join("/")}`,
+  );
+}
+
+const editedGuards = {
+  [`${guards}/prompt.md`]: "Edit the wiki another way.\n",
+};
+
+describe("evals run --stale --base", () => {
+  test("runs the canary, then only the stale cases the diff changed, and records their results", async () => {
+    const root = await makeRunBranch(editedAnswer);
+    await write(root, { "evals/fixtures/wiki/index.md": "# New index\n" });
+    const captureHash = await hashOf(root, capture);
+    const before = await ledgerCases(root);
+    const result = await runSince(root);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(await casesRun(root), [canary, capture]);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      recorded: [
+        { case: canary, score: 1 },
+        { case: capture, score: 1 },
+      ],
+      regressed: [],
+      rerun: [],
+    });
+    const after = await ledgerCases(root);
+    assert.deepEqual(after[capture], {
+      ...entry(captureHash),
+      costUsd: 0.5,
+      date: localDate(),
+    });
+    assert.deepEqual(after[answer], before[answer]);
+    assert.deepEqual(
+      (await stale(root)).map((c) => c.case),
+      [answer],
+    );
+  });
+
+  test("runs the canary first and once, whichever list it is in", async () => {
+    const editedCanary = `${baseFiles[`${canary}/case.yaml`]}\n# Edited\n`;
+    const staleCanary = { [`${canary}/case.yaml`]: editedCanary };
+    const changed = await makeRunBranch();
+    await write(changed, { ...staleCanary, ...editedAnswer });
+    const other = await makeRunBranch(staleCanary);
+    await write(other, editedAnswer);
+    for (const [root, list] of [
+      [changed, "changed"],
+      [other, "other"],
+    ] as const) {
+      const split = await splitSince(root);
+      assert.ok(split[list].includes(canary), list);
+      const result = await runSince(root);
+      assert.equal(result.exitCode, 0, result.stderr);
+      assert.deepEqual(await casesRun(root), [canary, answer], list);
+      assert.deepEqual(await stale(root), [], list);
+    }
+  });
+
+  test("--case, repeated or not, narrows the run to the changed cases it matches", async () => {
+    const change = {
+      ...editedAnswer,
+      ...editedGuards,
+      "evals/fixtures/wiki/index.md": "# New index\n",
+    };
+    const root = await makeRunBranch();
+    await write(root, change);
+    const one = await runSince(root, ["--case", "wiki-query/*"]);
+    assert.equal(one.exitCode, 0, one.stderr);
+    assert.deepEqual(await casesRun(root), [canary, answer]);
+
+    const repeated = await makeRunBranch();
+    await write(repeated, change);
+    const two = await runSince(repeated, [
+      "--case",
+      "wiki-query/*",
+      "--case",
+      "wiki-capture/*",
+    ]);
+    assert.equal(two.exitCode, 0, two.stderr);
+    assert.deepEqual(await casesRun(repeated), [canary, capture, answer]);
+  });
+
+  test("runs nothing, not even the canary, when the diff changed no stale case the scope matches", async () => {
+    const root = await makeRunBranch(editedAnswer);
+    const before = await readFile(join(root, "evals/ledger.json"), "utf8");
+    const nothingChanged = await runSince(root);
+    await write(root, { "evals/fixtures/wiki/index.md": "# New index\n" });
+    const narrowedAway = await runSince(root, ["--case", "wiki-query/*"]);
+    for (const result of [nothingChanged, narrowedAway]) {
+      assert.equal(result.exitCode, 0, result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout), {
+        recorded: [],
+        regressed: [],
+        rerun: [],
+      });
+    }
+    assert.deepEqual(await calls(root), []);
+    assert.equal(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+      before,
+    );
+  });
+
+  test("exits 2 and says why, running nothing, when the comparison can't be made", async () => {
+    const root = await makeRunBranch();
+    await write(root, editedAnswer);
+    const badRef = await runSince(root, [], "origin/nope");
+    assert.equal(badRef.exitCode, 2);
+    assert.equal(badRef.stdout, "");
+    assert.match(
+      badRef.stderr,
+      /^Can't compare with origin\/nope: found no merge base/,
+    );
+    assert.deepEqual(await calls(root), []);
+
+    const unreadable = await makeRunBranch({ "evals/ledger.json": null });
+    await write(unreadable, {
+      "evals/ledger.json": ledger(
+        Object.fromEntries(allCases.map((path) => [path, null])),
+      ),
+    });
+    const badBase = await runSince(unreadable);
+    assert.equal(badBase.exitCode, 2);
+    assert.equal(badBase.stdout, "");
+    assert.match(
+      badBase.stderr,
+      /at the merge base .* can't be built:\nevals\/ledger\.json: is missing/,
+    );
+    assert.deepEqual(await calls(unreadable), []);
+  });
+
+  test("without --stale, or with no ref, prints its usage, exits 2 and runs nothing", async () => {
+    const root = await makeRunBranch();
+    await write(root, editedAnswer);
+    for (const args of [
+      ["--base", "main"],
+      ["--base", "main", "--case", "wiki-query/*"],
+      ["--base", "main", "--all"],
+      ["--base", "main", "--all", "--stale"],
+      ["--stale", "--base"],
+    ]) {
+      const result = await run(root, args);
+      assert.equal(result.exitCode, 2, args.join(" "));
+      assert.equal(result.stdout, "", args.join(" "));
+      assert.match(result.stderr, /^Usage: evals/, args.join(" "));
+    }
+    assert.deepEqual(await calls(root), []);
+  });
+
+  test("says in its help that --base runs only the cases stale --base lists as changed", async () => {
+    const help = await runEvals({ args: ["--help"], repoRoot: "/nowhere" });
+    const text = help.stdout.replace(/\s+/g, " ");
+    assert.match(text, /run \(--stale \[--base <ref>\] \[--case <glob>\] \|/);
+    assert.match(
+      text,
+      /With --stale, --base <ref> runs only the cases stale --base <ref> lists as changed, and none it lists as other\./,
+    );
+    assert.match(
+      text,
+      /Exits 2, saying why, when [^.]*the comparison with --base's <ref> can't be made/,
+    );
+  });
+});
 
 describe("evals run on a pass-k case", () => {
   test("scores its story agreement from the entries each of its 5 runs left in its workspace, in one call with --runs 5 and no extra runs, and records the agreement and a verdict of pass at 0.9 or more", async () => {
