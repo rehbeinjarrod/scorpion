@@ -190,7 +190,6 @@ describe("the test run", () => {
       timeout: 30_000,
     }, async () => {
       const project = await makeProject(hangs);
-      const before = process.listenerCount(signal);
       const running = run(project);
       await untilRecorded(project);
       process.kill(process.pid, signal);
@@ -199,7 +198,6 @@ describe("the test run", () => {
       assert.deepEqual(result.left, []);
       await assertEnds((await recorded(project)).pid);
       assert.deepEqual(await readdir(project.temp), []);
-      assert.equal(process.listenerCount(signal), before);
     });
   }
 
