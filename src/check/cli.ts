@@ -15,6 +15,7 @@ export type CheckInput = {
   repoRoot: string;
   steps: readonly Step[];
   stdin?: string;
+  stopLimitMs?: number;
 };
 
 export type CheckOutput = {
@@ -46,6 +47,9 @@ export const checkSteps: readonly Step[] = [
   },
 ];
 
+const settingsStopLimitMs = 300_000;
+const defaultStopLimitMs = settingsStopLimitMs - 15_000;
+
 const usage = `Usage: check
        check hook stop
        check hook push
@@ -67,7 +71,10 @@ check hook stop: the repo's Claude Code Stop hook. Silent when the tree is
 clean and not ahead of its upstream, or of origin/main with no upstream, and
 when it is clean and at the commit check last recorded as passing. Otherwise
 blocks when node_modules is missing, or runs the same steps, records the result
-as check does, and blocks when any failed. Always exits 0.
+as check does, and blocks when any failed. The repo's settings give it
+${settingsStopLimitMs / 1000} seconds. It stops its own run after ${defaultStopLimitMs / 1000} seconds, ends the steps it
+started, records no pass, and blocks naming the steps that hadn't finished.
+Always exits 0.
 
 check hook push: the repo's Claude Code PreToolUse hook on Bash. Reads the
 hook's JSON on stdin and refuses a git push that skips the pre-push hook, with
@@ -105,17 +112,23 @@ export async function runCheck(input: CheckInput): Promise<CheckOutput> {
   return { exitCode: 2, stdout: "", stderr: usage };
 }
 
-type StepResult = { name: string; passed: boolean; output: string };
+type StepResult = {
+  name: string;
+  passed: boolean;
+  finished: boolean;
+  output: string;
+};
 
 async function runSteps(
   steps: readonly Step[],
   cwd: string,
+  timeLimit?: AbortSignal,
 ): Promise<StepResult[]> {
   const commit = cleanCommit(cwd);
   if (commit !== undefined) clearRecordOf(cwd, commit);
   const results: StepResult[] = [];
   for (const step of steps)
-    results.push({ name: step.name, ...(await runStep(step, cwd)) });
+    results.push({ name: step.name, ...(await runStep(step, cwd, timeLimit)) });
   if (
     commit !== undefined &&
     results.every(({ passed }) => passed) &&
@@ -156,9 +169,16 @@ async function hookStop(input: CheckInput): Promise<CheckOutput> {
     return blockWith(
       "node_modules is missing, so npm run check can't run. Run `npm ci`, then finish your turn again.",
     );
-  const failed = (await runSteps(input.steps, input.repoRoot)).filter(
-    (r) => !r.passed,
+  const limitMs = input.stopLimitMs ?? defaultStopLimitMs;
+  const results = await runSteps(
+    input.steps,
+    input.repoRoot,
+    AbortSignal.timeout(limitMs),
   );
+  const unfinished = results.filter((r) => !r.finished);
+  const failed = results.filter((r) => r.finished && !r.passed);
+  if (unfinished.length > 0)
+    return blockWith(timedOutReason(limitMs, unfinished, failed));
   if (failed.length === 0) return silent;
   return blockWith(redReason(failed));
 }
@@ -249,8 +269,17 @@ function git(cwd: string, args: string[]): string | undefined {
   return result.status === 0 ? result.stdout.trim() : undefined;
 }
 
-function redReason(failed: readonly StepResult[]): string {
-  const head = `npm run check failed: ${failed.map((r) => r.name).join(", ")}. Fix them before ending your turn. The tail of each failed step's output:\n`;
+function timedOutReason(
+  limitMs: number,
+  unfinished: readonly StepResult[],
+  failed: readonly StepResult[],
+): string {
+  const timedOut = `npm run check timed out after ${limitMs / 1000} seconds, before these steps finished: ${unfinished.map((r) => r.name).join(", ")}. Run \`npm run check\` yourself and fix what fails, then finish your turn again.`;
+  return failed.length === 0 ? timedOut : redReason(failed, `${timedOut}\n\n`);
+}
+
+function redReason(failed: readonly StepResult[], opening = ""): string {
+  const head = `${opening}npm run check failed: ${failed.map((r) => r.name).join(", ")}. Fix them before ending your turn. The tail of each failed step's output:\n`;
   const sections = failed.map((r) => `\n== ${r.name} ==\n`);
   const room =
     reasonMaxBytes -
@@ -279,21 +308,48 @@ function tail(text: string, max: number): string {
 function runStep(
   step: Step,
   cwd: string,
-): Promise<{ passed: boolean; output: string }> {
+  timeLimit?: AbortSignal,
+): Promise<Omit<StepResult, "name">> {
+  const unfinished = { passed: false, finished: false, output: "" };
+  if (timeLimit?.aborted) return Promise.resolve(unfinished);
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     const child = spawn(step.command, step.args, {
       cwd,
       stdio: ["ignore", "pipe", "pipe"],
+      detached: timeLimit !== undefined,
     });
+    const stop = () => {
+      killGroup(child.pid);
+      child.stdout.destroy();
+      child.stderr.destroy();
+    };
+    timeLimit?.addEventListener("abort", stop);
+    const end = (result: Omit<StepResult, "name">) => {
+      timeLimit?.removeEventListener("abort", stop);
+      resolve(timeLimit?.aborted ? unfinished : result);
+    };
     child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
     child.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
     const output = () => Buffer.concat(chunks).toString("utf8");
     child.on("error", (error) =>
-      resolve({ passed: false, output: `${output()}${error.message}\n` }),
+      end({
+        passed: false,
+        finished: true,
+        output: `${output()}${error.message}\n`,
+      }),
     );
     child.on("close", (code) =>
-      resolve({ passed: code === 0, output: output() }),
+      end({ passed: code === 0, finished: true, output: output() }),
     );
   });
+}
+
+function killGroup(leader: number | undefined): void {
+  if (leader === undefined) return;
+  try {
+    process.kill(-leader, "SIGKILL");
+  } catch {
+    return;
+  }
 }
