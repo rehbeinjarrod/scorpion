@@ -1082,7 +1082,10 @@ describe("evals stale --base", () => {
     await rm(join(root, linked));
     const result = await staleSince(root, "HEAD");
     assert.equal(result.exitCode, 2);
-    assert.match(result.stderr, /EISDIR/);
+    assert.match(
+      result.stderr,
+      /at the merge base .* can't be built:\n.*EISDIR/,
+    );
   });
 
   test("exits 2 and says why when the checkout's own environments can't be built", async () => {

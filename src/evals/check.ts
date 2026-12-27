@@ -59,7 +59,7 @@ type Loaded<Ledger> =
   | { ok: true; ledger: Ledger; cases: EvalCase[]; sources: Sources }
   | { ok: false; findings: Finding[] };
 
-export async function load<Ledger extends PinnedModels>(
+export async function loadCasesAndSources<Ledger extends PinnedModels>(
   root: string,
   env: NodeJS.ProcessEnv,
   ledgerSchema: z.ZodType<Ledger>,
@@ -429,7 +429,7 @@ export async function evalState(
   root: string,
   env: NodeJS.ProcessEnv,
 ): Promise<EvalState> {
-  const loaded = await load(root, env, evalLedger);
+  const loaded = await loadCasesAndSources(root, env, evalLedger);
   if (!loaded.ok) return { readable: false, findings: loaded.findings };
   const { ledger, cases, sources } = loaded;
   const { files } = sources;

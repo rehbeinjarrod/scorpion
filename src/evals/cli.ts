@@ -350,7 +350,7 @@ export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
       return { exitCode: 2, stdout: "", stderr: usage };
     if (options.base === undefined) return stale(input.repoRoot, env);
     const tempFolder = input.tempFolder ?? tmpdir();
-    return staleSince(options.base, input.repoRoot, env, tempFolder);
+    return staleSince(input.repoRoot, options.base, env, tempFolder);
   }
   if (command !== "scaffold" && rest.length > 0)
     return { exitCode: 2, stdout: "", stderr: usage };
@@ -480,8 +480,8 @@ async function stale(
 }
 
 async function staleSince(
-  base: string,
   repoRoot: string,
+  base: string,
   env: NodeJS.ProcessEnv,
   tempFolder: string,
 ): Promise<EvalsOutput> {

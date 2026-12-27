@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { mergeBaseOf } from "../git/changes.ts";
 import { type ThrowawayClone, withClone } from "../git/clone.ts";
 import { runGit } from "../git/run.ts";
-import { load, type StaleCase } from "./check.ts";
+import { loadCasesAndSources, type StaleCase } from "./check.ts";
 import { buildCases } from "./environment.ts";
 import { reasonOf } from "./files.ts";
 import { findingLines } from "./output.ts";
@@ -19,9 +19,16 @@ export async function splitStale(
   tempFolder: string,
 ): Promise<SplitStale> {
   const mergeBase = await findMergeBase(root, base, env);
-  const hashes = await withClone(root, env, tempFolder, async (clone) =>
-    caseHashesIn(await checkOut(mergeBase, clone), mergeBase, clone.env),
-  );
+  const hashes = await withClone(root, env, tempFolder, async (clone) => {
+    const folder = await checkOut(mergeBase, clone);
+    try {
+      return await caseHashesIn(folder, clone.env);
+    } catch (error) {
+      throw new Error(
+        `the case environments at the merge base ${mergeBase} can't be built:\n${reasonOf(error)}`,
+      );
+    }
+  });
   const split: SplitStale = { changed: [], other: [] };
   for (const listed of stale) {
     const unchanged = hashes.get(listed.case) === listed.hash;
@@ -65,13 +72,10 @@ async function checkOut(
 
 async function caseHashesIn(
   root: string,
-  mergeBase: string,
   env: NodeJS.ProcessEnv,
 ): Promise<Map<string, string>> {
-  const cannotBuild = `the case environments at the merge base ${mergeBase} can't be built`;
-  const loaded = await load(root, env, pinnedModels);
-  if (!loaded.ok)
-    throw new Error(`${cannotBuild}:\n${findingLines(loaded.findings)}`);
+  const loaded = await loadCasesAndSources(root, env, pinnedModels);
+  if (!loaded.ok) throw new Error(findingLines(loaded.findings));
   const built = await buildCases(loaded.cases, loaded.sources);
   return new Map(built.map(({ evalCase, hash }) => [evalCase.folder, hash]));
 }
