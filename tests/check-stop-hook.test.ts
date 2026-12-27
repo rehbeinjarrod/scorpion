@@ -348,12 +348,15 @@ describe("check hook stop on a commit check has passed on", () => {
   });
 
   test("a check that passes on a dirty tree records nothing", async () => {
-    const cwd = await aheadCheckout();
-    await writeFile(join(cwd, "new.txt"), "new\n");
-    assert.equal((await check(cwd, green)).exitCode, 0);
-    silent(await stop(cwd, green));
-    await rm(join(cwd, "new.txt"));
-    block(await stop(cwd, red));
+    for (const file of ["new.txt", "# branch.oid abc"]) {
+      const cwd = await aheadCheckout();
+      await writeFile(join(cwd, file), "new\n");
+      assert.equal((await check(cwd, green)).exitCode, 0);
+      silent(await stop(cwd, green));
+      block(await stop(cwd, red));
+      await rm(join(cwd, file));
+      block(await stop(cwd, red));
+    }
   });
 
   test("a check that passes beside an untracked file git is set to hide records nothing", async () => {
