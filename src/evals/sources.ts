@@ -38,16 +38,26 @@ export type Sources = {
   files: RepoFiles;
 };
 
-export type ReadSources =
-  | { ok: true; ledger: EvalLedger; sources: Sources }
+export const pinnedModels = z.object({
+  model: evalLedger.shape.model,
+  judgeModel: evalLedger.shape.judgeModel,
+});
+
+export type PinnedModels = z.infer<typeof pinnedModels>;
+
+export type ReadSources<Ledger> =
+  | { ok: true; ledger: Ledger; sources: Sources }
   | { ok: false; findings: Finding[] };
 
 type Read<T> = { ok: true; value: T } | { ok: false; finding: Finding };
 
-async function readLedger(root: string): Promise<Read<EvalLedger>> {
+async function readLedger<Ledger>(
+  root: string,
+  schema: z.ZodType<Ledger>,
+): Promise<Read<Ledger>> {
   const read = await readJson(root, ledgerPath);
   if (!read.ok) return read;
-  const parsed = evalLedger.safeParse(read.data);
+  const parsed = schema.safeParse(read.data);
   return parsed.success
     ? { ok: true, value: parsed.data }
     : {
@@ -72,12 +82,13 @@ async function listFiles(
   }
 }
 
-export async function readSources(
+export async function readSources<Ledger extends PinnedModels>(
   root: string,
   env: NodeJS.ProcessEnv,
-): Promise<ReadSources> {
+  ledgerSchema: z.ZodType<Ledger>,
+): Promise<ReadSources<Ledger>> {
   const findings: Finding[] = [];
-  const ledger = await readLedger(root);
+  const ledger = await readLedger(root, ledgerSchema);
   if (!ledger.ok) findings.push(ledger.finding);
   const packageJson = await readJson(root, "package.json");
   const cliVersion = packageJson.ok ? pinnedCli(packageJson.data) : undefined;

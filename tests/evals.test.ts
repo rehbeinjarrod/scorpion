@@ -856,6 +856,270 @@ describe("evals stale", () => {
   });
 });
 
+function commitAll(root: string, message: string) {
+  git(root, "add", "--all");
+  git(root, "commit", "--quiet", "--allow-empty", "-m", message);
+}
+
+async function makeBranch(
+  files: Record<string, string | null> = {},
+): Promise<string> {
+  const root = await makeRecordedRepo();
+  git(root, "symbolic-ref", "HEAD", "refs/heads/main");
+  git(root, "config", "user.name", "Test");
+  git(root, "config", "user.email", "test@example.com");
+  git(root, "config", "commit.gpgsign", "false");
+  for (const [path, text] of Object.entries(files)) {
+    if (text === null) await rm(join(root, path), { recursive: true });
+    else await write(root, { [path]: text });
+  }
+  commitAll(root, "base");
+  git(root, "switch", "--quiet", "-c", "work");
+  return root;
+}
+
+async function staleSince(root: string, ref = "main") {
+  const tempFolder = await makeTempFolder("evals-base");
+  const before = await readTree(root);
+  const result = await runEvals({
+    args: ["stale", "--base", ref],
+    repoRoot: root,
+    childEnv: env,
+    tempFolder,
+  });
+  assert.deepEqual(await readTree(root), before, "the checkout changed");
+  assert.deepEqual(await readdir(tempFolder), [], "a folder was left");
+  return result;
+}
+
+async function splitSince(root: string, ref?: string) {
+  const result = await staleSince(root, ref);
+  assert.equal(result.exitCode, 0, result.stderr);
+  assert.equal(result.stderr, "");
+  const lists: { changed: Stale[]; other: Stale[] } = JSON.parse(result.stdout);
+  const listed = [...lists.changed, ...lists.other];
+  assert.deepEqual(
+    listed.sort((a, b) => a.case.localeCompare(b.case)),
+    (await stale(root)).sort((a, b) => a.case.localeCompare(b.case)),
+    "the two lists hold every stale case, each once with its current hash",
+  );
+  return {
+    changed: lists.changed.map((c) => c.case),
+    other: lists.other.map((c) => c.case),
+  };
+}
+
+const editedAnswer = { [`${answer}/prompt.md`]: "What did we know?\n" };
+
+describe("evals stale --base", () => {
+  test("lists a case changed since the merge base apart from one already stale there and unchanged since", async () => {
+    const root = await makeBranch(editedAnswer);
+    assert.deepEqual(await splitSince(root), { changed: [], other: [answer] });
+    await write(root, { "evals/fixtures/wiki/index.md": "# New index\n" });
+    commitAll(root, "change an input");
+    assert.deepEqual(await splitSince(root), {
+      changed: [capture],
+      other: [answer],
+    });
+  });
+
+  test("lists a case stale at the merge base and changed again since as changed", async () => {
+    const root = await makeBranch(editedAnswer);
+    await write(root, { [`${answer}/prompt.md`]: "What will we know?\n" });
+    commitAll(root, "change it again");
+    assert.deepEqual(await splitSince(root), { changed: [answer], other: [] });
+  });
+
+  test("lists a case that isn't at the merge base and has no result as changed", async () => {
+    const root = await makeBranch();
+    const added = "evals/cases/wiki-query/added";
+    await write(root, { [`${added}/prompt.md`]: "What else?\n" });
+    commitAll(root, "add a case");
+    assert.deepEqual(await splitSince(root), { changed: [added], other: [] });
+  });
+
+  test("lists a case in neither list once the branch records a result for its current environment", async () => {
+    const root = await makeBranch();
+    await write(root, editedAnswer);
+    const [changed] = await stale(root);
+    assert.equal(changed?.case, answer);
+    const recorded = JSON.parse(
+      await readFile(join(root, "evals/ledger.json"), "utf8"),
+    );
+    recorded.cases[answer] = entry(changed.hash);
+    await write(root, { "evals/ledger.json": JSON.stringify(recorded) });
+    commitAll(root, "record it");
+    assert.deepEqual(await splitSince(root), { changed: [], other: [] });
+  });
+
+  test("counts uncommitted files and untracked ones git doesn't ignore", async () => {
+    const root = await makeBranch();
+    await write(root, {
+      ...editedAnswer,
+      "evals/fixtures/wiki/untracked.md": "# Untracked\n",
+      [`${guards}/ignored.swp`]: "ignored\n",
+    });
+    assert.deepEqual(await splitSince(root), {
+      changed: [capture, answer],
+      other: [],
+    });
+  });
+
+  test("takes any ref, and compares with its merge base rather than the ref itself", async () => {
+    const root = await makeBranch();
+    await write(root, editedAnswer);
+    commitAll(root, "change a case");
+    await write(root, { "evals/fixtures/wiki/index.md": "# New index\n" });
+    commitAll(root, "change another");
+    git(root, "switch", "--quiet", "main");
+    await write(root, {
+      "evals/ledger.json": ledger({}, { model: "claude-opus-5-5" }),
+    });
+    commitAll(root, "main moves on");
+    git(root, "switch", "--quiet", "work");
+    const both = { changed: [capture, answer], other: [] };
+    assert.deepEqual(await splitSince(root, "main"), both);
+    assert.deepEqual(await splitSince(root, "HEAD~2"), both);
+    const older = git(root, "rev-parse", "HEAD~1").trim();
+    assert.deepEqual(await splitSince(root, older), {
+      changed: [capture],
+      other: [answer],
+    });
+  });
+
+  test("lists a case as changed when a pin differs from the merge base's", async () => {
+    const root = await makeBranch();
+    await write(root, { "package.json": packageJson("9.9.9") });
+    const { changed, other } = await splitSince(root);
+    assert.deepEqual(changed.sort(), allCases);
+    assert.deepEqual(other, []);
+  });
+
+  test("compares with a base whose recorded results the ledger's schema no longer allows", async () => {
+    const old = { hash: "old", score: 1 };
+    const root = await makeBranch({
+      "evals/ledger.json": ledger({ [answer]: old }),
+    });
+    await write(root, {
+      ...editedAnswer,
+      "evals/ledger.json": ledger({}),
+    });
+    assert.deepEqual(await splitSince(root), {
+      changed: [answer],
+      other: allCases.filter((path) => path !== answer),
+    });
+  });
+
+  test("lists a case moved only by a package upgrade as other, whether the package is an ES module or CommonJS", async () => {
+    for (const upgraded of [
+      "export const yaml = 2;\n",
+      "module.exports = { yaml: 2 };\n",
+    ]) {
+      const root = await makeBranch();
+      await write(root, { "node_modules/yaml/index.js": upgraded });
+      assert.deepEqual(await splitSince(root), {
+        changed: [],
+        other: [capture],
+      });
+    }
+  });
+
+  test("builds the merge base's environments from its clone, not the checkout, when the caller sets GIT_DIR, as a git hook does", async () => {
+    const root = await makeBranch(editedAnswer);
+    const result = await runEvals({
+      args: ["stale", "--base", "main"],
+      repoRoot: root,
+      childEnv: { ...env, GIT_DIR: join(root, ".git"), GIT_WORK_TREE: root },
+    });
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(
+      JSON.parse(result.stdout).other.map((c: Stale) => c.case),
+      [answer],
+    );
+  });
+
+  test("exits 2 and says why on a ref that doesn't exist or shares no history, even with nothing stale", async () => {
+    const root = await makeBranch();
+    const tree = git(root, "write-tree").trim();
+    const orphan = git(root, "commit-tree", "-m", "orphan", tree).trim();
+    for (const [ref, why] of [
+      ["origin/nope", /origin\/nope.*Not a valid object name/],
+      [orphan, new RegExp(`found no merge base of ${orphan} and HEAD`)],
+    ] as const) {
+      const result = await staleSince(root, ref);
+      assert.equal(result.exitCode, 2);
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, why);
+    }
+  });
+
+  test("exits 2 and says why when the environments at the merge base can't be built", async () => {
+    const linked = "evals/fixtures/wiki/linked-folder";
+    const unreadable: [Record<string, string | null>, RegExp][] = [
+      [{ "evals/ledger.json": null }, /evals\/ledger\.json: is missing/],
+      [
+        { [`${answer}/case.yaml`]: "tags: [\n" },
+        /wiki-query\/answer\/case\.yaml: isn't YAML/,
+      ],
+      [brokenClis, /scripts\/wiki\.ts: can't be bundled/],
+    ];
+    for (const [files, why] of unreadable) {
+      const root = await makeBranch(files);
+      const base = git(root, "rev-parse", "main").trim();
+      await write(root, {
+        ...baseFiles,
+        [`${answer}/case.yaml`]: "tags: []\n",
+      });
+      const result = await staleSince(root);
+      assert.equal(result.exitCode, 2);
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, new RegExp(`merge base ${base}`));
+      assert.match(result.stderr, why);
+    }
+    const root = await makeBranch();
+    await symlink("../../../docs", join(root, linked));
+    commitAll(root, "link a folder");
+    await rm(join(root, linked));
+    const result = await staleSince(root, "HEAD");
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /EISDIR/);
+  });
+
+  test("exits 2 and says why when the checkout's own environments can't be built", async () => {
+    const root = await makeBranch();
+    await rm(join(root, "evals/ledger.json"));
+    const result = await staleSince(root);
+    assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, "evals/ledger.json: is missing\n");
+  });
+
+  test("with no ref, prints its usage and exits 2", async () => {
+    const root = await makeRepo();
+    const result = await runEvals({
+      args: ["stale", "--base"],
+      repoRoot: root,
+      childEnv: env,
+    });
+    assert.equal(result.exitCode, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^Usage: evals/);
+  });
+
+  test("says in its help what each list holds, and what the comparison can't tell apart", async () => {
+    const help = await runEvals({ args: ["--help"], repoRoot: "/nowhere" });
+    const text = help.stdout.replace(/\s+/g, " ");
+    assert.match(
+      text,
+      /stale \[--base <ref>\] .*With --base, .* changed, the stale cases whose environment differs from the one at HEAD's merge base with <ref>, .* and other, every other stale case\./,
+    );
+    assert.match(
+      text,
+      /other holds cases already stale at the merge base, and cases moved by a package upgrade or by a change to how environments are built/,
+    );
+  });
+});
+
 function previousHash(folder: string): string {
   return createHash("sha256").update(`previous ${folder}`).digest("hex");
 }

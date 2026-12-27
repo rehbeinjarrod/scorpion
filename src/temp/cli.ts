@@ -17,9 +17,10 @@ export type TempOutput = {
 
 const usage = `Usage: temp sweep
 
-sweep: removes the scorpion-* folders a killed run of the tests, specs pinned
-or mutate left in the system temp folder. Only folders directly in it,
-owned by the current user and last modified at least an hour ago go.
+sweep: removes the scorpion-* folders a killed run of the tests, specs
+pinned, mutate or evals stale --base left in the system temp folder. Only
+folders directly in it, owned by the current user and last modified at least
+an hour ago go.
 
 Also removes the workspaces evals scaffold laid anywhere under the temp
 folder, once nothing in one has changed for an hour. It knows them by the

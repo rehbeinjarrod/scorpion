@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { markWorkspace } from "../git/workspace-mark.ts";
+import { evalLedger } from "../schemas/eval-ledger.ts";
 import {
   CaseFileError,
   caseFileNames,
@@ -206,7 +207,7 @@ export async function readAndBuildCase(
         },
       ],
     };
-  const read = await readSources(root, env);
+  const read = await readSources(root, env, evalLedger);
   if (!read.ok) return read;
   return { ok: true, built: await buildCase(evalCase, read.sources) };
 }

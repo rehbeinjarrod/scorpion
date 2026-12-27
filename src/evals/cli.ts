@@ -1,4 +1,5 @@
 import { readdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
@@ -17,6 +18,7 @@ import {
   readAndBuildCase,
 } from "./environment.ts";
 import { addFakeGh, originFolder } from "./fake-gh.ts";
+import { reasonOf } from "./files.ts";
 import {
   fakeGh,
   overlayFolder,
@@ -25,6 +27,7 @@ import {
   skillsFolder,
   triggerTag,
 } from "./inputs.ts";
+import { type SplitStale, splitStale } from "./merge-base.ts";
 import { type EvalsOutput, refuse, refuseFor } from "./output.ts";
 import { evalPluginFolder } from "./plugin.ts";
 import { rehash } from "./rehash.ts";
@@ -46,6 +49,7 @@ export type EvalsInput = {
   repoRoot: string;
   childEnv?: NodeJS.ProcessEnv;
   previousCaseHashes?: CaseHashes;
+  tempFolder?: string;
 };
 
 export type { EvalsOutput } from "./output.ts";
@@ -143,8 +147,23 @@ Commands:
           its entry to an agreement, with a verdict that follows it; any
           other entry with an agreement fails. Lists stale cases without failing. Prints JSON findings and stale cases, and
           exits 1 when there are any findings. A step of check.
-  stale   List the stale cases, each with its current hash, as JSON. Exits
+  stale [--base <ref>]
+          List the stale cases, each with its current hash, as JSON. Exits
           0; exits 2 when an environment can't be built, saying why.
+          With --base, takes any ref and splits them in two: changed, the
+          stale cases whose environment differs from the one at HEAD's merge
+          base with <ref>, or that aren't there, and other, every other
+          stale case. Uncommitted files count, and so do untracked ones not
+          ignored. A case with a result for its current environment is in
+          neither list.
+          The environments at the merge base are built by this checkout's
+          code with its installed packages, in a throwaway clone in the
+          system temp folder, so the checkout never changes. So other holds
+          cases already stale at the merge base, and cases moved by a
+          package upgrade or by a change to how environments are built,
+          which look the same on both sides.
+          Also exits 2, saying why, when <ref> doesn't exist, it has no merge
+          base with HEAD, or the environments there can't be built.
   rehash  Move every case's recorded hash from the previous hash function
           to the current one, so that a change to what a case hashes
           starts no run. Refuses, naming them, and changes nothing while
@@ -325,13 +344,19 @@ export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
       return { exitCode: 2, stdout: "", stderr: usage };
     return addFakeGh(resolve(input.repoRoot, workspace), env);
   }
+  if (command === "stale") {
+    const options = staleOptions(rest);
+    if (options === undefined)
+      return { exitCode: 2, stdout: "", stderr: usage };
+    if (options.base === undefined) return stale(input.repoRoot, env);
+    const tempFolder = input.tempFolder ?? tmpdir();
+    return staleSince(options.base, input.repoRoot, env, tempFolder);
+  }
   if (command !== "scaffold" && rest.length > 0)
     return { exitCode: 2, stdout: "", stderr: usage };
   switch (command) {
     case "check":
       return check(input.repoRoot, env);
-    case "stale":
-      return stale(input.repoRoot, env);
     case "rehash":
       return rehash(
         input.repoRoot,
@@ -342,6 +367,19 @@ export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
       return scaffoldCase(input.repoRoot, rest, env);
     default:
       return { exitCode: 2, stdout: "", stderr: usage };
+  }
+}
+
+function staleOptions(
+  args: readonly string[],
+): { base?: string | undefined } | undefined {
+  try {
+    return parseArgs({
+      args: [...args],
+      options: { base: { type: "string" } },
+    }).values;
+  } catch {
+    return undefined;
   }
 }
 
@@ -437,6 +475,27 @@ async function stale(
   return {
     exitCode: 0,
     stdout: `${JSON.stringify({ stale: state.stale }, null, 2)}\n`,
+    stderr: "",
+  };
+}
+
+async function staleSince(
+  base: string,
+  repoRoot: string,
+  env: NodeJS.ProcessEnv,
+  tempFolder: string,
+): Promise<EvalsOutput> {
+  const state = await evalState(repoRoot, env);
+  if (!state.readable) return refuseFor(state.findings);
+  let split: SplitStale;
+  try {
+    split = await splitStale(state.stale, repoRoot, base, env, tempFolder);
+  } catch (error) {
+    return refuse(`Can't compare with ${base}: ${reasonOf(error)}`);
+  }
+  return {
+    exitCode: 0,
+    stdout: `${JSON.stringify(split, null, 2)}\n`,
     stderr: "",
   };
 }
