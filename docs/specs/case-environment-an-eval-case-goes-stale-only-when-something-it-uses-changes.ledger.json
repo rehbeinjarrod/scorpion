@@ -41,8 +41,8 @@
         },
         {
           "file": "src/evals/environment.ts",
-          "text": "[path, sha, executable]",
-          "replacement": "[path, sha]"
+          "text": "      listed(environment.workspace),\n      listed(environment.plugin),\n",
+          "replacement": "      listed(environment.workspace).map(([path, sha]) => [path, sha]),\n      listed(environment.plugin).map(([path, sha]) => [path, sha]),\n"
         },
         {
           "file": "src/evals/plugin.ts",
