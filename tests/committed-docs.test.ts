@@ -1454,6 +1454,54 @@ describe("committed docs", () => {
         /It exits 1 only when a case is listed to rerun or the canary failed, whatever the verdicts/,
       );
     });
+
+    test("the evals feature reference says what a case environment holds, how a case gets its CLIs, and that the runner's own code is left out", () => {
+      for (const says of [
+        /Each case has one \*\*case environment\*\*: everything that can change its result, built in one place\./,
+        /- \*\*The pins\*\*: the model, the judge model and the `claude` CLI version/,
+        /- \*\*The workspace\*\*: each CLI the case uses, `scripts\/wiki\.ts` or `scripts\/specs\.ts`, as a bundle with its packages inside, and beside `specs` the test reporter `specs pinned` needs; a generated `package\.json`, holding only the module type and a script for each CLI laid; the case's declared inputs; and the case's own `workspace\/` files\./,
+        /- \*\*The eval plugin\*\*: the case's own folder, its prompt and graders included, its skill's folder in `\.claude\/skills\/`, and the folder of each core and skill it declares, whole\./,
+        /\*\*The CLIs a case gets\*\* are worked out, never declared\. It gets a CLI when its prompt, or any file of a skill it mounts whole, names that CLI's npm command, `npm run wiki` or `npm run specs`\. A stub doesn't count/,
+        /A case that declares `\.claude\/settings\.json` gets the wiki CLI too/,
+        /A case that uses neither CLI gets neither/,
+        /It leaves out the case's \*\*coverage tags\*\*, `spec:` and `story:`, .*?: they are neither hashed nor laid/,
+        /Its other tags stay, such as `canary`, `trigger`, `routing` and `pass-k`/,
+        /Some skills are mounted as a \*\*stub\*\*: the skill's own `SKILL\.md` front matter, its real name and description, and a body saying "Reply `core called` and stop"\./,
+        /- \*\*A case tagged `routing`\*\* gets a stub of each core it declares in place of the core/,
+        /- \*\*A case tagged `trigger`\*\* gets its own skill, and the cores and skills it declares, whole, and every other skill as a stub/,
+        /The runner's own code is left out: `run`, the steps of `scaffold` and the git setup of `fake-gh`\. After a change to it that matters, start a full run by hand, with `npm run evals -- run --all`\./,
+      ]) {
+        assert.match(text(), says);
+      }
+    });
+
+    test("the evals feature reference names every evals test that the case environment's story ledger names", () => {
+      const evalsTests = "tests/evals.test.ts";
+      const evalsTestNames = (tests: { file: string; name: string }[]) =>
+        tests.filter(({ file }) => file === evalsTests).map(({ name }) => name);
+      const { rows } = storyLedger.parse(
+        JSON.parse(
+          readFileSync(
+            join(
+              repoRoot,
+              "docs/specs/case-environment-an-eval-case-goes-stale-only-when-something-it-uses-changes.ledger.json",
+            ),
+            "utf8",
+          ),
+        ),
+      );
+      const pinning = new Set(evalsTestNames(rows.flatMap((row) => row.tests)));
+      assert.ok(pinning.size > 0, `the ledger names no test in ${evalsTests}`);
+
+      const read = readFrontMatter(readFileSync(join(repoRoot, path), "utf8"));
+      assert.ok(read.ok, path);
+      const listed = new Set(evalsTestNames(feature.parse(read.data).tests));
+
+      assert.deepEqual(
+        [...pinning].filter((name) => !listed.has(name)),
+        [],
+      );
+    });
   });
 
   test("the Eval layer ledger's story 10 row names #505 story 3 as its successor", () => {

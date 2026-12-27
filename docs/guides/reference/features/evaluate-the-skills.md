@@ -98,6 +98,8 @@ tests:
   - file: tests/evals.test.ts
     name: "holds a trigger case's own skill and its declared cores and skills whole, and every other skill as a stub with its real front matter"
   - file: tests/evals.test.ts
+    name: "in this repo, holds every skill in .claude/skills for a trigger case, and the wiki's hook guard, hook lint and hook summary for a case that declares them, in git-ignored evals/plugin"
+  - file: tests/evals.test.ts
     name: "says in its help what a case environment holds, and that the runner's own code is left out, so a runner change that matters needs a full run by hand"
   - file: tests/evals.test.ts
     name: "says in its help that spec: and story: tags are left out of a case environment, and the tags that decide how a case runs stay"
