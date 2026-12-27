@@ -370,22 +370,63 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
     );
   });
 
-  test("the skill raises a baseline finding for each eval ledger entry with no result, in a sub-issue for the operator", () => {
+  test("the skill raises a baseline finding for every case evals stale lists, whichever spec made it stale", () => {
     assert.match(
       section("## 2. Gather the spec"),
-      /- \*\*Its baseline\*\*: `node -e .*evals\/ledger\.json.*=== null.*`\. Each case it prints is a baseline finding, so a spec can't close before every eval case is recorded\./,
+      /^- \*\*Its baseline\*\*: `npm run evals -- stale`, .* Each entry in the `stale` array it prints, a `case` with its current `hash`, is a baseline finding, whichever spec made the case stale, and a case with no result yet is one too\./m,
     );
     assert.match(
       section("## 5. Sift"),
       /^Set each finding, from both reports, including those step 4 added, and from the baseline, /m,
     );
+  });
+
+  test("the skill stops, saying why, when evals stale exits 2, and never takes that as no stale cases", () => {
     assert.match(
-      section("## 6. Aggregate"),
-      /Under a `## Baseline` heading, list each eval case with no result\./,
+      section("## 2. Gather the spec"),
+      /When it exits 2, tell the operator why, from what it printed, and stop: never take that as no stale cases\./,
+    );
+  });
+
+  test("the skill's operator summary and baseline report give the stale cases, each with its current hash", () => {
+    assert.match(
+      section("## 2. Gather the spec"),
+      /^A sub-issue may carry several findings.* and how many eval cases are stale\.$/m,
     );
     assert.match(
-      section("### Findings"),
-      /Baseline findings go in one sub-issue of their own, labelled `ready-for-human`.*with `baseline` as its axis, the eval ledger in place of the spec subsection, and no `Spec:` line\./,
+      section("## 6. Aggregate"),
+      /Under a `## Baseline` heading, list each stale eval case with its current hash\./,
+    );
+    assert.doesNotMatch(skill(), /eval cases? (?:with|ha(?:s|ve)) no result/);
+  });
+
+  test("the skill puts the baseline findings in one ready-for-human sub-issue, each naming its case and hash, met once evals stale lists none of them", () => {
+    const findings = section("### Findings");
+    assert.match(
+      findings,
+      /^- Baseline findings go in one sub-issue of their own, labelled `ready-for-human`.*with `baseline` as its axis, the eval ledger in place of the spec subsection, and no `Spec:` line\./m,
+    );
+    assert.match(
+      findings,
+      /List each case as a finding that names the case and its current hash, in full\b/,
+    );
+    assert.match(
+      findings,
+      /give the sub-issue one criterion: `npm run evals -- stale` lists none of those cases on `main`, after a recording run the operator starts with `npm run evals -- run --stale`\./,
+    );
+  });
+
+  test("the skill skips a waived baseline finding only while its case still has the hash the finding names", () => {
+    assert.match(
+      section("## 5. Sift"),
+      /A waived baseline finding is skipped only while its case still has the hash the finding names: once the case changes again, it is a new finding\./,
+    );
+  });
+
+  test("the skill matches an open baseline finding by its case, whatever the hash", () => {
+    assert.match(
+      section("## 5. Sift"),
+      /An open one is matched by its case alone, whatever its hash, since the recording run it asks for covers the change too\./,
     );
   });
 

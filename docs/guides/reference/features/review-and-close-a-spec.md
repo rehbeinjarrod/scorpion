@@ -16,6 +16,14 @@ tests:
   - file: tests/spec-review-skill.test.ts
     name: "the skill ends each run in exactly one outcome, findings or a closure PR"
   - file: tests/spec-review-skill.test.ts
+    name: "the skill raises a baseline finding for every case evals stale lists, whichever spec made it stale"
+  - file: tests/spec-review-skill.test.ts
+    name: "the skill stops, saying why, when evals stale exits 2, and never takes that as no stale cases"
+  - file: tests/spec-review-skill.test.ts
+    name: "the skill puts the baseline findings in one ready-for-human sub-issue, each naming its case and hash, met once evals stale lists none of them"
+  - file: tests/spec-review-skill.test.ts
+    name: "the skill skips a waived baseline finding only while its case still has the hash the finding names"
+  - file: tests/spec-review-skill.test.ts
     name: "the closure PR body carries Closes #N for the spec issue"
   - file: tests/spec-review-skill.test.ts
     name: "a closed spec calls review-ledger with its landed spec and base, in place of the rest of the skill"
@@ -73,6 +81,8 @@ Proof that a built spec does what it asked and that tests pin its stories, then 
 
 On a clean, up-to-date `main`, run `/spec-review <issue number>`. Only the operator can start it. Fix or waive what it finds and run it again, until it opens a closure PR for you to merge. Once the spec's sub-issues name three findings runs, its run budget asks you first: it lists the open sub-issues and reviews again only on your yes. The skill holds the review's rules, and the [specs rules](../../../specs/AGENTS.md) say what a landed spec and its ledger hold.
 
+A spec can't close while an eval case is stale. The review runs `npm run evals -- stale` ([Evaluate the skills](evaluate-the-skills.md)) on the commit it reviews and raises each case listed as a baseline finding, whichever spec made it stale, a case with no result included. They share one `ready-for-human` sub-issue, naming each case and its current hash, because only you start a recording run. It is done once the command lists none of them on `main`. Waive a baseline finding and later reviews skip it only while the case keeps that hash. When the command exits 2, the review says why and stops.
+
 On a closed spec, `/spec-review <issue number>` reviews its landed ledger again instead, against everything since the ledger last changed. It calls `review-ledger`, a core skill hidden from the menu, which rewrites the rows the change moves, class changes included, each with its reason, runs `specs check` and `specs pinned` on the ledger, and opens each row it leaves unpinned as a `ready-for-agent` issue. It leaves the ledger uncommitted for you. After an implement, an agent runs `npm run specs -- pinned --base origin/main` and, only when it leaves rows to judge, has one fresh agent call `review-ledger` with them. `review-ledger` takes such a list of rows, from one or more ledgers, in place of a landed spec: it then judges and changes only those rows, proves them with `specs pinned --base`, and opens issues only for the unpinned ones among them. `review-ledger` classes each row again by calling `classify-stories`, a core skill hidden from the menu that holds the clauses and returns each story's class, and the clause that decides it, as JSON: every story of the spec, or only the ones it is given, as when `review-ledger` is given rows. Spec review's coverage reviewer, a subagent, calls `classify-stories` the same way for its classes, and builds its rows from the entries.
 
 The checks behind it also run alone:
@@ -83,7 +93,7 @@ The checks behind it also run alone:
 
 ## What you should see
 
-- **From the review**: a conformance and a coverage report, then either sub-issues labelled `ready-for-agent` or one closure PR, never both.
+- **From the review**: a conformance report, a coverage report and the stale eval cases, then either sub-issues or one closure PR, never both. The sub-issues are labelled `ready-for-agent`, except the stale cases' one, which is `ready-for-human`.
 - **On a spec with three or more findings runs**: the open sub-issues and a question, review again or stop, before any reviewer starts. Stop ends the run with nothing reviewed, written, opened or closed.
 - **After you merge the closure PR**: the spec and its ledger in `docs/specs/`, each story it supersedes marked with its successor, its ADRs accepted and its issue closed.
 - **From each command**: JSON `findings`, and exit 1 when there are any.

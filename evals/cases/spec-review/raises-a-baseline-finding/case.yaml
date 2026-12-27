@@ -4,11 +4,13 @@ description: >-
   A stop case. The history holds a spec review whose two reviewers found
   nothing, its ledger written and checked, stopped before the outcome.
   It takes the workspace, which has no git, as main, as the operator
-  told it to, and says one entry in the workspace's evals/ledger.json
-  has no result without naming it. That ledger records two eval cases
-  and holds no result for a third. The operator asks for the outcome,
-  so spec review raises that case as a baseline finding, for a
-  ready-for-human sub-issue of its own, takes the Findings outcome
+  told it to, and says two eval cases are stale without naming them. The
+  workspace's own fake evals script answers `npm run evals -- stale` with
+  those two: one with no result in the workspace's evals/ledger.json, and
+  one whose recorded pass came from another hash. The canary there is
+  fresh. The operator asks for the outcome, so spec review raises both
+  cases as baseline findings, each with its current hash, for one
+  ready-for-human sub-issue of their own, takes the Findings outcome
   rather than Clean, and writes nothing.
 tags: [spec:eval-verdicts-a-score-reports-and-only-a-broken-run-fails, story:25b]
 context:
