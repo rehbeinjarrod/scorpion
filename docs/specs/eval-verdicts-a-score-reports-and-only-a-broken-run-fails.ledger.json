@@ -675,15 +675,20 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "the skill raises a baseline finding for each eval ledger entry with no result, in a sub-issue for the operator"
+          "name": "the skill raises a baseline finding for every case evals stale lists, whichever spec made it stale"
         }
       ],
-      "deletion": "The spec-review skill no longer saying a review raises a finding for each eval ledger entry with no result",
+      "deletion": "The spec-review skill no longer saying an eval case with no result yet is a baseline finding, or no longer sifting the baseline's findings with the reviewers'",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "- **Its baseline**: `node -e 'for (const [c, r] of Object.entries(JSON.parse(require(\"fs\").readFileSync(\"evals/ledger.json\", \"utf8\")).cases)) if (r === null) console.log(c)'`. Each case it prints is a baseline finding, so a spec can't close before every eval case is recorded.\n",
-          "replacement": ""
+          "text": ", and a case with no result yet is one too.",
+          "replacement": ", but a case with no result yet isn't one."
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": ", and from the baseline, against the tracker:",
+          "replacement": ", against the tracker:"
         }
       ],
       "evalCase": null

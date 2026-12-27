@@ -33,7 +33,7 @@ Fetch, for spec issue `N`:
 
 - **Its slug**: the spec's title in kebab-case: lowercase it, turn each run of characters other than `a`–`z` and `0`–`9` into one hyphen, and trim hyphens from both ends. The landed spec will be `docs/specs/<slug>.md`, and its story ledger is `docs/specs/<slug>.ledger.json`.
 - **Its ledger**: `docs/specs/<slug>.ledger.json` on `main`, if there is one. With none, this run writes the ledger's first version.
-- **Its baseline**: `node -e 'for (const [c, r] of Object.entries(JSON.parse(require("fs").readFileSync("evals/ledger.json", "utf8")).cases)) if (r === null) console.log(c)'`. Each case it prints is a baseline finding, so a spec can't close before every eval case is recorded.
+- **Its baseline**: `npm run evals -- stale`, run on the commit from step 1. Each entry in the `stale` array it prints, a `case` with its current `hash`, is a baseline finding, whichever spec made the case stale, and a case with no result yet is one too. So a spec can't close while any eval case is stale. When it exits 2, tell the operator why, from what it printed, and stop: never take that as no stale cases.
 
 Sort the sub-issues into three sets:
 
@@ -41,7 +41,7 @@ Sort the sub-issues into three sets:
 - **Open**: still open. Note what each asks for.
 - **Done**: closed as `completed`, with their merged PRs. These are the reviewers' pointers.
 
-A sub-issue may carry several findings, listed in its body. Tell the operator the spec's title, the commit, whether it has a ledger on `main`, how many sub-issues are done, open and waived, and how many eval cases have no result.
+A sub-issue may carry several findings, listed in its body. Tell the operator the spec's title, the commit, whether it has a ledger on `main`, how many sub-issues are done, open and waived, and how many eval cases are stale.
 
 Then count the spec's **findings runs**, before any reviewer starts: the distinct commits named in the "Found by spec review (…) at <commit>" line of its sub-issues, waived ones included:
 
@@ -110,6 +110,8 @@ Set each finding, from both reports, including those step 4 added, and from the 
 
 Match on substance, not wording, and finding by finding: a sub-issue may list several findings, so set each new finding against each finding it lists, never against the sub-issue as a whole. When a finding only partly overlaps a waived or open finding, the part it doesn't cover is new.
 
+Baseline findings match by case. A waived baseline finding is skipped only while its case still has the hash the finding names: once the case changes again, it is a new finding. An open one is matched by its case alone, whatever its hash, since the recording run it asks for covers the change too.
+
 When a waived finding is a fair mutation the named tests miss, drop that mutation from its row, and each test that then catches nothing. A row left with no tests has `mutation` null, and the waiver covers that gap too, so it isn't a new finding. Give the waived sub-issue as the changed row's reason, then run the specs check and `specs pinned` on the ledger again, as in step 4: `specs pinned` must report only open and new findings.
 
 Done when every finding is waived, open or new, and the ledger holds no waived mutation.
@@ -120,7 +122,7 @@ Present the two reports under `## Conformance` and `## Coverage` headings, verba
 
 Each axis stands alone, in its reviewer's order, so one can't mask the other: a change can pass one and fail the other.
 
-Under a `## Baseline` heading, list each eval case with no result. Mark each one step 5 skipped the same way.
+Under a `## Baseline` heading, list each stale eval case with its current hash. Mark each one step 5 skipped the same way.
 
 End with a one-line summary: the new findings per axis and in the baseline, how many step 5 skipped, and the worst new finding within each axis, if any.
 
@@ -135,7 +137,7 @@ When step 5 left any new finding, group the new findings into sub-issues: one su
 - A finding's subsection is the `###` heading its spec line sits under, or its `##` heading when there is none, such as Implementation Decisions.
 - Conformance and coverage findings never share a sub-issue, even within one subsection, so one axis can't mask the other.
 - When a group is too big for one agent session to finish, split it into sub-issues that each fit one, such as by story range.
-- Baseline findings go in one sub-issue of their own, labelled `ready-for-human` in place of `ready-for-agent`, since only the operator starts a recording eval run. Title it as recording those eval cases, and write its body in the shape below with `baseline` as its axis, the eval ledger in place of the spec subsection, and no `Spec:` line. List each case as a finding, and give it one criterion: each listed case has a result in `evals/ledger.json`, from a recording run of `npm run evals -- run --stale`.
+- Baseline findings go in one sub-issue of their own, labelled `ready-for-human` in place of `ready-for-agent`, since only the operator starts a recording eval run. Title it as recording those stale eval cases, and write its body in the shape below with `baseline` as its axis, the eval ledger in place of the spec subsection, and no `Spec:` line. List each case as a finding that names the case and its current hash, in full since later reviews compare it, and give the sub-issue one criterion: `npm run evals -- stale` lists none of those cases on `main`, after a recording run the operator starts with `npm run evals -- run --stale`.
 
 Open each sub-issue as its own issue, then link it as a sub-issue of the spec:
 

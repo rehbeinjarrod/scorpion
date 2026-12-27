@@ -44,6 +44,42 @@ describe("an eval case's scaffold that makes its workspace a git repo", () => {
   }
 });
 
+test("the spec-review baseline case's workspace answers evals stale with a case that has a result and one with none", async () => {
+  const workspace = await makeTempFolder("scaffold");
+  const folder = join(casesFolder, "spec-review", "raises-a-baseline-finding");
+  execFileSync("bash", [join(folder, "scaffold.sh")], {
+    cwd: workspace,
+    env: cleanEnv({}),
+    stdio: "ignore",
+  });
+  const { stale } = JSON.parse(
+    execFileSync("npm", ["run", "--silent", "evals", "--", "stale"], {
+      cwd: workspace,
+      env: cleanEnv({}),
+      encoding: "utf8",
+    }),
+  ) as { stale: { case: string; hash: string }[] };
+  const { cases } = JSON.parse(
+    readFileSync(join(workspace, "evals", "ledger.json"), "utf8"),
+  ) as { cases: Record<string, { hash: string } | null> };
+
+  assert.deepEqual(
+    stale.map((entry) => [
+      entry.case,
+      cases[entry.case] === null ? "no result" : "has a result",
+    ]),
+    [
+      ["evals/cases/wiki-lint/reports-an-orphan-page", "no result"],
+      [
+        "evals/cases/wiki-query/answers-with-a-link-to-each-page",
+        "has a result",
+      ],
+    ],
+  );
+  for (const { case: name, hash } of stale)
+    assert.notEqual(cases[name]?.hash, hash);
+});
+
 const fakeGhCase = "evals/cases/spec-review/counts-its-findings-runs";
 
 async function makeFakeGhRepo(): Promise<string> {

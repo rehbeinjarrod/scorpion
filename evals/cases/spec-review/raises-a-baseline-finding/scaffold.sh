@@ -10,3 +10,5 @@ skill=$(basename "$(dirname "$case_dir")")
 workspace=$PWD
 cd "$repo"
 node scripts/evals.ts scaffold "evals/cases/$skill/$(basename "$case_dir")" "$workspace"
+cd "$workspace"
+npm pkg set "scripts.evals=node scripts/evals.ts"
