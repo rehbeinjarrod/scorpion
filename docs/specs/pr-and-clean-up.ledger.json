@@ -2153,7 +2153,7 @@
       "mutation": [
         {
           "file": "AGENTS.md",
-          "text": "| `npm run temp -- sweep` | Removes the `scorpion-*` folders and `evals scaffold` workspaces left in the system temp folder, and the `.scorpion-evals-*` folders left in the home folder |\n",
+          "text": "| `npm run temp -- sweep` | Removes leftover `scorpion-*` folders and `evals scaffold` workspaces from the temp folder and `.scorpion-evals-*` folders from home, then prints the temp file system's space |\n",
           "replacement": ""
         }
       ],
