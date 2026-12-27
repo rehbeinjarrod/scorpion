@@ -106,8 +106,8 @@
       "mutation": [
         {
           "file": "src/check/cli.ts",
-          "text": "  for (const step of steps)\n    results.push({ name: step.name, ...(await runStep(step, cwd)) });\n",
-          "replacement": "  for (const step of steps) {\n    const result = { name: step.name, ...(await runStep(step, cwd)) };\n    results.push(result);\n    if (!result.passed) break;\n  }\n"
+          "text": "  for (const step of steps)\n    results.push({ name: step.name, ...(await runStep(step, cwd, timeLimit)) });\n",
+          "replacement": "  for (const step of steps) {\n    const result = {\n      name: step.name,\n      ...(await runStep(step, cwd, timeLimit)),\n    };\n    results.push(result);\n    if (!result.passed) break;\n  }\n"
         },
         {
           "file": "src/check/cli.ts",
@@ -116,8 +116,8 @@
         },
         {
           "file": "src/check/cli.ts",
-          "text": "resolve({ passed: false, output:",
-          "replacement": "resolve({ passed: true, output:"
+          "text": "        passed: false,\n        finished: true,\n",
+          "replacement": "        passed: true,\n        finished: true,\n"
         }
       ],
       "evalCase": null
@@ -488,6 +488,10 @@
         {
           "file": "tests/check-stop-hook.test.ts",
           "name": "the reason stays under about 4 KB, keeping the tail of long output"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "a run that timed out names a step that had already failed, with the tail of its output"
         }
       ],
       "deletion": "The block reason no longer naming each failed step with its output's tail, or exceeding about 4 KB",
@@ -519,8 +523,13 @@
         },
         {
           "file": "src/check/cli.ts",
-          "text": "(await runSteps(input.steps, input.repoRoot)).filter(\n    (r) => !r.passed,\n  );\n  if (failed.length === 0) return silent;",
-          "replacement": "await runSteps(input.steps, input.repoRoot);\n  if (failed.every((r) => r.passed)) return silent;"
+          "text": "const failed = results.filter((r) => r.finished && !r.passed);\n  if (unfinished.length > 0)\n    return blockWith(timedOutReason(limitMs, unfinished, failed));\n  if (failed.length === 0) return silent;",
+          "replacement": "const failed = results;\n  if (unfinished.length > 0)\n    return blockWith(timedOutReason(limitMs, unfinished, failed));\n  if (failed.every((r) => r.passed)) return silent;"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "return failed.length === 0 ? timedOut : redReason(failed, `${timedOut}\\n\\n`);",
+          "replacement": "return timedOut;"
         }
       ],
       "evalCase": null
@@ -565,7 +574,7 @@
         {
           "file": "src/check/cli.ts",
           "text": "  if (!existsSync(join(input.repoRoot, \"node_modules\")))\n",
-          "replacement": "  const results = await runSteps(input.steps, input.repoRoot);\n  if (results && !existsSync(join(input.repoRoot, \"node_modules\")))\n"
+          "replacement": "  if (\n    !existsSync(join(input.repoRoot, \"node_modules\")) &&\n    (await runSteps(input.steps, input.repoRoot))\n  )\n"
         },
         {
           "file": "src/check/cli.ts",
