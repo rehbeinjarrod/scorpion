@@ -5,81 +5,27 @@
       "story": 1,
       "class": "test",
       "clause": 2,
-      "tests": [
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to a case's own folder makes only that case stale"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to a skill's folder makes only that skill's cases stale"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to a core's rule makes only its own cases and the cases that run it in full stale"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to a declared input makes only the cases that declare it stale"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to the pinned model, judge model or CLI version makes every case stale"
-        }
-      ],
+      "tests": [],
       "deletion": "A case's hash no longer covering its own folder, its skill's folder and declared cores, its declared inputs, the CLIs' bundles or the pins, so a change to one of them leaves the case fresh",
-      "mutation": [
-        {
-          "file": "src/evals/environment.ts",
-          "text": "      listed(environment.plugin),\n",
-          "replacement": "      listed(\n        new Map([...environment.plugin].filter(([path]) => !path.startsWith(`${pluginCasesFolder}/`))),\n      ),\n"
-        },
-        {
-          "file": "src/evals/environment.ts",
-          "text": "      listed(environment.plugin),\n",
-          "replacement": "      listed(\n        new Map([...environment.plugin].filter(([path]) => !path.startsWith(\"skills/\"))),\n      ),\n"
-        },
-        {
-          "file": "src/evals/inputs.ts",
-          "text": "    ...inputs.declared,\n",
-          "replacement": ""
-        },
-        {
-          "file": "src/evals/environment.ts",
-          "text": "    ...clis.flatMap((cli) => [...cli.files]),\n",
-          "replacement": ""
-        },
-        {
-          "file": "src/evals/environment.ts",
-          "text": "      environment.pins,\n",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/730",
+        "story": 1
+      }
     },
     {
       "story": 2,
       "class": "test",
       "clause": 2,
-      "tests": [
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale"
-        }
-      ],
+      "tests": [],
       "deletion": "What a CLI's laid file holds no longer worked out by esbuild from the imports of scripts/wiki.ts and scripts/specs.ts, so a change to a file a CLI imports leaves every case fresh",
-      "mutation": [
-        {
-          "file": "src/evals/bundle.ts",
-          "text": "    bundle: true,\n",
-          "replacement": "    bundle: false,\n"
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/730",
+        "story": 15
+      }
     },
     {
       "story": 3,
@@ -172,34 +118,14 @@
       "story": 6,
       "class": "test",
       "clause": 2,
-      "tests": [
-        {
-          "file": "tests/evals.test.ts",
-          "name": "gives a wiki on which npm run wiki -- lint passes with no packages installed, in this repo"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "gives a workspace on which npm run specs -- check passes, and specs pinned runs the workspace's own tests, with no packages installed, in this repo"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale"
-        }
-      ],
+      "tests": [],
       "deletion": "The packages the CLIs need no longer laid in the workspace inside their bundles, so `npm run wiki` and `npm run specs` fail there, or the bundles no longer hashed, so a change to a package leaves cases fresh",
-      "mutation": [
-        {
-          "file": "src/evals/bundle.ts",
-          "text": "    bundle: true,\n",
-          "replacement": "    bundle: true,\n    packages: \"external\",\n"
-        },
-        {
-          "file": "src/evals/environment.ts",
-          "text": "      listed(environment.workspace),\n",
-          "replacement": "      listed(\n        new Map([...environment.workspace].filter(([path]) => !path.startsWith(\"scripts/\"))),\n      ),\n"
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/730",
+        "story": 14
+      }
     },
     {
       "story": 7,

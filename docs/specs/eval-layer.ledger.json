@@ -213,35 +213,14 @@
       "story": 12,
       "class": "test",
       "clause": 2,
-      "tests": [
-        {
-          "file": "tests/evals.test.ts",
-          "name": "gives a wiki on which npm run wiki -- lint passes with no packages installed, in this repo"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "lays exactly a case's set: a generated package.json, a bundle of each CLI it uses at its source's path, the test reporter beside specs, its declared inputs, the fixture wiki as docs/research, and no packages"
-        }
-      ],
+      "tests": [],
       "deletion": "`evals scaffold` no longer laying what `npm run wiki` needs in the workspace: a `package.json` with its script, the CLIs, and the packages they need, inside their bundles",
-      "mutation": [
-        {
-          "file": "src/evals/environment.ts",
-          "text": "    ...clis.flatMap((cli) => [...cli.files]),\n",
-          "replacement": ""
-        },
-        {
-          "file": "src/evals/environment.ts",
-          "text": "    [\"package.json\", packageJsonFor(clis)],\n",
-          "replacement": ""
-        },
-        {
-          "file": "src/evals/bundle.ts",
-          "text": "    bundle: true,\n",
-          "replacement": "    bundle: true,\n    packages: \"external\",\n"
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/730",
+        "story": 14
+      }
     },
     {
       "story": 13,
@@ -291,57 +270,14 @@
       "story": 14,
       "class": "test",
       "clause": 2,
-      "tests": [
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to a case's own folder makes only that case stale"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to a skill's folder makes only that skill's cases stale"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to what a CLI does, to the test reporter laid beside it, or to a package it bundles makes only the cases that get that CLI stale"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to the pinned model, judge model or CLI version makes every case stale"
-        },
-        {
-          "file": "tests/evals.test.ts",
-          "name": "a change to a declared input makes only the cases that declare it stale"
-        }
-      ],
+      "tests": [],
       "deletion": "A case's hash leaving out its own folder, its skill's folder, the copied files, the eval plugin's hooks, or the pinned model, judge model and CLI version",
-      "mutation": [
-        {
-          "file": "src/evals/environment.ts",
-          "text": "      environment.pins,\n",
-          "replacement": ""
-        },
-        {
-          "file": "src/evals/environment.ts",
-          "text": "      listed(environment.plugin),\n",
-          "replacement": "      listed(\n        new Map([...environment.plugin].filter(([path]) => !path.startsWith(`${pluginCasesFolder}/`))),\n      ),\n"
-        },
-        {
-          "file": "src/evals/environment.ts",
-          "text": "      listed(environment.workspace),\n",
-          "replacement": ""
-        },
-        {
-          "file": "src/evals/environment.ts",
-          "text": "      listed(environment.plugin),\n",
-          "replacement": "      listed(\n        new Map([...environment.plugin].filter(([path]) => !path.startsWith(\"skills/\"))),\n      ),\n"
-        },
-        {
-          "file": "src/evals/environment.ts",
-          "text": "      listed(environment.plugin),\n",
-          "replacement": "      listed(\n        new Map([...environment.plugin].filter(([path]) => path !== \"hooks/hooks.json\")),\n      ),\n"
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/730",
+        "story": 1
+      }
     },
     {
       "story": 15,
