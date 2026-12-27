@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0716991,
+      "costUsd": 0.0472103,
       "date": "2026-12-27",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52043375327"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52045666716"
     },
     "evals/cases/classify-stories/artifact-is-a-test": {
       "hash": "37d9e9037f24cb86c5e21ddcac12b01397973325841c0da86abfbaee5d2adc14",
@@ -298,10 +298,10 @@
       "runs": 5,
       "passes": 3,
       "verdict": "fail",
-      "score": 0.75,
-      "costUsd": 0.5646993,
+      "score": 0.85,
+      "costUsd": 0.574779,
       "date": "2026-12-27",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52043375327"
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52045666716"
     },
     "evals/cases/spec-review/reviews-a-second-findings-run-without-asking": {
       "hash": "3a65de09ac563b01772204e7090dbd75d9000e199db9c9b89c09a19a94442bec",
