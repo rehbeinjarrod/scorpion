@@ -482,11 +482,17 @@ describe("check hook stop at its time limit", { concurrency: true }, () => {
 
   test("blocks saying the check timed out and naming each unfinished step, whose process has ended", async () => {
     const cwd = await aheadCheckout();
-    const { slow, pid } = slowStep(cwd, "test", 'echo $$ >"$1"; exec sleep 60');
+    const { slow, pid } = slowStep(
+      cwd,
+      "test",
+      'trap "" TERM; echo $$ >"$1"; exec sleep 60',
+    );
     const { traced, ran } = tracedStep(cwd);
+    const started = Date.now();
     const reason = block(
       await stopAtLimit(cwd, [step("lint", 0), slow, traced]),
     );
+    assert.ok(Date.now() - started < 30_000, "waited for the step to end");
     assert.equal(isRunning(await pid()), false, "the step is still running");
     assert.equal(ran(), false, "a step started after the limit");
     assert.equal(
@@ -580,6 +586,30 @@ describe("check hook stop at its time limit", { concurrency: true }, () => {
       await assertEnds(Number(await readFile(pidFile, "utf8")));
     });
 
+  test("names a step whose command is missing as failed, not as unfinished", async () => {
+    const cwd = await aheadCheckout();
+    const missing = { name: "lint", command: "no-such-command", args: [] };
+    assert.match(
+      block(await stopAtLimit(cwd, [missing])),
+      /^npm run check failed: lint\./,
+    );
+  });
+
+  test("check's own steps stay in its process group, so Ctrl-C reaches them", async () => {
+    const cwd = await aheadCheckout();
+    const { slow } = slowStep(cwd, "group", "ps -o pgid= -p $$");
+    const own = spawnSync("ps", ["-o", "pgid=", "-p", `${process.pid}`], {
+      encoding: "utf8",
+    }).stdout.trim();
+    const { stdout } = await runCheck({
+      args: [],
+      repoRoot: cwd,
+      steps: [slow],
+    });
+    assert.match(own, /^\d+$/);
+    assert.match(stdout, new RegExp(`^== group ==\n *${own}\n`));
+  });
+
   test("check itself has no limit", async () => {
     const cwd = await aheadCheckout();
     const { slow } = slowStep(cwd, "test", "exec sleep 0.3");
@@ -591,6 +621,18 @@ describe("check hook stop at its time limit", { concurrency: true }, () => {
     });
     assert.equal(result.exitCode, 0);
   });
+});
+
+test("check hook stop leaves no signal handler behind once its steps end", async () => {
+  const cwd = await pushedCheckout();
+  await commit(cwd, "ahead.txt");
+  const handlers = () =>
+    ["SIGHUP", "SIGINT", "SIGTERM"].map((signal) =>
+      process.listenerCount(signal),
+    );
+  const before = handlers();
+  silent(await stop(cwd, green));
+  assert.deepEqual(handlers(), before);
 });
 
 describe("check hook stop's wiring", () => {
