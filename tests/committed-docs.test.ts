@@ -251,7 +251,7 @@ describe("committed docs", () => {
   test("the root AGENTS.md commands table lists the temp sweep", () => {
     assert.match(
       commandRow("npm run temp -- sweep"),
-      /removes the `scorpion-\*` folders and `evals scaffold` workspaces.*and the `\.scorpion-evals-\*` folders left in the home folder/i,
+      /removes leftover `scorpion-\*` folders and `evals scaffold` workspaces from the temp folder and `\.scorpion-evals-\*` folders from home, then prints the temp file system's space/i,
     );
   });
 

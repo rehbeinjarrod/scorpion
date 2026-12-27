@@ -1,6 +1,8 @@
+import { statfs } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { evalFolderPrefix } from "../git/eval-folder.ts";
 import { reasonOf } from "./errors.ts";
+import { readSpace, type StatFileSystem } from "./space.ts";
 import { sweepTemp } from "./sweep.ts";
 
 export type TempInput = {
@@ -9,6 +11,7 @@ export type TempInput = {
   homeFolder?: string;
   now?: Date;
   uid?: number;
+  statFileSystem?: StatFileSystem;
 };
 
 export type TempOutput = {
@@ -48,6 +51,10 @@ the reason, and exits 1 when there are any of those; one already gone isn't
 one. When the home folder can't be read, it sweeps the temp folder all the
 same, and gives the reason under unread. Exits 2 when the temp folder can't be
 read.
+
+Under space it gives the used and total bytes of the file system holding the
+temp folder, read after the sweep, and leaves them out when the system can't
+give them. They are the file system's, not the current user's quota on it.
 `;
 
 export async function runTemp(input: TempInput): Promise<TempOutput> {
@@ -64,13 +71,16 @@ export async function runTemp(input: TempInput): Promise<TempOutput> {
       stderr: "This system has no user ids, so no folder's owner is known\n",
     };
   }
+  const tempFolder = input.tempFolder ?? tmpdir();
   try {
-    const result = await sweepTemp(
-      input.tempFolder ?? tmpdir(),
+    const swept = await sweepTemp(
+      tempFolder,
       input.homeFolder ?? homedir(),
       input.now ?? new Date(),
       uid,
     );
+    const space = await readSpace(tempFolder, input.statFileSystem ?? statfs);
+    const result = { ...swept, space };
     return {
       exitCode: result.failed.length > 0 ? 1 : 0,
       stdout: `${JSON.stringify(result, null, 2)}\n`,

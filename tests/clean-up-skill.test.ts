@@ -271,6 +271,17 @@ describe("finishing the clean-up skill", () => {
     );
   });
 
+  test("it reports how full the temp folder is after the sweep, as the file system's figure and not the operator's quota", () => {
+    assert.match(
+      section("## 7. Sweep up the temp and eval folders"),
+      /`space` gives the used and total bytes of the file system holding the temp folder, read after the sweep, and is missing when the system can't give them\./,
+    );
+    assert.match(
+      bullet(skill(), "## 8. Report", "Temp folder"),
+      /how full it is after the sweep, from `space`, as used of total and a percentage\. Say that the figure is the file system's, not the operator's quota on it, so the quota can run out first\./,
+    );
+  });
+
   test("it ends by reporting what it updated, deleted, closed, left and couldn't do", () => {
     const report = (label: string) => bullet(skill(), "## 8. Report", label);
 

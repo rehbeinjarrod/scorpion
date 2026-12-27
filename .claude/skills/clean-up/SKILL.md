@@ -104,7 +104,7 @@ Done when the ticket is closed, or you know why there is none to close.
 
 ## 7. Sweep up the temp and eval folders
 
-Run `npm run temp -- sweep`. It also removes the eval folders killed runs left in the home folder. It prints as JSON the folders it removed and those it couldn't, and exits 1 when there are any of those. `unread` gives the reason when it couldn't read the home folder.
+Run `npm run temp -- sweep`. It also removes the eval folders killed runs left in the home folder. It prints as JSON the folders it removed and those it couldn't, and exits 1 when there are any of those. `unread` gives the reason when it couldn't read the home folder. `space` gives the used and total bytes of the file system holding the temp folder, read after the sweep, and is missing when the system can't give them.
 
 Done when you have its output.
 
@@ -114,6 +114,7 @@ Tell the operator, leaving out a line with nothing to say:
 
 - **Updated**: local `main`, with the commit it's now at, and the branch this checkout is on.
 - **Deleted**: the local branch, the remote branch and the worktree, each by name, and how many temp folders and how many eval folders.
+- **Temp folder**: how full it is after the sweep, from `space`, as used of total and a percentage. Say that the figure is the file system's, not the operator's quota on it, so the quota can run out first.
 - **Closed**: the ticket, and whether GitHub or this run closed it, or that the PR had none.
 - **Left**: any worktree or branch left in place, with the reason, and the other stale branches.
 - **Couldn't do**: each command that failed or refused, with its output, each folder the sweep couldn't remove, with its reason, and the home folder when the sweep couldn't read it.

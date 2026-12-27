@@ -55,7 +55,7 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 | `npm run evals -- scaffold <case> <workspace>` | Lays an eval case's workspace: the CLIs it uses as bundles, a generated `package.json`, its declared inputs and its own files |
 | `npm run evals -- fake-gh <workspace>` | Adds a bare `origin` and puts the fake `gh` on `PATH` through `$HOME/.bashrc`; only a case's scaffold script runs it |
 | `npm run evals -- run --stale`, `--stale --base <ref>`, `--case <glob>` or `--all` | Runs the canary case, then the chosen eval cases, on the pinned `claude`, and records their results in `evals/ledger.json`, unless given `--no-record` |
-| `npm run temp -- sweep` | Removes the `scorpion-*` folders and `evals scaffold` workspaces left in the system temp folder, and the `.scorpion-evals-*` folders left in the home folder |
+| `npm run temp -- sweep` | Removes leftover `scorpion-*` folders and `evals scaffold` workspaces from the temp folder and `.scorpion-evals-*` folders from home, then prints the temp file system's space |
 | `npm run wiki -- lint [<file>]` | Checks the research wiki; `--fix` applies the safe fixes first |
 | `npm run wiki -- review` | Lists what the weekly review of the research wiki settles |
 | `npm run wiki -- move <page> <folder>` | Moves a wiki page to another PARA folder, changing nothing without `--apply` |
