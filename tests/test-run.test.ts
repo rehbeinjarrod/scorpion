@@ -114,7 +114,7 @@ const passes = "";
 const fails = 'test("fails", () => assert.fail("on purpose"));\n';
 const killsItsRunner = `test("kills its runner", () => {
   process.kill(process.ppid, "SIGKILL");
-  return new Promise((end) => setTimeout(end, 60_000));
+  process.kill(process.pid, "SIGKILL");
 });
 `;
 const hangs =
@@ -165,8 +165,7 @@ describe("the test run", () => {
 
   test("exits 1 when Node's test runner is killed", async () => {
     const project = await makeProject(killsItsRunner);
-    const result = await run(project);
-    process.kill((await recorded(project)).pid, "SIGKILL");
+    const result = await run(project, [testFiles]);
     assert.equal(result.exitCode, 1, result.printed);
     assert.deepEqual(result.left, []);
   });
