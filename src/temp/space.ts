@@ -8,11 +8,8 @@ export async function readSpace(
   folder: string,
   statFileSystem: StatFileSystem,
 ): Promise<Space | undefined> {
-  try {
-    const { bsize, blocks, bfree } = await statFileSystem(folder);
-    if (blocks === 0) return undefined;
-    return { used: (blocks - bfree) * bsize, total: blocks * bsize };
-  } catch {
-    return undefined;
-  }
+  const stats = await statFileSystem(folder).catch(() => undefined);
+  if (stats === undefined || stats.blocks === 0) return undefined;
+  const { bsize, blocks, bfree } = stats;
+  return { used: (blocks - bfree) * bsize, total: blocks * bsize };
 }
