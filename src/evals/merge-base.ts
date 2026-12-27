@@ -18,7 +18,27 @@ export type ChangedCase = StaleCase & { causes: string[] };
 
 export type SplitStale = { changed: ChangedCase[]; other: StaleCase[] };
 
-export async function splitStale(
+type Compared = { ok: true; split: SplitStale } | { ok: false; reason: string };
+
+export async function compareWithBase(
+  now: ReadableState,
+  root: string,
+  base: string,
+  env: NodeJS.ProcessEnv,
+  tempFolder: string,
+): Promise<Compared> {
+  try {
+    const split = await splitStale(now, root, base, env, tempFolder);
+    return { ok: true, split };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: `Can't compare with ${base}: ${reasonOf(error)}`,
+    };
+  }
+}
+
+async function splitStale(
   now: ReadableState,
   root: string,
   base: string,

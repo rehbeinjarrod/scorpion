@@ -19,7 +19,6 @@ import {
   readAndBuildCase,
 } from "./environment.ts";
 import { addFakeGh, originFolder } from "./fake-gh.ts";
-import { reasonOf } from "./files.ts";
 import {
   fakeGh,
   overlayFolder,
@@ -28,7 +27,7 @@ import {
   skillsFolder,
   triggerTag,
 } from "./inputs.ts";
-import { type SplitStale, splitStale } from "./merge-base.ts";
+import { compareWithBase } from "./merge-base.ts";
 import { type EvalsOutput, refuse, refuseFor } from "./output.ts";
 import { evalPluginFolder } from "./plugin.ts";
 import { rehash } from "./rehash.ts";
@@ -220,8 +219,8 @@ Commands:
           ~/.bashrc. Exits 2, saying why and changing nothing, when the
           workspace has no ${fakeGh.to}/gh, no main, or already an origin;
           exits 2, saying why, when git fails.
-  run (--stale [--case <glob>] | --case <glob> | --all) [--no-skill-arm]
-      [--runs <n>] [--no-record]
+  run (--stale [--base <ref>] [--case <glob>] | --case <glob> | --all)
+      [--no-skill-arm] [--runs <n>] [--no-record]
           Run eval cases and record their results, or with --no-record
           only measure them. Needs a scope, and with
           none prints this and exits 2:
@@ -229,6 +228,10 @@ Commands:
             --case <glob>  the cases whose <skill>/<case> the glob matches;
                            repeat it to run every case any glob matches
             --all          every case, and takes no other scope
+          With --stale, --base <ref> runs only the cases stale --base <ref>
+          lists as changed, and none it lists as other. --case narrows
+          those too. The canary still runs first, whichever list it is in.
+          Without --stale, --base prints this and exits 2.
           With --no-skill-arm, each case also runs with no plugin, to show
           what the skills add to its score. That doubles the cost, and only
           the baseline run needs it. A case tagged ${triggerTag} still runs with the
@@ -304,7 +307,8 @@ Commands:
           canary fails or a case is listed to rerun, whatever the verdicts.
           Exits 2, saying why, when evals check finds
           anything, there is no canary case, a --case glob matches no case,
-          the pinned CLI isn't installed, there is no token, or git fails. A case the CLI can't
+          the comparison with --base's <ref> can't be made, the pinned CLI
+          isn't installed, there is no token, or git fails. A case the CLI can't
           start for is listed to rerun, and what ran before it stays
           recorded. Runs nothing, not even
           the canary, when the scope picks no case.
@@ -338,11 +342,12 @@ export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
       stderr: "",
     };
   const env = input.childEnv ?? process.env;
+  const tempFolder = input.tempFolder ?? tmpdir();
   if (command === "run") {
     const options = runOptions(rest);
     if (options === undefined)
       return { exitCode: 2, stdout: "", stderr: usage };
-    return runCases(input.repoRoot, options, env);
+    return runCases(input.repoRoot, options, env, tempFolder);
   }
   if (command === "fake-gh") {
     const [workspace, ...extra] = rest;
@@ -359,7 +364,6 @@ export async function runEvals(input: EvalsInput): Promise<EvalsOutput> {
     if (options === undefined)
       return { exitCode: 2, stdout: "", stderr: usage };
     if (options.base === undefined) return stale(input.repoRoot, env);
-    const tempFolder = input.tempFolder ?? tmpdir();
     return staleSince(input.repoRoot, options.base, env, tempFolder);
   }
   if (command !== "scaffold" && rest.length > 0)
@@ -397,6 +401,7 @@ function runOptions(args: readonly string[]): RunOptions | undefined {
   let values: {
     all?: boolean;
     stale?: boolean;
+    base?: string;
     case?: string[];
     "no-skill-arm"?: boolean;
     runs?: string;
@@ -408,6 +413,7 @@ function runOptions(args: readonly string[]): RunOptions | undefined {
       options: {
         all: { type: "boolean" },
         stale: { type: "boolean" },
+        base: { type: "string" },
         case: { type: "string", multiple: true },
         "no-skill-arm": { type: "boolean" },
         runs: { type: "string" },
@@ -418,6 +424,8 @@ function runOptions(args: readonly string[]): RunOptions | undefined {
     return undefined;
   }
   const stale = values.stale ?? false;
+  const { base } = values;
+  if (base !== undefined && !stale) return undefined;
   const noRecord = values["no-record"] ?? false;
   if (values.runs !== undefined && !/^[1-9]\d*$/.test(values.runs))
     return undefined;
@@ -428,9 +436,9 @@ function runOptions(args: readonly string[]): RunOptions | undefined {
   if (values.all)
     return stale || values.case !== undefined
       ? undefined
-      : { stale, globs: [], ...howToRun };
+      : { stale, base, globs: [], ...howToRun };
   if (!stale && values.case === undefined) return undefined;
-  return { stale, globs: values.case ?? [], ...howToRun };
+  return { stale, base, globs: values.case ?? [], ...howToRun };
 }
 
 const caseFolder = new RegExp(`^${casesFolder}/[^/.][^/]*/[^/.][^/]*$`);
@@ -497,15 +505,17 @@ async function staleSince(
 ): Promise<EvalsOutput> {
   const state = await evalState(repoRoot, env);
   if (!state.readable) return refuseFor(state.findings);
-  let split: SplitStale;
-  try {
-    split = await splitStale(state, repoRoot, base, env, tempFolder);
-  } catch (error) {
-    return refuse(`Can't compare with ${base}: ${reasonOf(error)}`);
-  }
+  const compared = await compareWithBase(
+    state,
+    repoRoot,
+    base,
+    env,
+    tempFolder,
+  );
+  if (!compared.ok) return refuse(compared.reason);
   return {
     exitCode: 0,
-    stdout: `${JSON.stringify(split, null, 2)}\n`,
+    stdout: `${JSON.stringify(compared.split, null, 2)}\n`,
     stderr: "",
   };
 }

@@ -54,7 +54,7 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 | `npm run evals -- rehash` | Moves each eval case fresh under the previous hash function to its new hash; by hand, on the PR changing the hash, never in CI |
 | `npm run evals -- scaffold <case> <workspace>` | Lays an eval case's workspace: the CLIs it uses as bundles, a generated `package.json`, its declared inputs and its own files |
 | `npm run evals -- fake-gh <workspace>` | Adds a bare `origin` and puts the fake `gh` on `PATH` through `$HOME/.bashrc`; only a case's scaffold script runs it |
-| `npm run evals -- run --stale`, `--case <glob>` or `--all` | Runs the canary case, then the chosen eval cases, on the pinned `claude`, and records their results in `evals/ledger.json`, unless given `--no-record` |
+| `npm run evals -- run --stale`, `--case <glob>` or `--all` | Runs the canary case, then the chosen eval cases, on the pinned `claude`, and records their results in `evals/ledger.json`, unless given `--no-record`; `--base <ref>` keeps `--stale` to the cases changed since the merge base |
 | `npm run temp -- sweep` | Removes the `scorpion-*` folders killed runs left in the system temp folder, and the workspaces `evals scaffold` laid anywhere under it |
 | `npm run wiki -- lint [<file>]` | Checks the research wiki; `--fix` applies the safe fixes first |
 | `npm run wiki -- review` | Lists what the weekly review of the research wiki settles |

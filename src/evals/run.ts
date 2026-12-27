@@ -35,6 +35,7 @@ import { evalState } from "./check.ts";
 import { type HashedCase, layPlugin, readAndBuildCase } from "./environment.ts";
 import { reasonOf } from "./files.ts";
 import { triggerTag } from "./inputs.ts";
+import { compareWithBase } from "./merge-base.ts";
 import { type EvalsOutput, findingLines, refuse, refuseFor } from "./output.ts";
 import {
   evalPluginFolder,
@@ -69,6 +70,7 @@ export const tokenFile = ".config/scorpion/evals.env";
 
 export type RunOptions = {
   stale: boolean;
+  base: string | undefined;
   globs: string[];
   noSkillArm: boolean;
   runs: number | undefined;
@@ -494,18 +496,31 @@ export async function runCases(
   root: string,
   options: RunOptions,
   env: NodeJS.ProcessEnv,
+  tempFolder: string,
 ): Promise<EvalsOutput> {
   const state = await evalState(root, env);
   if (!state.readable || state.findings.length > 0)
     return refuseFor(state.findings);
   const { ledger, cases, sources } = state;
-  const stale = new Set(state.stale.map((c) => c.case));
   const canaries = cases.filter((c) => c.evalCase.tags.includes(canaryTag));
   if (canaries.length === 0)
     return refuse(`${casesFolder} has no canary case, tagged ${canaryTag}`);
   const unmatched = options.globs.find((glob) => !cases.some(matches([glob])));
   if (unmatched !== undefined)
     return refuse(`${unmatched} matches no eval case`);
+  let staleCases = state.stale;
+  if (options.base !== undefined) {
+    const compared = await compareWithBase(
+      state,
+      root,
+      options.base,
+      env,
+      tempFolder,
+    );
+    if (!compared.ok) return refuse(compared.reason);
+    staleCases = compared.split.changed;
+  }
+  const stale = new Set(staleCases.map((c) => c.case));
   const picked = cases
     .filter(matches(options.globs))
     .filter(({ evalCase }) => !options.stale || stale.has(evalCase.folder));
