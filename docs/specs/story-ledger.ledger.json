@@ -1302,14 +1302,22 @@
         {
           "file": "tests/spec-review-skill.test.ts",
           "name": "a findings run puts the full ledger in the first sub-issue's body, as a fenced JSON block, with a criterion to commit it"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "a findings run never puts the ledger in the baseline sub-issue"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "a findings run with only baseline findings new opens one more ready-for-agent sub-issue only to commit the ledger, and none with no ledger to hand on"
         }
       ],
-      "deletion": "The skill no longer putting the ledger in the first findings sub-issue",
+      "deletion": "The skill no longer putting the ledger in the first findings sub-issue whose PR can commit it, or no longer opening one for it when only baseline findings are new",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "the first sub-issue's body carries the full ledger, as a fenced JSON block, so that",
-          "replacement": "the first sub-issue's body names the ledger's path, so that"
+          "text": "the first `ready-for-agent` sub-issue's body carries the full ledger, as a fenced JSON block, so that",
+          "replacement": "the first `ready-for-agent` sub-issue's body names the ledger's path, so that"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
@@ -1324,6 +1332,16 @@
         {
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": "- [ ] `docs/specs/<slug>.ledger.json` is committed, holding the ledger above, and `npm run specs -- check` passes\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "- The ledger goes in the first `ready-for-agent` sub-issue, never the baseline one, which has no PR to commit it.",
+          "replacement": "- The ledger goes in the first sub-issue."
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " When only baseline findings are new and step 4 left a ledger to hand on, open one more sub-issue, labelled `ready-for-agent`, only to commit the ledger. Title it as committing the spec's story ledger, and write its body in the shape below. It lists no findings: under `## What to build` it says only that it commits the ledger spec review wrote at <commit>, and its criteria are only the ones the ledger adds, below. With no ledger to hand on, open no such sub-issue.",
           "replacement": ""
         }
       ],
