@@ -49,6 +49,10 @@ tests:
   - file: tests/temp-sweep.test.ts
     name: "gives the used and total bytes of the temp folder's file system"
   - file: tests/temp-sweep.test.ts
+    name: "reads the space after everything it removes is gone"
+  - file: tests/temp-sweep.test.ts
+    name: "gives the space when it couldn't remove a folder, and still exits 1"
+  - file: tests/temp-sweep.test.ts
     name: "leaves the space out, and still succeeds, when the system can't give it"
   - file: tests/clean-up-skill.test.ts
     name: "it reports how full the temp folder is after the sweep, as the file system's figure and not the operator's quota"

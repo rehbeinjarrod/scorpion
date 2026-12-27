@@ -805,15 +805,11 @@ describe("temp sweep's report of how full the temp folder is", () => {
 
   test("gives the used and total bytes of the temp folder's file system", async () => {
     const temp = await makeTempFolder("sweep");
-    const asked: string[] = [];
     const result = await sweep(temp, {
-      statFileSystem: async (path) => {
-        asked.push(path);
-        return fileSystem;
-      },
+      statFileSystem: async (path) =>
+        path === temp ? fileSystem : { bsize: 1, blocks: 1, bfree: 1 },
     });
     assert.deepEqual(result.space, space);
-    assert.deepEqual(asked, [temp]);
     assert.equal(result.exitCode, 0);
   });
 
@@ -823,16 +819,15 @@ describe("temp sweep's report of how full the temp folder is", () => {
     await makeFolder(join(temp, "scorpion-a"));
     await layWorkspace(join(temp, "workspace"));
     await makeEvalFolder(join(home, ".scorpion-evals-a"));
-    let left: string[] | undefined;
     const result = await sweep(temp, {
       homeFolder: home,
       statFileSystem: async () => {
-        left = [...(await readdir(temp)), ...(await readdir(home))];
-        return fileSystem;
+        const left = [...(await readdir(temp)), ...(await readdir(home))];
+        return { bsize: 1, blocks: 10, bfree: 10 - left.length };
       },
     });
     assert.equal(result.json.removed.length, 3);
-    assert.deepEqual(left, []);
+    assert.deepEqual(result.space, { used: 0, total: 10 });
   });
 
   test("gives the space when it couldn't remove a folder, and still exits 1", {
