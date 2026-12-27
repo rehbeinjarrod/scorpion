@@ -1172,6 +1172,13 @@ describe("evals stale --base", () => {
         { [answer]: [answer] },
       ],
       [
+        async (root: string) => {
+          await write(root, { [`${answer}/prompt.md`]: "`npm run specs`\n" });
+          await edit(root, "src/wiki/lint.ts", "1", "2");
+        },
+        { [answer]: [answer], [capture]: ["scripts/wiki.ts"] },
+      ],
+      [
         (root: string) =>
           edit(root, ".claude/skills/guard/SKILL.md", "Do it", "npm run specs"),
         {
