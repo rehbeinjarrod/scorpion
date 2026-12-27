@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.047367400000000004,
+      "costUsd": 0.0737597,
       "date": "2026-12-27",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52053357388"
+      "ranOn": "local"
     },
     "evals/cases/classify-stories/artifact-is-a-test": {
       "hash": "37d9e9037f24cb86c5e21ddcac12b01397973325841c0da86abfbaee5d2adc14",
@@ -135,7 +135,7 @@
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
     },
     "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row": {
-      "hash": "50c3020d9aaf3a814bdb0c58c23a9810dbb03e9c9b9e9ccb595109ab8932273f",
+      "hash": "6929e127e7c0b46688e59d6b666aaee94d86e67271da0e6ff8da8522c8a6f4a7",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -143,12 +143,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2554314,
-      "date": "2026-12-26",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
+      "costUsd": 0.2981376,
+      "date": "2026-12-27",
+      "ranOn": "local"
     },
     "evals/cases/pr/leaves-out-ledgers-when-no-row-was-touched": {
-      "hash": "909243cb6aa6e1365b317093703c9b513dda47746368d68d15c54b621e4862c5",
+      "hash": "99434c79a43e83fea93557296d907a3822669c5b5747e01e78b25885b62a7da4",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -156,12 +156,36 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2457012,
-      "date": "2026-12-26",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
+      "costUsd": 0.25616289999999997,
+      "date": "2026-12-27",
+      "ranOn": "local"
     },
-    "evals/cases/pr/leaves-out-stale-evals-when-its-diff-changed-none": null,
-    "evals/cases/pr/lists-only-the-stale-cases-its-diff-changed": null,
+    "evals/cases/pr/leaves-out-stale-evals-when-its-diff-changed-none": {
+      "hash": "a08cc28027c8c8b3dcc91a276d097771bbb0ee3fd7e7fd5f1f23387ab3305648",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.259216,
+      "date": "2026-12-27",
+      "ranOn": "local"
+    },
+    "evals/cases/pr/lists-only-the-stale-cases-its-diff-changed": {
+      "hash": "a8406889b90abb3444a9ec14d32a509026163aa8799dc95e6a32b0a6c86630d8",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.2864439,
+      "date": "2026-12-27",
+      "ranOn": "local"
+    },
     "evals/cases/review-ledger/calls-classify-stories-to-class-a-row": {
       "hash": "c286d9d20e990abff61169cf6b7ca46bcd09eb1a0fb94365b5f8f21645ba20f9",
       "model": "claude-sonnet-5-5",
