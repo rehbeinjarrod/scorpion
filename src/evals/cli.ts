@@ -2,6 +2,7 @@ import { readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { evalFolderPrefix } from "../git/eval-folder.ts";
 import {
   agreementPassMark,
   entriesFile,
@@ -37,7 +38,6 @@ import {
   type RunOptions,
   resultsFolder,
   runCases,
-  tempFolderPrefix,
   tokenFile,
   tokenVariable,
   tracesFolder,
@@ -264,7 +264,7 @@ Commands:
           since claude won't load a plugin others can write. First it runs every case tagged ${canaryTag}: when one
           doesn't score 1 on a clean run, it exits 1 and records nothing,
           naming each grader that failed when it scored below 1.
-          Gives each claude a fresh TMPDIR, ~/${tempFolderPrefix}*, and removes it
+          Gives each claude a fresh TMPDIR, ~/${evalFolderPrefix}*, and removes it
           when that claude ends. claude lays the workspace there, and its
           sandbox denies Bash all writes to /tmp, /var/tmp and /dev/shm, so in
           the system temp folder the workspace would be read-only. With
@@ -274,7 +274,8 @@ Commands:
           ${tracesFolder}/<skill>/<case>/, at the same path below the
           TMPDIR. claude seals each folder it keeps, so it restores the
           owner's permissions first. A killed run, or a failed removal,
-          leaves the folder behind: run chmod -R u+rwx on it, then delete it. claude writes its result files to
+          leaves the folder behind: npm run temp -- sweep removes it once
+          nothing in it has changed for an hour. claude writes its result files to
           ${resultsFolder}/, which the next run removes.
           A case whose run ends partial, skips its paid graders, has a run
           that ended on an error (a usage or rate limit included), or prints

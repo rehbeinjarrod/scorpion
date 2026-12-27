@@ -13,6 +13,7 @@ import {
 import { homedir } from "node:os";
 import { dirname, join, matchesGlob, relative } from "node:path";
 import * as z from "zod";
+import { evalFolderPrefix } from "../git/eval-folder.ts";
 import { storyNumbers } from "../markdown/stories.ts";
 import type { EvalLedger, Verdict } from "../schemas/eval-ledger.ts";
 import { ledgerSuffix, storyLedger } from "../schemas/ledger.ts";
@@ -55,8 +56,6 @@ import {
 export const costCeilingUsd = 10;
 
 export const gatedTools = ["Bash", "Write", "Edit", "WebFetch", "WebSearch"];
-
-export const tempFolderPrefix = ".scorpion-evals-";
 
 const pinnedClaude = "node_modules/.bin/claude";
 
@@ -289,7 +288,7 @@ async function withTempFolder<T>(
 ): Promise<T> {
   // The sandbox denies Bash all writes to /tmp, /var/tmp and /dev/shm, even to
   // the workspace that claude plugin eval lays in its temp folder.
-  const folder = await mkdtemp(join(env.HOME ?? homedir(), tempFolderPrefix));
+  const folder = await mkdtemp(join(env.HOME ?? homedir(), evalFolderPrefix));
   try {
     return await use({ ...env, TMPDIR: folder }, folder);
   } finally {

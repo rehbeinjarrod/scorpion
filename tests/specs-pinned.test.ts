@@ -795,7 +795,11 @@ test("probe", () => {
     await writeFiles(folder, { "repo/file": "" });
     const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
     await utimes(folder, old, old);
-    const swept = await runTemp({ args: ["sweep"], tempFolder });
+    const swept = await runTemp({
+      args: ["sweep"],
+      tempFolder,
+      homeFolder: await makeTempFolder("home"),
+    });
     assert.deepEqual(JSON.parse(swept.stdout).removed, [folder]);
   });
 });

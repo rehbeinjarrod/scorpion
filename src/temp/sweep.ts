@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { sweptFolderPrefix } from "../git/clone.ts";
 import { removeTempFolder } from "../git/remove.ts";
 import { isMissing, reasonOf } from "./errors.ts";
+import { sweepEvalFolders } from "./eval-folders.ts";
 import { sweepWorkspaces } from "./workspaces.ts";
 
 export type SweepResult = {
@@ -10,13 +11,18 @@ export type SweepResult = {
   failed: { folder: string; reason: string }[];
 };
 
+export type SweepReport = SweepResult & {
+  unread?: { folder: string; reason: string } | undefined;
+};
+
 const abandonedAfterMs = 60 * 60 * 1000;
 
 export async function sweepTemp(
   tempFolder: string,
+  homeFolder: string,
   now: Date,
   uid: number,
-): Promise<SweepResult> {
+): Promise<SweepReport> {
   const result: SweepResult = { removed: [], failed: [] };
   for (const name of (await readdir(tempFolder)).sort()) {
     if (!name.startsWith(sweptFolderPrefix)) continue;
@@ -33,13 +39,12 @@ export async function sweepTemp(
       result.failed.push({ folder, reason });
     }
   }
-  const workspaces = await sweepWorkspaces(
-    tempFolder,
-    now.getTime() - abandonedAfterMs,
-    uid,
-  );
+  const cutoffMs = now.getTime() - abandonedAfterMs;
+  const workspaces = await sweepWorkspaces(tempFolder, cutoffMs, uid);
+  const evalFolders = await sweepEvalFolders(homeFolder, cutoffMs, uid);
   return {
-    removed: [...result.removed, ...workspaces.removed],
-    failed: [...result.failed, ...workspaces.failed],
+    removed: [...result.removed, ...workspaces.removed, ...evalFolders.removed],
+    failed: [...result.failed, ...workspaces.failed, ...evalFolders.failed],
+    unread: evalFolders.unread,
   };
 }

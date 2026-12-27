@@ -29,6 +29,8 @@ const now = new Date("2026-12-07T12:00:00Z");
 const anHourAgo = new Date("2026-12-07T11:00:00Z");
 const underAnHourAgo = new Date("2026-12-07T11:00:01Z");
 
+const emptyHome = await makeTempFolder("sweep-empty-home");
+
 async function makeFolder(path: string, modified = anHourAgo) {
   await mkdir(path, { recursive: true });
   await writeFile(join(path, "file"), "");
@@ -48,6 +50,11 @@ async function makeSealedRun(parent: string, modified = anHourAgo) {
   return run;
 }
 
+async function makeEvalFolder(path: string, { modified = anHourAgo } = {}) {
+  await makeFolder(join(path, "run", "workspace"));
+  await setModified(path, modified);
+}
+
 function unseal(folder: string) {
   spawnSync("chmod", ["-R", "u+rwx", folder]);
 }
@@ -62,8 +69,22 @@ async function assertStillSealed(run: string) {
 }
 
 async function sweep(tempFolder: string, input: Partial<TempInput> = {}) {
-  const result = await runTemp({ args: ["sweep"], tempFolder, now, ...input });
+  const result = await runTemp({
+    args: ["sweep"],
+    tempFolder,
+    homeFolder: emptyHome,
+    now,
+    ...input,
+  });
   return { ...result, json: JSON.parse(result.stdout) };
+}
+
+function npmRunSweep(tempFolder: string, homeFolder: string) {
+  return spawnSync("npm", ["run", "--silent", "temp", "--", "sweep"], {
+    cwd: repoRoot,
+    env: cleanEnv({ TMPDIR: tempFolder, HOME: homeFolder }),
+    encoding: "utf8",
+  });
 }
 
 function assertFailed({ failed }: SweepResult, folders: string[]) {
@@ -255,7 +276,12 @@ describe("temp sweep", () => {
     const temp = await makeTempFolder("sweep");
     await makeFolder(join(temp, "scorpion-a"));
     for (const args of [[], ["nope"], ["sweep", "extra"]]) {
-      const result = await runTemp({ args, tempFolder: temp, now });
+      const result = await runTemp({
+        args,
+        tempFolder: temp,
+        homeFolder: emptyHome,
+        now,
+      });
       assert.equal(result.exitCode, 2);
       assert.equal(result.stdout, "");
       assert.match(result.stderr, /Usage: temp sweep/);
@@ -265,7 +291,12 @@ describe("temp sweep", () => {
 
   test("exits 2 when the temp folder can't be read", async () => {
     const temp = join(await makeTempFolder("sweep"), "missing");
-    const result = await runTemp({ args: ["sweep"], tempFolder: temp, now });
+    const result = await runTemp({
+      args: ["sweep"],
+      tempFolder: temp,
+      homeFolder: emptyHome,
+      now,
+    });
     assert.equal(result.exitCode, 2);
     assert.equal(result.stdout, "");
     assert.match(result.stderr, /ENOENT/);
@@ -275,11 +306,7 @@ describe("temp sweep", () => {
     const temp = await makeTempFolder("sweep");
     await makeFolder(join(temp, "scorpion-old"), new Date("2026-01-01"));
     await makeFolder(join(temp, "scorpion-new"), new Date());
-    const child = spawnSync("npm", ["run", "--silent", "temp", "--", "sweep"], {
-      cwd: repoRoot,
-      env: cleanEnv({ TMPDIR: temp }),
-      encoding: "utf8",
-    });
+    const child = npmRunSweep(temp, emptyHome);
     assert.equal(child.status, 0, child.stderr);
     assert.deepEqual(JSON.parse(child.stdout), {
       removed: [join(temp, "scorpion-old")],
@@ -557,5 +584,208 @@ describe("temp sweep of the workspaces evals scaffold lays", () => {
       failed: [],
     });
     assert.equal(result.exitCode, 0);
+  });
+});
+
+describe("temp sweep of the folders evals run makes in the home folder", () => {
+  const someoneElse = (process.getuid?.() ?? 0) + 1;
+
+  async function assertHomeKeeps(
+    home: string,
+    names: string[],
+    input: Partial<TempInput> = {},
+  ) {
+    const result = await sweep(await makeTempFolder("sweep"), {
+      homeFolder: home,
+      ...input,
+    });
+    assert.deepEqual(result.json, { removed: [], failed: [] });
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual((await readdir(home)).sort(), names);
+  }
+
+  test("removes .scorpion-evals-* folders an hour old, and lists them by full path after the temp folder's", async () => {
+    const temp = await makeTempFolder("sweep");
+    const home = await makeTempFolder("sweep-home");
+    await makeFolder(join(temp, "scorpion-a"));
+    const folders = [
+      join(home, ".scorpion-evals-a"),
+      join(home, ".scorpion-evals-b"),
+    ];
+    for (const folder of folders) await makeEvalFolder(folder);
+    const result = await sweep(temp, { homeFolder: home });
+    assert.deepEqual(result.json, {
+      removed: [join(temp, "scorpion-a"), ...folders],
+      failed: [],
+    });
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.stderr, "");
+    assert.deepEqual(await readdir(home), []);
+  });
+
+  test("leaves an eval folder where only something nested changed within the hour", async () => {
+    const home = await makeTempFolder("sweep-home");
+    const folder = join(home, ".scorpion-evals-running");
+    await makeEvalFolder(folder);
+    const nested = join(folder, "run", "workspace", "file");
+    await utimes(nested, underAnHourAgo, underAnHourAgo);
+    await assertHomeKeeps(home, [".scorpion-evals-running"]);
+    assert.ok(existsSync(nested));
+  });
+
+  test("removes an eval folder holding a sealed run an hour old", async () => {
+    const home = await makeTempFolder("sweep-home");
+    const folder = join(home, ".scorpion-evals-sealed");
+    await makeSealedRun(folder);
+    const result = await sweep(await makeTempFolder("sweep"), {
+      homeFolder: home,
+    }).finally(() => unseal(home));
+    assert.deepEqual(result.json, { removed: [folder], failed: [] });
+    assert.deepEqual(await readdir(home), []);
+  });
+
+  test("leaves an eval folder sealed when the folder in it that can't be opened changed within the hour", async () => {
+    const home = await makeTempFolder("sweep-home");
+    const run = await makeSealedRun(join(home, ".scorpion-evals-sealed"));
+    await utimes(join(run, "sealed"), underAnHourAgo, underAnHourAgo);
+    try {
+      await assertHomeKeeps(home, [".scorpion-evals-sealed"]);
+      await assertStillSealed(run);
+    } finally {
+      unseal(home);
+    }
+  });
+
+  test("leaves an eval folder another user owns", async () => {
+    const home = await makeTempFolder("sweep-home");
+    await makeEvalFolder(join(home, ".scorpion-evals-theirs"));
+    await assertHomeKeeps(home, [".scorpion-evals-theirs"], {
+      uid: someoneElse,
+    });
+  });
+
+  test("leaves a file or symbolic link named like an eval folder, and what the link points to", async () => {
+    const home = await makeTempFolder("sweep-home");
+    const target = join(await makeTempFolder("sweep-outside"), "target");
+    await makeEvalFolder(target);
+    await writeFile(join(home, ".scorpion-evals-file"), "");
+    await symlink(target, join(home, ".scorpion-evals-link"));
+    await setModified(home, anHourAgo);
+    await assertHomeKeeps(home, [
+      ".scorpion-evals-file",
+      ".scorpion-evals-link",
+    ]);
+    assert.deepEqual(await readdir(target), ["run"]);
+  });
+
+  test("leaves everything else in the home folder, however old", async () => {
+    const home = await makeTempFolder("sweep-home");
+    await makeFolder(join(home, ".scorpion-evals"));
+    await makeFolder(join(home, "scorpion-a"));
+    await makeEvalFolder(join(home, "projects", ".scorpion-evals-nested"));
+    await layWorkspace(join(home, "workspace"));
+    await setModified(home, new Date("2020-01-01"));
+    await assertHomeKeeps(home, [
+      ".scorpion-evals",
+      "projects",
+      "scorpion-a",
+      "workspace",
+    ]);
+    assert.deepEqual(await readdir(join(home, "projects")), [
+      ".scorpion-evals-nested",
+    ]);
+  });
+
+  test("leaves a .scorpion-evals-* folder in the temp folder", async () => {
+    const temp = await makeTempFolder("sweep");
+    await makeEvalFolder(join(temp, ".scorpion-evals-a"));
+    await assertLeaves(temp, [".scorpion-evals-a"]);
+  });
+
+  test("goes by a scorpion-* folder's own last change in the temp folder, even when something nested is newer", async () => {
+    const temp = await makeTempFolder("sweep");
+    const folder = join(temp, "scorpion-a");
+    await makeFolder(folder);
+    await utimes(join(folder, "file"), underAnHourAgo, underAnHourAgo);
+    assert.deepEqual((await sweep(temp)).json.removed, [folder]);
+  });
+
+  test("reports an eval folder it couldn't remove after the temp folder's failures, and exits 1", {
+    skip: process.getuid?.() === 0 && "root can remove anything",
+  }, async () => {
+    const temp = await makeTempFolder("sweep");
+    const home = await makeTempFolder("sweep-home");
+    const stuck = [
+      join(temp, "scorpion-a"),
+      join(home, ".scorpion-evals-a"),
+      join(home, ".scorpion-evals-b"),
+    ];
+    for (const folder of stuck) await makeFolder(folder);
+    await setModified(home, anHourAgo);
+    await chmod(temp, 0o500);
+    await chmod(home, 0o500);
+    const result = await sweep(temp, { homeFolder: home }).finally(async () => {
+      await chmod(temp, 0o700);
+      await chmod(home, 0o700);
+    });
+    assert.deepEqual(result.json.removed, []);
+    assertFailed(result.json, stuck);
+    assert.equal(result.exitCode, 1);
+  });
+
+  test("sweeps the temp folder when the home folder can't be read, and says so", async () => {
+    const temp = await makeTempFolder("sweep");
+    await makeFolder(join(temp, "scorpion-a"));
+    const home = join(await makeTempFolder("sweep-home"), "missing");
+    const result = await sweep(temp, { homeFolder: home });
+    const { unread, ...rest } = result.json;
+    assert.deepEqual(rest, {
+      removed: [join(temp, "scorpion-a")],
+      failed: [],
+    });
+    assert.equal(unread.folder, home);
+    assert.match(unread.reason, /ENOENT/);
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(await readdir(temp), []);
+  });
+
+  test("says so when the home folder can be listed but not entered", {
+    skip: process.getuid?.() === 0 && "root can enter anything",
+  }, async () => {
+    const home = await makeTempFolder("sweep-home");
+    await makeEvalFolder(join(home, ".scorpion-evals-a"));
+    await chmod(home, 0o600);
+    const result = await sweep(await makeTempFolder("sweep"), {
+      homeFolder: home,
+    }).finally(() => chmod(home, 0o700));
+    assert.equal(result.json.unread.folder, home);
+    assert.match(result.json.unread.reason, /EACCES/);
+    assert.deepEqual(await readdir(home), [".scorpion-evals-a"]);
+  });
+
+  test("npm run temp -- sweep sweeps the user's home folder as of now", async () => {
+    const home = await makeTempFolder("sweep-home");
+    const old = join(home, ".scorpion-evals-old");
+    await makeEvalFolder(old, { modified: new Date("2026-01-01") });
+    await makeEvalFolder(join(home, ".scorpion-evals-new"), {
+      modified: new Date(),
+    });
+    const child = npmRunSweep(await makeTempFolder("sweep"), home);
+    assert.equal(child.status, 0, child.stderr);
+    assert.deepEqual(JSON.parse(child.stdout), { removed: [old], failed: [] });
+    assert.ok((await readdir(home)).includes(".scorpion-evals-new"));
+  });
+
+  test("describes the home folder in its help", async () => {
+    const { stdout } = await runTemp({ args: ["sweep", "--help"] });
+    const help = stdout.replace(/\s+/g, " ");
+    assert.match(
+      help,
+      /removes the \.scorpion-evals-\* folders a killed evals run left directly in the home folder, once nothing in one has changed for an hour\./,
+    );
+    assert.match(
+      help,
+      /When the home folder can't be read, it sweeps the temp folder all the same, and gives the reason under unread\./,
+    );
   });
 });
