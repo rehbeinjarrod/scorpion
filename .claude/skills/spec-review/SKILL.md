@@ -138,6 +138,7 @@ When step 5 left any new finding, group the new findings into sub-issues: one su
 - Conformance and coverage findings never share a sub-issue, even within one subsection, so one axis can't mask the other.
 - When a group is too big for one agent session to finish, split it into sub-issues that each fit one, such as by story range.
 - Baseline findings go in one sub-issue of their own, labelled `ready-for-human` in place of `ready-for-agent`, since only the operator starts a recording eval run. Title it as recording those stale eval cases, and write its body in the shape below with `baseline` as its axis, the eval ledger in place of the spec subsection, and no `Spec:` line. List each case as a finding that names the case and its current hash, in full since later reviews compare it, and give the sub-issue one criterion: `npm run evals -- stale` lists none of those cases on `main`, after a recording run the operator starts with `npm run evals -- run --stale`.
+- The ledger goes in the first `ready-for-agent` sub-issue, never the baseline one, which has no PR to commit it. When only baseline findings are new and step 4 left a ledger to hand on, open one more sub-issue, labelled `ready-for-agent`, only to commit the ledger. Title it as committing the spec's story ledger, and write its body in the shape below. It lists no findings: under `## What to build` it says only that it commits the ledger spec review wrote at <commit>, and its criteria are only the ones the ledger adds, below. With no ledger to hand on, open no such sub-issue.
 
 Open each sub-issue as its own issue, then link it as a sub-issue of the spec:
 
@@ -169,10 +170,10 @@ Found by spec review (<conformance | coverage>) at <commit>, in <the spec subsec
 
 ## Blocked by
 
-<None (can start immediately), or, when the first sub-issue carries a new ledger and this sub-issue's criteria name ledger rows, the first sub-issue's number>
+<None (can start immediately), or, when the first `ready-for-agent` sub-issue carries a new ledger and this sub-issue's criteria name ledger rows, that first one's number>
 ````
 
-When step 4 left a ledger to hand on, the first sub-issue's body carries the full ledger, as a fenced JSON block, so that sub-issue's PR commits it and the ledger reaches `main` with the next PR. Add it to that body, before `## Blocked by`:
+When step 4 left a ledger to hand on, the first `ready-for-agent` sub-issue's body carries the full ledger, as a fenced JSON block, so that sub-issue's PR commits it and the ledger reaches `main` with the next PR. Add it to that body, before `## Blocked by`:
 
 ````markdown
 ## Story ledger
@@ -196,13 +197,13 @@ When the ledger's `eval-only` rows name cases, add this line too. Closure can't 
 - [ ] Each eval case the ledger names carries `spec:<slug>` and the `story:<n><part>` tag of each row naming it, beside any other spec's tags, and `npm test` passes
 ```
 
-GitHub refuses an issue body or comment over 65,536 characters, and a ledger with its mutations can be longer. When that body would pass 60,000, put the ledger in comments on the first sub-issue instead: cut the file between lines into parts of at most 60,000 characters, and post each in order with `gh issue comment <number> --body-file <file>`, as a fenced JSON block headed `Story ledger, part <i> of <n>`. In the body, replace the JSON block with "The full ledger is in this issue's comments, in <n> parts: join their blocks in order.", and in the criterion replace "the ledger above" with "the ledger in the comments". Check that the posted parts, joined, equal the file before you restore it.
+GitHub refuses an issue body or comment over 65,536 characters, and a ledger with its mutations can be longer. When that body would pass 60,000, put the ledger in comments on that sub-issue instead: cut the file between lines into parts of at most 60,000 characters, and post each in order with `gh issue comment <number> --body-file <file>`, as a fenced JSON block headed `Story ledger, part <i> of <n>`. In the body, replace the JSON block with "The full ledger is in this issue's comments, in <n> parts: join their blocks in order.", and in the criterion replace "the ledger above" with "the ledger in the comments". Check that the posted parts, joined, equal the file before you restore it.
 
 Then restore the ledger, as in step 4, so the checkout is `main` again.
 
 A closure PR from an earlier clean run is now stale: the spec isn't clean at this commit, so merging it would close the spec early. When `gh pr list --head close-spec-N --state open --json number --jq '.[].number'` prints a PR, close it with a comment that names the issues you opened: `gh pr close <P> --comment "<comment>"`. Its review comments stay on it, and the next clean run reads them.
 
-List the issues you opened, each with its number, title and how many findings it lists, which one carries the ledger, and any closure PR you closed, and stop. The operator runs the review again once they are fixed or waived. From the spec's third findings run, the run budget in step 2 asks them first.
+List the issues you opened, each with its number, title and how many findings it lists, none for one opened only to commit the ledger, which one carries the ledger, and any closure PR you closed, and stop. The operator runs the review again once they are fixed or waived. From the spec's third findings run, the run budget in step 2 asks them first.
 
 ### Clean
 

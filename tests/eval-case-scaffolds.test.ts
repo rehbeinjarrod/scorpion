@@ -44,21 +44,50 @@ describe("an eval case's scaffold that makes its workspace a git repo", () => {
   }
 });
 
-test("the spec-review baseline case's workspace answers evals stale with a case that has a result and one with none", async () => {
+const baselineCase = join(
+  casesFolder,
+  "spec-review",
+  "raises-a-baseline-finding",
+);
+
+async function layBaselineCase() {
   const workspace = await makeTempFolder("scaffold");
-  const folder = join(casesFolder, "spec-review", "raises-a-baseline-finding");
-  execFileSync("bash", [join(folder, "scaffold.sh")], {
+  execFileSync("bash", [join(baselineCase, "scaffold.sh")], {
     cwd: workspace,
     env: cleanEnv({}),
     stdio: "ignore",
   });
-  const { stale } = JSON.parse(
-    execFileSync("npm", ["run", "--silent", "evals", "--", "stale"], {
-      cwd: workspace,
-      env: cleanEnv({}),
-      encoding: "utf8",
-    }),
-  ) as { stale: { case: string; hash: string }[] };
+  const staleOutput = execFileSync(
+    "npm",
+    ["run", "--silent", "evals", "--", "stale"],
+    { cwd: workspace, env: cleanEnv({}), encoding: "utf8" },
+  );
+  return { workspace, staleOutput };
+}
+
+test("the spec-review baseline case's history shows the evals stale output its workspace prints", async () => {
+  const { staleOutput } = await layBaselineCase();
+  const blocks = readFileSync(join(baselineCase, "history.jsonl"), "utf8")
+    .trimEnd()
+    .split("\n")
+    .flatMap((line) => JSON.parse(line).message.content);
+  const calls = blocks.filter(
+    (block) =>
+      block.type === "tool_use" &&
+      block.input.command === "npm run evals -- stale",
+  );
+  assert.equal(calls.length, 1);
+  const result = blocks.find((block) => block.tool_use_id === calls[0].id);
+  const npmBanner = /^\n(?:> .*\n)+\n/;
+  assert.match(result.content, npmBanner);
+  assert.equal(result.content.replace(npmBanner, ""), staleOutput.trimEnd());
+});
+
+test("the spec-review baseline case's workspace answers evals stale with a case that has a result and one with none", async () => {
+  const { workspace, staleOutput } = await layBaselineCase();
+  const { stale } = JSON.parse(staleOutput) as {
+    stale: { case: string; hash: string }[];
+  };
   const { cases } = JSON.parse(
     readFileSync(join(workspace, "evals", "ledger.json"), "utf8"),
   ) as { cases: Record<string, { hash: string } | null> };

@@ -22,6 +22,10 @@ tests:
   - file: tests/spec-review-skill.test.ts
     name: "the skill puts the baseline findings in one ready-for-human sub-issue, each naming its case and hash, met once evals stale lists none of them"
   - file: tests/spec-review-skill.test.ts
+    name: "a findings run never puts the ledger in the baseline sub-issue"
+  - file: tests/spec-review-skill.test.ts
+    name: "a findings run with only baseline findings new opens one more ready-for-agent sub-issue only to commit the ledger, and none with no ledger to hand on"
+  - file: tests/spec-review-skill.test.ts
     name: "the skill skips a waived baseline finding only while its case still has the hash the finding names"
   - file: tests/spec-review-skill.test.ts
     name: "the skill matches an open baseline finding by its case, whatever the hash"
@@ -84,6 +88,8 @@ Proof that a built spec does what it asked and that tests pin its stories, then 
 On a clean, up-to-date `main`, run `/spec-review <issue number>`. Only the operator can start it. Fix or waive what it finds and run it again, until it opens a closure PR for you to merge. Once the spec's sub-issues name three findings runs, its run budget asks you first: it lists the open sub-issues and reviews again only on your yes. The skill holds the review's rules, and the [specs rules](../../../specs/AGENTS.md) say what a landed spec and its ledger hold.
 
 A spec can't close while an eval case is stale. The review runs `npm run evals -- stale` ([Evaluate the skills](evaluate-the-skills.md)) on the commit it reviews and raises each case listed as a baseline finding, whichever spec made it stale, a case with no result included. They share one `ready-for-human` sub-issue, naming each case and its current hash, because only you start a recording run. It is done once the command lists none of them on `main`. Waive a baseline finding and later reviews skip it only while the case keeps that hash. While the sub-issue is open, they skip its cases whatever their hash. When the command exits 2, the review says why and stops.
+
+When the review writes or changes the story ledger and finds something new, the first `ready-for-agent` sub-issue carries the ledger, so that its PR commits it. When only stale cases are new, the review opens one more `ready-for-agent` sub-issue, only to commit the ledger.
 
 On a closed spec, `/spec-review <issue number>` reviews its landed ledger again instead, against everything since the ledger last changed. It calls `review-ledger`, a core skill hidden from the menu, which rewrites the rows the change moves, class changes included, each with its reason, runs `specs check` and `specs pinned` on the ledger, and opens each row it leaves unpinned as a `ready-for-agent` issue. It leaves the ledger uncommitted for you. After an implement, an agent runs `npm run specs -- pinned --base origin/main` and, only when it leaves rows to judge, has one fresh agent call `review-ledger` with them. `review-ledger` takes such a list of rows, from one or more ledgers, in place of a landed spec: it then judges and changes only those rows, proves them with `specs pinned --base`, and opens issues only for the unpinned ones among them. `review-ledger` classes each row again by calling `classify-stories`, a core skill hidden from the menu that holds the clauses and returns each story's class, and the clause that decides it, as JSON: every story of the spec, or only the ones it is given, as when `review-ledger` is given rows. Spec review's coverage reviewer, a subagent, calls `classify-stories` the same way for its classes, and builds its rows from the entries.
 

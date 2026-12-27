@@ -155,12 +155,36 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
 
     assert.match(
       findings,
-      /first sub-issue's body carries the full ledger, as a fenced JSON block/i,
+      /the first `ready-for-agent` sub-issue's body carries the full ledger, as a fenced JSON block/,
     );
     assert.match(findings, /^```json\n<the full ledger from step 4>\n```$/m);
     assert.match(
       findings,
       /- \[ \] `docs\/specs\/<slug>\.ledger\.json` is committed/,
+    );
+  });
+
+  test("a findings run never puts the ledger in the baseline sub-issue", () => {
+    const findings = section("### Findings");
+
+    assert.match(
+      findings,
+      /^- The ledger goes in the first `ready-for-agent` sub-issue, never the baseline one, which has no PR to commit it\./m,
+    );
+    assert.doesNotMatch(findings, /\bfirst sub-issue\b/);
+  });
+
+  test("a findings run with only baseline findings new opens one more ready-for-agent sub-issue only to commit the ledger, and none with no ledger to hand on", () => {
+    const findings = section("### Findings");
+
+    assert.match(
+      findings,
+      /When only baseline findings are new and step 4 left a ledger to hand on, open one more sub-issue, labelled `ready-for-agent`, only to commit the ledger\./,
+    );
+    assert.match(findings, /It lists no findings/);
+    assert.match(
+      findings,
+      /With no ledger to hand on, open no such sub-issue\./,
     );
   });
 
@@ -180,7 +204,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
 
     assert.match(
       findings,
-      /When that body would pass 60,000, put the ledger in comments on the first sub-issue instead/,
+      /When that body would pass 60,000, put the ledger in comments on that sub-issue instead/,
     );
     assert.match(
       findings,
