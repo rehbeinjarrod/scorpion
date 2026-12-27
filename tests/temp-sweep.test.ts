@@ -9,6 +9,7 @@ import {
   mkdir,
   readdir,
   rename,
+  statfs,
   symlink,
   utimes,
   writeFile,
@@ -76,7 +77,12 @@ async function sweep(tempFolder: string, input: Partial<TempInput> = {}) {
     now,
     ...input,
   });
-  return { ...result, json: JSON.parse(result.stdout) };
+  return { ...result, ...splitSpace(result.stdout) };
+}
+
+function splitSpace(stdout: string) {
+  const { space, ...json } = JSON.parse(stdout);
+  return { space, json };
 }
 
 function npmRunSweep(tempFolder: string, homeFolder: string) {
@@ -308,7 +314,7 @@ describe("temp sweep", () => {
     await makeFolder(join(temp, "scorpion-new"), new Date());
     const child = npmRunSweep(temp, emptyHome);
     assert.equal(child.status, 0, child.stderr);
-    assert.deepEqual(JSON.parse(child.stdout), {
+    assert.deepEqual(splitSpace(child.stdout).json, {
       removed: [join(temp, "scorpion-old")],
       failed: [],
     });
@@ -772,7 +778,10 @@ describe("temp sweep of the folders evals run makes in the home folder", () => {
     });
     const child = npmRunSweep(await makeTempFolder("sweep"), home);
     assert.equal(child.status, 0, child.stderr);
-    assert.deepEqual(JSON.parse(child.stdout), { removed: [old], failed: [] });
+    assert.deepEqual(splitSpace(child.stdout).json, {
+      removed: [old],
+      failed: [],
+    });
     assert.ok((await readdir(home)).includes(".scorpion-evals-new"));
   });
 
@@ -786,6 +795,100 @@ describe("temp sweep of the folders evals run makes in the home folder", () => {
     assert.match(
       help,
       /When the home folder can't be read, it sweeps the temp folder all the same, and gives the reason under unread\./,
+    );
+  });
+});
+
+describe("temp sweep's report of how full the temp folder is", () => {
+  const fileSystem = { bsize: 4096, blocks: 1000, bfree: 250 };
+  const space = { used: 750 * 4096, total: 1000 * 4096 };
+
+  test("gives the used and total bytes of the temp folder's file system", async () => {
+    const temp = await makeTempFolder("sweep");
+    const asked: string[] = [];
+    const result = await sweep(temp, {
+      statFileSystem: async (path) => {
+        asked.push(path);
+        return fileSystem;
+      },
+    });
+    assert.deepEqual(result.space, space);
+    assert.deepEqual(asked, [temp]);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("reads the space after everything it removes is gone", async () => {
+    const temp = await makeTempFolder("sweep");
+    const home = await makeTempFolder("sweep-home");
+    await makeFolder(join(temp, "scorpion-a"));
+    await layWorkspace(join(temp, "workspace"));
+    await makeEvalFolder(join(home, ".scorpion-evals-a"));
+    let left: string[] | undefined;
+    const result = await sweep(temp, {
+      homeFolder: home,
+      statFileSystem: async () => {
+        left = [...(await readdir(temp)), ...(await readdir(home))];
+        return fileSystem;
+      },
+    });
+    assert.equal(result.json.removed.length, 3);
+    assert.deepEqual(left, []);
+  });
+
+  test("gives the space when it couldn't remove a folder, and still exits 1", {
+    skip: process.getuid?.() === 0 && "root can remove anything",
+  }, async () => {
+    const temp = await makeTempFolder("sweep");
+    await makeFolder(join(temp, "scorpion-a"));
+    await chmod(temp, 0o500);
+    const result = await sweep(temp, {
+      statFileSystem: async () => fileSystem,
+    }).finally(() => chmod(temp, 0o700));
+    assertFailed(result.json, [join(temp, "scorpion-a")]);
+    assert.deepEqual(result.space, space);
+    assert.equal(result.exitCode, 1);
+  });
+
+  test("leaves the space out, and still succeeds, when the system can't give it", async () => {
+    const cannotGive = {
+      "an error": async () => {
+        throw new Error("ENOSYS: function not implemented, statfs");
+      },
+      "a file system of no size": async () => ({
+        bsize: 4096,
+        blocks: 0,
+        bfree: 0,
+      }),
+    };
+    for (const [name, statFileSystem] of Object.entries(cannotGive)) {
+      const temp = await makeTempFolder("sweep");
+      await makeFolder(join(temp, "scorpion-a"));
+      const result = await sweep(temp, { statFileSystem });
+      assert.deepEqual(
+        JSON.parse(result.stdout),
+        { removed: [join(temp, "scorpion-a")], failed: [] },
+        name,
+      );
+      assert.equal(result.exitCode, 0, name);
+      assert.equal(result.stderr, "", name);
+    }
+  });
+
+  test("npm run temp -- sweep reads the real file system", async () => {
+    const temp = await makeTempFolder("sweep");
+    const child = npmRunSweep(temp, emptyHome);
+    assert.equal(child.status, 0, child.stderr);
+    const { bsize, blocks } = await statfs(temp);
+    const { space } = splitSpace(child.stdout);
+    assert.equal(space.total, bsize * blocks);
+    assert.ok(space.used > 0 && space.used <= space.total);
+  });
+
+  test("describes the space in its help", async () => {
+    const { stdout } = await runTemp({ args: ["sweep", "--help"] });
+    assert.match(
+      stdout.replace(/\s+/g, " "),
+      /Under space it gives the used and total bytes of the file system holding the temp folder, read after the sweep, and leaves them out when the system can't give them\. They are the file system's, not the current user's quota on it\./,
     );
   });
 });

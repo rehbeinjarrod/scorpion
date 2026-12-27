@@ -46,6 +46,12 @@ tests:
     name: "leaves everything else in the home folder, however old"
   - file: tests/temp-sweep.test.ts
     name: "sweeps the temp folder when the home folder can't be read, and says so"
+  - file: tests/temp-sweep.test.ts
+    name: "gives the used and total bytes of the temp folder's file system"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves the space out, and still succeeds, when the system can't give it"
+  - file: tests/clean-up-skill.test.ts
+    name: "it reports how full the temp folder is after the sweep, as the file system's figure and not the operator's quota"
 ---
 
 # Raise a PR and clean up
@@ -67,5 +73,5 @@ To remove only leftover temporary folders, run `npm run temp -- sweep`. It remov
 ## What you should see
 
 - **From `/pr`**: the URL of a PR that closes the ticket, and whether Auto-fix is on. When the work touched rows of landed ledgers, the PR body's `## Ledgers` says how many the proof settled, how many were judged, and each row change with its reason, or that no row changed ([Review and close a spec](review-and-close-a-spec.md)). When the diff made any eval cases stale, the PR body lists them under `## Stale evals`, each with its causes. Don't run them from the PR: they wait for your next batch from `main`, a run of the **Evals** workflow ([Evaluate the skills](evaluate-the-skills.md)). It leaves out every other stale case, such as one already stale on `main`, and says why when the cases couldn't be listed. The same section gives each eval case that failed twice in the build and wasn't fixed, with both results, and why any new or edited case hasn't run, even when no case is stale. `/pr` never runs an eval case itself: the build does ([Evaluate the skills](evaluate-the-skills.md)). If it stops first, it says why, such as a blocked ticket or unrelated edits.
-- **From `/clean-up`**: `main` up to date, the merged branch deleted and the ticket closed, then a report that also lists anything it left. It deletes nothing that holds unmerged work.
-- **From the sweep**: JSON lists of the folders and workspaces it removed and those it couldn't, each by its full path, and exit 1 when there are any of those. When it can't read your home folder, it still sweeps the temp folder, and gives the reason under `unread`.
+- **From `/clean-up`**: `main` up to date, the merged branch deleted and the ticket closed, then a report that also lists anything it left and says how full the temp folder is after the sweep. It deletes nothing that holds unmerged work.
+- **From the sweep**: JSON lists of the folders and workspaces it removed and those it couldn't, each by its full path, and exit 1 when there are any of those. When it can't read your home folder, it still sweeps the temp folder, and gives the reason under `unread`. `space` gives the used and total bytes of the file system holding the temp folder, read after the sweep, and is left out when the system can't give them. The figure is the file system's, not your quota on it, so your quota can run out while the folder looks half full.
