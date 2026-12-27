@@ -38,6 +38,14 @@ tests:
     name: "removes workspaces an hour old, at the top of the temp folder and nested in it, and reports them"
   - file: tests/temp-sweep.test.ts
     name: "leaves a workspace where only a nested file changed within the hour"
+  - file: tests/temp-sweep.test.ts
+    name: "removes .scorpion-evals-* folders an hour old, and lists them by full path after the temp folder's"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves an eval folder where only something nested changed within the hour"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves everything else in the home folder, however old"
+  - file: tests/temp-sweep.test.ts
+    name: "sweeps the temp folder when the home folder can't be read, and says so"
 ---
 
 # Raise a PR and clean up
@@ -54,10 +62,10 @@ A finished ticket taken to an open PR, and everything it left behind tidied up o
 
 Only the operator can start either skill. `/pr` pushes through the checks in [Keep the repo green](keep-the-repo-green.md).
 
-To remove only leftover temporary folders, run `npm run temp -- sweep`. It removes the `scorpion-*` folders that killed runs left behind, and the workspaces `evals scaffold` laid ([Evaluate the skills](evaluate-the-skills.md)) anywhere under the system temp folder, once nothing in them has changed for an hour. A workspace inside a `scorpion-*` folder goes only with that folder. A sealed folder, such as one `claude plugin eval --keep-temp` leaves, goes like any other: once the sweep has decided to remove a folder, it makes the folders in it that you own writable. It changes no permission on a folder it decides to leave, or through a symbolic link.
+To remove only leftover temporary folders, run `npm run temp -- sweep`. It removes the `scorpion-*` folders that killed runs left behind, and the workspaces `evals scaffold` laid ([Evaluate the skills](evaluate-the-skills.md)) anywhere under the system temp folder, once nothing in them has changed for an hour. A workspace inside a `scorpion-*` folder goes only with that folder. It also removes the `.scorpion-evals-*` folders a killed `evals run` left in your home folder, by the same hour, and touches nothing else there. A sealed folder, such as one `claude plugin eval --keep-temp` leaves, goes like any other: once the sweep has decided to remove a folder, it makes the folders in it that you own writable. It changes no permission on a folder it decides to leave, or through a symbolic link.
 
 ## What you should see
 
 - **From `/pr`**: the URL of a PR that closes the ticket, and whether Auto-fix is on. When the work touched rows of landed ledgers, the PR body's `## Ledgers` says how many the proof settled, how many were judged, and each row change with its reason, or that no row changed ([Review and close a spec](review-and-close-a-spec.md)). When the diff made any eval cases stale, the PR body lists them under `## Stale evals`, each with its causes. Don't run them from the PR: they wait for your next batch from `main`, a run of the **Evals** workflow ([Evaluate the skills](evaluate-the-skills.md)). It leaves out every other stale case, such as one already stale on `main`, and says why when the cases couldn't be listed. The same section gives each eval case that failed twice in the build and wasn't fixed, with both results, and why any new or edited case hasn't run, even when no case is stale. `/pr` never runs an eval case itself: the build does ([Evaluate the skills](evaluate-the-skills.md)). If it stops first, it says why, such as a blocked ticket or unrelated edits.
 - **From `/clean-up`**: `main` up to date, the merged branch deleted and the ticket closed, then a report that also lists anything it left. It deletes nothing that holds unmerged work.
-- **From the sweep**: JSON lists of the folders and workspaces it removed and those it couldn't, and exit 1 when there are any of those.
+- **From the sweep**: JSON lists of the folders and workspaces it removed and those it couldn't, each by its full path, and exit 1 when there are any of those. When it can't read your home folder, it still sweeps the temp folder, and gives the reason under `unread`.

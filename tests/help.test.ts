@@ -121,7 +121,12 @@ const commands: Command[] = [
   {
     name: "temp",
     run: (args, { temp }) =>
-      runTemp({ args, tempFolder: temp, now: new Date("2100-01-01") }),
+      runTemp({
+        args,
+        tempFolder: temp,
+        homeFolder: temp,
+        now: new Date("2100-01-01"),
+      }),
     helpArgs: [["--help"], ["sweep", "--help"]],
     unknownArgs: [["nonsense"], ["sweep", "--bogus"]],
   },
@@ -159,9 +164,11 @@ async function makeSandbox(name: string): Promise<Sandbox> {
   const temp = await makeTempFolder(`help-${name}-temp`);
   await writeFile(join(root, "page.md"), "# A page\n");
   await mkdir(join(root, "docs/research"), { recursive: true });
-  const old = join(temp, "scorpion-left-behind");
-  await mkdir(old);
-  await utimes(old, new Date("2000-01-01"), new Date("2000-01-01"));
+  for (const name of ["scorpion-left-behind", ".scorpion-evals-left-behind"]) {
+    const old = join(temp, name);
+    await mkdir(old);
+    await utimes(old, new Date("2000-01-01"), new Date("2000-01-01"));
+  }
   return { root, temp };
 }
 

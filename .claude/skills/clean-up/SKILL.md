@@ -9,7 +9,7 @@ argument-hint: "[PR number]"
 
 Close out one ticket after the operator has merged its PR.
 
-Starting this skill is the operator's approval for these deletions and no others: the merged PR's branch, locally and on the remote, that branch's worktree, and the temp folders the sweep removes. It also approves closing the PR's ticket. Do each without asking again.
+Starting this skill is the operator's approval for these deletions and no others: the merged PR's branch, locally and on the remote, that branch's worktree, the temp folders the sweep removes, and the eval folders it finds in the home folder, `~/.scorpion-evals-*`. It also approves closing the PR's ticket. Do each without asking again.
 
 Steps 1 and 2 only check: a stop in either leaves every file, branch, worktree and issue as it was. To **stop** is to tell the operator why and end there. From step 3 on, when a command fails or refuses, leave that item as it is, note the output for the report and carry on with the next item; never retry it with force.
 
@@ -104,7 +104,7 @@ Done when the ticket is closed, or you know why there is none to close.
 
 ## 7. Sweep the temp folder
 
-Run `npm run temp -- sweep`. It prints as JSON the folders it removed and those it couldn't, and exits 1 when there are any of those.
+Run `npm run temp -- sweep`. It also removes the eval folders killed runs left in the home folder. It prints as JSON the folders it removed and those it couldn't, and exits 1 when there are any of those. `unread` gives the reason when it couldn't read the home folder.
 
 Done when you have its output.
 
@@ -113,7 +113,7 @@ Done when you have its output.
 Tell the operator, leaving out a line with nothing to say:
 
 - **Updated**: local `main`, with the commit it's now at, and the branch this checkout is on.
-- **Deleted**: the local branch, the remote branch and the worktree, each by name, and how many temp folders.
+- **Deleted**: the local branch, the remote branch and the worktree, each by name, and how many temp folders and how many eval folders.
 - **Closed**: the ticket, and whether GitHub or this run closed it, or that the PR had none.
 - **Left**: any worktree or branch left in place, with the reason, and the other stale branches.
-- **Couldn't do**: each command that failed or refused, with its output, and each temp folder the sweep couldn't remove.
+- **Couldn't do**: each command that failed or refused, with its output, each folder the sweep couldn't remove, with its reason, and the home folder when the sweep couldn't read it.

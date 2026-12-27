@@ -3,17 +3,20 @@ import { join } from "node:path";
 import { sweptFolderPrefix } from "../git/clone.ts";
 import { removeTempFolder } from "../git/remove.ts";
 import { isMissing, reasonOf } from "./errors.ts";
+import { sweepEvalFolders } from "./eval-folders.ts";
 import { sweepWorkspaces } from "./workspaces.ts";
 
 export type SweepResult = {
   removed: string[];
   failed: { folder: string; reason: string }[];
+  unread?: { folder: string; reason: string };
 };
 
 const abandonedAfterMs = 60 * 60 * 1000;
 
 export async function sweepTemp(
   tempFolder: string,
+  homeFolder: string,
   now: Date,
   uid: number,
 ): Promise<SweepResult> {
@@ -33,13 +36,12 @@ export async function sweepTemp(
       result.failed.push({ folder, reason });
     }
   }
-  const workspaces = await sweepWorkspaces(
-    tempFolder,
-    now.getTime() - abandonedAfterMs,
-    uid,
-  );
+  const cutoffMs = now.getTime() - abandonedAfterMs;
+  const workspaces = await sweepWorkspaces(tempFolder, cutoffMs, uid);
+  const evalFolders = await sweepEvalFolders(homeFolder, cutoffMs, uid);
   return {
-    removed: [...result.removed, ...workspaces.removed],
-    failed: [...result.failed, ...workspaces.failed],
+    ...evalFolders,
+    removed: [...result.removed, ...workspaces.removed, ...evalFolders.removed],
+    failed: [...result.failed, ...workspaces.failed, ...evalFolders.failed],
   };
 }

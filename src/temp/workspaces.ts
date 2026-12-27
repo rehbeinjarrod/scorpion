@@ -11,8 +11,16 @@ export async function sweepWorkspaces(
   cutoffMs: number,
   uid: number,
 ): Promise<SweepResult> {
+  return removeUnchanged(await findWorkspaces(tempFolder, uid), cutoffMs, uid);
+}
+
+export async function removeUnchanged(
+  folders: readonly string[],
+  cutoffMs: number,
+  uid: number,
+): Promise<SweepResult> {
   const result: SweepResult = { removed: [], failed: [] };
-  for (const folder of await findWorkspaces(tempFolder, uid)) {
+  for (const folder of folders) {
     try {
       if (await changedAfter(folder, cutoffMs)) continue;
       await removeTempFolder(folder, uid);
@@ -62,7 +70,7 @@ async function readableSubfolders(folder: string): Promise<string[]> {
   }
 }
 
-async function isOwnedBy(folder: string, uid: number): Promise<boolean> {
+export async function isOwnedBy(folder: string, uid: number): Promise<boolean> {
   const stats = await lstat(folder).catch(() => undefined);
   return stats?.uid === uid;
 }

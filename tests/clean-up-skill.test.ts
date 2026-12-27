@@ -23,7 +23,7 @@ describe("starting the clean-up skill", () => {
   test("starting it approves the deletions it lists and no others", () => {
     assert.match(
       intro(),
-      /Starting this skill is the operator's approval for these deletions and no others: the merged PR's branch, locally and on the remote, that branch's worktree, and the temp folders the sweep removes\./,
+      /Starting this skill is the operator's approval for these deletions and no others: the merged PR's branch, locally and on the remote, that branch's worktree, the temp folders the sweep removes, and the eval folders it finds in the home folder, `~\/\.scorpion-evals-\*`\./,
     );
     assert.match(intro(), /Do each without asking again\./);
   });
@@ -277,7 +277,7 @@ describe("finishing the clean-up skill", () => {
     assert.match(report("Updated"), /local `main`/);
     assert.match(
       report("Deleted"),
-      /the local branch, the remote branch and the worktree.*temp folders/,
+      /the local branch, the remote branch and the worktree.*temp folders and how many eval folders/,
     );
     assert.match(report("Closed"), /the ticket.*or that the PR had none/);
     assert.match(
@@ -286,7 +286,7 @@ describe("finishing the clean-up skill", () => {
     );
     assert.match(
       report("Couldn't do"),
-      /each command that failed or refused.*each temp folder the sweep couldn't remove/,
+      /each command that failed or refused.*each folder the sweep couldn't remove, with its reason, and the home folder when the sweep couldn't read it/,
     );
     assert.equal(
       skill()
