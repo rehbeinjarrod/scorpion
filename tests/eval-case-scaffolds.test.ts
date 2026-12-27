@@ -50,7 +50,7 @@ const baselineCase = join(
   "raises-a-baseline-finding",
 );
 
-async function layBaselineCase() {
+async function layBaselineCaseAndListStale() {
   const workspace = await makeTempFolder("scaffold");
   execFileSync("bash", [join(baselineCase, "scaffold.sh")], {
     cwd: workspace,
@@ -66,7 +66,7 @@ async function layBaselineCase() {
 }
 
 test("the spec-review baseline case's history shows the evals stale output its workspace prints", async () => {
-  const { staleOutput } = await layBaselineCase();
+  const { staleOutput } = await layBaselineCaseAndListStale();
   const blocks = readFileSync(join(baselineCase, "history.jsonl"), "utf8")
     .trimEnd()
     .split("\n")
@@ -84,7 +84,7 @@ test("the spec-review baseline case's history shows the evals stale output its w
 });
 
 test("the spec-review baseline case's workspace answers evals stale with a case that has a result and one with none", async () => {
-  const { workspace, staleOutput } = await layBaselineCase();
+  const { workspace, staleOutput } = await layBaselineCaseAndListStale();
   const { stale } = JSON.parse(staleOutput) as {
     stale: { case: string; hash: string }[];
   };

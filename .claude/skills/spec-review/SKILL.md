@@ -203,7 +203,7 @@ Then restore the ledger, as in step 4, so the checkout is `main` again.
 
 A closure PR from an earlier clean run is now stale: the spec isn't clean at this commit, so merging it would close the spec early. When `gh pr list --head close-spec-N --state open --json number --jq '.[].number'` prints a PR, close it with a comment that names the issues you opened: `gh pr close <P> --comment "<comment>"`. Its review comments stay on it, and the next clean run reads them.
 
-List the issues you opened, each with its number, title and how many findings it lists, none for one opened only to commit the ledger, which one carries the ledger, and any closure PR you closed, and stop. The operator runs the review again once they are fixed or waived. From the spec's third findings run, the run budget in step 2 asks them first.
+List the issues you opened, each with its number, title and how many findings it lists, which one carries the ledger, and any closure PR you closed, and stop. One opened only to commit the ledger lists none. The operator runs the review again once they are fixed or waived. From the spec's third findings run, the run budget in step 2 asks them first.
 
 ### Clean
 
