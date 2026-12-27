@@ -81,15 +81,7 @@ function subcommandsScannedFromSource(
   )
     return [""];
 
-  // Node's test runner takes flags and files, so what it is handed names none.
-  const handedToNode = '["--test", ...input.args]';
-  if (
-    entry.includes(handedToNode) &&
-    !/\bargs\b/.test(
-      entry.replace(handedToNode, "").replaceAll("input.args.length", ""),
-    )
-  )
-    return [""];
+  if (handsEveryArgumentToNodeTest(entry)) return [""];
 
   const name = /const \[(\w+)[^\]]*\] = input\.args;/.exec(entry)?.[1];
   const marked =
@@ -116,4 +108,10 @@ function subcommandsScannedFromSource(
   )
     throw unreadable;
   return [...subcommands];
+}
+
+function handsEveryArgumentToNodeTest(entry: string): boolean {
+  const handedOn = '["--test", ...input.args]';
+  const rest = entry.replace(handedOn, "").replaceAll("input.args.length", "");
+  return entry.includes(handedOn) && !/\bargs\b/.test(rest);
 }

@@ -8,7 +8,7 @@ import { describe, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { runTestRun } from "../src/test-run/cli.ts";
-import { cleanEnv } from "./helpers/git.ts";
+import { nestedTestRunEnv } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const script = fileURLToPath(new URL("../scripts/test.ts", import.meta.url));
@@ -52,10 +52,7 @@ test("records its coverage folder", () => {
 });
 ${body}`,
   );
-  const env = cleanEnv({ TMPDIR: temp });
-  // Set by the runner this test is in; the child would report to it.
-  delete env.NODE_TEST_CONTEXT;
-  return { root, temp, env };
+  return { root, temp, env: nestedTestRunEnv({ TMPDIR: temp }) };
 }
 
 async function run(
