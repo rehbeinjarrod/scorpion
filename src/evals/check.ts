@@ -1,11 +1,16 @@
 import { readdir, readFile } from "node:fs/promises";
 import { basename, isAbsolute, join, normalize } from "node:path";
+import type * as z from "zod";
 import {
   type FrontMatter,
   isMapping,
   readFrontMatter,
 } from "../markdown/front-matter.ts";
-import type { EvalLedger, Verdict } from "../schemas/eval-ledger.ts";
+import {
+  type EvalLedger,
+  evalLedger,
+  type Verdict,
+} from "../schemas/eval-ledger.ts";
 import {
   agreementPassMark,
   agreementVerdict,
@@ -29,7 +34,12 @@ import {
 } from "./inputs.ts";
 import { pluginManifest } from "./plugin.ts";
 import type { RepoFiles } from "./repo-files.ts";
-import { ledgerPath, readSources, type Sources } from "./sources.ts";
+import {
+  ledgerPath,
+  type PinnedModels,
+  readSources,
+  type Sources,
+} from "./sources.ts";
 import { givesVerdict, verdictOf, verdictRunsRule } from "./verdict.ts";
 
 export type StaleCase = { case: string; hash: string };
@@ -45,12 +55,16 @@ export type EvalState =
     }
   | { readable: false; findings: Finding[] };
 
-type Loaded =
-  | { ok: true; ledger: EvalLedger; cases: EvalCase[]; sources: Sources }
+type Loaded<Ledger> =
+  | { ok: true; ledger: Ledger; cases: EvalCase[]; sources: Sources }
   | { ok: false; findings: Finding[] };
 
-async function load(root: string, env: NodeJS.ProcessEnv): Promise<Loaded> {
-  const read = await readSources(root, env);
+export async function loadCasesAndSources<Ledger extends PinnedModels>(
+  root: string,
+  env: NodeJS.ProcessEnv,
+  ledgerSchema: z.ZodType<Ledger>,
+): Promise<Loaded<Ledger>> {
+  const read = await readSources(root, env, ledgerSchema);
   const findings = read.ok ? [] : read.findings;
   let cases: EvalCase[] = [];
   try {
@@ -415,7 +429,7 @@ export async function evalState(
   root: string,
   env: NodeJS.ProcessEnv,
 ): Promise<EvalState> {
-  const loaded = await load(root, env);
+  const loaded = await loadCasesAndSources(root, env, evalLedger);
   if (!loaded.ok) return { readable: false, findings: loaded.findings };
   const { ledger, cases, sources } = loaded;
   const { files } = sources;
