@@ -40,6 +40,12 @@ tests:
     name: "fails on an enum, which lint leaves to it"
   - file: tests/toolchain.test.ts
     name: "below a floor makes npm test exit 1, though every test passes"
+  - file: tests/test-run.test.ts
+    name: "keeps its coverage data in a scorpion-coverage-* folder directly in the temp folder, gone after a passing run"
+  - file: tests/test-run.test.ts
+    name: "removes the folder after a failing run, and exits with the tests' exit code"
+  - file: tests/test-run.test.ts
+    name: "the script behind npm test removes the folder when it is stopped"
   - file: tests/docs-check.test.ts
     name: "reports a missing file and a missing heading anchor as JSON findings, and exits 1"
   - file: tests/history-check.test.ts
@@ -71,6 +77,7 @@ Add `--help` to any command, alone or after a subcommand, such as `npm run docs 
 While you work, run one part at a time:
 
 - `npm run typecheck`, `npm run lint` and `npm test` check the code. `npm run format` fixes what lint can fix.
+- `node --test tests/<name>.test.ts` runs one test file, without the coverage floors.
 - `npm run docs -- check` checks the links, names and front matter of the docs, and the links between requirements and business rules.
 
 The other steps have homes of their own: `npm run specs -- check` is in [Review and close a spec](review-and-close-a-spec.md), and `npm run check:generated` and `npm run check:plugin` are in [Build the plugin](build-the-plugin.md).
@@ -82,7 +89,7 @@ Two checks compare a branch with its base, and aren't steps of `npm run check`:
 
 ## What you should see
 
-- **From `npm test`**: a failure naming the file and line of each workflow action not pinned to a full commit SHA, with its tag in a trailing comment.
+- **From `npm test`**: the tests' output and exit code, and exit 1 below a coverage floor. The run keeps its temporary files, coverage data included, in a `scorpion-coverage-*` folder of its own in the system temp folder, and removes it when it ends or is stopped. One a killed run leaves goes at the next sweep: see [Raise a PR and clean up](raise-a-pr-and-clean-up.md). It also reports a failure naming the file and line of each workflow action not pinned to a full commit SHA, with its tag in a trailing comment.
 - **From `npm run check`**: each step's output, then a `pass` or `FAIL` line per step, and exit 1 when any failed.
 - **From the hooks**: an agent can't end its turn while the check is red and its work is uncommitted or unpushed. A red push is aborted, and an agent's `git push --no-verify` is refused. An agent's `Edit` or `Write` to a generated file in `schemas/` or `plugin/dist/` is refused before it happens, with where its source is and to run `npm run build`; `npm run check:generated` still catches any other hand edit. The three Claude Code hooks are the modes of `npm run check -- hook`: `stop`, `push` and `generated`.
 - **From `docs` and `history`**: JSON `findings`, and exit 1 when there are any.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -165,7 +165,7 @@ describe("package scripts", () => {
     const scripts = await packageScripts();
     assert.equal(scripts.typecheck, "tsc --noEmit");
     assert.equal(scripts.lint, "biome check . --error-on-warnings");
-    assert.match(scripts.test ?? "", /^node --test [^&|;]+$/);
+    assert.match(scripts.test ?? "", /^node scripts\/test\.ts [^&|;]+$/);
   });
 });
 
@@ -176,6 +176,11 @@ describe("test coverage", () => {
     await writeFile(
       join(root, "package.json"),
       JSON.stringify({ type: "module", scripts: { test: script } }),
+    );
+    await mkdir(join(root, "scripts"));
+    await symlink(
+      join(repoRoot, "scripts", "test.ts"),
+      join(root, "scripts", "test.ts"),
     );
     await mkdir(join(root, "src"));
     await mkdir(join(root, "tests"));
@@ -200,7 +205,7 @@ describe("test coverage", () => {
     assert.equal(
       scripts.test,
       [
-        "node --test --experimental-test-coverage",
+        "node scripts/test.ts --experimental-test-coverage",
         '--test-coverage-include="src/**"',
         '--test-coverage-include="scripts/**"',
         '--test-coverage-exclude="tests/**"',
