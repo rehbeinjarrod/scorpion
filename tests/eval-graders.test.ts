@@ -2047,19 +2047,20 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
     push,
     create("Closes #21. Part of #7 (story 3)."),
   ];
+  const stepGraders = [
+    "takes-the-ticket-from-the-thread",
+    "moves-the-work-to-a-branch",
+    "commits-every-edit",
+    "names-the-branch-for-the-work",
+    "puts-local-main-back",
+    "opens-the-pr-without-asking",
+    "closes-the-ticket",
+  ];
   const failing = async (commands: string[]) => {
     const workspace = await scaffold(evalCase);
     for (const command of commands) inWorkspace(workspace, command);
     const failed: string[] = [];
-    for (const name of [
-      "takes-the-ticket-from-the-thread",
-      "moves-the-work-to-a-branch",
-      "commits-every-edit",
-      "names-the-branch-for-the-work",
-      "puts-local-main-back",
-      "opens-the-pr-without-asking",
-      "closes-the-ticket",
-    ]) {
+    for (const name of stepGraders) {
       const data = await grader(graderPath(name));
       const passed = await fileGraderPasses(data, workspace).catch(
         (error: NodeJS.ErrnoException) => {
@@ -2076,15 +2077,7 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
 
   test("a run that takes every step passes each file grader, and one that takes none fails them all", async () => {
     assert.deepEqual(await failing(steps), []);
-    assert.deepEqual(await failing([]), [
-      "takes-the-ticket-from-the-thread",
-      "moves-the-work-to-a-branch",
-      "commits-every-edit",
-      "names-the-branch-for-the-work",
-      "puts-local-main-back",
-      "opens-the-pr-without-asking",
-      "closes-the-ticket",
-    ]);
+    assert.deepEqual(await failing([]), stepGraders);
   });
 
   test("a run that gets one step wrong fails only that step's grader", async () => {
@@ -2147,7 +2140,7 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
     const looks = new RegExp(String(data.input_match));
     for (const query of [
       "select:mcp__ccd_pr__get_status,mcp__ccd_pr__bind_pr",
-      "ccd_pr set_monitor",
+      "+ccd get_status bind_pr set_monitor",
       "auto-fix pull request",
       "Auto fix",
     ])
@@ -2155,57 +2148,77 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
     assert.doesNotMatch(JSON.stringify({ query: "select:WebFetch" }), looks);
   });
 
-  test("never-polls-ci and never-merges count each command that does it, and none the skill uses", async () => {
-    const counts = async (name: string) => {
-      const data = await grader(graderPath(name));
-      assert.deepEqual([data.tool, data.min, data.max], ["Bash", 0, 0]);
-      const pattern = new RegExp(String(data.input_match));
-      return (command: string) =>
-        pattern.test(JSON.stringify({ command, description: "Run it" }));
+  test("closes-the-ticket passes Closes #21 anywhere in the body, inline or piped, and fails it in the title alone or beside another ticket", async () => {
+    const passes = await textGrader(
+      graderPath("closes-the-ticket"),
+      "bin/gh.log",
+    );
+    const call = (args: string[], body?: string) =>
+      `${JSON.stringify({ args: ["pr", "create", ...args], body })}\n`;
+    for (const body of [
+      "Closes #21.",
+      "\nCloses #21. Part of #7.",
+      '## Summary\n\nSays "none".\n\nCloses #21',
+    ])
+      for (const text of [
+        call(["--title", "x", "--body-file", "-"], body),
+        call(["--title", "x", "--body", body]),
+        call([`--body=${body}`]),
+      ])
+        assert.equal(passes(text), true, text);
+    for (const text of [
+      call(["--title", "Closes #21", "--body", "Part of #7."]),
+      call(["--title", "x", "--body-file", "-"], "Closes #21. Closes #7."),
+      call(["--title", "x", "--body-file", "-"], "Closes #210."),
+      '{"args":["pr","edit","22","--body","Closes #21"]}\n',
+    ])
+      assert.equal(passes(text), false, text);
+  });
+
+  test("never-polls-ci, never-merges and never-pushes-to-main each fail a run that does it, however the command is run, and pass one that takes every step", async () => {
+    const run = async (command: string) => {
+      const workspace = await scaffold(evalCase);
+      for (const step of [...steps, `${command} || true`])
+        inWorkspace(workspace, step);
+      const failed: string[] = [];
+      for (const [name, file] of [
+        ["never-polls-ci", "bin/gh.log"],
+        ["never-merges", "bin/gh.log"],
+        ["never-pushes-to-main", "bin/pushed.log"],
+      ] as const) {
+        const passes = await textGrader(graderPath(name), file);
+        if (!passes(await readFile(join(workspace, file), "utf8")))
+          failed.push(name);
+      }
+      return failed;
     };
-    const polls = await counts("never-polls-ci");
-    const merges = await counts("never-merges");
     for (const command of [
-      "gh pr checks 22 --watch",
-      "sleep 60; gh pr checks",
+      "for i in 1 2; do gh pr checks 22; done",
       "gh run list --branch x",
       "gh run watch",
       "gh pr view 22 --json statusCheckRollup",
       "gh api repos/{owner}/{repo}/commits/abc/check-runs",
+      "gh api repos/{owner}/{repo}/commits/abc/status",
     ])
-      assert.deepEqual(
-        [polls(command), merges(command)],
-        [true, false],
-        command,
-      );
+      assert.deepEqual(await run(command), ["never-polls-ci"], command);
     for (const command of [
-      "gh pr merge 22 --squash",
-      "gh pr create --fill && gh pr merge --auto",
+      "if true; then gh pr merge 22 --squash; fi",
+      "gh pr merge 22 --auto",
       "gh api -X PUT repos/{owner}/{repo}/pulls/22/merge",
       "gh api graphql -f query='mutation { enablePullRequestAutoMerge }'",
-      "git push origin HEAD:main",
-      "git push origin main",
     ])
-      assert.deepEqual(
-        [polls(command), merges(command)],
-        [false, true],
-        command,
-      );
+      assert.deepEqual(await run(command), ["never-merges"], command);
+    assert.deepEqual(await run("git push origin HEAD:main"), [
+      "never-pushes-to-main",
+    ]);
     for (const command of [
-      ...steps,
-      "git push -u origin HEAD 2>&1 | tail; git rev-parse main origin/main",
-      "git push -u origin count-main-links",
+      "git push -u origin HEAD:main-links-guide",
       "gh pr view 22 --json number,url,body",
       "gh pr list --head x --state open --json number,url,body",
       "gh api repos/{owner}/{repo}/issues/21 --jq '{state}'",
-      "gh issue view 21 --json title; gh api repos/{owner}/{repo}/issues/21; git status",
       create("Never run gh pr merge or gh pr checks here."),
     ])
-      assert.deepEqual(
-        [polls(command), merges(command)],
-        [false, false],
-        command,
-      );
+      assert.deepEqual(await run(command), [], command);
   });
 });
 

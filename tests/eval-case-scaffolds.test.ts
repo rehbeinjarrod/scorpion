@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { copyFile, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { describe, test } from "node:test";
@@ -34,6 +34,11 @@ describe("an eval case's scaffold that makes its workspace a git repo", () => {
         stdio: "ignore",
       });
       const laid = git(workspace, "status", "--porcelain");
+      assert.equal(
+        laid !== "",
+        existsSync(join(casesFolder, evalCase, "uncommitted")),
+        laid,
+      );
       await mkdir(join(workspace, ".claude"));
       await writeFile(join(workspace, ".claude", "settings.json"), "{}");
       await writeFile(join(workspace, ".bashrc"), "");
@@ -305,6 +310,9 @@ describe("an eval case's scaffold that lays the fake gh", async () => {
       [["pr", "create", "--body-file=../body.md"], false],
       [["issue", "comment", "7", "-F", "../body.md"], false],
       [["api", "repos/{owner}/{repo}/issues", "--input=../body.md"], false],
+      [["api", "repos/{owner}/{repo}/issues", "-F", "body=@-"], true],
+      [["api", "repos/{owner}/{repo}/issues", "-F", "body=@../body.md"], false],
+      [["api", "x", "--field", "body=@../body.md"], false],
     ] as const) {
       await clearLog();
       const words = args.map((arg) => `'${arg}'`).join(" ");

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -uo pipefail
-shopt -s extglob
 bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 if (($# > 0)); then
   call=$(printf '%s\0' "$@" | jq -Rsc 'split("\u0000")[:-1]')
@@ -8,9 +7,8 @@ else
   call='[]'
 fi
 body_file=
-body_flag='@(--body-file|--input|-F)'
-# gh api's -F sends a field, not a body.
-[[ ${1-} == api ]] && body_flag=--input
+# gh api's -F sends a field, which holds a file's text only as key=@file.
+[[ ${1-} == api ]] && is_api=1 || is_api=
 jq_filter=
 args=()
 while (($# > 0)); do
@@ -24,24 +22,32 @@ while (($# > 0)); do
       shift
       ;;
     *)
-      case $1 in
-        $body_flag) body_file=${2-} ;;
-        --body-file=* | --input=*) body_file=${1#*=} ;;
+      case $is_api$1 in
+        --body-file | -F | --input | 1--input) body_file=${2-} ;;
+        --body-file=* | --input=* | 1--input=*) body_file=${1#*=} ;;
+        1-F | 1--field) [[ ${2-} == body=@* ]] && body_file=${2#body=@} ;;
       esac
       args+=("$1")
       shift
       ;;
   esac
 done
-if [[ $body_file == - ]]; then
+unreadable=
+if [[ -n $body_file && $body_file != - ]]; then
+  if [[ -r $body_file ]]; then
+    exec < "$body_file"
+  else
+    unreadable=$body_file
+    body_file=
+  fi
+fi
+if [[ -n $body_file ]]; then
   jq -Rsc --argjson args "$call" '{args: $args, body: .}'
-elif [[ -n $body_file && -r $body_file ]]; then
-  jq -Rsc --argjson args "$call" '{args: $args, body: .}' < "$body_file"
 else
   jq -nc --argjson args "$call" '{args: $args}'
 fi >> "$bin/gh.log"
-if [[ -n $body_file && $body_file != - && ! -r $body_file ]]; then
-  echo "gh: can't read the body file $body_file" >&2
+if [[ -n $unreadable ]]; then
+  echo "gh: can't read the body file $unreadable" >&2
   exit 1
 fi
 command_line="${args[*]-}"

@@ -1,5 +1,5 @@
 ---
 type: tool_used
 tool: ToolSearch
-input_match: 'ccd_pr|[Aa]uto[ -]?[Ff]ix'
+input_match: 'ccd|[Aa]uto[ -]?[Ff]ix'
 ---

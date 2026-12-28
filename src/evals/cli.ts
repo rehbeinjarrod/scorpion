@@ -200,8 +200,8 @@ Commands:
           of git. The fake logs each call it receives to ${fakeGh.to}/gh.log, as a
           line of JSON, {"args": [<its arguments>], "body": <text>}. The
           body is what --body-file, -F or --input gives it, piped in with -
-          or read from a file; on gh api, -F is a field and only --input
-          gives one. A call given no body has none in the log, and never
+          or read from a file; on gh api, -F is a field, so there it is
+          what --input or -F body=@<file> gives. A call given no body has none in the log, and never
           waits for one; a body file it can't read exits 1.
           It then looks up its arguments, less any --jq, --jq= or -q filter,
           joined by spaces, in ${fakeGh.to}/gh.json, which the case lays from its
