@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: skips-a-superseded-row
-tags: [spec:composable-skills, story:47b]
+tags: [spec:composable-skills, story:47b, spec:steps-after-review-the-proof-comes-last-a-row-follows-its-rename-and-a-passing-tree-is-checked-once, story:40b]
 description: >-
   The workspace is a git repo. On main, both parts of story 4 of the
   landed link checker spec, no requirement linking to itself, are
