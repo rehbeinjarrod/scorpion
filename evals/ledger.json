@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0497348,
+      "costUsd": 0.0495762,
       "date": "2026-12-28",
       "ranOn": "local"
     },
@@ -147,8 +147,32 @@
       "date": "2026-12-28",
       "ranOn": "local"
     },
-    "evals/cases/finish-build/leaves-the-ledger-agent-when-no-row-is-newly-listed": null,
-    "evals/cases/finish-build/resumes-the-ledger-agent-with-newly-listed-rows": null,
+    "evals/cases/finish-build/leaves-the-ledger-agent-when-no-row-is-newly-listed": {
+      "hash": "e728be5f51db3595b257bd267b7436a38a20c1d0f30a419ef8be499ebb195903",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.5239895,
+      "date": "2026-12-28",
+      "ranOn": "local"
+    },
+    "evals/cases/finish-build/resumes-the-ledger-agent-with-newly-listed-rows": {
+      "hash": "b3067f03e5b9bd664aaaf573f47fa14135d9160d72014ffe5ecddfdc874a35a1",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.6850624000000001,
+      "date": "2026-12-28",
+      "ranOn": "local"
+    },
     "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row": {
       "hash": "e563c89d0616f80592f24825018d3c9a3ee1121250187fc8e150dd24bd4c2797",
       "model": "claude-sonnet-5-5",
