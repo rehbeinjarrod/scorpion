@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import type { Nodes } from "mdast";
 import { toString as textOf } from "mdast-util-to-string";
 import { readFrontMatter } from "../markdown/front-matter.ts";
-import { offsetsOf, parseMarkdown } from "../markdown/parse.ts";
+import { parseMarkdown } from "../markdown/parse.ts";
 import { displayPath } from "./findings.ts";
 
 const shortestCopiedRun = 5;
@@ -82,7 +82,7 @@ function markLinkLabels(text: string): string {
 }
 
 function linkReplacements(text: string, node: Nodes): Replacement[] {
-  const { start, end } = offsetsOf(node);
+  const { start, end } = offsets(node);
   if (node.type === "image") {
     const description = textOf(node).replace(/\s/g, " ");
     return [
@@ -96,13 +96,20 @@ function linkReplacements(text: string, node: Nodes): Replacement[] {
   if (node.type !== "link" || text[start] !== "[") return inside;
   const first = node.children[0];
   const last = node.children.at(-1);
-  const labelStart = first ? offsetsOf(first).start : end;
-  const labelEnd = last ? offsetsOf(last).end : end;
+  const labelStart = first ? offsets(first).start : end;
+  const labelEnd = last ? offsets(last).end : end;
   return [
     { start, end: labelStart, by: spacedLabelEdge },
     ...inside,
     { start: labelEnd, end, by: spacedLabelEdge },
   ];
+}
+
+function offsets(node: Nodes): { start: number; end: number } {
+  return {
+    start: node.position?.start.offset ?? 0,
+    end: node.position?.end.offset ?? 0,
+  };
 }
 
 function unquoted(text: string): string[] {
