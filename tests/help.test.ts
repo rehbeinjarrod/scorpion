@@ -270,6 +270,7 @@ describe("--help", () => {
         /CI runs it with --base origin\/main on a PR from a close-spec- branch\./,
         /With --base, finds the rows touched since HEAD's merge base with <ref>, uncommitted and untracked work included,/,
         /judge, the touched rows left to judge, those that name no tests included\./,
+        /in a Markdown file, the innermost blocks it overlaps, each a paragraph, a table row, a fenced block, a list item with the items nested under it, a heading, or any other block whole,/,
       ],
     };
     for (const [name, patterns] of Object.entries(detail)) {

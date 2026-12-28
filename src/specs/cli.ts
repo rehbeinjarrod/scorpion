@@ -102,14 +102,17 @@ Commands:
                         mutation's text appears exactly once on both sides
                         but what surrounds it changed: in a TypeScript
                         file, the top-level statements it overlaps, in a
-                        Markdown file, the text from the heading above it
-                        to the next heading of any level, and in any other
-                        file, nothing; file-unparsed, when a test file it
-                        names, or a TypeScript file it mutates, can't be
-                        parsed on either side; and proof-finding, when its
-                        proof has a finding. Rows left to judge don't
-                        change the exit code. Makes no clone when no
-                        touched row names tests.
+                        Markdown file, the innermost blocks it overlaps,
+                        each a paragraph, a table row, a fenced block, a
+                        list item with the items nested under it, a
+                        heading, or any other block whole, such as the
+                        front matter, and in any other file, nothing;
+                        file-unparsed, when a test file it names, or a
+                        TypeScript file it mutates, can't be parsed on
+                        either side; and proof-finding, when its proof has
+                        a finding. Rows left to judge don't change the exit
+                        code. Makes no clone when no touched row names
+                        tests.
   closure --base <ref>  Check a closure branch: diff HEAD against its merge
                         base with <ref> and report a branch that adds
                         no spec to docs/specs/, each changed path

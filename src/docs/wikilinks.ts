@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { posix, resolve } from "node:path";
 import type { Nodes } from "mdast";
-import { parseMarkdown } from "../markdown/parse.ts";
+import { type Offsets, offsetsOf, parseMarkdown } from "../markdown/parse.ts";
 import type { RepoFiles } from "./files.ts";
 
 export type WikilinkFinding = {
@@ -47,12 +47,9 @@ export async function checkWikilinks(
   return findings;
 }
 
-function codeRanges(node: Nodes): { start: number; end: number }[] {
-  if (node.type === "code" || node.type === "inlineCode") {
-    const start = node.position?.start.offset ?? 0;
-    const end = node.position?.end.offset ?? 0;
-    return [{ start, end }];
-  }
+function codeRanges(node: Nodes): Offsets[] {
+  if (node.type === "code" || node.type === "inlineCode")
+    return [offsetsOf(node)];
   return "children" in node ? node.children.flatMap(codeRanges) : [];
 }
 
