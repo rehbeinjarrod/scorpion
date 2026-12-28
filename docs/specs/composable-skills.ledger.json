@@ -364,6 +364,10 @@
         {
           "file": "tests/wiki-promote-skill.test.ts",
           "name": "write-requirement is a core: model-invocable and hidden from the operator's menu"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "finish-build is a core: model-invocable and hidden from the operator's menu"
         }
       ],
       "deletion": "A core skill's SKILL.md no longer setting `user-invocable: false`, so the core shows in the operator's menu, or setting `disable-model-invocation: true`, blocking the orchestrator's call",
@@ -415,6 +419,16 @@
         },
         {
           "file": ".claude/skills/write-adr/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": "user-invocable: false\ndisable-model-invocation: true\n"
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "user-invocable: false\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "user-invocable: false\n",
           "replacement": "user-invocable: false\ndisable-model-invocation: true\n"
         }
@@ -1334,7 +1348,7 @@
       "mutation": [
         {
           "file": "CONTEXT.md",
-          "text": "**Core skill**:\nA model-invoked skill that owns rules more than one skill applies, which other skills call for those rules.\n",
+          "text": "**Core skill**:\nA model-invoked skill that owns rules more than one skill applies, or that a rules file sends an agent to, and is called for those rules.\n",
           "replacement": "**Core skill**:\n"
         },
         {

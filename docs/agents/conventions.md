@@ -16,7 +16,7 @@ This table lists the enforced rules only. Each row is a rule from the root [AGEN
 
 ## Repo and code
 
-From the root [AGENTS.md](../../AGENTS.md). `npm run mutate` is not a step of `npm run check`, and holds its floor only with `--all`: the weekly workflow runs it that way, and you run it with a base.
+From the root [AGENTS.md](../../AGENTS.md) and the `finish-build` skill it sends you to. `npm run mutate` is not a step of `npm run check`, and holds its floor only with `--all`: the weekly workflow runs it that way, and you run it with a base.
 
 | Rule | Enforcer | Test |
 |---|---|---|

@@ -7,28 +7,28 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md gives the steps after the code review in order: comment-sicko, mutate, the proof, then the evals"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill gives the steps after the code review in order: comment-sicko, mutate, the proof, then the evals"
         },
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
         }
       ],
       "deletion": "The root AGENTS.md no longer putting comment-sicko, mutate, the proof with its ledger agent and the eval cases in that order",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "When your ticket changed code in `src/`, `scripts/` or `tests/`, spawn `pstack:comment-sicko` on your diff, after acting on the code review and before `mutate`. No comment in this repo defines a public API contract. Undo any change it makes that isn't to a comment, restore a comment only with proof that one of `comment-sicko`'s own exceptions applies, and reject a flag only when it is factually wrong, with the reason in your final message. Fix what it flags within your diff, and add a test or type for behaviour that only a deleted comment stated. When pstack isn't installed, say so in your final message and carry on.\n\nWhen your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before the proof. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.",
           "replacement": "When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before the proof. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.\n\nWhen your ticket changed code in `src/`, `scripts/` or `tests/`, spawn `pstack:comment-sicko` on your diff, after acting on the code review and before `mutate`. No comment in this repo defines a public API contract. Undo any change it makes that isn't to a comment, restore a comment only with proof that one of `comment-sicko`'s own exceptions applies, and reject a flag only when it is factually wrong, with the reason in your final message. Fix what it flags within your diff, and add a test or type for behaviour that only a deleted comment stated. When pstack isn't installed, say so in your final message and carry on."
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before the proof. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.\n\nAfter acting on the code review, `comment-sicko` and `mutate`, commit your work, then run the **proof**, `npm run specs -- pinned --base origin/main`. When it lists any row under `judge`, spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call the `review-ledger` skill with all of those rows, the proof's JSON and `origin/main` as the base. Put the JSON your run printed in its prompt, and don't run the proof again to get it. Commit what it hands back. When `judge` is empty, start no agent. Never repair a finding of the proof yourself, such as by re-pinning its row: leave it to that agent. In your final message, say how many rows were settled and how many judged, counting each row once across every proof, and give each row change with its reason.",
           "replacement": "After acting on the code review, `comment-sicko` and `mutate`, commit your work, then run the **proof**, `npm run specs -- pinned --base origin/main`. When it lists any row under `judge`, spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call the `review-ledger` skill with all of those rows, the proof's JSON and `origin/main` as the base. Put the JSON your run printed in its prompt, and don't run the proof again to get it. Commit what it hands back. When `judge` is empty, start no agent. Never repair a finding of the proof yourself, such as by re-pinning its row: leave it to that agent. In your final message, say how many rows were settled and how many judged, counting each row once across every proof, and give each row change with its reason.\n\nWhen your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before the proof. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope."
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " as the last step of the build, after the proof and any ledger agent,",
           "replacement": ""
         }
@@ -41,19 +41,19 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md runs the proof again after any later commit, except the ledger agent's own and one that only records eval results"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill runs the proof again after any later commit, except the ledger agent's own and one that only records eval results"
         }
       ],
       "deletion": "The root AGENTS.md no longer running the proof again after a later commit, or no longer excepting the ledger agent's own commit and one that only records eval results",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "Run the proof again after any later commit,",
           "replacement": "Run the proof again after a later commit to `src/`,"
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": ", except the ledger agent's own and one that only records eval results. When it lists",
           "replacement": ". When it lists"
         }
@@ -67,14 +67,14 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md hands the rows a later proof newly lists, or newly faults, to the same ledger agent, resumed, and to no agent when there are none"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill hands the rows a later proof newly lists, or newly faults, to the same ledger agent, resumed, and to no agent when there are none"
         }
       ],
       "deletion": "The root AGENTS.md no longer handing the rows a later proof newly lists to the same ledger agent, resumed",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "resume the same ledger agent with those rows and the new JSON, or start one as above if none has run.",
           "replacement": "start a new agent as above with those rows and the new JSON."
         }
@@ -88,14 +88,14 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md hands the rows a later proof newly lists, or newly faults, to the same ledger agent, resumed, and to no agent when there are none"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill hands the rows a later proof newly lists, or newly faults, to the same ledger agent, resumed, and to no agent when there are none"
         }
       ],
       "deletion": "The root AGENTS.md no longer saying to start and resume no agent when a later proof lists no new row",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " When it lists neither, start and resume no agent.",
           "replacement": ""
         }
@@ -108,23 +108,23 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md has the same evals run again after a fix, with no rule of its own for the proof"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has the same evals run again after a fix, with no rule of its own for the proof"
         },
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md runs the proof again after any later commit, except the ledger agent's own and one that only records eval results"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill runs the proof again after any later commit, except the ledger agent's own and one that only records eval results"
         }
       ],
       "deletion": "The root AGENTS.md stating when to prove again a second time, in its rule for a fix after a failing eval case, or not stating it for any later commit",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "When a regressed case leads to a fix, commit it, then repeat the same eval run",
           "replacement": "When a regressed case leads to a fix, commit it, run `npm run specs -- pinned --base origin/main` again, then repeat the same eval run"
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "Run the proof again after any later commit,",
           "replacement": "Run the proof again after a later commit to `src/`,"
         }
@@ -137,41 +137,41 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
         },
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md has the same evals run again after a fix, with no rule of its own for the proof"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has the same evals run again after a fix, with no rule of its own for the proof"
         },
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md says the build isn't finished until each new eval case has a pass verdict"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says the build isn't finished until each new eval case has a pass verdict"
         },
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md has an existing eval case that fails run once more, then fixed or given with both results"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has an existing eval case that fails run once more, then fixed or given with both results"
         }
       ],
       "deletion": "The root AGENTS.md no longer keeping the eval step last, or losing its path for a case that fails",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " as the last step of the build, after the proof and any ledger agent,",
           "replacement": ""
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " When a regressed case leads to a fix, commit it, then repeat the same eval run, still as the last step.",
           "replacement": ""
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": ", so fix one that fails.",
           "replacement": "."
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " If it fails again, fix it, or give both results in your final message.",
           "replacement": ""
         }
@@ -185,14 +185,14 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
         }
       ],
       "deletion": "The root AGENTS.md no longer letting the implementing session change the name and file of a test its diff renamed or moved",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "- The name and file of a test your diff renamed or moved.\n",
           "replacement": ""
         }
@@ -206,14 +206,14 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
         }
       ],
       "deletion": "The root AGENTS.md no longer letting the implementing session change the file of mutation text its diff moved word for word",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "- The file of mutation text your diff moved word for word.\n",
           "replacement": ""
         }
@@ -227,19 +227,19 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
         }
       ],
       "deletion": "The root AGENTS.md no longer letting the implementing session change mutation text its diff reworded, and its replacement where that repeats the old words",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "- Mutation text your diff reworded, and its replacement where that repeats the old words.\n",
           "replacement": ""
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": ", and its replacement where that repeats the old words.",
           "replacement": "."
         }
@@ -253,8 +253,8 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md says the implementing session changes nothing else in a row, and that every row it edits is still judged"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says the implementing session changes nothing else in a row, and that every row it edits is still judged"
         },
         {
           "file": "tests/specs-pinned-base.test.ts",
@@ -268,7 +268,7 @@
       "deletion": "The root AGENTS.md no longer saying every row the implementing session edits is still judged, or `specs pinned --base` no longer listing an edited row under `judge`",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " The proof below lists every row you edit under `judge`, so it is still judged.",
           "replacement": ""
         },
@@ -286,23 +286,23 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md says the implementing session changes nothing else in a row, and that every row it edits is still judged"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says the implementing session changes nothing else in a row, and that every row it edits is still judged"
         },
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md says the implementing session never repairs a finding itself"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says the implementing session never repairs a finding itself"
         }
       ],
       "deletion": "The root AGENTS.md no longer saying the implementing session changes nothing else in a row, or never repairs a finding of the proof",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "Change nothing else in a row. ",
           "replacement": ""
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " Never repair a finding of the proof yourself, such as by re-pinning its row: leave it to that agent.",
           "replacement": ""
         }
@@ -316,14 +316,14 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message"
         }
       ],
       "deletion": "The root AGENTS.md no longer having the implementing session leave a row whose test or mutated text its diff deleted with nothing in its place",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "leave the row for the agent that judges the proof.",
           "replacement": "re-pin the row yourself."
         }
@@ -337,14 +337,14 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message"
         }
       ],
       "deletion": "The root AGENTS.md no longer having the commit message say that `check` is red and which rows cause it",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " Say in the commit message that `check` is red and which rows cause it.",
           "replacement": ""
         }
@@ -968,14 +968,14 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md has the proof's own JSON put in the ledger agent's prompt, with no second run to get it"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has the proof's own JSON put in the ledger agent's prompt, with no second run to get it"
         }
       ],
       "deletion": "The root AGENTS.md no longer having the implementing session put its own proof's JSON in the ledger agent's prompt, with no second run to get it",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " Put the JSON your run printed in its prompt, and don't run the proof again to get it.",
           "replacement": ""
         }

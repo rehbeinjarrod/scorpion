@@ -617,30 +617,39 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md has an agent commit its work, then run specs pinned --base, after acting on the code review"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has an agent commit its work, then run specs pinned --base, after acting on the code review"
         },
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md has one fresh agent, not a fork, call review-ledger with the rows left to judge, and its result committed"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has one fresh agent, not a fork, call review-ledger with the rows left to judge, and its result committed"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the root AGENTS.md names both moments to call finish-build, and repeats none of its steps"
         }
       ],
-      "deletion": "The root AGENTS.md losing its rule to commit and run `specs pinned --base origin/main` after the code review and, when it leaves rows to judge, have one fresh agent, not a fork, call review-ledger with them and commit its result",
+      "deletion": "The root AGENTS.md no longer sending an agent to the finish-build skill after acting on the code review, or that skill losing its rule to commit and run `specs pinned --base origin/main` after the code review and, when it leaves rows to judge, have one fresh agent, not a fork, call review-ledger with them and commit its result",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "After acting on the code review, `comment-sicko` and `mutate`, commit your work, then run the **proof**, `npm run specs -- pinned --base origin/main`.",
           "replacement": "After acting on the code review, `comment-sicko` and `mutate`, commit your work, then list the rows you touched."
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call",
           "replacement": "call"
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " Commit what it hands back.",
           "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", before you edit the row, and after acting on the code review: it holds the rest of the build.",
+          "replacement": ", before you edit the row."
         }
       ],
       "evalCase": null
@@ -651,14 +660,14 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md says the implementing session never repairs a finding itself"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says the implementing session never repairs a finding itself"
         }
       ],
-      "deletion": "The root AGENTS.md no longer saying the implementing session never repairs a finding itself",
+      "deletion": "The finish-build skill no longer saying the implementing session never repairs a finding itself",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " Never repair a finding of the proof yourself, such as by re-pinning its row: leave it to that agent.",
           "replacement": ""
         }
@@ -671,14 +680,14 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md starts no agent when no row is left to judge"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill starts no agent when no row is left to judge"
         }
       ],
-      "deletion": "The root AGENTS.md no longer saying to start no agent when no row is left to judge",
+      "deletion": "The finish-build skill no longer saying to start no agent when no row is left to judge",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " When `judge` is empty, start no agent.",
           "replacement": ""
         }

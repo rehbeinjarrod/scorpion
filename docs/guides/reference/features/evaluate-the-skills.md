@@ -381,16 +381,16 @@ tests:
     name: "exits 2 and says why, changing nothing, on a workspace with no fake gh, or no main"
   - file: tests/evals.test.ts
     name: "with no workspace, or more than one, prints its usage and exits 2"
-  - file: tests/committed-docs.test.ts
-    name: "the root AGENTS.md has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
-  - file: tests/committed-docs.test.ts
-    name: "the root AGENTS.md says the build isn't finished until each new eval case has a pass verdict"
-  - file: tests/committed-docs.test.ts
-    name: "the root AGENTS.md has an existing eval case that fails run once more, then fixed or given with both results"
-  - file: tests/committed-docs.test.ts
-    name: "the root AGENTS.md has an agent whose machine can't run evals say which cases haven't run and why, and finish the build"
-  - file: tests/committed-docs.test.ts
-    name: "the root AGENTS.md runs a new case with its skill's stale cases, an edited case alone, and leaves every other stale case to the PR"
+  - file: tests/finish-build-skill.test.ts
+    name: "the finish-build skill has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
+  - file: tests/finish-build-skill.test.ts
+    name: "the finish-build skill says the build isn't finished until each new eval case has a pass verdict"
+  - file: tests/finish-build-skill.test.ts
+    name: "the finish-build skill has an existing eval case that fails run once more, then fixed or given with both results"
+  - file: tests/finish-build-skill.test.ts
+    name: "the finish-build skill has an agent whose machine can't run evals say which cases haven't run and why, and finish the build"
+  - file: tests/finish-build-skill.test.ts
+    name: "the finish-build skill runs a new case with its skill's stale cases, an edited case alone, and leaves every other stale case to the PR"
 ---
 
 # Evaluate the skills
@@ -444,7 +444,7 @@ Before each case, `run` writes the eval plugin into the git-ignored `evals/plugi
 
 Each `claude` gets a fresh `TMPDIR`, `~/.scorpion-evals-*`, removed when it ends. The CLI lays the workspace there, and its sandbox denies Bash all writes to `/tmp`, `/var/tmp` and `/dev/shm`, so in the system temp folder the workspace would be read-only. The CLI runs with `--keep-temp`, so each run's folder is still there when it ends; before removing the `TMPDIR`, after a failed run too, `evals run` copies every `trace.jsonl` in it to `evals/plugin/evals/results/traces/<skill>/<case>/`, at the same path below the `TMPDIR`, so the `evals-results` artifact keeps each run's Bash output. The CLI seals each folder it keeps, so `evals run` restores the owner's permissions before removing it. A killed run, or a failed removal, leaves the folder behind: `npm run temp -- sweep` ([Raise a PR and clean up](raise-a-pr-and-clean-up.md)) removes it once nothing in it has changed for an hour. The CLI writes its result files, with each grader's verdict, to `evals/plugin/evals/results/`, which the next run removes.
 
-A ticket that adds or edits an eval case proves it before its PR opens. The agent building it runs the cases on the ticket's branch as the last step of the build, without asking you, and commits the results. It picks them from the causes `stale --base origin/main` gives: a new case runs with every case of its skill the diff made stale, and an edited one runs alone. Stale cases of any other skill wait for your next batch, and a ticket that adds or edits no case runs none. A new case must reach a `pass` verdict. An existing case that fails runs once more, and if it fails again the agent fixes it or reports both results. When the machine can't run evals, such as with no token or a failing canary, the agent finishes the build and says which cases haven't run and why. The PR carries what is left, under `## Stale evals` ([Raise a PR and clean up](raise-a-pr-and-clean-up.md)).
+A ticket that adds or edits an eval case proves it before its PR opens. The agent building it follows the `finish-build` skill ([Review and close a spec](review-and-close-a-spec.md)): it runs the cases on the ticket's branch as the last step of the build, without asking you, and commits the results. It picks them from the causes `stale --base origin/main` gives: a new case runs with every case of its skill the diff made stale, and an edited one runs alone. Stale cases of any other skill wait for your next batch, and a ticket that adds or edits no case runs none. A new case must reach a `pass` verdict. An existing case that fails runs once more, and if it fails again the agent fixes it or reports both results. When the machine can't run evals, such as with no token or a failing canary, the agent finishes the build and says which cases haven't run and why. The PR carries what is left, under `## Stale evals` ([Raise a PR and clean up](raise-a-pr-and-clean-up.md)).
 
 Add a new case with a `null` entry in `evals/ledger.json`: it stays stale until it runs. The CLI stops each run after 300 seconds unless the case sets `timeout_seconds`, and a run that times out isn't recorded, so give a case with 60 or more `max_turns` at least 900. Tag a case that covers a story `spec:<slug>` and `story:<n><part>`. A case that covers stories of more than one spec carries the tags of each, and may keep those of a story a later spec supersedes.
 
