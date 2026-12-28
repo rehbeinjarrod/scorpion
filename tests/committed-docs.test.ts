@@ -22,6 +22,14 @@ function codeSection() {
   );
 }
 
+function codeParagraph(start: string) {
+  const found = codeSection()
+    .split("\n\n")
+    .find((p) => p.startsWith(start));
+  assert.ok(found, `AGENTS.md's Code section has no "${start}" paragraph`);
+  return found;
+}
+
 function commandRow(command: string) {
   const row = codeSection()
     .split("\n")
@@ -448,21 +456,14 @@ describe("committed docs", () => {
     test("the root AGENTS.md leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message", () => {
       assert.match(
         rule(),
-        /^When your diff deleted a test a row names, or the text it mutates, and nothing takes its place, leave the row alone\. Say in the commit message that `check` is red and which rows cause it\.$/m,
+        /^When your diff deleted a test a row names, or the text it mutates, and nothing takes its place, leave the row for the agent that judges the proof\. Say in the commit message that `check` is red and which rows cause it\.$/m,
       );
     });
   });
 
   describe("the root AGENTS.md's touched rows rule", () => {
-    const paragraph = (start: string) => {
-      const found = codeSection()
-        .split("\n\n")
-        .find((p) => p.startsWith(start));
-      assert.ok(found, `AGENTS.md's Code section has no "${start}" paragraph`);
-      return found;
-    };
-    const rule = () => paragraph("After acting on the code review, ");
-    const againRule = () => paragraph("Run the proof again ");
+    const rule = () => codeParagraph("After acting on the code review, ");
+    const againRule = () => codeParagraph("Run the proof again ");
 
     test("the root AGENTS.md has an agent commit its work, then run specs pinned --base, after acting on the code review", () => {
       assert.match(
@@ -499,7 +500,7 @@ describe("committed docs", () => {
     test("the root AGENTS.md has the rows settled, the rows judged and each row change given in the final message", () => {
       assert.match(
         rule(),
-        /In your final message, say how many rows were settled and how many judged, and give each row change with its reason\.$/,
+        /In your final message, say how many rows were settled and how many judged, counting each row once across every proof, and give each row change with its reason\.$/,
       );
     });
 
@@ -510,10 +511,10 @@ describe("committed docs", () => {
       );
     });
 
-    test("the root AGENTS.md hands the rows a later proof newly lists to the same ledger agent, resumed, and to no agent when there are none", () => {
+    test("the root AGENTS.md hands the rows a later proof newly lists, or newly faults, to the same ledger agent, resumed, and to no agent when there are none", () => {
       assert.match(
         againRule(),
-        /When it lists rows under `judge` that no earlier proof did, resume the same ledger agent with those rows and the new JSON, or start one as above if none has run\. When it lists no new row, start and resume no agent\.$/,
+        /When it lists a row under `judge` that no earlier proof did, or a new `proof-finding` on one already judged, resume the same ledger agent with those rows and the new JSON, or start one as above if none has run\. When it lists neither, start and resume no agent\.$/,
       );
     });
   });
@@ -550,16 +551,11 @@ describe("committed docs", () => {
   });
 
   describe("the root AGENTS.md's eval case rule", () => {
-    const paragraphs = () => codeSection().split("\n\n");
-    const paragraph = (start: string) => {
-      const found = paragraphs().find((p) => p.startsWith(start));
-      assert.ok(found, `AGENTS.md's Code section has no "${start}" paragraph`);
-      return found;
-    };
     const runRule = () =>
-      paragraph("When your ticket adds or edits an eval case, ");
-    const verdictRule = () => paragraph("The build isn't finished until ");
-    const cannotRunRule = () => paragraph("When the machine can't run evals, ");
+      codeParagraph("When your ticket adds or edits an eval case, ");
+    const verdictRule = () => codeParagraph("The build isn't finished until ");
+    const cannotRunRule = () =>
+      codeParagraph("When the machine can't run evals, ");
 
     test("the root AGENTS.md has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking", () => {
       assert.match(
@@ -613,7 +609,7 @@ describe("committed docs", () => {
     test("the root AGENTS.md has the same evals run again after a fix, with no rule of its own for the proof", () => {
       assert.match(
         verdictRule(),
-        /When a failing case leads to a fix, commit it, then repeat the same eval run\.$/,
+        /When a regressed case leads to a fix, commit it, then repeat the same eval run, still as the last step\.$/,
       );
       assert.doesNotMatch(verdictRule(), /specs -- pinned|proof/);
     });

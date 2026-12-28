@@ -283,7 +283,7 @@ describe("the feature map", () => {
       );
       assert.match(
         reviewSpec,
-        /After an implement, once the code review, `comment-sicko` and `mutate` are answered and the work is committed, an agent runs `npm run specs -- pinned --base origin\/main` and, only when it leaves rows to judge, has one fresh agent call `review-ledger` with them and that command's JSON\. It runs the command again after any later commit, except the ledger agent's own and one that only records eval results, and resumes that agent with any row newly left to judge\./,
+        /After an implement, once the code review, `comment-sicko` and `mutate` are answered and the work is committed, an agent runs `npm run specs -- pinned --base origin\/main` and, only when it leaves rows to judge, has one fresh agent call `review-ledger` with them and that command's JSON\. It runs the command again after any later commit, except the ledger agent's own and one that only records eval results, and resumes that agent with any row newly left to judge, or with a new finding\./,
       );
     });
   });
