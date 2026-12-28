@@ -853,7 +853,7 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "the ADR rules let an agent building the spec amend a proposed ADR"
+          "name": "the ADR rules say a new ADR stays proposed until its spec closes"
         },
         {
           "file": "tests/committed-docs.test.ts",
@@ -864,8 +864,8 @@
       "mutation": [
         {
           "file": "docs/architecture/AGENTS.md",
-          "text": "- A new ADR stays `proposed` until its spec closes. ",
-          "replacement": "- "
+          "text": "- A new ADR stays `proposed` until its spec closes.\n",
+          "replacement": ""
         },
         {
           "file": "docs/architecture/AGENTS.md",
@@ -951,8 +951,8 @@
       "deletion": "The ADR rules no longer allowing an agent building the spec to amend a proposed ADR, or `history check` refusing an edit to an ADR that stays proposed",
       "mutation": [
         {
-          "file": "docs/architecture/AGENTS.md",
-          "text": " While it is proposed, any agent building the spec may amend it to record what the build sharpens.",
+          "file": ".claude/skills/write-adr/SKILL.md",
+          "text": "- While an ADR is proposed, any agent building its spec may amend it to record what the build sharpens.\n",
           "replacement": ""
         },
         {
@@ -971,7 +971,9 @@
       "tests": [],
       "deletion": "An agent amending a proposed ADR to record what the build sharpens",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/write-adr/amends-a-proposed-adr-the-build-sharpens"
+      ]
     },
     {
       "story": 21,
@@ -1088,7 +1090,7 @@
       "tests": [],
       "deletion": "An agent naming the spec a grilling or architecture review produces in a new ADR",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/write-adr/names-the-spec-the-session-produced"]
     },
     {
       "story": 22,

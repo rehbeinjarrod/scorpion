@@ -568,10 +568,23 @@ describe("committed docs", () => {
         "### ADRs and specs",
       );
 
-    test("the ADR rules let an agent building the spec amend a proposed ADR", () => {
+    test("the ADR rules say a new ADR stays proposed until its spec closes", () => {
       assert.match(
         adrsAndSpecs(),
-        /^- A new ADR stays `proposed` until its spec closes\. While it is proposed, any agent building the spec may amend it to record what the build sharpens\./m,
+        /^- A new ADR stays `proposed` until its spec closes\.$/m,
+      );
+    });
+
+    test("the ADR rules let an agent building the spec amend a proposed ADR", () => {
+      assert.match(
+        markdownSection(
+          readFileSync(
+            join(repoRoot, ".claude/skills/write-adr/SKILL.md"),
+            "utf8",
+          ),
+          "## Writing one",
+        ),
+        /^- While an ADR is proposed, any agent building its spec may amend it to record what the build sharpens\.$/m,
       );
     });
 

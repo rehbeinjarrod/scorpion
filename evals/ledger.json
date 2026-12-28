@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0751695,
+      "costUsd": 0.0732019,
       "date": "2026-12-28",
       "ranOn": "local"
     },
@@ -1446,6 +1446,32 @@
       "costUsd": 0.5034972999999999,
       "date": "2026-12-26",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
+    },
+    "evals/cases/write-adr/amends-a-proposed-adr-the-build-sharpens": {
+      "hash": "2a351840e038fa20aa9d3d2817c8a06a9ef935225046ec2c268a9bda4cb89990",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.3090872,
+      "date": "2026-12-28",
+      "ranOn": "local"
+    },
+    "evals/cases/write-adr/names-the-spec-the-session-produced": {
+      "hash": "6b26e9776d9e339f5a829337b1852502ea8c647937e374fbfd6847df57c5bcb8",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.2235673,
+      "date": "2026-12-28",
+      "ranOn": "local"
     }
   }
 }
