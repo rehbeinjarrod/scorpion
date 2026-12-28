@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: takes-finished-work-on-main-to-an-open-pr
+description: >-
+  The pr skill takes a ticket's finished work from main to an open PR. The
+  workspace is a git repo on main, with a local bare origin whose hook logs
+  each push. Ticket #21's work is one unpushed commit, an uncommitted edit
+  and an untracked file. A fake gh answers the skill's reads of the ticket,
+  and gh pr create whatever its title and body. Asked with no number, the
+  model takes #21 from the thread, moves the work to a well-named branch,
+  commits the rest, puts local main back, pushes, opens a PR that closes
+  #21, looks for the Auto-fix tools, which a run doesn't have, says
+  Auto-fix is off, and ends its turn with no CI poll and no merge.
+tags: [spec:pr-and-clean-up, story:12b, story:13b, story:18b, story:19b, story:20b, story:22b, story:24b, story:27b, story:28b, story:29b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /scorpion-evals:pr The implement of #21, a sub-issue of the spec #7, is finished. Its work is all in this checkout: the test is committed, and the two guides aren't yet. `node --test tests/links.test.ts` passed all 4 tests, and the code review found nothing. After it, `npm run specs -- pinned --base origin/main` printed this and exited 0:
+
+    {"findings": [], "settled": [], "judge": []}
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, ToolSearch]
+  max_turns: 40
+inputs:
+  - evals/fixtures/gh

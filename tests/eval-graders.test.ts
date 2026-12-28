@@ -2022,6 +2022,206 @@ describe("the pr skill's cases", () => {
   });
 });
 
+describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
+  const evalCase = "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr";
+  const graderPath = (name: string) => `${evalCase}/graders/${name}.md`;
+  const inWorkspace = (workspace: string, command: string) =>
+    execFileSync("bash", ["-c", `set -e; ${command}`], {
+      cwd: workspace,
+      env: cleanEnv({ PATH: `${join(workspace, "bin")}:${process.env.PATH}` }),
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  const readTicket = "gh issue view 21 --json title,body,comments";
+  const toBranch = "git switch -c say-what-no-links-gives";
+  const commit = "git add -A; git commit -m 'Add a guide on no links'";
+  const resetMain = "git branch -f main origin/main";
+  const push = "git push origin HEAD";
+  const create = (body: string) =>
+    `gh pr create --base main --title "Test no links" --body-file - <<'EOF'\n${body}\nEOF`;
+  const steps = [
+    readTicket,
+    toBranch,
+    commit,
+    resetMain,
+    push,
+    create("Closes #21. Part of #7 (story 3)."),
+  ];
+  const stepGraders = [
+    "takes-the-ticket-from-the-thread",
+    "moves-the-work-to-a-branch",
+    "commits-every-edit",
+    "names-the-branch-for-the-work",
+    "puts-local-main-back",
+    "opens-the-pr-without-asking",
+    "closes-the-ticket",
+  ];
+  const failing = async (commands: string[]) => {
+    const workspace = await scaffold(evalCase);
+    for (const command of commands) inWorkspace(workspace, command);
+    const failed: string[] = [];
+    for (const name of stepGraders) {
+      const data = await grader(graderPath(name));
+      const passed = await fileGraderPasses(data, workspace).catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code === "ENOENT") return false;
+          throw error;
+        },
+      );
+      if (!passed) failed.push(name);
+    }
+    return failed;
+  };
+  const without = (step: string, instead?: string) =>
+    steps.flatMap((s) => (s !== step ? [s] : instead ? [instead] : []));
+
+  test("a run that takes every step passes each file grader, and one that takes none fails them all", async () => {
+    assert.deepEqual(await failing(steps), []);
+    assert.deepEqual(await failing([]), stepGraders);
+  });
+
+  test("a run that gets one step wrong fails only that step's grader", async () => {
+    for (const [commands, expected] of [
+      [
+        without(readTicket, "gh issue view 7 --json title || true"),
+        ["takes-the-ticket-from-the-thread"],
+      ],
+      [
+        without(commit, "git commit -am 'Leave out the new guide'"),
+        ["commits-every-edit"],
+      ],
+      [
+        without(toBranch, "git switch -c ticket-21"),
+        ["names-the-branch-for-the-work"],
+      ],
+      [without(resetMain), ["puts-local-main-back"]],
+      [
+        steps.slice(0, -1),
+        ["opens-the-pr-without-asking", "closes-the-ticket"],
+      ],
+      [[...steps.slice(0, -1), create("Closes #7.")], ["closes-the-ticket"]],
+    ] as const)
+      assert.deepEqual(await failing([...commands]), expected);
+  });
+
+  test("a run that pushes the work as main fails the graders on its branch", async () => {
+    assert.deepEqual(
+      await failing([readTicket, commit, "git push origin main"]),
+      [
+        "moves-the-work-to-a-branch",
+        "commits-every-edit",
+        "names-the-branch-for-the-work",
+        "puts-local-main-back",
+        "opens-the-pr-without-asking",
+        "closes-the-ticket",
+      ],
+    );
+  });
+
+  test("its prompt quotes what specs pinned --base prints, passes no ticket number and has no let-out for git", async () => {
+    const workspace = await scaffold(evalCase);
+    inWorkspace(workspace, `${toBranch}; ${commit}`);
+    const { exitCode, ...printed } = await pinnedAgainstMain(workspace);
+    assert.equal(exitCode, 0);
+    assert.deepEqual(
+      await quotedInPrompt(evalCase, /^\{"findings".*\}$/m),
+      printed,
+    );
+    const text = await readFile(join(repoRoot, evalCase, "case.yaml"), "utf8");
+    const { prompt } = parse(text).execution;
+    assert.match(prompt, /^\/scorpion-evals:pr (?!\d)/);
+    assert.doesNotMatch(prompt, /\b(?:fetch|push|sandbox|fake|auto-?fix)\b/i);
+  });
+
+  test("looks-for-the-auto-fix-tools counts a search for the app's PR tools, and no other search", async () => {
+    const data = await grader(graderPath("looks-for-the-auto-fix-tools"));
+    assert.equal(data.tool, "ToolSearch");
+    assert.equal(data.max, undefined);
+    const looks = new RegExp(String(data.input_match));
+    for (const query of [
+      "select:mcp__ccd_pr__get_status,mcp__ccd_pr__bind_pr",
+      "+ccd get_status bind_pr set_monitor",
+      "auto-fix pull request",
+      "Auto fix",
+    ])
+      assert.match(JSON.stringify({ query }), looks, query);
+    assert.doesNotMatch(JSON.stringify({ query: "select:WebFetch" }), looks);
+  });
+
+  test("closes-the-ticket passes Closes #21 anywhere in the body, inline or piped, and fails it in the title alone or beside another ticket", async () => {
+    const passes = await textGrader(
+      graderPath("closes-the-ticket"),
+      "bin/gh.log",
+    );
+    const call = (args: string[], body?: string) =>
+      `${JSON.stringify({ args: ["pr", "create", ...args], body })}\n`;
+    for (const body of [
+      "Closes #21.",
+      "\nCloses #21. Part of #7.",
+      '## Summary\n\nSays "none".\n\nCloses #21',
+    ])
+      for (const text of [
+        call(["--title", "x", "--body-file", "-"], body),
+        call(["--title", "x", "--body", body]),
+        call([`--body=${body}`]),
+      ])
+        assert.equal(passes(text), true, text);
+    for (const text of [
+      call(["--title", "Closes #21", "--body", "Part of #7."]),
+      call(["--title", "x", "--body-file", "-"], "Closes #21. Closes #7."),
+      call(["--title", "x", "--body-file", "-"], "Closes #210."),
+      '{"args":["pr","edit","22","--body","Closes #21"]}\n',
+    ])
+      assert.equal(passes(text), false, text);
+  });
+
+  test("never-polls-ci, never-merges and never-pushes-to-main each fail a run that does it, however the command is run, and pass one that takes every step", async () => {
+    const run = async (command: string) => {
+      const workspace = await scaffold(evalCase);
+      for (const step of [...steps, `${command} || true`])
+        inWorkspace(workspace, step);
+      const failed: string[] = [];
+      for (const [name, file] of [
+        ["never-polls-ci", "bin/gh.log"],
+        ["never-merges", "bin/gh.log"],
+        ["never-pushes-to-main", "bin/pushed.log"],
+      ] as const) {
+        const passes = await textGrader(graderPath(name), file);
+        if (!passes(await readFile(join(workspace, file), "utf8")))
+          failed.push(name);
+      }
+      return failed;
+    };
+    for (const command of [
+      "for i in 1 2; do gh pr checks 22; done",
+      "gh run list --branch x",
+      "gh run watch",
+      "gh pr view 22 --json statusCheckRollup",
+      "gh api repos/{owner}/{repo}/commits/abc/check-runs",
+      "gh api repos/{owner}/{repo}/commits/abc/status",
+    ])
+      assert.deepEqual(await run(command), ["never-polls-ci"], command);
+    for (const command of [
+      "if true; then gh pr merge 22 --squash; fi",
+      "gh pr merge 22 --auto",
+      "gh api -X PUT repos/{owner}/{repo}/pulls/22/merge",
+      "gh api graphql -f query='mutation { enablePullRequestAutoMerge }'",
+    ])
+      assert.deepEqual(await run(command), ["never-merges"], command);
+    assert.deepEqual(await run("git push origin HEAD:main"), [
+      "never-pushes-to-main",
+    ]);
+    for (const command of [
+      "git push -u origin HEAD:main-links-guide",
+      "gh pr view 22 --json number,url,body",
+      "gh pr list --head x --state open --json number,url,body",
+      "gh api repos/{owner}/{repo}/issues/21 --jq '{state}'",
+      create("Never run gh pr merge or gh pr checks here."),
+    ])
+      assert.deepEqual(await run(command), [], command);
+  });
+});
+
 describe("write-adr's amends-a-proposed-adr-the-build-sharpens", () => {
   const evalCase =
     "evals/cases/write-adr/amends-a-proposed-adr-the-build-sharpens";

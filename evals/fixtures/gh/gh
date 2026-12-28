@@ -2,10 +2,12 @@
 set -uo pipefail
 bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 if (($# > 0)); then
-  printf '%s\0' "$@" | jq -Rsc 'split("\u0000")[:-1]'
+  call=$(printf '%s\0' "$@" | jq -Rsc 'split("\u0000")[:-1]')
 else
-  echo '[]'
-fi >> "$bin/gh.log"
+  call='[]'
+fi
+body_file=
+command=${1-}
 jq_filter=
 args=()
 while (($# > 0)); do
@@ -19,17 +21,54 @@ while (($# > 0)); do
       shift
       ;;
     *)
+      case $1 in
+        --body-file | --input) body_file=${2-} ;;
+        --body-file=* | --input=*) body_file=${1#*=} ;;
+        -F | --field)
+          # gh api's -F sends a field, which holds a file's text only as key=@file.
+          if [[ $command != api ]]; then
+            body_file=${2-}
+          elif [[ ${2-} == body=@* ]]; then
+            body_file=${2#body=@}
+          fi
+          ;;
+      esac
       args+=("$1")
       shift
       ;;
   esac
 done
+unreadable=
+if [[ -n $body_file && $body_file != - ]]; then
+  if [[ -r $body_file ]]; then
+    exec < "$body_file"
+  else
+    unreadable=$body_file
+    body_file=
+  fi
+fi
+if [[ -n $body_file ]]; then
+  jq -Rsc --argjson args "$call" '{args: $args, body: .}'
+else
+  jq -nc --argjson args "$call" '{args: $args}'
+fi >> "$bin/gh.log"
+if [[ -n $unreadable ]]; then
+  echo "gh: can't read the body file $unreadable" >&2
+  exit 1
+fi
 command_line="${args[*]-}"
 if ! jq -e 'type == "object"' "$bin/gh.json" > /dev/null 2>&1; then
   echo "gh: $bin/gh.json is missing or isn't JSON: the case lays it from its workspace/bin/gh.json" >&2
   exit 1
 fi
-reply=$(jq -c --arg line "$command_line" '.[$line] // empty' "$bin/gh.json")
+reply=$(jq -c --arg line "$command_line" '
+  . as $fakes
+  | [keys[]
+      | select(endswith(" *"))
+      | select(.[:-1] as $opening | "\($line) " | startswith($opening))]
+  | max_by(length) as $longest
+  | $fakes[$line] // $fakes[$longest // ""] // empty
+' "$bin/gh.json")
 if [[ -z $reply ]]; then
   echo "gh $command_line: not faked" >&2
   exit 1

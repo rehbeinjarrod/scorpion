@@ -197,15 +197,22 @@ Commands:
           can't be bundled, or git fails.
           A case that declares ${fakeGh.from} gets the fake gh as
           ${fakeGh.to}/gh, and a ${fakeGh.to}/.gitignore that keeps the folder out
-          of git. The fake logs each call it receives, as a JSON array of
-          its arguments, to ${fakeGh.to}/gh.log, then looks up its arguments,
-          less any --jq, --jq= or -q filter, joined by spaces, in ${fakeGh.to}/gh.json,
-          which the case lays from its own ${overlayFolder}/: an object
-          from each command line it fakes to its reply, {"stdout": <JSON,
-          or text printed as it is>, "exitCode": <n, 0 if left out>}. It
+          of git. The fake logs each call it receives to ${fakeGh.to}/gh.log, as a
+          line of JSON, {"args": [<its arguments>], "body": <text>}. The
+          body is what --body-file, -F or --input gives it, piped in with -
+          or read from a file; on gh api, -F is a field, so there it is
+          what --input or -F body=@<file> gives. A call given no body has none in the log, and never
+          waits for one; a body file it can't read exits 1.
+          It then looks up its arguments, less any --jq, --jq= or -q filter,
+          joined by spaces, in ${fakeGh.to}/gh.json, which the case lays from its
+          own ${overlayFolder}/: an object from each command line it fakes to
+          its reply, {"stdout": <JSON, or text printed as it is>,
+          "exitCode": <n, 0 if left out>}. A key ending in " *", such as
+          "pr create *", fakes every command line that opens with those
+          words. One faked word for word wins, then the longest opening. It
           prints the reply's stdout, through the --jq filter if given, and
-          exits with its exitCode; on a command line it doesn't fake, it
-          prints "gh <command line>: not faked" to stderr and exits 1,
+          exits with its exitCode; on a command line it fakes neither way,
+          it prints "gh <command line>: not faked" to stderr and exits 1,
           and with no readable ${fakeGh.to}/gh.json it says so and exits 1.
   fake-gh <workspace>
           Finish laying the fake gh in a workspace that scaffold laid it in
