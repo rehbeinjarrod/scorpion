@@ -152,9 +152,10 @@ describe("check hook generated", () => {
     assert.match(result.stderr, /check hook generated/);
   });
 
-  test("its script reads stdin for hook push and hook generated only", () => {
+  test("its script reads stdin for hook push, hook generated and hook review only", () => {
     assert.equal(hookReadsStdin(["hook", "push"]), true);
     assert.equal(hookReadsStdin(["hook", "generated"]), true);
+    assert.equal(hookReadsStdin(["hook", "review"]), true);
     for (const args of [
       [],
       ["hook"],

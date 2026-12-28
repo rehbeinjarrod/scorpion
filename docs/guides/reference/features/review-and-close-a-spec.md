@@ -8,6 +8,8 @@ entry-points:
   - .claude/skills/review-ledger/SKILL.md
   - .claude/skills/classify-stories/SKILL.md
   - .claude/skills/finish-build/SKILL.md
+  - .claude/settings.json PostToolUse node scripts/check.ts hook review
+  - .claude/settings.json UserPromptExpansion node scripts/check.ts hook review
   - npm run specs -- check
   - npm run specs -- pinned
   - npm run specs -- closure
@@ -56,6 +58,12 @@ tests:
     name: "finish-build is a core: model-invocable and hidden from the operator's menu"
   - file: tests/finish-build-skill.test.ts
     name: "the root AGENTS.md names both moments to call finish-build, and repeats none of its steps"
+  - file: tests/check-review-hook.test.ts
+    name: "reminds the agent to call finish-build when code-review is called through the Skill tool"
+  - file: tests/check-review-hook.test.ts
+    name: "gives the same reminder when the code-review command is typed"
+  - file: tests/specs-check.test.ts
+    name: "a named test whose file is missing is a finding"
   - file: tests/finish-build-skill.test.ts
     name: "the finish-build skill gives the steps after the code review in order: comment-sicko, mutate, the proof, then the evals"
   - file: tests/finish-build-skill.test.ts
@@ -110,7 +118,7 @@ When the review writes or changes the story ledger and finds something new, the 
 
 On a closed spec, `/spec-review <issue number>` reviews its landed ledger again instead, against everything since the ledger last changed. It calls `review-ledger`, a core skill hidden from the menu, which rewrites the rows the change moves, class changes included, each with its reason, runs `specs check` and `specs pinned` on the ledger, and opens each row it leaves unpinned as a `ready-for-agent` issue. It leaves the ledger uncommitted for you.
 
-While an agent builds a ticket, there is nothing to run. It calls `finish-build`, a core skill hidden from the menu, at two moments: when its diff breaks a ledger's row, for the edits it may make to that row, and after acting on the code review, for the steps that finish the build. The last of them runs any eval case the ticket adds or edits ([Evaluate the skills](evaluate-the-skills.md)).
+While an agent builds a ticket, there is nothing to run. It calls `finish-build`, a core skill hidden from the menu, at two moments: when its diff breaks a ledger's row, for the edits it may make to that row, and after acting on the code review, for the steps that finish the build. Two things point it there. When `code-review` loads, called by the agent or typed by you, a hook reminds it to call the skill once it has acted on the review, if it is building a ticket. A `specs check` finding for a test, file or mutation text that is no longer there says to call it before editing the row. The last of them runs any eval case the ticket adds or edits ([Evaluate the skills](evaluate-the-skills.md)).
 
 After an implement, once the code review, `comment-sicko` and `mutate` are answered and the work is committed, an agent runs `npm run specs -- pinned --base origin/main` and, only when it leaves rows to judge, has one fresh agent call `review-ledger` with them and that command's JSON. It runs the command again after any later commit, except the ledger agent's own and one that only records eval results, and resumes that agent with any row newly left to judge, or with a new finding. The implementing agent itself edits a row only to follow what its diff renamed, moved or reworded, and each such row is still judged. It leaves a row whose test or mutated text its diff deleted to that agent, and declares the red `check` in the commit message.
 

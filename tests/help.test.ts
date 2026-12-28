@@ -52,6 +52,7 @@ const commands: Command[] = [
       ["hook", "stop", "--help"],
       ["hook", "push", "--help"],
       ["hook", "generated", "--help"],
+      ["hook", "review", "--help"],
     ],
     unknownArgs: [["nonsense"], ["--bogus"], ["hook", "stop", "--bogus"]],
   },
@@ -300,7 +301,7 @@ describe("--help", () => {
   });
 
   test("check's script reads no stdin for a hook given --help", () => {
-    for (const mode of ["push", "generated"])
+    for (const mode of ["push", "generated", "review"])
       assert.equal(hookReadsStdin(["hook", mode, "--help"]), false, mode);
   });
 
@@ -311,6 +312,7 @@ describe("--help", () => {
     for (const [script, mode] of [
       ["scripts/check.ts", "push"],
       ["scripts/check.ts", "generated"],
+      ["scripts/check.ts", "review"],
       ["scripts/wiki.ts", "guard"],
     ] as const) {
       const args = ["hook", mode, "--help"];

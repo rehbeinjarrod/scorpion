@@ -695,7 +695,7 @@ describe("check hook stop's wiring", () => {
     for (const hook of await hooks(".claude/settings.json"))
       if (
         runsCheck(hook.command) &&
-        !/ hook (push|generated)\b/.test(hook.command)
+        !/ hook (push|generated|review)\b/.test(hook.command)
       )
         assert.equal(hook.event, "Stop");
   });

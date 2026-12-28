@@ -329,6 +329,13 @@ function checkSupersedes(
   return findings;
 }
 
+const callFinishBuild =
+  ". If your diff broke this row, call the `finish-build` skill before you edit it";
+
+function pointToFinishBuild(finding: Finding): Finding {
+  return { ...finding, message: `${finding.message}${callFinishBuild}` };
+}
+
 async function checkLedger(
   path: string,
   file: string,
@@ -351,7 +358,7 @@ async function checkLedger(
           rule: "test-file",
           file,
           property: `${property}.file`,
-          message: `Story ${storyLabel(row)} names a test in ${named.file}, which doesn't exist`,
+          message: `Story ${storyLabel(row)} names a test in ${named.file}, which doesn't exist${callFinishBuild}`,
         });
       } else if (!testFile.ok) {
         findings.push({
@@ -365,17 +372,19 @@ async function checkLedger(
           rule: "test-title",
           file,
           property: `${property}.name`,
-          message: `Story ${storyLabel(row)} names the test "${named.name}", but ${named.file} has no test( or it( with that title`,
+          message: `Story ${storyLabel(row)} names the test "${named.name}", but ${named.file} has no test( or it( with that title${callFinishBuild}`,
         });
       }
     }
     for (const [m, mutation] of (row.mutation ?? []).entries()) {
-      const stale = staleMutation(
-        mutation,
-        await readIfFile(resolve(cwd, mutation.file)),
-        { file, property: `rows.${r}.mutation.${m}`, story: storyLabel(row) },
-      );
-      if (stale) findings.push(stale);
+      const source = await readIfFile(resolve(cwd, mutation.file));
+      const stale = staleMutation(mutation, source, {
+        file,
+        property: `rows.${r}.mutation.${m}`,
+        story: storyLabel(row),
+      });
+      const isGone = !source?.includes(mutation.text);
+      if (stale) findings.push(isGone ? pointToFinishBuild(stale) : stale);
     }
   }
   return { findings, ledger };

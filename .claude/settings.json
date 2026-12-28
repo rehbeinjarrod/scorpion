@@ -72,6 +72,25 @@
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/wiki.ts hook lint"
           }
         ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/check.ts hook review || exit 1"
+          }
+        ]
+      }
+    ],
+    "UserPromptExpansion": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/check.ts hook review || exit 1"
+          }
+        ]
       }
     ],
     "SessionStart": [

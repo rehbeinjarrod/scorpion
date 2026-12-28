@@ -34,7 +34,7 @@ A command whose full run is costly, such as `mutate` or `specs pinned`, makes th
 | Command | Does |
 |---|---|
 | `npm run check` | Runs typecheck, lint, test, `check:generated`, `check:plugin`, `specs check`, `docs check` and `evals check`, and reports each; the `Stop` hook, `pre-push` and CI run it |
-| `npm run check -- hook` | The repo's Claude Code hooks: `stop` blocks a red turn, `push` a push that skips `pre-push`, and `generated` a hand edit to a generated file |
+| `npm run check -- hook` | Claude Code hooks: `stop` blocks a red turn, `push` a push skipping `pre-push`, `generated` a hand edit to a generated file; `review` reminds of `finish-build` |
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm run lint` | Biome check, with this repo's rules in `biome.json`; fails on any warning |
 | `npm run format` | Biome fix and format |
