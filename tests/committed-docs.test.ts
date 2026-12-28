@@ -395,31 +395,93 @@ describe("committed docs", () => {
     }
   });
 
-  describe("the root AGENTS.md's touched rows rule", () => {
+  test("the root AGENTS.md gives the steps after the code review in order: comment-sicko, mutate, the proof, then the evals", () => {
+    const paragraphs = codeSection().split("\n\n");
+    const steps = [
+      "When your ticket changed code in `src/`, `scripts/` or `tests/`, spawn `pstack:comment-sicko`",
+      "When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate",
+      "After acting on the code review, `comment-sicko` and `mutate`, commit your work, then run the **proof**",
+      "Run the proof again after any later commit",
+      "When your ticket adds or edits an eval case, ",
+    ].map((start) => paragraphs.findIndex((p) => p.startsWith(start)));
+    assert.ok(!steps.includes(-1), `a step is missing: ${steps}`);
+    assert.deepEqual(
+      steps,
+      steps.toSorted((a, b) => a - b),
+    );
+  });
+
+  describe("the root AGENTS.md's rule for a row the diff breaks", () => {
     const rule = () => {
-      const found = codeSection()
-        .split("\n\n")
-        .find((p) =>
-          p.includes("`npm run specs -- pinned --base origin/main`"),
-        );
-      assert.ok(
-        found,
-        "AGENTS.md's Code section has no touched rows rule paragraph",
-      );
+      const [, found] =
+        codeSection().match(
+          /^(When your diff breaks a story ledger's row, [\s\S]*?)\n\nWhen your ticket changed code in /m,
+        ) ?? [];
+      assert.ok(found, "AGENTS.md's Code section has no broken row rule");
       return found;
     };
+
+    test("the root AGENTS.md lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it", () => {
+      assert.match(
+        rule(),
+        /^When your diff breaks a story ledger's row, make any of these edits that fits, in the same commit, so `check` stays green:\n\n/,
+      );
+      assert.deepEqual(
+        rule()
+          .split("\n")
+          .filter((line) => line.startsWith("- ")),
+        [
+          "- The name and file of a test your diff renamed or moved.",
+          "- The file of mutation text your diff moved word for word.",
+          "- Mutation text your diff reworded, and its replacement where that repeats the old words.",
+        ],
+      );
+    });
+
+    test("the root AGENTS.md says the implementing session changes nothing else in a row, and that every row it edits is still judged", () => {
+      assert.match(
+        rule(),
+        /^Change nothing else in a row\. The proof below lists every row you edit under `judge`, so it is still judged\.$/m,
+      );
+    });
+
+    test("the root AGENTS.md leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message", () => {
+      assert.match(
+        rule(),
+        /^When your diff deleted a test a row names, or the text it mutates, and nothing takes its place, leave the row alone\. Say in the commit message that `check` is red and which rows cause it\.$/m,
+      );
+    });
+  });
+
+  describe("the root AGENTS.md's touched rows rule", () => {
+    const paragraph = (start: string) => {
+      const found = codeSection()
+        .split("\n\n")
+        .find((p) => p.startsWith(start));
+      assert.ok(found, `AGENTS.md's Code section has no "${start}" paragraph`);
+      return found;
+    };
+    const rule = () => paragraph("After acting on the code review, ");
+    const againRule = () => paragraph("Run the proof again ");
 
     test("the root AGENTS.md has an agent commit its work, then run specs pinned --base, after acting on the code review", () => {
       assert.match(
         rule(),
-        /^After acting on the code review, commit your work, then run `npm run specs -- pinned --base origin\/main`\./,
+        /^After acting on the code review, `comment-sicko` and `mutate`, commit your work, then run the \*\*proof\*\*, `npm run specs -- pinned --base origin\/main`\./,
       );
     });
 
     test("the root AGENTS.md has one fresh agent, not a fork, call review-ledger with the rows left to judge, and its result committed", () => {
       assert.match(
         rule(),
-        /When it lists any row under `judge`, spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call the `review-ledger` skill with all of those rows and `origin\/main` as the base\. Commit what it hands back\./,
+        /When it lists any row under `judge`, spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call the `review-ledger` skill with all of those rows, the proof's JSON and `origin\/main` as the base\. .*Commit what it hands back\./,
+      );
+    });
+
+    test("the root AGENTS.md has the proof's own JSON put in the ledger agent's prompt, with no second run to get it", () => {
+      assert.match(
+        rule(),
+        /Put the JSON your run printed in its prompt, and don't run the proof again to get it\./,
       );
     });
 
@@ -430,7 +492,7 @@ describe("committed docs", () => {
     test("the root AGENTS.md says the implementing session never repairs a finding itself", () => {
       assert.match(
         rule(),
-        /Never repair a finding yourself, such as by re-pinning its row: leave it to that agent\./,
+        /Never repair a finding of the proof yourself, such as by re-pinning its row: leave it to that agent\./,
       );
     });
 
@@ -438,6 +500,20 @@ describe("committed docs", () => {
       assert.match(
         rule(),
         /In your final message, say how many rows were settled and how many judged, and give each row change with its reason\.$/,
+      );
+    });
+
+    test("the root AGENTS.md runs the proof again after any later commit, except the ledger agent's own and one that only records eval results", () => {
+      assert.match(
+        againRule(),
+        /^Run the proof again after any later commit, except the ledger agent's own and one that only records eval results\./,
+      );
+    });
+
+    test("the root AGENTS.md hands the rows a later proof newly lists to the same ledger agent, resumed, and to no agent when there are none", () => {
+      assert.match(
+        againRule(),
+        /When it lists rows under `judge` that no earlier proof did, resume the same ledger agent with those rows and the new JSON, or start one as above if none has run\. When it lists no new row, start and resume no agent\.$/,
       );
     });
   });
@@ -454,7 +530,7 @@ describe("committed docs", () => {
     test("the root AGENTS.md tells an agent whose ticket changed code in scope to run mutate once, after acting on the code review", () => {
       assert.match(
         rule(),
-        /^When your ticket changed `src\/` outside `src\/schemas\/`, run `npm run mutate -- --base origin\/main` once, after acting on the code review and before finishing\./,
+        /^When your ticket changed `src\/` outside `src\/schemas\/`, run `npm run mutate -- --base origin\/main` once, after acting on the code review and before the proof\./,
       );
     });
 
@@ -485,23 +561,17 @@ describe("committed docs", () => {
     const verdictRule = () => paragraph("The build isn't finished until ");
     const cannotRunRule = () => paragraph("When the machine can't run evals, ");
 
-    test("the root AGENTS.md has an agent whose ticket adds or edits an eval case run it last in the build, after mutate is answered, without asking", () => {
+    test("the root AGENTS.md has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking", () => {
       assert.match(
         runRule(),
-        /^When your ticket adds or edits an eval case, run it on your branch as the last step of the build, after `mutate` is answered, without asking the operator\./,
-      );
-      const at = (start: string) =>
-        paragraphs().findIndex((p) => p.startsWith(start));
-      assert.ok(
-        at("When your ticket changed `src/` outside `src/schemas/`, ") <
-          at("When your ticket adds or edits an eval case, "),
+        /^When your ticket adds or edits an eval case, run it on your branch as the last step of the build, after the proof and any ledger agent, without asking the operator\./,
       );
     });
 
     test("the root AGENTS.md has the agent pick the cases from the causes evals stale --base gives, and run none when it added or edited no case", () => {
       assert.match(
         runRule(),
-        /pick the cases from the causes `npm run evals -- stale --base origin\/main` gives under `changed`: a new case has the cause `new case`, and an edited one has its own folder among its causes\. With neither, run no evals\./,
+        /Pick the cases from the causes `npm run evals -- stale --base origin\/main` gives under `changed`: a new case has the cause `new case`, and an edited one has its own folder among its causes\. With neither, run no evals\./,
       );
     });
 
@@ -540,11 +610,12 @@ describe("committed docs", () => {
       );
     });
 
-    test("the root AGENTS.md has specs pinned --base run again when a regressed eval case led to a fix, then the same evals", () => {
+    test("the root AGENTS.md has the same evals run again after a fix, with no rule of its own for the proof", () => {
       assert.match(
         verdictRule(),
-        /When a regressed case leads to a fix, commit it, run `npm run specs -- pinned --base origin\/main` again, then the same eval run\.$/,
+        /When a failing case leads to a fix, commit it, then repeat the same eval run\.$/,
       );
+      assert.doesNotMatch(verdictRule(), /specs -- pinned|proof/);
     });
 
     test("the root AGENTS.md has an agent whose machine can't run evals say which cases haven't run and why, and finish the build", () => {

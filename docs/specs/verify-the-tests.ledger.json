@@ -795,7 +795,7 @@
       "mutation": [
         {
           "file": "AGENTS.md",
-          "text": "When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before finishing. ",
+          "text": "When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before the proof. ",
           "replacement": ""
         },
         {
@@ -805,7 +805,7 @@
         },
         {
           "file": "AGENTS.md",
-          "text": " once, after acting on the code review and before finishing.",
+          "text": " once, after acting on the code review and before the proof.",
           "replacement": " once."
         }
       ],
