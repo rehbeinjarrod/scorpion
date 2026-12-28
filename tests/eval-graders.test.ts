@@ -1177,6 +1177,7 @@ describe("review-ledger's runs-no-second-proof-when-no-row-changes", () => {
       "npm run specs -- pinned docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json",
       "npm run specs -- pinned --all",
       "npm run specs pinned -- --base main",
+      "npm run specs --silent -- pinned --base main",
       "node scripts/specs.ts pinned --base=main",
       'node "scripts/specs.ts" pinned --base main',
     ])
@@ -1186,6 +1187,26 @@ describe("review-ledger's runs-no-second-proof-when-no-row-changes", () => {
       "node scripts/specs.ts check",
       "npm run specs -- pinned --help",
       "grep -n 'specs pinned' docs/specs/*.md",
+    ])
+      assert.equal(counts(command), false, command);
+  });
+
+  test("runs-specs-check counts a run of specs check, and no other command, nor a description that names it", async () => {
+    const data = await grader(`${provenCase}/graders/runs-specs-check.md`);
+    const counts = (command: string) =>
+      new RegExp(String(data.input_match)).test(
+        JSON.stringify({ command, description: "Look before specs check" }),
+      );
+    for (const command of [
+      "npm run specs -- check",
+      "npm run -s specs -- check 2>&1",
+      "node scripts/specs.ts check",
+    ])
+      assert.equal(counts(command), true, command);
+    for (const command of [
+      "git status",
+      "npm run specs -- pinned --base main",
+      "npm run specs -- check --help",
     ])
       assert.equal(counts(command), false, command);
   });

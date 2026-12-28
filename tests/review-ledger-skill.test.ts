@@ -111,7 +111,7 @@ describe("the review-ledger skill", () => {
   test("beside rows, it optionally takes the JSON of a specs pinned --base run on the commit it reviews", () => {
     assert.match(
       intro(),
-      /^- \*\*The proof result\*\*, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing\.$/m,
+      /^- \*\*The proof result\*\*, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since\. Treat any other as not given\.$/m,
     );
   });
 
@@ -120,7 +120,7 @@ describe("the review-ledger skill", () => {
 
     assert.match(
       apply,
-      /With no row change, write nothing\. Then, either way, run the check, then the proof for what you were given:$/m,
+      /^Run the check, then, unless you skip it, the proof for what you were given:$/m,
     );
     assert.match(
       apply,
