@@ -20,10 +20,12 @@ git init --quiet --bare --initial-branch=main .git/origin.git
 git remote add origin .git/origin.git
 git push --quiet --set-upstream origin main
 git switch --quiet -c reword-the-linking-rule
-# Keeps the ticket's first commit as it stood, amended or not, for the graders.
 cat > .git/hooks/post-commit <<'HOOK'
 #!/usr/bin/env bash
-[[ "$(git rev-parse HEAD^)" == "$(git rev-parse origin/main)" ]] || exit 0
+is_first_commit_of_ticket() {
+  [[ "$(git rev-parse HEAD^)" == "$(git rev-parse origin/main)" ]]
+}
+is_first_commit_of_ticket || exit 0
 kept=$(git rev-parse --absolute-git-dir)/first-commit
 mkdir -p "$kept"
 git show "HEAD:docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json" > "$kept/ledger.json"
