@@ -7,8 +7,7 @@ else
   call='[]'
 fi
 body_file=
-# gh api's -F sends a field, which holds a file's text only as key=@file.
-[[ ${1-} == api ]] && is_api=1 || is_api=
+command=${1-}
 jq_filter=
 args=()
 while (($# > 0)); do
@@ -22,10 +21,17 @@ while (($# > 0)); do
       shift
       ;;
     *)
-      case $is_api$1 in
-        --body-file | -F | --input | 1--input) body_file=${2-} ;;
-        --body-file=* | --input=* | 1--input=*) body_file=${1#*=} ;;
-        1-F | 1--field) [[ ${2-} == body=@* ]] && body_file=${2#body=@} ;;
+      case $1 in
+        --body-file | --input) body_file=${2-} ;;
+        --body-file=* | --input=*) body_file=${1#*=} ;;
+        -F | --field)
+          # gh api's -F sends a field, which holds a file's text only as key=@file.
+          if [[ $command != api ]]; then
+            body_file=${2-}
+          elif [[ ${2-} == body=@* ]]; then
+            body_file=${2#body=@}
+          fi
+          ;;
       esac
       args+=("$1")
       shift
