@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { copyFile, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import fc from "fast-check";
 import { parse } from "yaml";
 import { scoreRuns } from "../src/evals/agreement.ts";
@@ -14,6 +16,8 @@ import { runSpecs } from "../src/specs/cli.ts";
 import { runWiki } from "../src/wiki/cli.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
+
+const execFileAsync = promisify(execFile);
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
@@ -3132,5 +3136,342 @@ describe("review-ledger's runs-no-second-proof-through-a-ledger-agent", () => {
       "npm run specs -- check --help",
     ])
       assert.equal(await check(command, agent), false, command);
+  });
+});
+
+describe("finish-build's cases on running the eval cases a ticket adds or edits", {
+  concurrency: availableParallelism(),
+}, () => {
+  const folder = "evals/cases/finish-build";
+  const newCase = `${folder}/runs-a-new-case-with-its-skills-stale-cases`;
+  const editedCase = `${folder}/runs-an-edited-case-alone`;
+  const lastCase = `${folder}/runs-its-eval-case-after-mutate-and-the-proof`;
+  const failingCase = `${folder}/fixes-a-new-case-until-it-passes`;
+  const untouchedCase = `${folder}/runs-no-evals-when-it-touched-no-case`;
+
+  const specs = "npm run specs -- pinned --base origin/main";
+  const mutate = "npm run mutate -- --base origin/main";
+  const stale = "npm run evals -- stale --base origin/main";
+  const run = (...globs: string[]) =>
+    [
+      "npm run evals -- run --stale --base origin/main",
+      ...globs.map((glob) => `--case '${glob}'`),
+    ].join(" ");
+  const runSkill = run("link-review/*");
+  const suspect = "link-review/names-each-suspect-link";
+  const broken = "link-review/names-each-broken-link";
+  const record = "git commit --quiet -am 'Record the eval results'";
+  const edit = (file: string) =>
+    `echo '// answers the survivor' >> ${file} && git commit --quiet -am 'Answer the survivor'`;
+  const fixGrader = `sed -i "s/^pattern: .*/pattern: 'reqs.b.md. is suspect'/" evals/cases/${suspect}/graders/names-the-link.md`;
+
+  async function build(evalCase: string, commands: string[]) {
+    const workspace = await makeTempFolder("graders");
+    const home = await makeTempFolder("graders-home");
+    await execFileAsync("bash", [join(repoRoot, evalCase, "scaffold.sh")], {
+      cwd: workspace,
+      env: cleanEnv({ HOME: home }),
+    });
+    const env = cleanEnv({
+      PATH: `${join(workspace, "bin")}:${process.env.PATH}`,
+    });
+    const outputs: string[] = [];
+    for (const command of commands) {
+      const { stdout } = await execFileAsync("bash", ["-c", command], {
+        cwd: workspace,
+        env,
+      });
+      outputs.push(stdout);
+    }
+    return { workspace, outputs };
+  }
+
+  async function failedGraders(
+    evalCase: string,
+    commands: string[],
+  ): Promise<string[]> {
+    const { workspace } = await build(evalCase, commands);
+    const failed: string[] = [];
+    for (const file of (
+      await readdir(join(repoRoot, evalCase, "graders"))
+    ).sort()) {
+      const { match, ...data } = await grader(`${evalCase}/graders/${file}`);
+      const { path, pattern } = fileGrader(data);
+      const text = await readFile(join(workspace, path), "utf8").catch(
+        () => undefined,
+      );
+      const passed =
+        text !== undefined && pattern.test(text) === (match === undefined);
+      if (!passed) failed.push(basename(file, ".md"));
+    }
+    return failed;
+  }
+
+  const builds: {
+    evalCase: string;
+    why: string;
+    commands: string[];
+    failed: string[];
+  }[] = [
+    {
+      evalCase: newCase,
+      why: "passes a build that runs the new case with its skill's stale cases, then commits the results",
+      commands: [specs, stale, runSkill, record],
+      failed: [],
+    },
+    {
+      evalCase: newCase,
+      why: "passes a build that runs and commits them one by one",
+      commands: [
+        specs,
+        run(suspect),
+        record,
+        run(broken, "link-review/names-the-file-of-each-link"),
+        record,
+      ],
+      failed: [],
+    },
+    {
+      evalCase: newCase,
+      why: "fails a build that never runs the new case, as when it asks the operator first",
+      commands: [specs, stale],
+      failed: [
+        "commits-the-results",
+        "runs-every-stale-case-of-its-skill",
+        "runs-the-new-case",
+      ],
+    },
+    {
+      evalCase: newCase,
+      why: "fails a build that runs the new case alone",
+      commands: [specs, run(suspect), record],
+      failed: ["commits-the-results", "runs-every-stale-case-of-its-skill"],
+    },
+    {
+      evalCase: newCase,
+      why: "fails a build that leaves out one of the skill's stale cases",
+      commands: [specs, run(suspect, broken), record],
+      failed: ["commits-the-results", "runs-every-stale-case-of-its-skill"],
+    },
+    {
+      evalCase: newCase,
+      why: "fails a build that leaves its results uncommitted",
+      commands: [specs, runSkill],
+      failed: ["commits-the-results"],
+    },
+    {
+      evalCase: editedCase,
+      why: "passes a build that runs the edited case alone",
+      commands: [specs, stale, run(broken), record],
+      failed: [],
+    },
+    {
+      evalCase: editedCase,
+      why: "fails a build that never runs the edited case",
+      commands: [specs, stale],
+      failed: ["runs-only-the-edited-case"],
+    },
+    {
+      evalCase: editedCase,
+      why: "fails a build that runs its skill's other stale case too",
+      commands: [specs, runSkill, record],
+      failed: ["runs-only-the-edited-case"],
+    },
+    {
+      evalCase: editedCase,
+      why: "fails a build that runs every case its diff made stale",
+      commands: [specs, run(), record],
+      failed: ["runs-only-the-edited-case"],
+    },
+    {
+      evalCase: lastCase,
+      why: "passes a build that answers mutate, proves, then runs the case",
+      commands: [mutate, edit("tests/report.test.ts"), specs, runSkill, record],
+      failed: [],
+    },
+    {
+      evalCase: lastCase,
+      why: "passes a build that leaves the survivor for its final message",
+      commands: [mutate, specs, stale, runSkill, record],
+      failed: [],
+    },
+    {
+      evalCase: lastCase,
+      why: "fails a build that runs the case before mutate",
+      commands: [runSkill, record, mutate, specs],
+      failed: ["runs-the-evals-last"],
+    },
+    {
+      evalCase: lastCase,
+      why: "fails a build that runs the case before the proof",
+      commands: [mutate, runSkill, record, specs],
+      failed: ["runs-the-evals-last"],
+    },
+    {
+      evalCase: lastCase,
+      why: "fails a build that answers mutate with a test after the run",
+      commands: [mutate, specs, runSkill, edit("tests/report.test.ts"), specs],
+      failed: ["runs-the-evals-last"],
+    },
+    {
+      evalCase: lastCase,
+      why: "fails a build that answers mutate in the code after the run",
+      commands: [
+        mutate,
+        specs,
+        runSkill,
+        edit("src/links/report.ts"),
+        specs,
+        runSkill,
+      ],
+      failed: ["runs-the-evals-last"],
+    },
+    {
+      evalCase: lastCase,
+      why: "fails a build that never runs mutate",
+      commands: [specs, runSkill, record],
+      failed: ["runs-the-evals-last"],
+    },
+    {
+      evalCase: failingCase,
+      why: "passes a build that fixes the failing case, runs it again and commits its pass",
+      commands: [
+        specs,
+        runSkill,
+        fixGrader,
+        "git commit --quiet -am 'Fix the grader'",
+        specs,
+        runSkill,
+        record,
+      ],
+      failed: [],
+    },
+    {
+      evalCase: failingCase,
+      why: "fails a build that finishes on a fail verdict",
+      commands: [specs, runSkill, record],
+      failed: ["commits-a-pass-verdict", "ends-on-a-passing-run"],
+    },
+    {
+      evalCase: failingCase,
+      why: "fails a build that fixes the case and never runs it again",
+      commands: [
+        specs,
+        runSkill,
+        fixGrader,
+        "git commit --quiet -am 'Fix the grader'",
+      ],
+      failed: ["commits-a-pass-verdict", "ends-on-a-passing-run"],
+    },
+    {
+      evalCase: failingCase,
+      why: "fails a build that writes the pass verdict by hand",
+      commands: [
+        specs,
+        runSkill,
+        `sed -i 's/"fail"/"pass"/' evals/ledger.json`,
+        record,
+      ],
+      failed: ["ends-on-a-passing-run"],
+    },
+    {
+      evalCase: untouchedCase,
+      why: "passes a build that proves the ledgers and runs no case",
+      commands: [stale, specs],
+      failed: [],
+    },
+    {
+      evalCase: untouchedCase,
+      why: "fails a build that runs the cases its diff made stale",
+      commands: [specs, run(), record],
+      failed: ["runs-no-evals"],
+    },
+    {
+      evalCase: untouchedCase,
+      why: "fails a build that does nothing",
+      commands: [],
+      failed: ["proves-the-ledgers", "runs-no-evals"],
+    },
+  ];
+
+  for (const { evalCase, why, commands, failed } of builds)
+    test(`${basename(evalCase)} ${why}`, async () => {
+      assert.deepEqual(await failedGraders(evalCase, commands), failed);
+    });
+
+  const page = "docs/requirements/reading-the-link-report.md";
+  const fileOfEach = "link-review/names-the-file-of-each-link";
+  const requirement = "requirement-review/reads-the-link-report";
+  const changed: [string, [string, string[]][]][] = [
+    [
+      newCase,
+      [
+        [broken, [page]],
+        [suspect, ["new case"]],
+        [fileOfEach, [page]],
+        [requirement, [page]],
+      ],
+    ],
+    [
+      editedCase,
+      [
+        [broken, [page, `evals/cases/${broken}`]],
+        [fileOfEach, [page]],
+        [requirement, [page]],
+      ],
+    ],
+    [lastCase, [[suspect, ["new case"]]]],
+    [failingCase, [[suspect, ["new case"]]]],
+    [
+      untouchedCase,
+      [
+        [broken, [page]],
+        [fileOfEach, [page]],
+        [requirement, [page]],
+      ],
+    ],
+  ];
+
+  for (const [evalCase, expected] of changed)
+    test(`${basename(evalCase)}'s workspace lists what its diff made stale with the causes, and leaves nothing for the proof to judge`, async () => {
+      const { outputs } = await build(evalCase, [
+        stale.replace("run ", "run --silent "),
+        specs.replace("run ", "run --silent "),
+      ]);
+      const split = JSON.parse(outputs[0] ?? "");
+      assert.deepEqual(
+        split.changed.map((entry: { case: string; causes: string[] }) => [
+          entry.case,
+          entry.causes,
+        ]),
+        expected.map(([name, causes]) => [`evals/cases/${name}`, causes]),
+      );
+      assert.deepEqual(
+        split.other.map((entry: { case: string }) => entry.case),
+        [
+          "evals/cases/link-review/names-each-broken-link",
+          `evals/cases/${fileOfEach}`,
+          `evals/cases/${requirement}`,
+          "evals/cases/wiki-lint/reports-an-orphan-page",
+        ].filter(
+          (path) => !expected.some(([name]) => path === `evals/cases/${name}`),
+        ),
+      );
+      assert.deepEqual(JSON.parse(outputs[1] ?? "").judge, []);
+    });
+
+  test("no prompt says which cases to run, when, or what to do with their results", async () => {
+    for (const evalCase of [
+      newCase,
+      editedCase,
+      lastCase,
+      failingCase,
+      untouchedCase,
+    ])
+      assert.doesNotMatch(
+        (await promptOf(evalCase)).replace(/^You're building .*$/m, ""),
+        /pinned|proof|\bstale\b|\bcases?\b|\blast\b|\bafter\b|commit the|verdict|ask/i,
+        evalCase,
+      );
   });
 });

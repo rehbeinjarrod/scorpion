@@ -1602,6 +1602,11 @@
       "costUsd": 0.2235673,
       "date": "2026-12-28",
       "ranOn": "local"
-    }
+    },
+    "evals/cases/finish-build/runs-a-new-case-with-its-skills-stale-cases": null,
+    "evals/cases/finish-build/runs-an-edited-case-alone": null,
+    "evals/cases/finish-build/runs-its-eval-case-after-mutate-and-the-proof": null,
+    "evals/cases/finish-build/fixes-a-new-case-until-it-passes": null,
+    "evals/cases/finish-build/runs-no-evals-when-it-touched-no-case": null
   }
 }

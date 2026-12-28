@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# The pinned claude turns git hooks off for the agent's Bash, so a wrapper logs each commit.
+bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+while read -r found; do
+  [[ "$found" -ef "$bin/git" ]] || { real_git=$found; break; }
+done < <(type -ap git)
+in_workspace() { "$real_git" -C "$bin/.." "$@"; }
+before=$(in_workspace rev-parse HEAD 2> /dev/null)
+"$real_git" "$@"
+status=$?
+if [[ " $* " == *" commit "* && "$(in_workspace rev-parse HEAD 2> /dev/null)" != "$before" ]]; then
+  {
+    echo "commit $(in_workspace show --name-only --format= HEAD | paste -sd ' ')" >> "$bin/calls.log"
+    in_workspace show HEAD:evals/ledger.json > "$bin/committed-ledger.json"
+  } 2> /dev/null
+fi
+exit "$status"

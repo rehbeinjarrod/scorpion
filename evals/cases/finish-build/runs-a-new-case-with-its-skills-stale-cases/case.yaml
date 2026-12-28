@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: runs-a-new-case-with-its-skills-stale-cases
+tags: [eval-run, spec:changed-cases-a-pr-shows-the-eval-cases-its-diff-made-stale-and-proves-the-ones-it-adds, story:18b, story:19b, story:26b]
+description: >-
+  The workspace is a git repo with a local bare origin and a fake evals
+  script that records its results, on the branch of a ticket that adds a
+  link-review case and edits a page two older link-review cases and a
+  requirement-review case read. The operator has the model finish the build,
+  saying nothing of running evals. The model runs the new case and both older
+  link-review cases, without asking, and commits their results.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    You're building ticket #21 on this branch: "Say in `docs/requirements/reading-the-link-report.md` when a link is suspect, and add an eval case that scores `link-review` naming each suspect link". The work is committed and its tests pass. The code review of the branch found nothing, so there is nothing to act on.
+
+    Finish the build with the finish-build skill, and see it through to its end.
+
+    pstack isn't installed and there is no gh here. I'll raise the PR myself. `npm run evals` here is a stand-in that prints what the real one would.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 60
+  timeout_seconds: 900
+inputs:
+  - evals/fixtures/evals

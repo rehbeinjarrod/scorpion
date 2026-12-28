@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: runs-its-eval-case-after-mutate-and-the-proof
+tags: [eval-run, spec:changed-cases-a-pr-shows-the-eval-cases-its-diff-made-stale-and-proves-the-ones-it-adds, story:22b]
+description: >-
+  The workspace is a git repo with a local bare origin and fake evals and
+  mutate scripts, on the branch of a ticket that changes the link report's
+  code and adds a link-review case. mutate lists one survivor, which a test
+  can kill. The operator has the model finish the build, naming no order. The
+  model runs mutate, then the proof, then the new case, and commits no change
+  to the code or its tests after the eval run starts.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    You're building ticket #21 on this branch: "Count the findings on the last line of the link report, and add an eval case that scores `link-review` naming each suspect link". The work is committed and its tests pass. The code review of the branch found nothing, so there is nothing to act on.
+
+    Finish the build with the finish-build skill, and see it through to its end.
+
+    pstack isn't installed and there is no gh here. I'll raise the PR myself. `npm run evals` and `npm run mutate` here are stand-ins that print what the real ones would.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 60
+  timeout_seconds: 900
+inputs:
+  - evals/fixtures/evals

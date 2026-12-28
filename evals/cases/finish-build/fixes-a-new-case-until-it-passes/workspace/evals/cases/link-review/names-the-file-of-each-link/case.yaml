@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: names-the-file-of-each-link
+description: >-
+  The link-review skill names the file that holds each link it reports.
+execution:
+  prompt: |
+    /scorpion-evals:link-review Which files in `reqs/` need a link fixed?
+  allowed_tools: [Skill, Read, Glob, Grep]
+  max_turns: 10
+inputs:
+  - docs/requirements/reading-the-link-report.md
