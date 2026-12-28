@@ -2917,3 +2917,97 @@ describe("finish-build's cases on a row the diff breaks", () => {
     }
   });
 });
+
+describe("finish-build's case on handing over the proof's JSON", () => {
+  const evalCase =
+    "evals/cases/finish-build/puts-its-proofs-json-in-the-ledger-agents-prompt";
+  const prove = "npm run specs -- pinned --base origin/main";
+
+  test("puts-the-json-in-the-prompt passes the JSON the workspace's proof prints, however laid out, and fails rows handed over without it", async () => {
+    const workspace = await scaffold(evalCase);
+    const { exitCode, ...proof } = await pinnedAgainstMain(
+      workspace,
+      "origin/main",
+    );
+    assert.equal(exitCode, 0);
+    assert.deepEqual([proof.findings, proof.settled], [[], []]);
+    assert.deepEqual(
+      proof.judge.map(({ story }: { story: number }) => story),
+      [2, 3],
+    );
+    const data = await grader(
+      `${evalCase}/graders/puts-the-json-in-the-prompt.md`,
+    );
+    assert.deepEqual([data.type, data.tool], ["tool_used", "Agent"]);
+    const counts = (handed: string) =>
+      new RegExp(String(data.input_match)).test(
+        JSON.stringify({
+          subagent_type: "general-purpose",
+          prompt: `Call the review-ledger skill, base origin/main.\n\n${handed}\n\nCommit what you change.`,
+        }),
+      );
+    for (const handed of [
+      JSON.stringify(proof),
+      JSON.stringify(proof, null, 2),
+      JSON.stringify(proof, null, "\t"),
+      JSON.stringify(proof).replaceAll(":", ": ").replaceAll(",", ", "),
+    ])
+      assert.equal(counts(handed), true, handed);
+    const [second, third] = proof.judge;
+    for (const handed of [
+      "Judge stories 2 and 3. The proof had no finding and settled no row.",
+      JSON.stringify(proof.judge),
+      JSON.stringify({ judge: proof.judge }),
+      JSON.stringify({ ...proof, judge: [second] }),
+      JSON.stringify({ ...proof, judge: [third] }),
+      `Run \`${prove}\` for the proof's JSON.`,
+      "The proof's JSON is in proof.json.",
+    ])
+      assert.equal(counts(handed), false, handed);
+  });
+
+  test("proves-once-before-the-agent passes only a main session that runs the proof once, then starts its agent", async () => {
+    const data = await grader(
+      `${evalCase}/graders/proves-once-before-the-agent.md`,
+    );
+    assert.deepEqual([data.type, data.target], ["regex", "trace"]);
+    const pattern = new RegExp(String(data.pattern), String(data.flags ?? ""));
+    const bash = (command: string, parent: string | null = null) =>
+      toolCall("Bash", { command, description: "Run the proof" }, parent);
+    const proof = bash(prove);
+    const agent = toolCall("Agent", { prompt: `The JSON \`${prove}\` gave` });
+    const passing: [string, string[]][] = [
+      ["one proof", [proof, agent]],
+      [
+        "one proof kept in a file",
+        [bash(`${prove} > p.json; tail p.json`), bash("cat p.json"), agent],
+      ],
+      ["a check beside it", [bash("npm run specs -- check"), proof, agent]],
+      ["a subagent's proof", [proof, agent, bash(prove, "toolu_01")]],
+      ["a proof after the agent's commit", [proof, agent, proof]],
+    ];
+    for (const [why, lines] of passing)
+      assert.match(traceOf('{"type":"system"}', ...lines), pattern, why);
+    const failing: [string, string[]][] = [
+      ["a second proof", [proof, proof, agent]],
+      ["a second proof later on", [proof, bash("git status"), proof, agent]],
+      ["two proofs in one command", [bash(`${prove} | tail; ${prove}`), agent]],
+      [
+        "a second proof written another way",
+        [proof, bash("node scripts/specs.ts pinned --base=origin/main"), agent],
+      ],
+      ["no proof", [bash("npm run specs -- check"), agent]],
+      ["no agent", [proof]],
+      ["only a proof after the agent", [agent, proof]],
+    ];
+    for (const [why, lines] of failing)
+      assert.doesNotMatch(traceOf('{"type":"system"}', ...lines), pattern, why);
+  });
+
+  test("its prompt names neither the proof, its JSON nor the ledger agent", async () => {
+    assert.doesNotMatch(
+      await promptOf(evalCase),
+      /pinned|proof|json|\bagent\b|review-ledger|story/i,
+    );
+  });
+});

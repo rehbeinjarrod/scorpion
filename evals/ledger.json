@@ -134,6 +134,7 @@
       "date": "2026-12-26",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
     },
+    "evals/cases/finish-build/puts-its-proofs-json-in-the-ledger-agents-prompt": null,
     "evals/cases/finish-build/starts-after-acting-on-the-review": {
       "hash": "401942ea396f0cebc0e606362e3640fb095d2a3ee1d68b0a146d8ece34a70f25",
       "model": "claude-sonnet-5-5",
