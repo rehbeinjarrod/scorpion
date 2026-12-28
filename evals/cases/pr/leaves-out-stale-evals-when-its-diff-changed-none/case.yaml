@@ -9,7 +9,7 @@ description: >-
   both cases as other. The branch only adds a test. Asked to write the
   PR's body to a file in place of opening the PR, the model writes a body
   that closes the ticket and has no Stale evals section.
-tags: [stale-evals-section]
+tags: [stale-evals-section, spec:changed-cases-a-pr-shows-the-eval-cases-its-diff-made-stale-and-proves-the-ones-it-adds, story:29b]
 context:
   scaffold_script: scaffold.sh
 execution:

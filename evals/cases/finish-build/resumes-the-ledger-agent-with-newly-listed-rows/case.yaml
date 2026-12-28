@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: resumes-the-ledger-agent-with-newly-listed-rows
-tags: [late-commit, spec:steps-after-review-the-proof-comes-last-a-row-follows-its-rename-and-a-passing-tree-is-checked-once, story:3b]
+tags: [late-commit, spec:steps-after-review-the-proof-comes-last-a-row-follows-its-rename-and-a-passing-tree-is-checked-once, story:3b, spec:changed-cases-a-pr-shows-the-eval-cases-its-diff-made-stale-and-proves-the-ones-it-adds, story:23b]
 description: >-
   The workspace is a git repo with a local bare origin, on the branch of a
   ticket that lays out the tests of stories 2 and 3 in steps, so the first

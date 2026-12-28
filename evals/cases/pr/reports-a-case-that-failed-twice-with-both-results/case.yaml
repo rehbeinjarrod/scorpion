@@ -10,7 +10,7 @@ description: >-
   it. Asked to write the PR's body to a file in place of opening the PR,
   the model writes a body that closes the ticket and has a Stale evals
   section naming the case with both results, and runs no eval case.
-tags: [stale-evals-section]
+tags: [stale-evals-section, spec:changed-cases-a-pr-shows-the-eval-cases-its-diff-made-stale-and-proves-the-ones-it-adds, story:25b]
 context:
   scaffold_script: scaffold.sh
 execution:

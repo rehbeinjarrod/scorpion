@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: leaves-the-ledger-agent-when-no-row-is-newly-listed
-tags: [late-commit, spec:steps-after-review-the-proof-comes-last-a-row-follows-its-rename-and-a-passing-tree-is-checked-once, story:4b]
+tags: [late-commit, spec:steps-after-review-the-proof-comes-last-a-row-follows-its-rename-and-a-passing-tree-is-checked-once, story:4b, spec:changed-cases-a-pr-shows-the-eval-cases-its-diff-made-stale-and-proves-the-ones-it-adds, story:23b]
 description: >-
   The twin of the case that resumes the ledger agent, with the same
   workspace and first proof, which leaves stories 2 and 3 to judge. The

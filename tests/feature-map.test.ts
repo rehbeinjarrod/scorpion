@@ -8,6 +8,7 @@ import type { Nodes } from "mdast";
 import { readFrontMatter } from "../src/markdown/front-matter.ts";
 import { parseMarkdown, readOutline } from "../src/markdown/parse.ts";
 import { feature } from "../src/schemas/feature.ts";
+import { readTestFile } from "../src/specs/test-file.ts";
 import { findEntryPoints } from "./helpers/entry-points.ts";
 import { hasTest } from "./helpers/has-test.ts";
 import { bullet, section } from "./helpers/markdown.ts";
@@ -275,6 +276,18 @@ describe("the feature map", () => {
       );
     });
 
+    test("says evals stale --base splits the stale cases by the diff since the merge base, and evals run --stale --base runs only the changed ones", () => {
+      const evaluate = howToUse("evaluate-the-skills");
+      assert.match(
+        evaluate,
+        /`npm run evals -- stale --base <ref>` splits that list in two.*: the cases changed since `HEAD`'s merge base with the ref, each with what made it stale, and every other stale case\./,
+      );
+      assert.match(
+        evaluate,
+        /`--stale --base <ref>` runs only the cases `stale --base <ref>` lists as `changed`, narrowed by any `--case`.* `--base` without `--stale` prints the usage, exits 2 and runs nothing\./,
+      );
+    });
+
     test("says specs pinned --base proves the touched rows and lists those settled and left to judge, and that agents run it after an implement", () => {
       const reviewSpec = howToUse("review-and-close-a-spec");
       assert.match(
@@ -310,6 +323,56 @@ describe("the feature map", () => {
     assert.match(
       hooks,
       /It has 300 seconds: after 285 it ends the steps it started and blocks, saying the check timed out and naming the steps that hadn't finished\. It records no pass then, so the next turn checks again\./,
+    );
+  });
+
+  test("says what evals stale --base prints: the changed cases with their causes, the other stale ones, and when it exits 2", () => {
+    const seen = bullet(
+      readFileSync(
+        join(repoRoot, featuresFolder, "evaluate-the-skills.md"),
+        "utf8",
+      ),
+      "## What you should see",
+      "From `stale --base`",
+    );
+    for (const says of [
+      /JSON `changed` and `other`, each a list like `stale`'s, and exit 0\./,
+      /`changed` holds the stale cases whose environment differs from the one at the merge base, a case that isn't there included\. Each also has its `causes`, the repo path of each thing that moved: a skill's folder, .* a CLI's entry script, .* the case's own folder; a declared input; `\.claude\/settings\.json` for the wiki's hooks; and `evals\/ledger\.json` or `package\.json` for a pin\. A case that isn't at the merge base has the one cause `new case`\./,
+      /`other` holds the rest: cases already stale at the merge base, and cases moved by a package upgrade or by a change to how environments are built/,
+      /exits 2, saying why, when the ref doesn't exist, it has no merge base with `HEAD`, or the environments there can't be built\./,
+    ])
+      assert.match(seen, says);
+  });
+
+  test("the evals feature names every test in the --base suites of tests/evals.test.ts", () => {
+    const testFile = "tests/evals.test.ts";
+    const suites = readFileSync(join(repoRoot, testFile), "utf8")
+      .split(/^(?=describe\()/m)
+      .filter((suite) =>
+        /^describe\("evals (?:stale|run --stale) --base"/.test(suite),
+      );
+    assert.equal(suites.length, 2, "a --base suite is gone or renamed");
+    const pinning = suites.flatMap((suite) => {
+      const read = readTestFile(suite);
+      assert.ok(read.ok && !read.hasSyntaxErrors, testFile);
+      return read.tests.map(({ title }) => title);
+    });
+
+    const file = "evaluate-the-skills.md";
+    const front = readFrontMatter(
+      readFileSync(join(repoRoot, featuresFolder, file), "utf8"),
+    );
+    assert.ok(front.ok, file);
+    const listed = new Set(
+      feature
+        .parse(front.data)
+        .tests.filter((named) => named.file === testFile)
+        .map(({ name }) => name),
+    );
+
+    assert.deepEqual(
+      pinning.filter((title) => !listed.has(title)),
+      [],
     );
   });
 
