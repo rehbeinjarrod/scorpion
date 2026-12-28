@@ -658,21 +658,14 @@
       "story": 23,
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/finish-build-skill.test.ts",
-          "name": "the finish-build skill says the implementing session never repairs a finding itself"
-        }
-      ],
+      "tests": [],
       "deletion": "The finish-build skill no longer saying the implementing session never repairs a finding itself",
-      "mutation": [
-        {
-          "file": ".claude/skills/finish-build/SKILL.md",
-          "text": " Never repair a finding of the proof yourself, such as by re-pinning its row: leave it to that agent.",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/779",
+        "story": 11
+      }
     },
     {
       "story": 24,
@@ -817,31 +810,15 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/review-ledger-skill.test.ts",
-          "name": "it runs specs check, then specs pinned on a landed spec's ledger or with --base given rows"
-        }
-      ],
+      "tests": [],
       "deletion": "review-ledger's SKILL.md no longer running `specs check`, then `specs pinned --base` given rows or `specs pinned` on the ledger given a landed spec",
-      "mutation": [
-        {
-          "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "npm run specs -- check\n",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "npm run specs -- pinned docs/specs/<slug>.ledger.json # given a landed spec\n",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "npm run specs -- pinned --base <base> # given rows\n",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/779",
+        "story": 37,
+        "part": "a"
+      }
     },
     {
       "story": 27,
@@ -851,11 +828,12 @@
       "tests": [],
       "deletion": "review-ledger handing back a ledger without running `specs check` and the `specs pinned` its scope needs",
       "mutation": null,
-      "evalCase": [
-        "evals/cases/review-ledger/judges-only-the-rows-it-is-handed",
-        "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move",
-        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces"
-      ]
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/779",
+        "story": 37,
+        "part": "b"
+      }
     },
     {
       "story": 28,

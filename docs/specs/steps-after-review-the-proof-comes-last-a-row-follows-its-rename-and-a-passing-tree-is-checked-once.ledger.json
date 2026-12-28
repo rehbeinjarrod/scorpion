@@ -15,7 +15,7 @@
           "name": "the finish-build skill has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
         }
       ],
-      "deletion": "The root AGENTS.md no longer putting comment-sicko, mutate, the proof with its ledger agent and the eval cases in that order",
+      "deletion": "The finish-build skill no longer putting comment-sicko, mutate, the proof with its ledger agent and the eval cases in that order",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -45,7 +45,7 @@
           "name": "the finish-build skill runs the proof again after any later commit, except the ledger agent's own and one that only records eval results"
         }
       ],
-      "deletion": "The root AGENTS.md no longer running the proof again after a later commit, or no longer excepting the ledger agent's own commit and one that only records eval results",
+      "deletion": "The finish-build skill no longer running the proof again after a later commit, or no longer excepting the ledger agent's own commit and one that only records eval results",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -71,7 +71,7 @@
           "name": "the finish-build skill hands the rows a later proof newly lists, or newly faults, to the same ledger agent, resumed, and to no agent when there are none"
         }
       ],
-      "deletion": "The root AGENTS.md no longer handing the rows a later proof newly lists to the same ledger agent, resumed",
+      "deletion": "The finish-build skill no longer handing the rows a later proof newly lists to the same ledger agent, resumed",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -104,7 +104,7 @@
           "name": "the finish-build skill hands the rows a later proof newly lists, or newly faults, to the same ledger agent, resumed, and to no agent when there are none"
         }
       ],
-      "deletion": "The root AGENTS.md no longer saying to start and resume no agent when a later proof lists no new row",
+      "deletion": "The finish-build skill no longer saying to start and resume no agent when a later proof lists no new row",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -140,7 +140,7 @@
           "name": "the finish-build skill runs the proof again after any later commit, except the ledger agent's own and one that only records eval results"
         }
       ],
-      "deletion": "The root AGENTS.md stating when to prove again a second time, in its rule for a fix after a failing eval case, or not stating it for any later commit",
+      "deletion": "The finish-build skill stating when to prove again a second time, in its rule for a fix after a failing eval case, or not stating it for any later commit",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -177,7 +177,7 @@
           "name": "the finish-build skill has an existing eval case that fails run once more, then fixed or given with both results"
         }
       ],
-      "deletion": "The root AGENTS.md no longer keeping the eval step last, or losing its path for a case that fails",
+      "deletion": "The finish-build skill no longer keeping the eval step last, or losing its path for a case that fails",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -213,7 +213,7 @@
           "name": "the finish-build skill lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
         }
       ],
-      "deletion": "The root AGENTS.md no longer letting the implementing session change the name and file of a test its diff renamed or moved",
+      "deletion": "The finish-build skill no longer letting the implementing session change the name and file of a test its diff renamed or moved",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -246,7 +246,7 @@
           "name": "the finish-build skill lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
         }
       ],
-      "deletion": "The root AGENTS.md no longer letting the implementing session change the file of mutation text its diff moved word for word",
+      "deletion": "The finish-build skill no longer letting the implementing session change the file of mutation text its diff moved word for word",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -277,7 +277,7 @@
           "name": "the finish-build skill lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
         }
       ],
-      "deletion": "The root AGENTS.md no longer letting the implementing session change mutation text its diff reworded, and its replacement where that repeats the old words",
+      "deletion": "The finish-build skill no longer letting the implementing session change mutation text its diff reworded, and its replacement where that repeats the old words",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -321,7 +321,7 @@
           "name": "leaves a row to judge when it has any other cause, or its proof fails"
         }
       ],
-      "deletion": "The root AGENTS.md no longer saying every row the implementing session edits is still judged, or `specs pinned --base` no longer listing an edited row under `judge`",
+      "deletion": "The finish-build skill no longer saying every row the implementing session edits is still judged, or `specs pinned --base` no longer listing an edited row under `judge`",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -362,7 +362,7 @@
           "name": "the finish-build skill says the implementing session never repairs a finding itself"
         }
       ],
-      "deletion": "The root AGENTS.md no longer saying the implementing session changes nothing else in a row, or never repairs a finding of the proof",
+      "deletion": "The finish-build skill no longer saying the implementing session changes nothing else in a row, or never repairs a finding of the proof",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -388,7 +388,7 @@
           "name": "the finish-build skill leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message"
         }
       ],
-      "deletion": "The root AGENTS.md no longer having the implementing session leave a row whose test or mutated text its diff deleted with nothing in its place",
+      "deletion": "The finish-build skill no longer having the implementing session leave a row whose test or mutated text its diff deleted with nothing in its place",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -421,7 +421,7 @@
           "name": "the finish-build skill leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message"
         }
       ],
-      "deletion": "The root AGENTS.md no longer having the commit message say that `check` is red and which rows cause it",
+      "deletion": "The finish-build skill no longer having the commit message say that `check` is red and which rows cause it",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -1064,7 +1064,7 @@
           "name": "the finish-build skill has the proof's own JSON put in the ledger agent's prompt, with no second run to get it"
         }
       ],
-      "deletion": "The root AGENTS.md no longer having the implementing session put its own proof's JSON in the ledger agent's prompt, with no second run to get it",
+      "deletion": "The finish-build skill no longer having the implementing session put its own proof's JSON in the ledger agent's prompt, with no second run to get it",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -1098,15 +1098,24 @@
         },
         {
           "file": "tests/review-ledger-skill.test.ts",
+          "name": "given rows, it looks for the proof result in everything it was sent before judging, the latest first, not only in its arguments"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
           "name": "it always runs specs check, and skips the proof only given rows and a proof result, with no row change written"
         }
       ],
-      "deletion": "review-ledger's SKILL.md no longer taking a proof result beside rows, or no longer skipping the proof, and running `specs check` alone, when it changed no row",
+      "deletion": "review-ledger's SKILL.md no longer taking a proof result beside rows, or no longer looking for it in everything it was sent, or no longer skipping the proof, and running `specs check` alone, when it changed no row",
       "mutation": [
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
           "text": "- **The proof result**, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since. It is an object of `findings`, `settled` and `judge`, whatever the prompt calls it, and may be how you were given the rows, which are then those under `judge`. Treat it as not given only when you can tell that it was printed on another commit, against another base or before a later change.\n",
           "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "look for its JSON in everything you were sent, the latest message first, not only in this skill's arguments.",
+          "replacement": "look for its JSON in this skill's arguments."
         },
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
