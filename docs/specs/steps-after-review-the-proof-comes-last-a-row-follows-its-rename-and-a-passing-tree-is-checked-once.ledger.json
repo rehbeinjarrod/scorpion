@@ -1105,7 +1105,7 @@
       "mutation": [
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "- **The proof result**, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since. It is an object of `findings`, `settled` and `judge`, whatever the prompt calls it, and the rows may be given only inside it. Treat one printed on another commit or against another base as not given.\n",
+          "text": "- **The proof result**, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since. It is an object of `findings`, `settled` and `judge`, whatever the prompt calls it, and may be how you were given the rows, which are then those under `judge`. Treat it as not given only when you can tell that it was printed on another commit, against another base or before a later change.\n",
           "replacement": ""
         },
         {

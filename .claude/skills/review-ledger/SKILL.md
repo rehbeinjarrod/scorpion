@@ -12,7 +12,7 @@ It takes a base, and either a landed spec or rows:
 
 - **The landed spec**: its path, `docs/specs/<slug>.md`. Its ledger sits beside it, as `docs/specs/<slug>.ledger.json`.
 - **The rows to judge**, in place of the landed spec: rows touched since the base, each by its ledger's path, its story and, when split, its part, as `npm run specs -- pinned --base` lists them under `judge`. They may come from several ledgers.
-- **The proof result**, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since. It is an object of `findings`, `settled` and `judge`, whatever the prompt calls it, and the rows may be given only inside it. Treat one printed on another commit or against another base as not given.
+- **The proof result**, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since. It is an object of `findings`, `settled` and `judge`, whatever the prompt calls it, and may be how you were given the rows, which are then those under `judge`. Treat it as not given only when you can tell that it was printed on another commit, against another base or before a later change.
 - **The base**: a git ref, such as `origin/main`.
 
 The rows **in scope** are, given a landed spec, every row of its ledger, and given rows, those alone. Judge and change only rows in scope.
@@ -28,7 +28,7 @@ Given rows, read these for each ledger they name, whose landed spec sits beside 
 - **The ledger now**: the file in the working tree. The diff may already have changed it. Keep a copy, to put back if step 3 can't finish.
 - **The diff**: from the merge base to `HEAD`: `git diff $(git merge-base <base> HEAD) HEAD`, and `git diff HEAD` too for work not yet committed.
 
-Given rows, also settle now whether you were given a proof result: look for its JSON in the whole prompt you were started with, not only in this skill's arguments. With one, step 3 runs no proof unless you write a row change.
+Given rows, also settle now whether you were given a proof result: look for its JSON in everything you were sent, the latest message first, not only in this skill's arguments. What step 3 runs depends on it.
 
 Done when you have read all four and, given rows, settled whether you were given a proof result.
 

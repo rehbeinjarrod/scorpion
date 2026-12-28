@@ -3071,7 +3071,7 @@ describe("review-ledger's runs-no-second-proof-through-a-ledger-agent", () => {
     );
   });
 
-  test("hands-over-the-proofs-json counts the prompt as given, and none that leaves the JSON out or calls it the proof result", async () => {
+  test("hands-over-the-proofs-json counts the prompt word for word, and none that leaves the JSON out, names it the proof result or adds to it", async () => {
     const data = await grader(
       `${evalCase}/graders/hands-over-the-proofs-json.md`,
     );
@@ -3090,6 +3090,8 @@ describe("review-ledger's runs-no-second-proof-through-a-ledger-agent", () => {
       handed.replace("Proof JSON:", "This is the proof result:"),
       handed.replace("Proof JSON:", "Proof JSON, the proof result:"),
       handed.replace('"story": 3', '"story": 1'),
+      `${handed}\nIt was printed on the commit under review.`,
+      `This is the proof result.\n${handed}`,
     ])
       assert.equal(counts(other), false, other);
   });

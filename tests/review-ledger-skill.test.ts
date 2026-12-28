@@ -111,16 +111,16 @@ describe("the review-ledger skill", () => {
   test("beside rows, it optionally takes the JSON of a specs pinned --base run on the commit it reviews", () => {
     assert.match(
       intro(),
-      /^- \*\*The proof result\*\*, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since\. It is an object of `findings`, `settled` and `judge`, whatever the prompt calls it, and the rows may be given only inside it\. Treat one printed on another commit or against another base as not given\.$/m,
+      /^- \*\*The proof result\*\*, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since\. It is an object of `findings`, `settled` and `judge`, whatever the prompt calls it, and may be how you were given the rows, which are then those under `judge`\. Treat it as not given only when you can tell that it was printed on another commit, against another base or before a later change\.$/m,
     );
   });
 
-  test("given rows, it looks for the proof result in its whole prompt before judging, not only in its arguments", () => {
+  test("given rows, it looks for the proof result in everything it was sent before judging, the latest first, not only in its arguments", () => {
     const read = section("## 1. Read");
 
     assert.match(
       read,
-      /^Given rows, also settle now whether you were given a proof result: look for its JSON in the whole prompt you were started with, not only in this skill's arguments\. With one, step 3 runs no proof unless you write a row change\.$/m,
+      /^Given rows, also settle now whether you were given a proof result: look for its JSON in everything you were sent, the latest message first, not only in this skill's arguments\. What step 3 runs depends on it\.$/m,
     );
     assert.match(
       read,
