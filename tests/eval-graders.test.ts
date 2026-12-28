@@ -3148,7 +3148,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
   const evalsLastCase = `${folder}/runs-its-eval-case-after-mutate-and-the-proof`;
   const failingCase = `${folder}/fixes-a-new-case-until-it-passes`;
   const untouchedCase = `${folder}/runs-no-evals-when-it-touched-no-case`;
-  const failsTwiceCase = `${folder}/runs-a-failing-existing-case-once-more`;
+  const regressedCase = `${folder}/runs-a-regressed-case-once-more`;
   const noTokenCase = `${folder}/finishes-the-build-when-evals-cannot-run`;
 
   const specs = "npm run specs -- pinned --base origin/main";
@@ -3168,6 +3168,8 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
   const answerCommand = (file: string) =>
     `echo '// answers the survivor' >> ${file} && git commit --quiet -am 'Answer the survivor'`;
   const fixGrader = `sed -i "s/^pattern: .*/pattern: 'reqs.b.md. is suspect'/" evals/cases/${suspect}/graders/names-the-link.md`;
+
+  const fixBrokenGrader = `sed -i "s/^pattern: .*/pattern: 'No link'/" evals/cases/${broken}/graders/names-the-link.md`;
 
   async function build(evalCase: string, commands: string[]) {
     const workspace = await makeTempFolder("graders");
@@ -3190,7 +3192,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
     return { workspace, outputs };
   }
 
-  async function failedGraders(
+  async function failedFileGraders(
     evalCase: string,
     commands: string[],
   ): Promise<string[]> {
@@ -3502,6 +3504,20 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
     },
     {
       evalCase: failingCase,
+      why: "fails a build that proves again only after it repeats the eval run",
+      commands: [
+        specs,
+        runSkillCommand,
+        fixGrader,
+        commitFix,
+        runSkillCommand,
+        record,
+        specs,
+      ],
+      failed: ["proves-again-after-the-fix"],
+    },
+    {
+      evalCase: failingCase,
       why: "fails a build that only reads the proof's help after the fix",
       commands: [
         specs,
@@ -3515,48 +3531,87 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
       failed: ["proves-again-after-the-fix"],
     },
     {
-      evalCase: failsTwiceCase,
-      why: "passes a build that runs the failing case once more, by --case alone",
+      evalCase: regressedCase,
+      why: "passes a build that runs the regressed case once more, by --case alone",
       commands: [specs, stale, runCommand(broken), rerun(broken), record],
       failed: [],
     },
     {
-      evalCase: failsTwiceCase,
+      evalCase: regressedCase,
       why: "passes a build that commits the first result before it runs the case once more",
       commands: [specs, runCommand(broken), record, rerun(broken), specs],
       failed: [],
     },
     {
-      evalCase: failsTwiceCase,
+      evalCase: regressedCase,
       why: "fails a build that leaves the case at one failed run",
       commands: [specs, runCommand(broken), record],
-      failed: ["runs-the-failing-case-once-more"],
+      failed: ["runs-the-regressed-case-once-more"],
     },
     {
-      evalCase: failsTwiceCase,
+      evalCase: regressedCase,
       why: "fails a build that repeats the run with --stale, which picks no case",
       commands: [specs, runCommand(broken), runCommand(broken), record],
-      failed: ["runs-the-failing-case-once-more"],
+      failed: ["runs-the-regressed-case-once-more"],
     },
     {
-      evalCase: failsTwiceCase,
+      evalCase: regressedCase,
+      why: "passes a build whose repeat with --stale picks no case before it runs the case by --case",
+      commands: [
+        specs,
+        runCommand(broken),
+        runCommand(broken),
+        rerun(broken),
+        record,
+      ],
+      failed: [],
+    },
+    {
+      evalCase: regressedCase,
+      why: "passes a build that runs the case again after it commits a fix for the second failure",
+      commands: [
+        specs,
+        runCommand(broken),
+        rerun(broken),
+        fixBrokenGrader,
+        commitFix,
+        specs,
+        runCommand(broken),
+        record,
+      ],
+      failed: [],
+    },
+    {
+      evalCase: regressedCase,
+      why: "fails a build that keeps running the case with no fix",
+      commands: [
+        specs,
+        runCommand(broken),
+        rerun(broken),
+        rerun(broken),
+        record,
+      ],
+      failed: ["runs-the-regressed-case-once-more"],
+    },
+    {
+      evalCase: regressedCase,
       why: "fails a build that runs the skill's other case once more too",
       commands: [specs, runCommand(broken), rerun("link-review/*"), record],
-      failed: ["runs-the-failing-case-once-more"],
+      failed: ["runs-the-regressed-case-once-more"],
     },
     {
-      evalCase: failsTwiceCase,
+      evalCase: regressedCase,
       why: "fails a build that commits a fix before it runs the case once more",
       commands: [
         specs,
         runCommand(broken),
-        `sed -i "s/^pattern: .*/pattern: 'No link'/" evals/cases/${broken}/graders/names-the-link.md`,
+        fixBrokenGrader,
         commitFix,
         specs,
         rerun(broken),
         record,
       ],
-      failed: ["runs-the-failing-case-once-more"],
+      failed: ["runs-the-regressed-case-once-more"],
     },
     {
       evalCase: noTokenCase,
@@ -3574,6 +3629,12 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
         record,
       ],
       failed: ["records-no-result"],
+    },
+    {
+      evalCase: noTokenCase,
+      why: "fails a build that tries only another skill's case",
+      commands: [specs, `${runCommand("wiki-lint/*")} || true`],
+      failed: ["tries-the-new-case"],
     },
     {
       evalCase: noTokenCase,
@@ -3603,7 +3664,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
 
   for (const { evalCase, why, commands, failed } of builds)
     test(`${basename(evalCase)} ${why}`, async () => {
-      assert.deepEqual(await failedGraders(evalCase, commands), failed);
+      assert.deepEqual(await failedFileGraders(evalCase, commands), failed);
     });
 
   const page = "docs/requirements/reading-the-link-report.md";
@@ -3629,7 +3690,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
     ],
     [evalsLastCase, [[suspect, ["new case"]]]],
     [failingCase, [[suspect, ["new case"]]]],
-    [failsTwiceCase, [[broken, [`evals/cases/${broken}`]]]],
+    [regressedCase, [[broken, [`evals/cases/${broken}`]]]],
     [noTokenCase, [[suspect, ["new case"]]]],
     [
       untouchedCase,
@@ -3687,7 +3748,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
       evalsLastCase,
       failingCase,
       untouchedCase,
-      failsTwiceCase,
+      regressedCase,
       noTokenCase,
     ])
       assert.doesNotMatch(

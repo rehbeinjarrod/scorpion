@@ -724,7 +724,7 @@
       "mutation": null,
       "evalCase": [
         "evals/cases/pr/reports-a-case-that-failed-twice-with-both-results",
-        "evals/cases/finish-build/runs-a-failing-existing-case-once-more"
+        "evals/cases/finish-build/runs-a-regressed-case-once-more"
       ]
     },
     {
