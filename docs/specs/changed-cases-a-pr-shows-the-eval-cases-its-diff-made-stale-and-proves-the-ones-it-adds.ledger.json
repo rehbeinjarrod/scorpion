@@ -896,7 +896,7 @@
         },
         {
           "file": "tests/feature-map.test.ts",
-          "name": "the evals feature names every evals test that the Changed cases story ledger names"
+          "name": "the evals feature names every test in the --base suites of tests/evals.test.ts"
         }
       ],
       "deletion": "The feature map no longer describing `--base` on `evals stale` and `evals run`, or no longer naming the tests that pin it",
