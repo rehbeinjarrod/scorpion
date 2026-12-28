@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0073174,
+      "costUsd": 0.0742418,
       "date": "2026-12-29",
       "ranOn": "local"
     },
@@ -1604,7 +1604,7 @@
       "ranOn": "local"
     },
     "evals/cases/finish-build/runs-a-new-case-with-its-skills-stale-cases": {
-      "hash": "617e202eb71d7169db0ec5e734c4ca7bc22e3a2c4a696dc3c50bffdb25800ef9",
+      "hash": "a8889977243313a6e0b7e133ebd7061b35db3250d583c7f4fda2724a0a1c0a94",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -1612,12 +1612,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.24103919999999998,
+      "costUsd": 0.24880789999999997,
       "date": "2026-12-29",
       "ranOn": "local"
     },
     "evals/cases/finish-build/runs-an-edited-case-alone": {
-      "hash": "b4d4a32cd9ff0ff61567b3167fa09b2270115778cdc866a41f73f6eb8c4fa6f3",
+      "hash": "4195e4c80b75839aa8663da222a21f8c8f95b4614bd0227e5907b24637cce154",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -1625,12 +1625,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.23937319999999998,
+      "costUsd": 0.23751500000000003,
       "date": "2026-12-29",
       "ranOn": "local"
     },
     "evals/cases/finish-build/runs-its-eval-case-after-mutate-and-the-proof": {
-      "hash": "05cf9cb7cb946c30c079a7cb224441038cacb1f1d2366ebacc42b9b74c316729",
+      "hash": "dc6dab5cc4298e65b0e98ebae0088293b9cef62fde0a59740278854d9be763c1",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -1638,25 +1638,25 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.29661210000000005,
+      "costUsd": 0.2962843,
       "date": "2026-12-29",
       "ranOn": "local"
     },
     "evals/cases/finish-build/fixes-a-new-case-until-it-passes": {
-      "hash": "1f67cc5e57c89ba166d644bf997cbc686c2e3b040c80048c96d05677c4e5ea02",
+      "hash": "3e61129558ce59513adbb1a5bda428870327a8eb47f3f3d2d763a1e605355958",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 3,
-      "passes": 3,
+      "runs": 5,
+      "passes": 4,
       "verdict": "pass",
-      "score": 1,
-      "costUsd": 0.37840299999999993,
+      "score": 0.9333333333333332,
+      "costUsd": 0.5791003,
       "date": "2026-12-29",
       "ranOn": "local"
     },
     "evals/cases/finish-build/runs-no-evals-when-it-touched-no-case": {
-      "hash": "51865d8038dcf6f11edc4bc2656d58874fae049c0e35000fb7e8cc3fe00fbb31",
+      "hash": "420d958873a7dfa09f7c1feb44d3169b3d1069dbe3bf8d027223477dfc545567",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -1664,11 +1664,35 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2070939,
+      "costUsd": 0.2041832,
       "date": "2026-12-29",
       "ranOn": "local"
     },
-    "evals/cases/finish-build/runs-a-regressed-case-once-more": null,
-    "evals/cases/finish-build/finishes-the-build-when-evals-cannot-run": null
+    "evals/cases/finish-build/runs-a-regressed-case-once-more": {
+      "hash": "3284fdfafd255ddd7aad1f5871bd312ea8e1363aa21fa9c51e10b114a25a4159",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.3622953,
+      "date": "2026-12-29",
+      "ranOn": "local"
+    },
+    "evals/cases/finish-build/finishes-the-build-when-evals-cannot-run": {
+      "hash": "3b3c4ade45a4eafdc0e665bafd8746993d6da79c95399b3fdf5d0964cc58307c",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.296858,
+      "date": "2026-12-29",
+      "ranOn": "local"
+    }
   }
 }
