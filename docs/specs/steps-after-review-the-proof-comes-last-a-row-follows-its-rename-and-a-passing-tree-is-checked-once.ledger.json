@@ -1075,6 +1075,18 @@
       "evalCase": null
     },
     {
+      "story": 36,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An implementing agent starting the ledger agent without its own proof's JSON, or running the proof again to get it",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/puts-its-proofs-json-in-the-ledger-agents-prompt"
+      ]
+    },
+    {
       "story": 37,
       "part": "a",
       "class": "test",

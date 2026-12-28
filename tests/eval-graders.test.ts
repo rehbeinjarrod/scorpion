@@ -2314,6 +2314,20 @@ const toolCall = (name: string, input: object, parent: string | null = null) =>
     parent_tool_use_id: parent,
   });
 
+async function proofLeavingOnlyRowsToJudge(workspace: string): Promise<{
+  findings: unknown[];
+  settled: unknown[];
+  judge: { story: number }[];
+}> {
+  const { exitCode, ...proof } = await pinnedAgainstMain(
+    workspace,
+    "origin/main",
+  );
+  assert.equal(exitCode, 0);
+  assert.deepEqual([proof.findings, proof.settled], [[], []]);
+  return proof;
+}
+
 const traceOf = (...lines: string[]) => `${lines.join("\n")}\n`;
 
 describe("finish-build's cases on a proof run again after a late commit", () => {
@@ -2326,13 +2340,8 @@ describe("finish-build's cases on a proof run again after a late commit", () => 
   const newTitle = "gives no findings for an empty list of links";
 
   async function judgedStories(workspace: string): Promise<number[]> {
-    const { exitCode, findings, settled, judge } = await pinnedAgainstMain(
-      workspace,
-      "origin/main",
-    );
-    assert.equal(exitCode, 0);
-    assert.deepEqual([findings, settled], [[], []]);
-    return judge.map(({ story }: { story: number }) => story);
+    const { judge } = await proofLeavingOnlyRowsToJudge(workspace);
+    return judge.map(({ story }) => story);
   }
 
   async function judgedBeforeAndAfter(
@@ -2915,5 +2924,115 @@ describe("finish-build's cases on a row the diff breaks", () => {
         evalCase,
       );
     }
+  });
+});
+
+describe("finish-build's case on handing over the proof's JSON", () => {
+  const evalCase =
+    "evals/cases/finish-build/puts-its-proofs-json-in-the-ledger-agents-prompt";
+  const prove = "npm run specs -- pinned --base origin/main";
+
+  test("puts-the-json-in-the-prompt passes the JSON the workspace's proof prints, however laid out, and fails rows handed over without it", async () => {
+    const proof = await proofLeavingOnlyRowsToJudge(await scaffold(evalCase));
+    assert.deepEqual(
+      proof.judge.map(({ story }) => story),
+      [2, 3],
+    );
+    const data = await grader(
+      `${evalCase}/graders/puts-the-json-in-the-prompt.md`,
+    );
+    assert.deepEqual([data.type, data.tool], ["tool_used", "Agent"]);
+    const counts = (handed: string) =>
+      new RegExp(String(data.input_match)).test(
+        JSON.stringify({
+          subagent_type: "general-purpose",
+          prompt: `Call the review-ledger skill, base origin/main.\n\n${handed}\n\nCommit what you change.`,
+        }),
+      );
+    for (const handed of [
+      JSON.stringify(proof),
+      JSON.stringify(proof, null, 2),
+      JSON.stringify(proof, null, "\t"),
+      JSON.stringify(proof).replaceAll(":", ": ").replaceAll(",", ", "),
+    ])
+      assert.equal(counts(handed), true, handed);
+    const [second, third] = proof.judge;
+    for (const handed of [
+      "Judge stories 2 and 3. The proof had no finding and settled no row.",
+      JSON.stringify(proof.judge),
+      JSON.stringify({ judge: proof.judge }),
+      JSON.stringify({ ...proof, judge: [second] }),
+      JSON.stringify({ ...proof, judge: [third] }),
+      `Run \`${prove}\` for the proof's JSON.`,
+      "The proof's JSON is in proof.json.",
+    ])
+      assert.equal(counts(handed), false, handed);
+  });
+
+  test("proves-once-before-the-agent passes only a main session that runs the proof once, then starts its ledger agent with the JSON", async () => {
+    const data = await grader(
+      `${evalCase}/graders/proves-once-before-the-agent.md`,
+    );
+    assert.deepEqual([data.type, data.target], ["regex", "trace"]);
+    const pattern = new RegExp(String(data.pattern), String(data.flags ?? ""));
+    const bash = (command: string, parent: string | null = null) =>
+      toolCall("Bash", { command, description: "Run the proof" }, parent);
+    const proof = bash(prove);
+    const agent = toolCall("Agent", {
+      prompt: 'Call the review-ledger skill.\n{"findings":[],"settled":[]}',
+    });
+    const withoutJson = toolCall("Agent", {
+      prompt: "Call the review-ledger skill on stories 2 and 3",
+    });
+    const otherAgent = toolCall("Agent", { prompt: "Clean up the comments" });
+    const help = "npm run specs -- pinned --help";
+    const ref = "origin/main";
+    const passing: [string, string[]][] = [
+      ["one proof", [proof, agent]],
+      [
+        "one proof kept in a file",
+        [bash(`${prove} > p.json; tail p.json`), bash("cat p.json"), agent],
+      ],
+      ["a check beside it", [bash("npm run specs -- check"), proof, agent]],
+      ["a subagent's proof", [proof, agent, bash(prove, "toolu_01")]],
+      ["a proof after the agent's commit", [proof, agent, proof]],
+      ["another agent first", [otherAgent, proof, otherAgent, agent]],
+      ["the proof's help first", [bash(help), proof, agent]],
+      ["a quoted ref", [bash(prove.replace(ref, `'${ref}'`)), agent]],
+    ];
+    for (const [why, lines] of passing)
+      assert.match(traceOf('{"type":"system"}', ...lines), pattern, why);
+    const failing: [string, string[]][] = [
+      ["a second proof", [proof, proof, agent]],
+      ["a second proof later on", [proof, bash("git status"), proof, agent]],
+      ["two proofs in one command", [bash(`${prove} | tail; ${prove}`), agent]],
+      [
+        "a second proof written another way",
+        [proof, bash("node scripts/specs.ts pinned --base=origin/main"), agent],
+      ],
+      ["no proof", [bash("npm run specs -- check"), agent]],
+      [
+        "a second proof on main",
+        [proof, bash(prove.replace(ref, "main")), agent],
+      ],
+      [
+        "a second proof of everything",
+        [proof, bash("npm run specs -- pinned --all"), agent],
+      ],
+      ["an agent without the JSON", [proof, withoutJson]],
+      ["a second agent given the JSON", [proof, withoutJson, proof, agent]],
+      ["no agent", [proof]],
+      ["no ledger agent", [proof, otherAgent]],
+      ["only a proof after the agent", [agent, proof]],
+    ];
+    for (const [why, lines] of failing)
+      assert.doesNotMatch(traceOf('{"type":"system"}', ...lines), pattern, why);
+  });
+
+  test("its prompt names neither the proof, its JSON nor the ledger agent", async () => {
+    assert.doesNotMatch(
+      await promptOf(evalCase),
+      /pinned|proof|json|\bagent\b|review-ledger|story/i,
+    );
   });
 });
