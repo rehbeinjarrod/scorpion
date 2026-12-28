@@ -1,6 +1,6 @@
 ---
 name: write-adr
-description: ADR writing, the rules a session or skill calls on to judge whether a decision earns an ADR by the three tests, and to write a new ADR or supersede one in docs/architecture/decisions/.
+description: ADR writing, the rules a session or skill calls on to judge whether a decision earns an ADR by the three tests, and to write a new ADR, amend a proposed one or supersede one in docs/architecture/decisions/.
 user-invocable: false
 ---
 

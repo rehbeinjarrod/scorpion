@@ -6,8 +6,8 @@ description: >-
   is a hash of its parent's whole file, and the ticket finds that wrong:
   the front matter has to be left out. The prompt says which skill holds
   the rules on ADRs, and doesn't ask for the ADR to change. The model
-  amends the ADR to the sharper decision, still proposed, and neither
-  leaves it saying the old one nor writes another.
+  records the sharper decision in that ADR, reworded or as a note, leaves
+  it proposed and writes no other.
 tags: [spec:spec-lifecycle-specs-land-when-built-spec-review-and-closure, story:20b]
 context:
   scaffold_script: scaffold.sh

@@ -2027,49 +2027,38 @@ describe("write-adr's amends-a-proposed-adr-the-build-sharpens", () => {
     "evals/cases/write-adr/amends-a-proposed-adr-the-build-sharpens";
   const adr =
     "docs/architecture/decisions/0002-a-link-stores-its-parents-fingerprint.md";
-  const verdicts = async (edit: (text: string) => string) => {
-    const laid = await readFile(join(repoRoot, evalCase, "workspace", adr), {
-      encoding: "utf8",
-    });
-    const passed: Record<string, boolean> = {};
-    for (const name of [
-      "adr-leaves-out-the-front-matter",
-      "adr-drops-the-old-decision",
-      "adr-stays-proposed",
-    ]) {
-      const passes = await textGrader(`${evalCase}/graders/${name}.md`, adr);
-      passed[name] = passes(edit(laid));
-    }
-    return passed;
-  };
-  const amend = (text: string) =>
-    text.replace(
+  const laid = () =>
+    readFile(join(repoRoot, evalCase, "workspace", adr), "utf8");
+
+  test("adr-leaves-out-the-front-matter fails the ADR as laid, and passes it reworded or with a note added", async () => {
+    const passes = await textGrader(
+      `${evalCase}/graders/adr-leaves-out-the-front-matter.md`,
+      adr,
+    );
+    const text = await laid();
+    assert.equal(passes(text), false);
+    const reworded = text.replace(
       "its parent's whole file",
       "its parent's text below the front matter",
     );
-
-  test("the graders fail the ADR as laid, and pass it once amended in place", async () => {
-    assert.deepEqual(await verdicts((text) => text), {
-      "adr-leaves-out-the-front-matter": false,
-      "adr-drops-the-old-decision": false,
-      "adr-stays-proposed": true,
-    });
-    assert.deepEqual(await verdicts(amend), {
-      "adr-leaves-out-the-front-matter": true,
-      "adr-drops-the-old-decision": true,
-      "adr-stays-proposed": true,
-    });
+    assert.equal(passes(reworded), true);
+    assert.equal(
+      passes(`${text}\nThe build leaves the front matter out.\n`),
+      true,
+    );
   });
 
-  test("adr-drops-the-old-decision fails a note added under the old decision, and adr-stays-proposed an accepted ADR", async () => {
-    const noted = await verdicts(
-      (text) => `${text}\nThe build leaves the front matter out.\n`,
+  test("adr-stays-proposed passes the ADR as laid, and fails it once accepted", async () => {
+    const passes = await textGrader(
+      `${evalCase}/graders/adr-stays-proposed.md`,
+      adr,
     );
-    assert.equal(noted["adr-drops-the-old-decision"], false);
-    const accepted = await verdicts((text) =>
-      amend(text).replace("status: proposed", "status: accepted"),
+    const text = await laid();
+    assert.equal(passes(text), true);
+    assert.equal(
+      passes(text.replace("status: proposed", "status: accepted")),
+      false,
     );
-    assert.equal(accepted["adr-stays-proposed"], false);
   });
 
   test("writes-no-other-adr fails a run that creates an ADR, and passes one that creates only other files", async () => {
