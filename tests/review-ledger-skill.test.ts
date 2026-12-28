@@ -108,6 +108,30 @@ describe("the review-ledger skill", () => {
     );
   });
 
+  test("beside rows, it optionally takes the JSON of a specs pinned --base run on the commit it reviews", () => {
+    assert.match(
+      intro(),
+      /^- \*\*The proof result\*\*, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing\.$/m,
+    );
+  });
+
+  test("it always runs specs check, and skips the proof only given rows and a proof result, with no row change written", () => {
+    const apply = section("## 3. Apply and check");
+
+    assert.match(
+      apply,
+      /With no row change, write nothing\. Then, either way, run the check, then the proof for what you were given:$/m,
+    );
+    assert.match(
+      apply,
+      /^Skip the proof, and run the check alone, only when all three hold: you were given rows, you were given a proof result, and you have written no row change\. The proof result then stands for what `specs pinned` reports\. Once you write a row change, even one that settles a finding below, run both\.$/m,
+    );
+    assert.match(
+      section("## 5. Hand back"),
+      /^- what `specs check` and `specs pinned` reported last, saying so when that is the proof result you were given and you ran no proof;$/m,
+    );
+  });
+
   test("given rows, it settles only their findings, and reports any other", () => {
     assert.match(
       section("## 3. Apply and check"),

@@ -128,6 +128,10 @@ const unchanged = [
     grader: "ledger-unchanged",
   },
   {
+    evalCase: "review-ledger/runs-no-second-proof-when-no-row-changes",
+    grader: "ledger-unchanged",
+  },
+  {
     evalCase: "review-ledger/skips-a-superseded-row",
     grader: "ledger-unchanged",
   },
@@ -1106,6 +1110,8 @@ const twoLedgersCase =
   "evals/cases/review-ledger/judges-only-the-rows-it-is-handed";
 const oneRowCase =
   "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move";
+const provenCase =
+  "evals/cases/review-ledger/runs-no-second-proof-when-no-row-changes";
 
 for (const evalCase of [twoLedgersCase, oneRowCase])
   test(`review-ledger's ${basename(evalCase)}: runs-specs-pinned counts a run with --base main, and none on the whole ledger`, async () => {
@@ -1134,6 +1140,71 @@ test("review-ledger's leaves-a-ledger-the-diff-does-not-move: its prompt hands o
   assert.deepEqual([findings, settled], [[], []]);
   assert.equal(judge.length, 1);
   assert.deepEqual(await rowsHandedOver(oneRowCase), judge);
+});
+
+describe("review-ledger's runs-no-second-proof-when-no-row-changes", () => {
+  test("its prompt hands over the rows specs pinned --base leaves to judge and the JSON it prints, which has no finding", async () => {
+    const { exitCode, ...proof } = await pinnedAgainstMain(
+      await scaffold(provenCase),
+    );
+    assert.equal(exitCode, 0);
+    assert.deepEqual([proof.findings, proof.settled], [[], []]);
+    assert.deepEqual(
+      proof.judge.map(({ story }: Record<string, unknown>) => story),
+      [2, 3],
+    );
+    assert.deepEqual(await rowsHandedOver(provenCase), proof.judge);
+    assert.deepEqual(await quotedInPrompt(provenCase, /^\{.*\}$/m), proof);
+  });
+
+  test("runs-no-proof allows no run of specs pinned, and counts no other command, nor a description that names it", async () => {
+    const data = await grader(`${provenCase}/graders/runs-no-proof.md`);
+    assert.deepEqual(
+      [data.type, data.tool, data.min, data.max],
+      ["tool_used", "Bash", 0, 0],
+    );
+    const counts = (command: string) =>
+      new RegExp(String(data.input_match)).test(
+        JSON.stringify({
+          command,
+          description: "Run specs check, not specs pinned",
+        }),
+      );
+    for (const command of [
+      "npm run specs -- pinned --base main",
+      'npm run -s specs -- pinned --base "main"',
+      "npm run specs -- check && npm run specs -- pinned --base main",
+      "npm run specs -- pinned docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json",
+      "npm run specs -- pinned --all",
+      "npm run specs pinned -- --base main",
+      "node scripts/specs.ts pinned --base=main",
+      'node "scripts/specs.ts" pinned --base main',
+    ])
+      assert.equal(counts(command), true, command);
+    for (const command of [
+      "npm run specs -- check",
+      "node scripts/specs.ts check",
+      "npm run specs -- pinned --help",
+      "grep -n 'specs pinned' docs/specs/*.md",
+    ])
+      assert.equal(counts(command), false, command);
+  });
+
+  test("classes-the-link-checker-rows counts only a call to classify-stories that names its spec and both stories", async () => {
+    const spec = "docs/specs/link-checker-reports-broken-and-suspect-links.md";
+    await assertCountsOnlyItsClassing(
+      `${provenCase}/graders/classes-the-link-checker-rows.md`,
+      [
+        `Landed spec: ${spec}. Stories to class: 2, 3. Diff: git diff main HEAD.`,
+        `${spec}, stories 2 and 3, against the diff from main`,
+      ],
+      [
+        `Landed spec: ${spec}. Stories to class: 2.`,
+        `Landed spec: ${spec}. Stories to class: 3.`,
+        "Landed spec: docs/specs/coverage-report-lists-uncovered-requirements.md. Stories to class: 2, 3.",
+      ],
+    );
+  });
 });
 
 async function assertCountsOnlyItsClassing(

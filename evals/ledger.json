@@ -277,6 +277,7 @@
       "date": "2026-12-26",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52020657286"
     },
+    "evals/cases/review-ledger/runs-no-second-proof-when-no-row-changes": null,
     "evals/cases/review-ledger/skips-a-superseded-row": {
       "hash": "9b439b6b3dbe66b27fbc08d239fc69e2a98a639b47b3a3d4da81c405d7567562",
       "model": "claude-sonnet-5-5",

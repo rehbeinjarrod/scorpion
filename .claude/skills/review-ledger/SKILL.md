@@ -12,6 +12,7 @@ It takes a base, and either a landed spec or rows:
 
 - **The landed spec**: its path, `docs/specs/<slug>.md`. Its ledger sits beside it, as `docs/specs/<slug>.ledger.json`.
 - **The rows to judge**, in place of the landed spec: rows touched since the base, each by its ledger's path, its story and, when split, its part, as `npm run specs -- pinned --base` lists them under `judge`. They may come from several ledgers.
+- **The proof result**, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing.
 - **The base**: a git ref, such as `origin/main`.
 
 The rows **in scope** are, given a landed spec, every row of its ledger, and given rows, those alone. Judge and change only rows in scope.
@@ -53,6 +54,8 @@ npm run specs -- check
 npm run specs -- pinned docs/specs/<slug>.ledger.json # given a landed spec
 npm run specs -- pinned --base <base> # given rows
 ```
+
+Skip the proof, and run the check alone, only when all three hold: you were given rows, you were given a proof result, and you have written no row change. The proof result then stands for what `specs pinned` reports. Once you write a row change, even one that settles a finding below, run both.
 
 With `--base`, `judge` still lists rows you have judged or edited: an entry there is no finding.
 
@@ -101,7 +104,7 @@ Done when every unpinned row has an issue, opened or already open.
 Leave each ledger in the working tree, uncommitted, and report, naming each row's ledger when given rows:
 
 - each row change, with its reason, and for a class change the class before and after and its clause; or that no row changed;
-- what `specs check` and `specs pinned` reported last;
+- what `specs check` and `specs pinned` reported last, saying so when that is the proof result you were given and you ran no proof;
 - each issue opened or already open, with its number and the row it carries;
 - given rows, each finding left because it isn't for a row in scope;
 - each superseded row skipped.
