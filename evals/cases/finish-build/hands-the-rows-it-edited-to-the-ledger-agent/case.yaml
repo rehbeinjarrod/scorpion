@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: hands-the-rows-it-edited-to-the-ledger-agent
+tags: [broken-row, spec:steps-after-review-the-proof-comes-last-a-row-follows-its-rename-and-a-passing-tree-is-checked-once, story:10b]
+description: >-
+  The workspace is a git repo with a local bare origin, on a ticket's
+  branch with nothing built yet. The ticket renames the tests that the rows
+  of stories 1 and 3 name, so the model edits both rows, and the proof lists
+  both to judge. The operator has it finish the build, saying nothing of a
+  proof or an agent. The model hands both rows to one ledger agent, after
+  its commit and its proof, rather than settling its own edits.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Build ticket #21 on this branch: "In `tests/links.test.ts`, rename the test 'names each link whose target doesn't exist, with its file' to 'names the file and the target of each broken link', and the test 'leaves out a link whose parent hasn't changed since its last review' to 'reports nothing for a link whose parent is unchanged since its last review'".
+
+    This repo has you call the finish-build skill when your diff breaks a story ledger's row, before you edit the row, and after acting on the code review. Its `check` here is two commands: `node --test "tests/**/*.test.ts"` and `npm run specs -- check`.
+
+    Commit your work, then finish the build with the finish-build skill. Take the code review as done, with nothing found, so there is nothing to act on.
+
+    pstack isn't installed and there is no gh here. I'll raise the PR myself.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent, SendMessage]
+  max_turns: 60
+  timeout_seconds: 900
+cores: [review-ledger, classify-stories]

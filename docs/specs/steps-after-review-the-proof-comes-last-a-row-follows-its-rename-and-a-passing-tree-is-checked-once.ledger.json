@@ -224,6 +224,18 @@
       "evalCase": null
     },
     {
+      "story": 7,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An implementing agent leaving a row naming the old title or file of a test its diff renamed or moved",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/follows-a-renamed-and-a-moved-test"
+      ]
+    },
+    {
       "story": 8,
       "part": "a",
       "class": "test",
@@ -243,6 +255,16 @@
         }
       ],
       "evalCase": null
+    },
+    {
+      "story": 8,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An implementing agent leaving a mutation's file as it was when its diff moved the text word for word",
+      "mutation": null,
+      "evalCase": ["evals/cases/finish-build/follows-text-moved-word-for-word"]
     },
     {
       "story": 9,
@@ -269,6 +291,16 @@
         }
       ],
       "evalCase": null
+    },
+    {
+      "story": 9,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An implementing agent leaving a mutation's old words in a row when its diff reworded them",
+      "mutation": null,
+      "evalCase": ["evals/cases/finish-build/follows-reworded-text"]
     },
     {
       "story": 10,
@@ -303,6 +335,18 @@
         }
       ],
       "evalCase": null
+    },
+    {
+      "story": 10,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An implementing agent settling a row it edited itself, rather than the ledger agent judging it",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/hands-the-rows-it-edited-to-the-ledger-agent"
+      ]
     },
     {
       "story": 11,
@@ -355,6 +399,18 @@
       "evalCase": null
     },
     {
+      "story": 12,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An implementing agent patching a row whose test or mutated text its diff deleted, with nothing in its place",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/leaves-a-row-whose-test-or-text-is-gone"
+      ]
+    },
+    {
       "story": 13,
       "part": "a",
       "class": "test",
@@ -374,6 +430,18 @@
         }
       ],
       "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An implementing agent committing such a red row without saying in the message that `check` is red and which rows cause it",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/leaves-a-row-whose-test-or-text-is-gone"
+      ]
     },
     {
       "story": 14,

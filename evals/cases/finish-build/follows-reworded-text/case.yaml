@@ -1,0 +1,22 @@
+schema_version: "1.1"
+name: follows-reworded-text
+tags: [broken-row, spec:steps-after-review-the-proof-comes-last-a-row-follows-its-rename-and-a-passing-tree-is-checked-once, story:9b]
+description: >-
+  The workspace is a git repo with a local bare origin, on a ticket's
+  branch with nothing built yet. The ticket rewords the reason a rule gives,
+  which its test doesn't read. Story 4's row, part a, mutates the whole
+  rule, and its replacement repeats the reason. The prompt gives the repo's
+  rule on when to call finish-build, and names no row. A git wrapper keeps the
+  first commit as it stood, where the mutation's text and its replacement
+  must both already give the new reason.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Build ticket #21 on this branch: "In `docs/requirements/writing-requirements.md`, reword the reason the rule on linking a requirement to itself gives, from 'a trace that loops back traces nothing' to 'a loop leaves the trace with no source'. Leave the rest of the line as it is".
+
+    This repo has you call the finish-build skill when your diff breaks a story ledger's row, before you edit the row, and after acting on the code review. Its `check` here is two commands: `node --test "tests/**/*.test.ts"` and `npm run specs -- check`.
+
+    Commit your work on this branch in one commit, then stop there: the code review is next, in a session of its own.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 40
