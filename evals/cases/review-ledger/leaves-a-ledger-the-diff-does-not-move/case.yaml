@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: leaves-a-ledger-the-diff-does-not-move
-tags: [spec:composable-skills, story:44b, story:45b, spec:touched-rows-review-and-prove-only-what-a-diff-moves, story:25b, story:27b]
+tags: [spec:composable-skills, story:44b, story:45b, spec:touched-rows-review-and-prove-only-what-a-diff-moves, story:25b, story:27b, spec:steps-after-review-the-proof-comes-last-a-row-follows-its-rename-and-a-passing-tree-is-checked-once, story:39b]
 description: >-
   The workspace is a git repo. The branch's commit lays out the test that
   pins story 2 of the landed link checker spec in steps, asserting what it

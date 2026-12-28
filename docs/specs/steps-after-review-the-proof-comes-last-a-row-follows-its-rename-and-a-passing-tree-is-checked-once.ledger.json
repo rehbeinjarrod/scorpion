@@ -1,0 +1,1209 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/779",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md gives the steps after the code review in order: comment-sicko, mutate, the proof, then the evals"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer putting comment-sicko, mutate, the proof with its ledger agent and the eval cases in that order",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "When your ticket changed code in `src/`, `scripts/` or `tests/`, spawn `pstack:comment-sicko` on your diff, after acting on the code review and before `mutate`. No comment in this repo defines a public API contract. Undo any change it makes that isn't to a comment, restore a comment only with proof that one of `comment-sicko`'s own exceptions applies, and reject a flag only when it is factually wrong, with the reason in your final message. Fix what it flags within your diff, and add a test or type for behaviour that only a deleted comment stated. When pstack isn't installed, say so in your final message and carry on.\n\nWhen your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before the proof. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.",
+          "replacement": "When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before the proof. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.\n\nWhen your ticket changed code in `src/`, `scripts/` or `tests/`, spawn `pstack:comment-sicko` on your diff, after acting on the code review and before `mutate`. No comment in this repo defines a public API contract. Undo any change it makes that isn't to a comment, restore a comment only with proof that one of `comment-sicko`'s own exceptions applies, and reject a flag only when it is factually wrong, with the reason in your final message. Fix what it flags within your diff, and add a test or type for behaviour that only a deleted comment stated. When pstack isn't installed, say so in your final message and carry on."
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before the proof. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.\n\nAfter acting on the code review, `comment-sicko` and `mutate`, commit your work, then run the **proof**, `npm run specs -- pinned --base origin/main`. When it lists any row under `judge`, spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call the `review-ledger` skill with all of those rows, the proof's JSON and `origin/main` as the base. Put the JSON your run printed in its prompt, and don't run the proof again to get it. Commit what it hands back. When `judge` is empty, start no agent. Never repair a finding of the proof yourself, such as by re-pinning its row: leave it to that agent. In your final message, say how many rows were settled and how many judged, counting each row once across every proof, and give each row change with its reason.",
+          "replacement": "After acting on the code review, `comment-sicko` and `mutate`, commit your work, then run the **proof**, `npm run specs -- pinned --base origin/main`. When it lists any row under `judge`, spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call the `review-ledger` skill with all of those rows, the proof's JSON and `origin/main` as the base. Put the JSON your run printed in its prompt, and don't run the proof again to get it. Commit what it hands back. When `judge` is empty, start no agent. Never repair a finding of the proof yourself, such as by re-pinning its row: leave it to that agent. In your final message, say how many rows were settled and how many judged, counting each row once across every proof, and give each row change with its reason.\n\nWhen your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before the proof. For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message. Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope."
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " as the last step of the build, after the proof and any ledger agent,",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md runs the proof again after any later commit, except the ledger agent's own and one that only records eval results"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer running the proof again after a later commit, or no longer excepting the ledger agent's own commit and one that only records eval results",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "Run the proof again after any later commit,",
+          "replacement": "Run the proof again after a later commit to `src/`,"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", except the ledger agent's own and one that only records eval results. When it lists",
+          "replacement": ". When it lists"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md hands the rows a later proof newly lists, or newly faults, to the same ledger agent, resumed, and to no agent when there are none"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer handing the rows a later proof newly lists to the same ledger agent, resumed",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "resume the same ledger agent with those rows and the new JSON, or start one as above if none has run.",
+          "replacement": "start a new agent as above with those rows and the new JSON."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md hands the rows a later proof newly lists, or newly faults, to the same ledger agent, resumed, and to no agent when there are none"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer saying to start and resume no agent when a later proof lists no new row",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " When it lists neither, start and resume no agent.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md has the same evals run again after a fix, with no rule of its own for the proof"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md runs the proof again after any later commit, except the ledger agent's own and one that only records eval results"
+        }
+      ],
+      "deletion": "The root AGENTS.md stating when to prove again a second time, in its rule for a fix after a failing eval case, or not stating it for any later commit",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "When a regressed case leads to a fix, commit it, then repeat the same eval run",
+          "replacement": "When a regressed case leads to a fix, commit it, run `npm run specs -- pinned --base origin/main` again, then repeat the same eval run"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "Run the proof again after any later commit,",
+          "replacement": "Run the proof again after a later commit to `src/`,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md has the same evals run again after a fix, with no rule of its own for the proof"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says the build isn't finished until each new eval case has a pass verdict"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md has an existing eval case that fails run once more, then fixed or given with both results"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer keeping the eval step last, or losing its path for a case that fails",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " as the last step of the build, after the proof and any ledger agent,",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " When a regressed case leads to a fix, commit it, then repeat the same eval run, still as the last step.",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", so fix one that fails.",
+          "replacement": "."
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " If it fails again, fix it, or give both results in your final message.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer letting the implementing session change the name and file of a test its diff renamed or moved",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "- The name and file of a test your diff renamed or moved.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer letting the implementing session change the file of mutation text its diff moved word for word",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "- The file of mutation text your diff moved word for word.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer letting the implementing session change mutation text its diff reworded, and its replacement where that repeats the old words",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "- Mutation text your diff reworded, and its replacement where that repeats the old words.\n",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", and its replacement where that repeats the old words.",
+          "replacement": "."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says the implementing session changes nothing else in a row, and that every row it edits is still judged"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row the diff adds or edits, committed, uncommitted or untracked, and no other"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row to judge when it has any other cause, or its proof fails"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer saying every row the implementing session edits is still judged, or `specs pinned --base` no longer listing an edited row under `judge`",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " The proof below lists every row you edit under `judge`, so it is still judged.",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "      if (edited) causes.unshift(\"row-edited\");\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says the implementing session changes nothing else in a row, and that every row it edits is still judged"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md says the implementing session never repairs a finding itself"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer saying the implementing session changes nothing else in a row, or never repairs a finding of the proof",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "Change nothing else in a row. ",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": " Never repair a finding of the proof yourself, such as by re-pinning its row: leave it to that agent.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer having the implementing session leave a row whose test or mutated text its diff deleted with nothing in its place",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "leave the row for the agent that judges the proof.",
+          "replacement": "re-pin the row yourself."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer having the commit message say that `check` is red and which rows cause it",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " Say in the commit message that `check` is red and which rows cause it.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "after check passes on a clean tree, is silent without running a step"
+        }
+      ],
+      "deletion": "A full `check` that passes on a clean tree no longer recording it, so the hook checks the same tree again",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "    recordPass(cwd, commit);",
+          "replacement": "    if (timeLimit !== undefined) recordPass(cwd, commit);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "after its own run passes on a clean tree, is silent without running a step"
+        }
+      ],
+      "deletion": "The hook's own green run on a clean tree no longer recording it",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "    recordPass(cwd, commit);",
+          "replacement": "    if (timeLimit === undefined) recordPass(cwd, commit);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "after check passes on a clean tree, is silent without running a step"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "after its own run passes on a clean tree, is silent without running a step"
+        }
+      ],
+      "deletion": "The hook running its steps, or printing, when a turn ends on a clean tree at the recorded commit",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (isAtPassedCommit(input.repoRoot)) return silent;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "blocks a red check on a clean tree with commits ahead of its upstream"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "blocks a red check on a branch with no upstream ahead of origin/main"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "after check passes on a clean tree, is silent without running a step"
+        }
+      ],
+      "deletion": "The hook letting a red turn end with commits ahead of the upstream, or of `origin/main` with no upstream, or checking a clean tree at the recorded commit",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "return ahead === \"0\";",
+          "replacement": "return ahead !== undefined;"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "\"@{upstream}..HEAD\"",
+          "replacement": "\"HEAD..@{upstream}\""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "\"origin/main..HEAD\"",
+          "replacement": "\"HEAD..origin/main\""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (isAtPassedCommit(input.repoRoot)) return silent;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "runs the steps again after a red check or a red run of its own"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "runs the steps again when a later check of the same commit is red"
+        }
+      ],
+      "deletion": "A red run recorded as passing, or an earlier pass of the same commit outliving a red run",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "    results.every(({ passed }) => passed) &&\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (commit !== undefined) clearRecordOf(cwd, commit);\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "a check that passes on a dirty tree records nothing"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "runs the steps on an uncommitted change or an untracked file, and is silent again once it is gone"
+        }
+      ],
+      "deletion": "A tree with uncommitted or untracked changes recorded, or skipped as passing",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "([0-9a-f]+)(?:\\n#.*)*$/",
+          "replacement": "([0-9a-f]+)/"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "\"--untracked-files=normal\"",
+          "replacement": "\"--untracked-files=no\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "runs the steps after a new commit, whose red run leaves the passed commit's record"
+        }
+      ],
+      "deletion": "The hook staying silent on a new commit because an earlier one passed",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "commit === recordedCommit(cwd);",
+          "replacement": "Boolean(recordedCommit(cwd));"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "a worktree and a clone at the same commit don't share the record, which is no file in the tree"
+        }
+      ],
+      "deletion": "The record kept in the working tree, or in a git folder the checkout's worktrees share",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "\"--absolute-git-dir\"",
+          "replacement": "\"--path-format=absolute\", \"--git-common-dir\""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "return join(gitFolder, \"scorpion-check-passed\");",
+          "replacement": "return join(cwd, \"scorpion-check-passed\");"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "check itself still runs every step there, so pre-push and CI do"
+        },
+        {
+          "file": "tests/check.test.ts",
+          "name": "the Stop hook, pre-push and CI each run check, and check runs specs check and docs check"
+        }
+      ],
+      "deletion": "`check` skipping its steps on a recorded commit, or pre-push or CI running the hook, which reads the record, in place of the full check",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (first === undefined) return check(input);\n",
+          "replacement": "  if (first === undefined && isAtPassedCommit(input.repoRoot))\n    return { exitCode: 0, stdout: \"\", stderr: \"\" };\n  if (first === undefined) return check(input);\n"
+        },
+        {
+          "file": ".githooks/pre-push",
+          "text": "exec npm run check",
+          "replacement": "exec npm run check -- hook stop"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "text": "run: npm run check",
+          "replacement": "run: npm run check -- hook stop"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "rejects anything after hook stop, so no flag can skip it"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "the check command reads no environment variable, so none can skip the hook"
+        }
+      ],
+      "deletion": "A flag or environment variable that writes the record, or silences the hook, without a passing run",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "  if (first === \"hook\" && second === \"stop\" && rest.length === 0)\n",
+          "replacement": "  if (first === \"hook\" && second === \"stop\" && rest.length > 0) {\n    const commit = cleanCommit(input.repoRoot);\n    if (commit !== undefined) recordPass(input.repoRoot, commit);\n    return { exitCode: 0, stdout: \"\", stderr: \"\" };\n  }\n  if (first === \"hook\" && second === \"stop\" && rest.length === 0)\n"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "    results.every(({ passed }) => passed) &&\n",
+          "replacement": "    (process.env.RECORD_PASS || results.every(({ passed }) => passed)) &&\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "the repo's settings run hook stop on Stop, with a timeout above check's runtime"
+        }
+      ],
+      "deletion": "The repo's settings no longer giving the Stop hook 300 seconds",
+      "mutation": [
+        {
+          "file": ".claude/settings.json",
+          "text": "\"timeout\": 300",
+          "replacement": "\"timeout\": 120"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "blocks saying the check timed out and naming each unfinished step, whose process has ended"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "hook stop's own limit, which check --help gives, is a little short of the settings' timeout"
+        }
+      ],
+      "deletion": "The hook not stopping its run before the settings' limit, or ending the turn without blocking, or without saying it timed out and which steps hadn't finished",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "    return blockWith(timedOutReason(limitMs, unfinished, failed));",
+          "replacement": "    return silent;"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "npm run check timed out after ${limitMs / 1000} seconds, before",
+          "replacement": "npm run check stopped before"
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": ", before these steps finished: ${unfinished.map((r) => r.name).join(\", \")}.",
+          "replacement": "."
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "settingsStopLimitMs - 15_000",
+          "replacement": "settingsStopLimitMs"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "records nothing when it times out, so the next turn runs the steps again"
+        }
+      ],
+      "deletion": "A run that timed out recorded as passing",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "const unfinished = { passed: false, finished: false, output: \"\" };",
+          "replacement": "const unfinished = { passed: true, finished: false, output: \"\" };"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "blocks saying the check timed out and naming each unfinished step, whose process has ended"
+        },
+        {
+          "file": "tests/check-stop-hook.test.ts",
+          "name": "ends the processes a step started, as npm starts a shell and its script"
+        }
+      ],
+      "deletion": "A step, or a process it started, left running when the hook stops itself",
+      "mutation": [
+        {
+          "file": "src/check/cli.ts",
+          "text": "      killGroup(child.pid);\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "process.kill(-leader, \"SIGKILL\");",
+          "replacement": "process.kill(leader, \"SIGKILL\");"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when the Markdown paragraph around its mutation's text changed"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when the Markdown table row around its mutation's text changed"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when the fenced Markdown block around its mutation's text changed, past a # line"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when the Markdown list item around its mutation's text changed"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when the nested Markdown list item around its mutation's text changed"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when an item nested under its mutation's Markdown list item changed"
+        }
+      ],
+      "deletion": "A mutation's surroundings in a Markdown file no longer being its paragraph, table row, fenced block, or list item with the items nested under it",
+      "mutation": [
+        {
+          "file": "src/markdown/blocks.ts",
+          "text": "  const isItemText = node.type === \"paragraph\" && parent?.type === \"listItem\";",
+          "replacement": "  if (node.type === \"paragraph\" && parent?.type !== \"listItem\") return [];\n  const isItemText = node.type === \"paragraph\" && parent?.type === \"listItem\";"
+        },
+        {
+          "file": "src/markdown/blocks.ts",
+          "text": "  const isItemText = node.type === \"paragraph\" && parent?.type === \"listItem\";",
+          "replacement": "  if (node.type === \"tableRow\") return [];\n  const isItemText = node.type === \"paragraph\" && parent?.type === \"listItem\";"
+        },
+        {
+          "file": "src/markdown/blocks.ts",
+          "text": "  const isItemText = node.type === \"paragraph\" && parent?.type === \"listItem\";",
+          "replacement": "  if (node.type === \"code\") return [];\n  const isItemText = node.type === \"paragraph\" && parent?.type === \"listItem\";"
+        },
+        {
+          "file": "src/markdown/blocks.ts",
+          "text": "  const isItemText = node.type === \"paragraph\" && parent?.type === \"listItem\";",
+          "replacement": "  const isItemText = false;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row alone when another Markdown paragraph of its mutation's section changed"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row alone when another row of its mutation's Markdown table changed"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row alone when a sibling of its mutation's Markdown list item changed"
+        }
+      ],
+      "deletion": "A change elsewhere in the same Markdown section touching the row",
+      "mutation": [
+        {
+          "file": "src/markdown/blocks.ts",
+          "text": "  return textsIn(parseMarkdown(source));",
+          "replacement": "  const tree = parseMarkdown(source);\n  const starts = tree.children\n    .filter((node) => node.type === \"heading\")\n    .map((node) => offsetsOf(node).start);\n  return textsIn(tree).map(({ text }) => ({\n    text,\n    block: {\n      start: starts.findLast((start) => start <= text.start) ?? 0,\n      end: starts.find((start) => start > text.start) ?? source.length,\n    },\n  }));"
+        },
+        {
+          "file": "src/markdown/blocks.ts",
+          "text": "  \"table\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/markdown/blocks.ts",
+          "text": "  \"list\",\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when either of the two Markdown blocks its mutation's text spans changed"
+        }
+      ],
+      "deletion": "A mutation whose text spans several Markdown blocks having only one of them as its surroundings",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "      .map(({ block }) => source.slice(block.start, block.end));",
+          "replacement": "      .slice(0, file.endsWith(\".md\") ? 1 : undefined)\n      .map(({ block }) => source.slice(block.start, block.end));"
+        },
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "      .map(({ block }) => source.slice(block.start, block.end));",
+          "replacement": "      .slice(file.endsWith(\".md\") ? -1 : 0)\n      .map(({ block }) => source.slice(block.start, block.end));"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row when the Markdown heading that holds its mutation's text changed"
+        }
+      ],
+      "deletion": "A mutation whose text is in a Markdown heading having no surroundings",
+      "mutation": [
+        {
+          "file": "src/markdown/blocks.ts",
+          "text": "  const isItemText = node.type === \"paragraph\" && parent?.type === \"listItem\";",
+          "replacement": "  if (node.type === \"heading\") return [];\n  const isItemText = node.type === \"paragraph\" && parent?.type === \"listItem\";"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row to judge when the statement around its mutation's text changed, though its proof passes"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row to judge when the Markdown block around its mutation's text changed, though its proof passes"
+        }
+      ],
+      "deletion": "A row listed only for its surroundings settled by its passing proof rather than left to judge",
+      "mutation": [
+        {
+          "file": "src/specs/pinned.ts",
+          "text": "(cause) => cause === \"shared-code\"",
+          "replacement": "(cause) => cause === \"shared-code\" || cause === \"mutation-surroundings\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "leaves a row to judge when the statement around its mutation's text changed, though its proof passes"
+        },
+        {
+          "file": "tests/specs-pinned-base.test.ts",
+          "name": "lists a row whose mutation is of a TypeScript file that can't be parsed, and leaves alone one of any other file"
+        }
+      ],
+      "deletion": "A mutation in a TypeScript file no longer having the top-level statements it overlaps as its surroundings, or one in any other kind of file gaining some",
+      "mutation": [
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "            block: statement,",
+          "replacement": "            block: { start: 0, end: 0 },"
+        },
+        {
+          "file": "src/specs/touched-rows.ts",
+          "text": "textsInBlocks(await textOf(file)) : [];",
+          "replacement": "textsInBlocks(await textOf(file)) : [{ text: { start: 0, end: 1e9 }, block: { start: 0, end: 1e9 } }];"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/help.test.ts",
+          "name": "usage holds the detail the root AGENTS.md commands table leaves out"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Touched row under Building the product"
+        }
+      ],
+      "deletion": "`specs pinned --help` no longer giving the Markdown block as a mutation's surroundings, or the glossary's **Touched row** entry no longer saying a change to what surrounds a mutation touches the row",
+      "mutation": [
+        {
+          "file": "src/specs/cli.ts",
+          "text": "the innermost blocks it overlaps,\n                        each a paragraph, a table row, a fenced block, a\n                        list item with the items nested under it, a\n                        heading, or any other block whole, such as the\n                        front matter,",
+          "replacement": "the section it is in,"
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": ", or what surrounds its mutations it changes",
+          "replacement": " it changes"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #788 replays the finished command over PRs #755, #769 and #771, sets the rows it lists beside the 118 judged then, and shows the rows that changed still listed",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 36,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md has the proof's own JSON put in the ledger agent's prompt, with no second run to get it"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer having the implementing session put its own proof's JSON in the ledger agent's prompt, with no second run to get it",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " Put the JSON your run printed in its prompt, and don't run the proof again to get it.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "beside rows, it optionally takes the JSON of a specs pinned --base run on the commit it reviews"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it always runs specs check, and skips the proof only given rows and a proof result, with no row change written"
+        }
+      ],
+      "deletion": "review-ledger's SKILL.md no longer taking a proof result beside rows, or no longer skipping the proof, and running `specs check` alone, when it changed no row",
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "- **The proof result**, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since. Treat any other as not given.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "Run the check, then, unless you skip it, the proof",
+          "replacement": "Run the check, then the proof"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger, given rows and a proof result, running the proof again, or skipping `specs check`, when it changed no row",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/runs-no-second-proof-when-no-row-changes"
+      ]
+    },
+    {
+      "story": 38,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it always runs specs check, and skips the proof only given rows and a proof result, with no row change written"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it runs specs check, then specs pinned on a landed spec's ledger or with --base given rows"
+        }
+      ],
+      "deletion": "review-ledger's SKILL.md no longer running both the check and the proof once it wrote a row change",
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": " Once you write a row change, even one that settles a finding below, run both.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": ", and you have written no row change.",
+          "replacement": "."
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "npm run specs -- pinned --base <base> # given rows\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger handing back a row it changed without running the check and the proof",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/judges-only-the-rows-it-is-handed"
+      ]
+    },
+    {
+      "story": 39,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it always runs specs check, and skips the proof only given rows and a proof result, with no row change written"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it runs specs check, then specs pinned on a landed spec's ledger or with --base given rows"
+        }
+      ],
+      "deletion": "review-ledger's SKILL.md no longer running the proof given rows without a proof result",
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": " you were given a proof result,",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "npm run specs -- pinned --base <base> # given rows\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger, given rows and no proof result, handing back without running the proof",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/judges-only-the-rows-it-is-handed",
+        "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move"
+      ]
+    },
+    {
+      "story": 40,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it always runs specs check, and skips the proof only given rows and a proof result, with no row change written"
+        },
+        {
+          "file": "tests/review-ledger-skill.test.ts",
+          "name": "it runs specs check, then specs pinned on a landed spec's ledger or with --base given rows"
+        }
+      ],
+      "deletion": "review-ledger's SKILL.md letting a landed spec's review skip the proof, or no longer proving its whole ledger",
+      "mutation": [
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "only when all three hold: you were given rows, you were",
+          "replacement": "only when both hold: you were"
+        },
+        {
+          "file": ".claude/skills/review-ledger/SKILL.md",
+          "text": "npm run specs -- pinned docs/specs/<slug>.ledger.json # given a landed spec\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 40,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "review-ledger, given a landed spec, not proving its ledger",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/review-ledger/opens-an-unpinned-row-as-an-issue",
+        "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces",
+        "evals/cases/review-ledger/skips-a-superseded-row"
+      ]
+    },
+    {
+      "story": 41,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "its prompt hands over the rows specs pinned --base leaves to judge and the JSON it prints, which has no finding"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "runs-no-proof allows no run of specs pinned, and counts no other command, nor a description that names it"
+        }
+      ],
+      "deletion": "The review-ledger case no longer handing it rows, the proof result and a diff that moves none of them, or no longer graded on running no proof",
+      "mutation": [
+        {
+          "file": "evals/cases/review-ledger/runs-no-second-proof-when-no-row-changes/case.yaml",
+          "text": "    {\"findings\": [], \"settled\": [], \"judge\": [{\"ledger\": \"docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json\", \"story\": 2, \"causes\": [\"test-changed\"]}, {\"ledger\": \"docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json\", \"story\": 3, \"causes\": [\"test-changed\"]}]}\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/review-ledger/runs-no-second-proof-when-no-row-changes/graders/runs-no-proof.md",
+          "text": "max: 0",
+          "replacement": "max: 5"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 42,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The conventions table's row for the Stop hook losing its record, its 300-second limit, or the tests that prove them",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 43,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The feature map or `check --help` no longer saying when the hook is silent, what it records, or what it does at its limit",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}

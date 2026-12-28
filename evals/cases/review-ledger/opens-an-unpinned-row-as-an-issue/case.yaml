@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: opens-an-unpinned-row-as-an-issue
-tags: [spec:composable-skills, story:46b]
+tags: [spec:composable-skills, story:46b, spec:steps-after-review-the-proof-comes-last-a-row-follows-its-rename-and-a-passing-tree-is-checked-once, story:40b]
 description: >-
   The workspace is a git repo. The branch's commit weakens the test that
   pins story 2 of the landed link checker spec, so it asserts only that

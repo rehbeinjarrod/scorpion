@@ -916,6 +916,31 @@ async function changeFile(
   return cwd;
 }
 
+async function assertListedForSurroundings(
+  file: keyof typeof aroundBase,
+  text: string,
+  from: string,
+  to: string,
+) {
+  const cwd = await changeFile(file, mutationOf(file, text), from, to);
+  const { json } = await pinnedBase(cwd);
+  assert.deepEqual(json.judge, [
+    judged(alpha, 1, "mutation-surroundings", "proof-finding"),
+  ]);
+}
+
+async function assertRowLeftAlone(
+  file: keyof typeof aroundBase,
+  text: string,
+  from: string,
+  to: string,
+) {
+  const cwd = await changeFile(file, mutationOf(file, text), from, to);
+  const result = await pinnedBaseWithoutClone(cwd);
+  assert.equal(result.exitCode, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), nothing);
+}
+
 describe("specs pinned --base: what surrounds a row's mutation", () => {
   test("leaves a row to judge when the statement around its mutation's text changed, though its proof passes", async () => {
     const cwd = await changeFile("src/add.ts", {}, "noted = 0", "noted = 1");
@@ -925,6 +950,107 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
       judge: [judged(alpha, 1, "mutation-surroundings")],
     });
     assert.equal(result.exitCode, 0, result.stderr);
+  });
+
+  test("lists a row when the Markdown paragraph around its mutation's text changed", async () => {
+    await assertListedForSurroundings(
+      "README.md",
+      "It counts apples.",
+      "counts pears",
+      "counts plums",
+    );
+  });
+
+  test("lists a row when the Markdown table row around its mutation's text changed", async () => {
+    await assertListedForSurroundings("README.md", "| plus", "| +  ", "| ++ ");
+  });
+
+  test("lists a row when the fenced Markdown block around its mutation's text changed, past a # line", async () => {
+    await assertListedForSurroundings(
+      "README.md",
+      "sample",
+      "# Not a",
+      "# Still not a",
+    );
+  });
+
+  test("lists a row when the Markdown list item around its mutation's text changed", async () => {
+    await assertListedForSurroundings(
+      "README.md",
+      "adds two",
+      "numbers.",
+      "sums.",
+    );
+    await assertListedForSurroundings(
+      "README.md",
+      "It keeps fractions.",
+      "rounds nothing",
+      "rounds up",
+    );
+  });
+
+  test("lists a row when the nested Markdown list item around its mutation's text changed", async () => {
+    await assertListedForSurroundings(
+      "README.md",
+      "takes a zero",
+      "- It takes a zero",
+      "- [ ] It takes a zero",
+    );
+  });
+
+  test("lists a row when an item nested under its mutation's Markdown list item changed", async () => {
+    await assertListedForSurroundings(
+      "README.md",
+      "It adds two numbers.",
+      "takes a zero",
+      "takes no zero",
+    );
+  });
+
+  test("lists a row when either of the two Markdown blocks its mutation's text spans changed", async () => {
+    await assertListedForSurroundings(
+      "README.md",
+      "counts pears.\n\nIt stops",
+      "counts apples",
+      "counts plums",
+    );
+    await assertListedForSurroundings(
+      "README.md",
+      "counts pears.\n\nIt stops",
+      "stops there",
+      "stops here",
+    );
+  });
+
+  test("lists a row when the Markdown heading that holds its mutation's text changed", async () => {
+    await assertListedForSurroundings(
+      "README.md",
+      "Rules",
+      "## Rules",
+      "### Rules",
+    );
+  });
+
+  test("leaves a row alone when another Markdown paragraph of its mutation's section changed", async () => {
+    await assertRowLeftAlone(
+      "README.md",
+      "It counts apples.",
+      "It stops there.",
+      "It goes on.",
+    );
+  });
+
+  test("leaves a row alone when another row of its mutation's Markdown table changed", async () => {
+    await assertRowLeftAlone("README.md", "| plus", "| minus", "| less ");
+  });
+
+  test("leaves a row alone when a sibling of its mutation's Markdown list item changed", async () => {
+    await assertRowLeftAlone(
+      "README.md",
+      "It adds two numbers.",
+      "rounds nothing",
+      "rounds up",
+    );
   });
 
   for (const [change, file, text, from, to] of [
@@ -943,71 +1069,15 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
       "noted = 1",
     ],
     [
-      "its Markdown paragraph",
-      "README.md",
-      "It counts apples.",
-      "counts pears",
-      "counts plums",
-    ],
-    ["its Markdown table row", "README.md", "| plus", "| +  ", "| ++ "],
-    [
-      "its fenced Markdown block, past a # line",
-      "README.md",
-      "sample",
-      "# Not a",
-      "# Still not a",
-    ],
-    ["its Markdown heading", "README.md", "Rules", "## Rules", "### Rules"],
-    [
       "its Markdown front matter",
       "README.md",
       "status: draft",
       "---\nstatus",
       "---\nowner: ann\nstatus",
     ],
-    ["its Markdown list item", "README.md", "adds two", "numbers.", "sums."],
-    [
-      "an item nested under its Markdown list item",
-      "README.md",
-      "It adds two numbers.",
-      "takes a zero",
-      "takes no zero",
-    ],
-    [
-      "its nested Markdown list item",
-      "README.md",
-      "takes a zero",
-      "- It takes a zero",
-      "- [ ] It takes a zero",
-    ],
-    [
-      "the first of two Markdown blocks it overlaps",
-      "README.md",
-      "counts pears.\n\nIt stops",
-      "counts apples",
-      "counts plums",
-    ],
-    [
-      "the second of two Markdown blocks it overlaps",
-      "README.md",
-      "counts pears.\n\nIt stops",
-      "stops there",
-      "stops here",
-    ],
-    [
-      "another paragraph of its Markdown list item",
-      "README.md",
-      "It keeps fractions.",
-      "rounds nothing",
-      "rounds up",
-    ],
   ] as const) {
     test(`lists a row when what surrounds its mutation's text changed: ${change}`, async () => {
-      const cwd = await changeFile(file, mutationOf(file, text), from, to);
-      const { json } = await pinnedBase(cwd);
-      assert.deepEqual(json.judge, [
-        judged(alpha, 1, "mutation-surroundings", "proof-finding"),
-      ]);
+      await assertListedForSurroundings(file, text, from, to);
     });
   }
 
@@ -1033,27 +1103,6 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
       "a + b",
       "// Sums\n",
       "export const first = 0;\n",
-    ],
-    [
-      "another Markdown paragraph of its section",
-      "README.md",
-      "It counts apples.",
-      "It stops there.",
-      "It goes on.",
-    ],
-    [
-      "another row of its Markdown table",
-      "README.md",
-      "| plus",
-      "| minus",
-      "| less ",
-    ],
-    [
-      "a sibling of its Markdown list item",
-      "README.md",
-      "It adds two numbers.",
-      "rounds nothing",
-      "rounds up",
     ],
     [
       "a sibling of its nested Markdown list item",
@@ -1165,10 +1214,7 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
     ["the rest of a TSV file", "data.tsv", "adds\ttrue", "0", "1"],
   ] as const) {
     test(`leaves a row alone when what changed isn't around its mutation's text: ${change}`, async () => {
-      const cwd = await changeFile(file, mutationOf(file, text), from, to);
-      const result = await pinnedBaseWithoutClone(cwd);
-      assert.equal(result.exitCode, 0, result.stderr);
-      assert.deepEqual(JSON.parse(result.stdout), nothing);
+      await assertRowLeftAlone(file, text, from, to);
     });
   }
 
