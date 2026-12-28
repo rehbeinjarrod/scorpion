@@ -929,7 +929,7 @@ async function assertListedForSurroundings(
   ]);
 }
 
-async function assertLeftAlone(
+async function assertRowLeftAlone(
   file: keyof typeof aroundBase,
   text: string,
   from: string,
@@ -981,6 +981,12 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
       "numbers.",
       "sums.",
     );
+    await assertListedForSurroundings(
+      "README.md",
+      "It keeps fractions.",
+      "rounds nothing",
+      "rounds up",
+    );
   });
 
   test("lists a row when the nested Markdown list item around its mutation's text changed", async () => {
@@ -1026,7 +1032,7 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
   });
 
   test("leaves a row alone when another Markdown paragraph of its mutation's section changed", async () => {
-    await assertLeftAlone(
+    await assertRowLeftAlone(
       "README.md",
       "It counts apples.",
       "It stops there.",
@@ -1035,11 +1041,11 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
   });
 
   test("leaves a row alone when another row of its mutation's Markdown table changed", async () => {
-    await assertLeftAlone("README.md", "| plus", "| minus", "| less ");
+    await assertRowLeftAlone("README.md", "| plus", "| minus", "| less ");
   });
 
   test("leaves a row alone when a sibling of its mutation's Markdown list item changed", async () => {
-    await assertLeftAlone(
+    await assertRowLeftAlone(
       "README.md",
       "It adds two numbers.",
       "rounds nothing",
@@ -1068,13 +1074,6 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
       "status: draft",
       "---\nstatus",
       "---\nowner: ann\nstatus",
-    ],
-    [
-      "another paragraph of its Markdown list item",
-      "README.md",
-      "It keeps fractions.",
-      "rounds nothing",
-      "rounds up",
     ],
   ] as const) {
     test(`lists a row when what surrounds its mutation's text changed: ${change}`, async () => {
@@ -1215,7 +1214,7 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
     ["the rest of a TSV file", "data.tsv", "adds\ttrue", "0", "1"],
   ] as const) {
     test(`leaves a row alone when what changed isn't around its mutation's text: ${change}`, async () => {
-      await assertLeftAlone(file, text, from, to);
+      await assertRowLeftAlone(file, text, from, to);
     });
   }
 

@@ -767,7 +767,7 @@
         {
           "file": "src/markdown/blocks.ts",
           "text": "  const isItemText = node.type === \"paragraph\" && parent?.type === \"listItem\";",
-          "replacement": "  if (node.type === \"paragraph\") return [];\n  const isItemText = node.type === \"paragraph\" && parent?.type === \"listItem\";"
+          "replacement": "  if (node.type === \"paragraph\" && parent?.type !== \"listItem\") return [];\n  const isItemText = node.type === \"paragraph\" && parent?.type === \"listItem\";"
         },
         {
           "file": "src/markdown/blocks.ts",
