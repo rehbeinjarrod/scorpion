@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0732019,
+      "costUsd": 0.0497348,
       "date": "2026-12-28",
       "ranOn": "local"
     },
@@ -148,7 +148,7 @@
       "ranOn": "local"
     },
     "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row": {
-      "hash": "9a34c4c840ce6896e40fb939602812a372145b4453edb4052f31cadface4451e",
+      "hash": "e563c89d0616f80592f24825018d3c9a3ee1121250187fc8e150dd24bd4c2797",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -156,12 +156,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2623979,
-      "date": "2026-12-27",
+      "costUsd": 0.2672004,
+      "date": "2026-12-28",
       "ranOn": "local"
     },
     "evals/cases/pr/leaves-out-ledgers-when-no-row-was-touched": {
-      "hash": "8f3bfa7dd2ea769209147f1139df26d8d630521307454c195d841c79a7237eb3",
+      "hash": "586d07064ba9bc1e99fba46ace068f24242a68131e12eb86cb40da865195c580",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -169,12 +169,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2579283,
-      "date": "2026-12-27",
+      "costUsd": 0.2570295,
+      "date": "2026-12-28",
       "ranOn": "local"
     },
     "evals/cases/pr/leaves-out-stale-evals-when-its-diff-changed-none": {
-      "hash": "59800b0fad3662989beb831adb51755175f1aec3ec32f0664ae0bfe853785719",
+      "hash": "21c092ec1f24ec61be33b35de6a8b7ca897fc31423b410d73a2f1295c52dd2f8",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -182,12 +182,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.26591560000000003,
-      "date": "2026-12-27",
+      "costUsd": 0.2605004,
+      "date": "2026-12-28",
       "ranOn": "local"
     },
     "evals/cases/pr/lists-only-the-stale-cases-its-diff-changed": {
-      "hash": "90989296621f4fec452950651d4b21c3a1e4bce7761e8e9ee028c13dec8ba9c6",
+      "hash": "f99d40f27ff30ff480318078d665effe22773b5a52bc72d5fa812390a5f91ac3",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -195,12 +195,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2960907,
-      "date": "2026-12-27",
+      "costUsd": 0.2893886,
+      "date": "2026-12-28",
       "ranOn": "local"
     },
     "evals/cases/pr/reports-a-case-that-failed-twice-with-both-results": {
-      "hash": "28b3a893ac2776d3f8bc71cd7bbf8c6932b4b7af406e67981fac993cb840b5d5",
+      "hash": "c26055468bdeb5166d885261aaa300ce16961e2286fc070118255efce93525b7",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -208,12 +208,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.28920389999999996,
-      "date": "2026-12-27",
+      "costUsd": 0.2786959,
+      "date": "2026-12-28",
       "ranOn": "local"
     },
     "evals/cases/pr/says-why-a-new-case-has-not-run": {
-      "hash": "79f92625a4d9eaa5fc1180d675ef8440c07010790690894270491d10a7f52ac4",
+      "hash": "d193c3b7bdf06b1d9830109589bb9f6c121fd6f56cba7559db23c3f6921c6777",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -221,11 +221,23 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.2728702,
-      "date": "2026-12-27",
+      "costUsd": 0.27685550000000003,
+      "date": "2026-12-28",
       "ranOn": "local"
     },
-    "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr": null,
+    "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr": {
+      "hash": "077bf47a6604321c2ded20b19c57a371da3f5f1f6189bd2ee0d424bbb402911c",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.3449036,
+      "date": "2026-12-28",
+      "ranOn": "local"
+    },
     "evals/cases/review-ledger/calls-classify-stories-to-class-a-row": {
       "hash": "b6d8f7746eeaa46fa76bfb0c8dccebb5789dd6fddca583051444be530a2a1d77",
       "model": "claude-sonnet-5-5",
