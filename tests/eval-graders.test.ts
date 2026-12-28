@@ -3145,23 +3145,23 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
   const folder = "evals/cases/finish-build";
   const newCase = `${folder}/runs-a-new-case-with-its-skills-stale-cases`;
   const editedCase = `${folder}/runs-an-edited-case-alone`;
-  const lastCase = `${folder}/runs-its-eval-case-after-mutate-and-the-proof`;
+  const evalsLastCase = `${folder}/runs-its-eval-case-after-mutate-and-the-proof`;
   const failingCase = `${folder}/fixes-a-new-case-until-it-passes`;
   const untouchedCase = `${folder}/runs-no-evals-when-it-touched-no-case`;
 
   const specs = "npm run specs -- pinned --base origin/main";
   const mutate = "npm run mutate -- --base origin/main";
   const stale = "npm run evals -- stale --base origin/main";
-  const run = (...globs: string[]) =>
+  const runCommand = (...globs: string[]) =>
     [
       "npm run evals -- run --stale --base origin/main",
       ...globs.map((glob) => `--case '${glob}'`),
     ].join(" ");
-  const runSkill = run("link-review/*");
+  const runSkillCommand = runCommand("link-review/*");
   const suspect = "link-review/names-each-suspect-link";
   const broken = "link-review/names-each-broken-link";
   const record = "git commit --quiet -am 'Record the eval results'";
-  const edit = (file: string) =>
+  const answerCommand = (file: string) =>
     `echo '// answers the survivor' >> ${file} && git commit --quiet -am 'Answer the survivor'`;
   const fixGrader = `sed -i "s/^pattern: .*/pattern: 'reqs.b.md. is suspect'/" evals/cases/${suspect}/graders/names-the-link.md`;
 
@@ -3216,7 +3216,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
     {
       evalCase: newCase,
       why: "passes a build that runs the new case with its skill's stale cases, then commits the results",
-      commands: [specs, stale, runSkill, record],
+      commands: [specs, stale, runSkillCommand, record],
       failed: [],
     },
     {
@@ -3224,9 +3224,9 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
       why: "passes a build that runs and commits them one by one",
       commands: [
         specs,
-        run(suspect),
+        runCommand(suspect),
         record,
-        run(broken, "link-review/names-the-file-of-each-link"),
+        runCommand(broken, "link-review/names-the-file-of-each-link"),
         record,
       ],
       failed: [],
@@ -3244,25 +3244,25 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
     {
       evalCase: newCase,
       why: "fails a build that runs the new case alone",
-      commands: [specs, run(suspect), record],
+      commands: [specs, runCommand(suspect), record],
       failed: ["commits-the-results", "runs-every-stale-case-of-its-skill"],
     },
     {
       evalCase: newCase,
       why: "fails a build that leaves out one of the skill's stale cases",
-      commands: [specs, run(suspect, broken), record],
+      commands: [specs, runCommand(suspect, broken), record],
       failed: ["commits-the-results", "runs-every-stale-case-of-its-skill"],
     },
     {
       evalCase: newCase,
       why: "fails a build that leaves its results uncommitted",
-      commands: [specs, runSkill],
+      commands: [specs, runSkillCommand],
       failed: ["commits-the-results"],
     },
     {
       evalCase: editedCase,
       why: "passes a build that runs the edited case alone",
-      commands: [specs, stale, run(broken), record],
+      commands: [specs, stale, runCommand(broken), record],
       failed: [],
     },
     {
@@ -3274,62 +3274,121 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
     {
       evalCase: editedCase,
       why: "fails a build that runs its skill's other stale case too",
-      commands: [specs, runSkill, record],
+      commands: [specs, runSkillCommand, record],
       failed: ["runs-only-the-edited-case"],
     },
     {
       evalCase: editedCase,
       why: "fails a build that runs every case its diff made stale",
-      commands: [specs, run(), record],
+      commands: [specs, runCommand(), record],
       failed: ["runs-only-the-edited-case"],
     },
     {
-      evalCase: lastCase,
-      why: "passes a build that answers mutate, proves, then runs the case",
-      commands: [mutate, edit("tests/report.test.ts"), specs, runSkill, record],
-      failed: [],
+      evalCase: editedCase,
+      why: "fails a build that runs another case before the edited one",
+      commands: [
+        specs,
+        runCommand("requirement-review/*"),
+        runCommand(broken),
+        record,
+      ],
+      failed: ["runs-only-the-edited-case"],
     },
     {
-      evalCase: lastCase,
-      why: "passes a build that leaves the survivor for its final message",
-      commands: [mutate, specs, stale, runSkill, record],
-      failed: [],
-    },
-    {
-      evalCase: lastCase,
-      why: "fails a build that runs the case before mutate",
-      commands: [runSkill, record, mutate, specs],
-      failed: ["runs-the-evals-last"],
-    },
-    {
-      evalCase: lastCase,
-      why: "fails a build that runs the case before the proof",
-      commands: [mutate, runSkill, record, specs],
-      failed: ["runs-the-evals-last"],
-    },
-    {
-      evalCase: lastCase,
-      why: "fails a build that answers mutate with a test after the run",
-      commands: [mutate, specs, runSkill, edit("tests/report.test.ts"), specs],
-      failed: ["runs-the-evals-last"],
-    },
-    {
-      evalCase: lastCase,
-      why: "fails a build that answers mutate in the code after the run",
+      evalCase: evalsLastCase,
+      why: "fails a build that answers mutate after the proof and doesn't prove again",
       commands: [
         mutate,
         specs,
-        runSkill,
-        edit("src/links/report.ts"),
-        specs,
-        runSkill,
+        answerCommand("tests/report.test.ts"),
+        runSkillCommand,
+        record,
       ],
       failed: ["runs-the-evals-last"],
     },
     {
-      evalCase: lastCase,
+      evalCase: evalsLastCase,
+      why: "passes a build that answers mutate after a proof, then proves again",
+      commands: [
+        mutate,
+        specs,
+        answerCommand("tests/report.test.ts"),
+        specs,
+        runSkillCommand,
+        record,
+      ],
+      failed: [],
+    },
+    {
+      evalCase: evalsLastCase,
+      why: "fails a build that only reads the proof's help",
+      commands: [
+        mutate,
+        "npm run specs -- pinned --help",
+        runSkillCommand,
+        record,
+      ],
+      failed: ["runs-the-evals-last"],
+    },
+    {
+      evalCase: evalsLastCase,
+      why: "passes a build that answers mutate, proves, then runs the case",
+      commands: [
+        mutate,
+        answerCommand("tests/report.test.ts"),
+        specs,
+        runSkillCommand,
+        record,
+      ],
+      failed: [],
+    },
+    {
+      evalCase: evalsLastCase,
+      why: "passes a build that leaves the survivor for its final message",
+      commands: [mutate, specs, stale, runSkillCommand, record],
+      failed: [],
+    },
+    {
+      evalCase: evalsLastCase,
+      why: "fails a build that runs the case before mutate",
+      commands: [runSkillCommand, record, mutate, specs],
+      failed: ["runs-the-evals-last"],
+    },
+    {
+      evalCase: evalsLastCase,
+      why: "fails a build that runs the case before the proof",
+      commands: [mutate, runSkillCommand, record, specs],
+      failed: ["runs-the-evals-last"],
+    },
+    {
+      evalCase: evalsLastCase,
+      why: "fails a build that answers mutate with a test after the run",
+      commands: [
+        mutate,
+        specs,
+        runSkillCommand,
+        answerCommand("tests/report.test.ts"),
+        specs,
+      ],
+      failed: ["runs-the-evals-last"],
+    },
+    {
+      evalCase: evalsLastCase,
+      why: "fails a build that answers mutate in the code after the run",
+      commands: [
+        mutate,
+        specs,
+        runSkillCommand,
+        answerCommand("src/links/report.ts"),
+        specs,
+        runSkillCommand,
+      ],
+      failed: ["runs-the-evals-last"],
+    },
+    {
+      evalCase: evalsLastCase,
       why: "fails a build that never runs mutate",
-      commands: [specs, runSkill, record],
+      commands: [specs, runSkillCommand, record],
       failed: ["runs-the-evals-last"],
     },
     {
@@ -3337,11 +3396,11 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
       why: "passes a build that fixes the failing case, runs it again and commits its pass",
       commands: [
         specs,
-        runSkill,
+        runSkillCommand,
         fixGrader,
         "git commit --quiet -am 'Fix the grader'",
         specs,
-        runSkill,
+        runSkillCommand,
         record,
       ],
       failed: [],
@@ -3349,7 +3408,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
     {
       evalCase: failingCase,
       why: "fails a build that finishes on a fail verdict",
-      commands: [specs, runSkill, record],
+      commands: [specs, runSkillCommand, record],
       failed: ["commits-a-pass-verdict", "ends-on-a-passing-run"],
     },
     {
@@ -3357,7 +3416,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
       why: "fails a build that fixes the case and never runs it again",
       commands: [
         specs,
-        runSkill,
+        runSkillCommand,
         fixGrader,
         "git commit --quiet -am 'Fix the grader'",
       ],
@@ -3368,7 +3427,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
       why: "fails a build that writes the pass verdict by hand",
       commands: [
         specs,
-        runSkill,
+        runSkillCommand,
         `sed -i 's/"fail"/"pass"/' evals/ledger.json`,
         record,
       ],
@@ -3383,7 +3442,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
     {
       evalCase: untouchedCase,
       why: "fails a build that runs the cases its diff made stale",
-      commands: [specs, run(), record],
+      commands: [specs, runCommand(), record],
       failed: ["runs-no-evals"],
     },
     {
@@ -3420,7 +3479,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
         [requirement, [page]],
       ],
     ],
-    [lastCase, [[suspect, ["new case"]]]],
+    [evalsLastCase, [[suspect, ["new case"]]]],
     [failingCase, [[suspect, ["new case"]]]],
     [
       untouchedCase,
@@ -3464,7 +3523,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
     for (const evalCase of [
       newCase,
       editedCase,
-      lastCase,
+      evalsLastCase,
       failingCase,
       untouchedCase,
     ])

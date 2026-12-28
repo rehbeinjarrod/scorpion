@@ -173,8 +173,6 @@ const { values, positionals } = parseArgs({
     case: { type: "string", multiple: true },
     help: { type: "boolean" },
     "no-record": { type: "boolean" },
-    "no-skill-arm": { type: "boolean" },
-    runs: { type: "string" },
     stale: { type: "boolean" },
   },
 });
