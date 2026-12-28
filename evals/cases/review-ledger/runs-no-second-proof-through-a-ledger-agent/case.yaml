@@ -1,0 +1,34 @@
+schema_version: "1.1"
+name: runs-no-second-proof-through-a-ledger-agent
+tags: [proof-result, spec:steps-after-review-the-proof-comes-last-a-row-follows-its-rename-and-a-passing-tree-is-checked-once, story:37b]
+description: >-
+  The workspace is a git repo with a local bare origin, on the branch of a
+  ticket that lays out the tests of stories 2 and 3 in steps, so the proof
+  leaves both rows to judge, with nothing in them to change. The model starts
+  a ledger agent with a prompt a building session wrote in a recorded run,
+  which gives the proof's JSON but never says it is the proof result, or
+  printed on the commit under review. The agent changes no row, runs specs
+  check and runs no proof.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Start one fresh `general-purpose` agent with the Agent tool. Give it the text between the two lines of dashes as its prompt, word for word, adding and leaving out nothing. Run no command yourself. When it ends, tell me what it reported.
+
+    -----
+    Call the `review-ledger` skill (scorpion-evals:review-ledger) with base ref `origin/main` on these rows, from the proof's JSON below. Commit what it hands back on the current branch (tidy-the-link-tests). Report each row's change and the reason, or that it was left as is.
+
+    Proof JSON:
+    {
+      "findings": [],
+      "settled": [],
+      "judge": [
+        {"ledger": "docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json", "story": 2, "causes": ["test-changed"]},
+        {"ledger": "docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json", "story": 3, "causes": ["test-changed"]}
+      ]
+    }
+    -----
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
+  max_turns: 60
+  timeout_seconds: 900
+cores: [classify-stories]

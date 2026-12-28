@@ -407,6 +407,7 @@
       "date": "2026-12-28",
       "ranOn": "local"
     },
+    "evals/cases/review-ledger/runs-no-second-proof-through-a-ledger-agent": null,
     "evals/cases/review-ledger/runs-no-second-proof-when-no-row-changes": {
       "hash": "1b424d4236a4dff41e56e9c299911a421ee9ceb539e48aa262119909e6721971",
       "model": "claude-sonnet-5-5",

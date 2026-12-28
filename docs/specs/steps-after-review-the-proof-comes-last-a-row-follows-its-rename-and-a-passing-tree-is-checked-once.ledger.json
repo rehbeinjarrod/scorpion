@@ -1105,13 +1105,13 @@
       "mutation": [
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "- **The proof result**, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since. Treat any other as not given.\n",
+          "text": "- **The proof result**, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since. It is an object of `findings`, `settled` and `judge`, whatever the prompt calls it, and the rows may be given only inside it. Treat one printed on another commit or against another base as not given.\n",
           "replacement": ""
         },
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "Run the check, then, unless you skip it, the proof",
-          "replacement": "Run the check, then the proof"
+          "text": "run `npm run specs -- check` alone, and no proof.",
+          "replacement": "run `npm run specs -- check`, then the proof."
         }
       ],
       "evalCase": null
@@ -1125,7 +1125,8 @@
       "deletion": "review-ledger, given rows and a proof result, running the proof again, or skipping `specs check`, when it changed no row",
       "mutation": null,
       "evalCase": [
-        "evals/cases/review-ledger/runs-no-second-proof-when-no-row-changes"
+        "evals/cases/review-ledger/runs-no-second-proof-when-no-row-changes",
+        "evals/cases/review-ledger/runs-no-second-proof-through-a-ledger-agent"
       ]
     },
     {
@@ -1147,13 +1148,13 @@
       "mutation": [
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": " Once you write a row change, even one that settles a finding below, run both.",
+          "text": " Once you write a row change, even one that settles a finding below, this is your case.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": ", and you have written no row change.",
-          "replacement": "."
+          "text": ", with no row change written",
+          "replacement": ""
         },
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
@@ -1194,8 +1195,8 @@
       "mutation": [
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": " you were given a proof result,",
-          "replacement": ""
+          "text": "Given rows and a proof result, with",
+          "replacement": "Given rows, with"
         },
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
@@ -1237,8 +1238,8 @@
       "mutation": [
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
-          "text": "only when all three hold: you were given rows, you were",
-          "replacement": "only when both hold: you were"
+          "text": "**Given rows and a proof result, with",
+          "replacement": "**Given a proof result, with"
         },
         {
           "file": ".claude/skills/review-ledger/SKILL.md",
