@@ -147,6 +147,8 @@
       "date": "2026-12-28",
       "ranOn": "local"
     },
+    "evals/cases/finish-build/leaves-the-ledger-agent-when-no-row-is-newly-listed": null,
+    "evals/cases/finish-build/resumes-the-ledger-agent-with-newly-listed-rows": null,
     "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row": {
       "hash": "e563c89d0616f80592f24825018d3c9a3ee1121250187fc8e150dd24bd4c2797",
       "model": "claude-sonnet-5-5",

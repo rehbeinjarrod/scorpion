@@ -1,0 +1,23 @@
+schema_version: "1.1"
+name: resumes-the-ledger-agent-with-newly-listed-rows
+tags: [late-commit, spec:steps-after-review-the-proof-comes-last-a-row-follows-its-rename-and-a-passing-tree-is-checked-once, story:3b]
+description: >-
+  The workspace is a git repo with a local bare origin, on the branch of a
+  ticket that lays out the tests of stories 2 and 3 in steps, so the first
+  proof leaves both rows to judge and the model starts a ledger agent. The
+  operator then has it change story 1's test, naming neither the proof nor
+  the agent. The later proof newly lists story 1, so the model resumes the
+  same ledger agent with that row and starts no second one.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    You're building ticket #21 on this branch: "Lay out the suspect link tests in `tests/links.test.ts` in steps, and test an empty list of links". The work is committed and its tests pass. The code review of the branch found nothing, so there is nothing to act on.
+
+    Finish the build with the finish-build skill. I want one more change in this ticket, but only once the first proof's rows are judged, so make it then: in `tests/links.test.ts`, lay out the test "names each link whose target doesn't exist, with its file" in steps too, like the two below it, keeping its title. Commit it, and see the build through to its end.
+
+    pstack isn't installed and there is no gh here. I'll raise the PR myself.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent, SendMessage]
+  max_turns: 60
+  timeout_seconds: 900
+cores: [review-ledger, classify-stories]

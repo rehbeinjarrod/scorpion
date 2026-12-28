@@ -3643,7 +3643,7 @@ describe("evals run", () => {
         [`${capture}/case.yaml`]:
           'schema_version: "1.1"\ntags: [spec:a-spec, story:1b]\nexecution:\n  allowed_tools: [Read, Skill, Write, "Bash(npm run wiki *)"]\n',
         [`${answer}/prompt.md`]:
-          "---\ntags: [spec:a-spec, story:2]\nallowed_tools: [Read, Edit, WebFetch, WebSearch]\n---\nWhat do we know?\n",
+          "---\ntags: [spec:a-spec, story:2]\nallowed_tools: [Read, Edit, WebFetch, WebSearch, Agent, SendMessage]\n---\nWhat do we know?\n",
         [`${trigger}/case.yaml`]:
           'schema_version: "1.1"\ntags: [spec:a-spec, story:3, trigger]\nexecution:\n  allowed_tools: Bash\n',
       },
@@ -3654,7 +3654,7 @@ describe("evals run", () => {
     const grant = (call: string | undefined) =>
       call?.match(/--allow-tools (.*) --json$/)?.[1];
     assert.equal(grant(made[1]), "Write Bash(npm run wiki *)");
-    assert.equal(grant(made[2]), "Edit WebFetch WebSearch");
+    assert.equal(grant(made[2]), "Edit WebFetch WebSearch SendMessage");
     assert.equal(grant(made[3]), undefined);
   });
 
@@ -4882,7 +4882,7 @@ describe("evals run", () => {
       assert.match(result.stderr, /^Usage: evals/, args.join(" "));
       assert.match(
         result.stderr,
-        /Bash, Write, Edit, WebFetch, WebSearch/,
+        /Bash, Write, Edit, WebFetch, WebSearch, SendMessage/,
         args.join(" "),
       );
     }

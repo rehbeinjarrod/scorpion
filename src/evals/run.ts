@@ -55,7 +55,14 @@ import {
 
 export const costCeilingUsd = 10;
 
-export const gatedTools = ["Bash", "Write", "Edit", "WebFetch", "WebSearch"];
+export const gatedTools = [
+  "Bash",
+  "Write",
+  "Edit",
+  "WebFetch",
+  "WebSearch",
+  "SendMessage",
+];
 
 const pinnedClaude = "node_modules/.bin/claude";
 

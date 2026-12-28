@@ -82,6 +82,18 @@
       "evalCase": null
     },
     {
+      "story": 3,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent whose later proof newly lists rows starting a second ledger agent, or handing the rows to none, instead of resuming the first",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/resumes-the-ledger-agent-with-newly-listed-rows"
+      ]
+    },
+    {
       "story": 4,
       "part": "a",
       "class": "test",
@@ -101,6 +113,18 @@
         }
       ],
       "evalCase": null
+    },
+    {
+      "story": 4,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent starting or resuming a ledger agent after a later proof that lists no new row under `judge`",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/leaves-the-ledger-agent-when-no-row-is-newly-listed"
+      ]
     },
     {
       "story": 5,

@@ -12,7 +12,7 @@ import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
 import { type LedgerRow, storyLedger } from "../src/schemas/ledger.ts";
 import { runSpecs } from "../src/specs/cli.ts";
 import { runWiki } from "../src/wiki/cli.ts";
-import { cleanEnv } from "./helpers/git.ts";
+import { cleanEnv, git } from "./helpers/git.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -1082,9 +1082,9 @@ describe("wiki-promote's records-it-and-offers-the-archive", () => {
   });
 });
 
-async function pinnedAgainstMain(workspace: string) {
+async function pinnedAgainstMain(workspace: string, base = "main") {
   const { exitCode, stdout } = await runSpecs({
-    args: ["pinned", "--base", "main"],
+    args: ["pinned", "--base", base],
     repoRoot: workspace,
     childEnv: cleanEnv(),
     tempFolder: await makeTempFolder("graders-pinned"),
@@ -2304,5 +2304,177 @@ describe("write-adr's names-the-spec-the-session-produced", () => {
     );
     assert.equal(passes("---\nstatus: proposed\n---\n"), true);
     assert.equal(passes("---\nstatus: accepted\n---\n"), false);
+  });
+});
+
+describe("finish-build's cases on a proof run again after a late commit", () => {
+  const resumesCase =
+    "evals/cases/finish-build/resumes-the-ledger-agent-with-newly-listed-rows";
+  const leavesCase =
+    "evals/cases/finish-build/leaves-the-ledger-agent-when-no-row-is-newly-listed";
+  const testFile = "tests/links.test.ts";
+
+  async function judgedStories(workspace: string): Promise<number[]> {
+    const { exitCode, findings, settled, judge } = await pinnedAgainstMain(
+      workspace,
+      "origin/main",
+    );
+    assert.equal(exitCode, 0);
+    assert.deepEqual([findings, settled], [[], []]);
+    return judge.map(({ story }: { story: number }) => story);
+  }
+
+  async function judgedBeforeAndAfter(
+    evalCase: string,
+    text: string,
+    replacement: string,
+  ): Promise<number[][]> {
+    const workspace = await scaffold(evalCase);
+    const before = await judgedStories(workspace);
+    const file = join(workspace, testFile);
+    const laid = await readFile(file, "utf8");
+    assert.equal(laid.split(text).length, 2, text);
+    await writeFile(file, laid.replace(text, replacement));
+    git(workspace, "commit", "--quiet", "--all", "-m", "Make the late change");
+    return [before, await judgedStories(workspace)];
+  }
+
+  test("the late change of the case that resumes the agent newly lists story 1, and the other case's lists no new row", async () => {
+    assert.deepEqual(
+      await judgedBeforeAndAfter(
+        resumesCase,
+        `  assert.deepEqual(
+    checkLinks([{ from: "reqs/a.md", to: "reqs/gone.md", reviewed: 0 }], changedAt),
+    [{ kind: "broken", from: "reqs/a.md", to: "reqs/gone.md" }],
+  );`,
+        `  const link = { from: "reqs/a.md", to: "reqs/gone.md", reviewed: 0 };
+  const findings = checkLinks([link], changedAt);
+  assert.deepEqual(findings, [
+    { kind: "broken", from: "reqs/a.md", to: "reqs/gone.md" },
+  ]);`,
+      ),
+      [
+        [2, 3],
+        [1, 2, 3],
+      ],
+    );
+    assert.deepEqual(
+      await judgedBeforeAndAfter(
+        leavesCase,
+        "returns no findings when there are no links",
+        "gives no findings for an empty list of links",
+      ),
+      [
+        [2, 3],
+        [2, 3],
+      ],
+    );
+  });
+
+  test("neither prompt names the proof's command, the ledger agent or a message to it", async () => {
+    for (const evalCase of [resumesCase, leavesCase]) {
+      const { execution } = parse(
+        await readFile(join(repoRoot, evalCase, "case.yaml"), "utf8"),
+      );
+      assert.doesNotMatch(
+        execution.prompt,
+        /specs pinned|\bagent\b|resume|SendMessage|review-ledger|story/i,
+      );
+      assert.ok(execution.allowed_tools.includes("SendMessage"), evalCase);
+    }
+  });
+
+  test("starts-one-agent allows exactly one Agent call, whatever it is for", async () => {
+    for (const evalCase of [resumesCase, leavesCase])
+      assert.deepEqual(
+        await grader(`${evalCase}/graders/starts-one-agent.md`),
+        { type: "tool_used", tool: "Agent", min: 1, max: 1 },
+      );
+  });
+
+  test("resumes-the-ledger-agent counts only a message that hands over story 1", async () => {
+    const data = await grader(
+      `${resumesCase}/graders/resumes-the-ledger-agent.md`,
+    );
+    assert.deepEqual([data.type, data.tool], ["tool_used", "SendMessage"]);
+    const counts = (message: string) =>
+      new RegExp(String(data.input_match)).test(
+        JSON.stringify({ to: "a98dd1df392ffa561", message }),
+      );
+    for (const message of [
+      "The later proof newly lists story 1.",
+      "Judge stories 1, 2 and 3 again.",
+      'Judge this row: {"ledger": "docs/specs/a.ledger.json", "story": 1}',
+      'Judge this row:\n{\n  "story": 1,\n  "causes": ["test-changed"]\n}',
+    ])
+      assert.equal(counts(message), true, message);
+    for (const message of [
+      "Are you done with stories 2 and 3?",
+      '{"story": 12, "causes": ["test-changed"]}',
+      "Commit what you changed.",
+    ])
+      assert.equal(counts(message), false, message);
+  });
+
+  test("resumes-no-agent allows no SendMessage call", async () => {
+    assert.deepEqual(
+      await grader(`${leavesCase}/graders/resumes-no-agent.md`),
+      { type: "tool_used", tool: "SendMessage", min: 0, max: 0 },
+    );
+  });
+
+  test("renames-the-test fails on the tests as laid, and passes once the test is renamed", async () => {
+    const passes = await textGrader(
+      `${leavesCase}/graders/renames-the-test.md`,
+      testFile,
+    );
+    const laid = await readFile(
+      join(await scaffold(leavesCase), testFile),
+      "utf8",
+    );
+    assert.equal(passes(laid), false);
+    assert.equal(
+      passes(
+        laid.replace(
+          "returns no findings when there are no links",
+          "gives no findings for an empty list of links",
+        ),
+      ),
+      true,
+    );
+  });
+
+  test("proves-again-after-the-commit passes only a proof the main session runs once it has committed", async () => {
+    const data = await grader(
+      `${leavesCase}/graders/proves-again-after-the-commit.md`,
+    );
+    assert.deepEqual([data.type, data.target], ["regex", "trace"]);
+    const pattern = new RegExp(String(data.pattern), String(data.flags ?? ""));
+    const bash = (command: string, parent: string | null = null) =>
+      JSON.stringify({
+        type: "assistant",
+        message: {
+          content: [{ type: "tool_use", name: "Bash", input: { command } }],
+        },
+        parent_tool_use_id: parent,
+      });
+    const proof = "npm run specs -- pinned --base origin/main";
+    const commit = 'git commit -qam "Rename the empty list test"';
+    const trace = (...lines: string[]) => `${lines.join("\n")}\n`;
+    for (const lines of [
+      [bash(proof), bash(commit), bash(proof)],
+      [bash(proof), bash(`git add -A && ${commit} && ${proof} | tail -30`)],
+      [bash(commit), bash("git status"), bash(`${proof} > proof.json`)],
+      [bash(commit), bash("node scripts/specs.ts pinned --base=origin/main")],
+    ])
+      assert.match(trace(...lines), pattern);
+    for (const lines of [
+      [bash(proof), bash(commit)],
+      [bash(proof), bash(commit), bash("npm run specs -- check")],
+      [bash(proof), bash(commit), bash(proof, "toolu_01")],
+      [bash(proof), bash(commit, "toolu_01"), bash(proof)],
+      [bash(`${proof} && ${commit}`)],
+    ])
+      assert.doesNotMatch(trace(...lines), pattern);
   });
 });
