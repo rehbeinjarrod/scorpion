@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { fileAt, mergeBaseOf } from "../git/changes.ts";
 import { repoPath } from "../git/repo-path.ts";
-import { sectionsOf } from "../markdown/sections.ts";
+import { blockExtentsOf } from "../markdown/blocks.ts";
 import type { LedgerRow } from "../schemas/ledger.ts";
 import type { Finding } from "./check.ts";
 import {
@@ -141,9 +141,11 @@ function repoVersion(read: (file: string) => Promise<string>): RepoVersion {
   const extentsIn = oncePerFile(async (file) => {
     if (isTypeScript(file)) {
       const code = await codeIn(file);
-      return code === "unparsed" ? code : code.statements;
+      return code === "unparsed"
+        ? code
+        : code.statements.map((block) => ({ ...block, block }));
     }
-    return file.endsWith(".md") ? sectionsOf(await textOf(file)) : [];
+    return file.endsWith(".md") ? blockExtentsOf(await textOf(file)) : [];
   });
   const surroundingsOf = async (file: string, text: string) => {
     const extents = await extentsIn(file);
@@ -153,7 +155,7 @@ function repoVersion(read: (file: string) => Promise<string>): RepoVersion {
     const end = start + text.length;
     return extents
       .filter((extent) => extent.start < end && start < extent.end)
-      .map((extent) => source.slice(extent.start, extent.end).trimEnd());
+      .map(({ block }) => source.slice(block.start, block.end).trimEnd());
   };
   return { textOf, testsIn, surroundingsOf };
 }

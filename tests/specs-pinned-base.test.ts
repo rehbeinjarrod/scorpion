@@ -852,8 +852,26 @@ Intro.
 
 ## Rules
 
+It counts apples.
+It counts pears.
+
+It stops there.
+
 - It adds two numbers.
+  - It takes a zero.
+  - It takes a sign.
 - It rounds nothing.
+
+  It keeps fractions.
+
+  ~~~text
+  half
+  ~~~
+
+| Sign | Name  |
+| ---- | ----- |
+| +    | plus  |
+| -    | minus |
 
 \`\`\`text
 # Not a heading
@@ -917,39 +935,63 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
       "noted = 1",
     ],
     [
-      "its Markdown section",
+      "its Markdown paragraph",
       "README.md",
-      "It adds two numbers.",
-      "rounds nothing",
-      "rounds up",
+      "It counts apples.",
+      "counts pears",
+      "counts plums",
     ],
+    ["its Markdown table row", "README.md", "| plus", "| +  ", "| ++ "],
     [
-      "the heading of its Markdown section",
+      "its fenced Markdown block, past a # line",
       "README.md",
-      "It adds two numbers.",
-      "## Rules",
-      "## Habits",
-    ],
-    [
-      "its Markdown section, past a # line in a code block",
-      "README.md",
-      "It adds two numbers.",
       "sample",
-      "example",
+      "# Not a",
+      "# Still not a",
+    ],
+    ["its Markdown heading", "README.md", "Rules", "## Rules", "### Rules"],
+    [
+      "its Markdown front matter",
+      "README.md",
+      "status: draft",
+      "---\nstatus",
+      "---\nowner: ann\nstatus",
+    ],
+    ["its Markdown list item", "README.md", "adds two", "numbers.", "sums."],
+    [
+      "an item nested under its Markdown list item",
+      "README.md",
+      "It adds two numbers.",
+      "takes a zero",
+      "takes no zero",
     ],
     [
-      "the second of two Markdown sections it overlaps",
+      "its nested Markdown list item",
       "README.md",
-      "Intro.\n\n## Rules",
+      "takes a zero",
+      "- It takes a zero",
+      "- [ ] It takes a zero",
+    ],
+    [
+      "the first of two Markdown blocks it overlaps",
+      "README.md",
+      "counts pears.\n\nIt stops",
+      "counts apples",
+      "counts plums",
+    ],
+    [
+      "the second of two Markdown blocks it overlaps",
+      "README.md",
+      "counts pears.\n\nIt stops",
+      "stops there",
+      "stops here",
+    ],
+    [
+      "another paragraph of its Markdown list item",
+      "README.md",
+      "It keeps fractions.",
       "rounds nothing",
       "rounds up",
-    ],
-    [
-      "the Markdown before the first heading",
-      "README.md",
-      "Preamble.",
-      "draft",
-      "current",
     ],
   ] as const) {
     test(`lists a row when what surrounds its mutation's text changed: ${change}`, async () => {
@@ -983,6 +1025,76 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
       "a + b",
       "// Sums\n",
       "export const first = 0;\n",
+    ],
+    [
+      "another Markdown paragraph of its section",
+      "README.md",
+      "It counts apples.",
+      "It stops there.",
+      "It goes on.",
+    ],
+    [
+      "another row of its Markdown table",
+      "README.md",
+      "| plus",
+      "| minus",
+      "| less ",
+    ],
+    [
+      "a sibling of its Markdown list item",
+      "README.md",
+      "It adds two numbers.",
+      "rounds nothing",
+      "rounds up",
+    ],
+    [
+      "a sibling of its nested Markdown list item",
+      "README.md",
+      "takes a zero",
+      "takes a sign",
+      "takes no sign",
+    ],
+    [
+      "the Markdown list item its own is nested under",
+      "README.md",
+      "takes a zero",
+      "adds two",
+      "sums two",
+    ],
+    [
+      "a sibling of the nested Markdown list item its text ends just after",
+      "README.md",
+      "takes a zero.\n",
+      "takes a sign",
+      "takes no sign",
+    ],
+    [
+      "the Markdown list item around the two nested ones it overlaps",
+      "README.md",
+      "a zero.\n  - It takes",
+      "adds two",
+      "sums two",
+    ],
+    [
+      "the heading above its Markdown paragraph",
+      "README.md",
+      "It stops there.",
+      "## Rules",
+      "## Habits",
+    ],
+    [
+      "the Markdown front matter above its paragraph",
+      "README.md",
+      "Preamble.",
+      "draft",
+      "current",
+    ],
+    [
+      "the Markdown list item around its fenced block",
+      "README.md",
+      "half",
+      "rounds nothing",
+      "rounds up",
     ],
     [
       "the Markdown section above",
@@ -1063,6 +1175,31 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
     const result = await pinnedBaseWithoutClone(cwd);
     assert.equal(result.exitCode, 0, result.stderr);
     assert.deepEqual(JSON.parse(result.stdout), nothing);
+  });
+
+  test("leaves a row to judge when the Markdown block around its mutation's text changed, though its proof passes", async () => {
+    const readsRules = `import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+test("adds", () => assert.match(readFileSync("README.md", "utf8"), /counts apples/));
+`;
+    const cwd = await makeBranch({
+      ...aroundBase,
+      "tests/add.test.js": readsRules,
+      [alpha]: ledger(
+        pinnedRow(1, mutationOf("README.md", "It counts apples.")),
+      ),
+      [beta]: ledger(doneRow(1)),
+    });
+    await writeFiles(cwd, {
+      "README.md": aroundBase["README.md"].replace("pears", "plums"),
+    });
+    const result = await pinnedBase(cwd);
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.deepEqual(result.json, {
+      ...nothing,
+      judge: [judged(alpha, 1, "mutation-surroundings")],
+    });
   });
 
   test("lists the surroundings cause beside a row's other causes", async () => {
