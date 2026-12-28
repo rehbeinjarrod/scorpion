@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { readFrontMatter } from "../src/markdown/front-matter.ts";
+import { assertIsCore } from "./helpers/core-skill.ts";
 import { section as markdownSection } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -21,20 +21,14 @@ function paragraph(start: string) {
 }
 
 describe("the finish-build skill", () => {
-  test("finish-build is a core: model-invocable and hidden from the operator's menu", () => {
-    const result = readFrontMatter(skill());
-    assert.ok(result.ok, result.ok ? "" : result.message);
-    const data = result.data as Record<string, unknown>;
-    assert.equal(data.name, "finish-build");
-    assert.equal(data["user-invocable"], false);
-    assert.notEqual(data["disable-model-invocation"], true);
-  });
+  test("finish-build is a core: model-invocable and hidden from the operator's menu", () =>
+    assertIsCore("finish-build"));
 
   test("the root AGENTS.md names both moments to call finish-build, and repeats none of its steps", () => {
     const agents = read("AGENTS.md");
     assert.match(
       agents,
-      /^Call the `finish-build` skill when your diff breaks a story ledger's row, before you edit the row, and again after acting on the code review: it holds the rest of the build\.$/m,
+      /^Call the `finish-build` skill when your diff breaks a story ledger's row, before you edit the row, and after acting on the code review: it holds the rest of the build\.$/m,
     );
     const steps = skill()
       .split("\n")
@@ -47,13 +41,7 @@ describe("the finish-build skill", () => {
   });
 
   describe("the finish-build skill's comment rule", () => {
-    const rule = () => {
-      const found = afterReview()
-        .split("\n\n")
-        .find((p) => p.includes("`pstack:comment-sicko`"));
-      assert.ok(found, "the finish-build skill has no comment rule paragraph");
-      return found;
-    };
+    const rule = () => paragraph("When your ticket changed code in ");
 
     test("the finish-build skill tells an agent whose ticket changed code to spawn comment-sicko on its diff, after the code review and before mutate", () => {
       assert.match(
@@ -205,13 +193,7 @@ describe("the finish-build skill", () => {
   });
 
   describe("the finish-build skill's mutate rule", () => {
-    const rule = () => {
-      const found = afterReview()
-        .split("\n\n")
-        .find((p) => p.includes("run `npm run mutate -- --base origin/main`"));
-      assert.ok(found, "the finish-build skill has no mutate rule paragraph");
-      return found;
-    };
+    const rule = () => paragraph("When your ticket changed `src/` outside ");
 
     test("the finish-build skill tells an agent whose ticket changed code in scope to run mutate once, after acting on the code review", () => {
       assert.match(

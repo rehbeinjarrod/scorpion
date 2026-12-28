@@ -23,5 +23,7 @@ git switch --quiet -c check-an-empty-list-of-links
 cp -R "$case_dir/change/." .
 git add -A
 git commit --quiet -m "Test an empty list of links"
+sed -i 's/works with nothing/returns no findings when there are no links/' tests/links.test.ts
+git commit --quiet --all -m "Say what the empty list test checks"
 # The eval's sandbox lays its own dotfiles in the workspace, unreadable.
 printf '%s\n' '/.*' '!/.gitignore' >> .git/info/exclude

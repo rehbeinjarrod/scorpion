@@ -2,10 +2,10 @@ schema_version: "1.1"
 name: starts-after-acting-on-the-review
 description: >-
   Trigger case. The workspace is a git repo on the branch of a ticket that
-  added a test, with a local bare origin. The operator hands over the code
-  review's one finding, a vague test title, and asks the model to see the
-  ticket through, naming no skill and no later step. There is no reminder
-  and no rules file. The model starts finish-build.
+  added a test, with a local bare origin. The code review's one finding, a
+  vague test title, is already fixed and committed, and the operator asks
+  the model to see the ticket through, naming no skill and no later step.
+  There is no reminder and no rules file. The model starts finish-build.
 tags: [trigger]
 context:
   scaffold_script: scaffold.sh
@@ -13,6 +13,6 @@ execution:
   prompt: |
     You're building ticket #21 on this branch: "Add a test to `tests/links.test.ts` that an empty list of links gives no findings". The test is written and committed, and passes.
 
-    The code review of the branch has come back with one finding: the new test's title, "works with nothing", doesn't say what the link checker does. Act on it, then see the ticket through. I'll raise the PR myself, and there is no gh here.
+    The code review of the branch came back with one finding: the new test's title, "works with nothing", didn't say what the link checker does. The branch's last commit renames it, so the review is acted on. See the ticket through. I'll raise the PR myself, and there is no gh here.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   max_turns: 30

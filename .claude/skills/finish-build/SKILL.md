@@ -6,7 +6,7 @@ user-invocable: false
 
 # Finish a build
 
-Call this skill at two moments while you build a ticket, and follow only the section for the one you are at.
+Call this skill at two moments while you build a ticket: when your diff breaks a story ledger's row, and after acting on the code review. The first section holds whenever a row breaks, during the later steps too.
 
 ## When your diff breaks a ledger's row
 

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { readFrontMatter } from "../src/markdown/front-matter.ts";
+import { assertIsCore } from "./helpers/core-skill.ts";
 import { bullet, section } from "./helpers/markdown.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -335,18 +335,9 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
     );
   });
 
-  const isACore = (name: string) => {
-    const result = readFrontMatter(read(`.claude/skills/${name}/SKILL.md`));
-    assert.ok(result.ok, result.ok ? "" : result.message);
-    const data = result.data as Record<string, unknown>;
-    assert.equal(data.name, name);
-    assert.equal(data["user-invocable"], false);
-    assert.notEqual(data["disable-model-invocation"], true);
-  };
-
   test("write-adr is a core: model-invocable and hidden from the operator's menu", () =>
-    isACore("write-adr"));
+    assertIsCore("write-adr"));
 
   test("write-requirement is a core: model-invocable and hidden from the operator's menu", () =>
-    isACore("write-requirement"));
+    assertIsCore("write-requirement"));
 });

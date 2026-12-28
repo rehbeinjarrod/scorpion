@@ -70,7 +70,7 @@ Bump `version` in `plugin/.claude-plugin/plugin.json` in any PR that changes shi
 
 Tests drive a command's entry function (e.g. `runWiki` in `src/wiki/cli.ts`) against a temporary folder, and assert only on its output, exit code and the resulting files.
 
-Call the `finish-build` skill when your diff breaks a story ledger's row, before you edit the row, and again after acting on the code review: it holds the rest of the build.
+Call the `finish-build` skill when your diff breaks a story ledger's row, before you edit the row, and after acting on the code review: it holds the rest of the build.
 
 The mutation floor is `thresholds.break` in `stryker.config.json`. Set it from two runs with `--all` on one commit, taking the lower score rounded down. Raise it only by hand. `.github/workflows/weekly.yml` runs `npm run mutate -- --all` and `npm run specs -- pinned --all` each week, or when started by hand, and uploads each report. A red weekly run blocks no PR.
 
