@@ -1,7 +1,7 @@
 import type { Nodes } from "mdast";
-import { type Offsets, parseMarkdown } from "./parse.ts";
+import { type Offsets, offsetsOf, parseMarkdown } from "./parse.ts";
 
-export type Extent = Offsets & { block: Offsets };
+export type TextInBlock = { text: Offsets; block: Offsets };
 
 const containers = new Set<Nodes["type"]>([
   "root",
@@ -12,20 +12,15 @@ const containers = new Set<Nodes["type"]>([
   "table",
 ]);
 
-export function blockExtentsOf(text: string): Extent[] {
-  return extentsIn(parseMarkdown(text));
+export function textsInBlocks(source: string): TextInBlock[] {
+  return textsIn(parseMarkdown(source));
 }
 
-function extentsIn(node: Nodes, parent?: Nodes): Extent[] {
+function textsIn(node: Nodes, parent?: Nodes): TextInBlock[] {
   if (containers.has(node.type) && "children" in node)
-    return node.children.flatMap((child) => extentsIn(child, node));
+    return node.children.flatMap((child) => textsIn(child, node));
   const isItemText = node.type === "paragraph" && parent?.type === "listItem";
-  return [{ ...offsetsOf(node), block: offsetsOf(isItemText ? parent : node) }];
-}
-
-function offsetsOf(node: Nodes): Offsets {
-  return {
-    start: node.position?.start.offset ?? 0,
-    end: node.position?.end.offset ?? 0,
-  };
+  return [
+    { text: offsetsOf(node), block: offsetsOf(isItemText ? parent : node) },
+  ];
 }

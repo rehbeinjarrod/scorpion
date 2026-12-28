@@ -95,6 +95,13 @@ function linkFrom(
     : { kind, url, line };
 }
 
+export function offsetsOf(node: Nodes): Offsets {
+  return {
+    start: node.position?.start.offset ?? 0,
+    end: node.position?.end.offset ?? 0,
+  };
+}
+
 export function parseMarkdown(text: string): Root {
   return parseWith(text);
 }
