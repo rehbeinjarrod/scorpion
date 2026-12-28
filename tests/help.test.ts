@@ -283,6 +283,22 @@ describe("--help", () => {
     }
   });
 
+  test("check's usage says when the Stop hook is silent, what it records and what it does at its limit", async () => {
+    const { stdout } = await runCheck({
+      args: ["--help"],
+      repoRoot,
+      steps: [],
+    });
+    const usage = stdout.replace(/\s+/g, " ");
+    for (const pattern of [
+      /When every step passes on a clean tree, records the commit in the checkout's own git folder, for check hook stop alone to read\. There is one record: the next pass replaces it, and a red run on the same clean commit removes it\./,
+      /check hook stop: the repo's Claude Code Stop hook\. Silent when the tree is clean and not ahead of its upstream, or of origin\/main with no upstream, and when it is clean and at the commit check last recorded as passing\./,
+      /runs the same steps, records the result as check does, and blocks when any failed\./,
+      /It stops its own run after \d+ seconds, ends the steps it started, records no pass, and blocks naming the steps that hadn't finished\./,
+    ])
+      assert.match(usage, pattern);
+  });
+
   test("check's script reads no stdin for a hook given --help", () => {
     for (const mode of ["push", "generated"])
       assert.equal(hookReadsStdin(["hook", mode, "--help"]), false, mode);

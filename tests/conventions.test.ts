@@ -187,6 +187,40 @@ describe("the conventions table", () => {
     );
   });
 
+  test("the Stop hook's row carries its record and its time limit, with the tests that prove them", () => {
+    const row = parseMarkdown(
+      readFileSync(join(repoRoot, "docs/agents/conventions.md"), "utf8"),
+    )
+      .children.flatMap((node) => (node.type === "table" ? node.children : []))
+      .find(({ children }) =>
+        codeSpans(children[1]).includes("check hook stop"),
+      );
+    assert.ok(row, "no row for check hook stop");
+    const rule = textOf(row.children[0]);
+    assert.match(
+      rule,
+      /The hook is silent on a clean tree at the commit a full check last passed on, which check and the hook record in the checkout's git folder\./,
+    );
+    assert.match(
+      rule,
+      /It has 300 seconds; after 285 it ends its own run and blocks, naming the steps that hadn't finished, and records no pass/,
+    );
+    const titles = namedTests(row.children[2]).map(({ title }) => title);
+    for (const title of [
+      "after check passes on a clean tree, is silent without running a step",
+      "after its own run passes on a clean tree, is silent without running a step",
+      "a check that passes on a dirty tree records nothing",
+      "a worktree and a clone at the same commit don't share the record, which is no file in the tree",
+      "runs the steps on an uncommitted change or an untracked file, and is silent again once it is gone",
+      "runs the steps after a new commit, whose red run leaves the passed commit's record",
+      "the repo's settings run hook stop on Stop, with a timeout above check's runtime",
+      "hook stop's own limit, which check --help gives, is a little short of the settings' timeout",
+      "blocks saying the check timed out and naming each unfinished step, whose process has ended",
+      "records nothing when it times out, so the next turn runs the steps again",
+    ])
+      assert.ok(titles.includes(title), `the row doesn't name: ${title}`);
+  });
+
   test("a row with an enforcer and its tests passes", () => {
     assert.deepEqual(
       problemsIn(
