@@ -166,13 +166,14 @@ describe("check hook review", () => {
       assertSilent(await hookReview(stdin), String(stdin));
   });
 
-  test("takes no arguments after its mode", async () => {
-    const result = await runCheck({
-      args: ["hook", "review", "--skip"],
-      repoRoot,
-      steps: [],
-    });
-    assert.equal(result.exitCode, 2);
+  test("is a mode of hook alone, and takes no arguments after it", async () => {
+    for (const args of [
+      ["hook", "review", "--skip"],
+      ["nonsense", "review"],
+    ]) {
+      const result = await runCheck({ args, repoRoot, steps: [] });
+      assert.equal(result.exitCode, 2, args.join(" "));
+    }
   });
 
   test("check's usage describes the reminder", async () => {
