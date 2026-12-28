@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { refusalOfGeneratedEdit } from "./generated-guard.ts";
 import { judgePush } from "./push-guard.ts";
+import { reminderOnCodeReview } from "./review-reminder.ts";
 
 export type Step = {
   name: string;
@@ -56,6 +57,7 @@ const usage = `Usage: check
        check hook stop
        check hook push
        check hook generated
+       check hook review
 
 check: runs every step in order, each with its output captured, and never
 stops at a failure: typecheck, lint, test, check:generated, check:plugin,
@@ -89,6 +91,14 @@ in schemas/ and plugin/dist/. Reads the hook's JSON on stdin and refuses an
 edit to a file in either folder, by absolute or relative path, saying where its
 source is and to run npm run build. Otherwise silent, also on input it can't
 read. check:generated stays the enforcer. Runs no step. Always exits 0.
+
+check hook review: the repo's Claude Code hook for the code-review skill, on
+PostToolUse for a Skill tool call and on UserPromptExpansion for the typed
+command. Reads the hook's JSON on stdin and, when the skill is code-review,
+alone or from any plugin, reminds an agent building a ticket to call
+finish-build once it has acted on the review. Otherwise silent, also on input
+it can't read. It only adds text: it blocks nothing and calls no skill. Runs no
+step. Always exits 0.
 `;
 
 const reasonMaxBytes = 4000;
@@ -96,7 +106,7 @@ const reasonMaxBytes = 4000;
 export function hookReadsStdin(args: readonly string[]): boolean {
   return (
     args[0] === "hook" &&
-    (args[1] === "push" || args[1] === "generated") &&
+    (args[1] === "push" || args[1] === "generated" || args[1] === "review") &&
     !args.includes("--help")
   );
 }
@@ -112,6 +122,8 @@ export async function runCheck(input: CheckInput): Promise<CheckOutput> {
     return hookPush(input);
   if (first === "hook" && second === "generated" && rest.length === 0)
     return hookGenerated(input);
+  if (first === "hook" && second === "review" && rest.length === 0)
+    return hookReview(input);
   return { exitCode: 2, stdout: "", stderr: usage };
 }
 
@@ -203,6 +215,18 @@ function hookGenerated(input: CheckInput): CheckOutput {
   return denyWhenRefused(
     refusalOfGeneratedEdit(input.stdin ?? "", input.repoRoot),
   );
+}
+
+function hookReview(input: CheckInput): CheckOutput {
+  const reminder = reminderOnCodeReview(input.stdin ?? "");
+  if (reminder === undefined) return { exitCode: 0, stdout: "", stderr: "" };
+  const output = {
+    hookSpecificOutput: {
+      hookEventName: reminder.event,
+      additionalContext: reminder.text,
+    },
+  };
+  return { exitCode: 0, stdout: `${JSON.stringify(output)}\n`, stderr: "" };
 }
 
 /**

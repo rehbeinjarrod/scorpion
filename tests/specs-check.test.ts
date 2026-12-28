@@ -72,6 +72,9 @@ const testFile = [
 
 const ledgerPath = "docs/specs/in-flight.ledger.json";
 
+const finishBuildHint =
+  ". If your diff broke this row, call the `finish-build` skill before you edit it";
+
 describe("specs check: every ledger", () => {
   test("a ledger matching the schema, naming tests that exist, has no findings and exits 0", async () => {
     const cwd = await makeRepo({
@@ -374,7 +377,7 @@ describe("specs check: every ledger", () => {
         rule: "test-file",
         file: ledgerPath,
         property: `rows.0.tests.${index}.file`,
-        message: `Story 1 names a test in ${file}, which doesn't exist`,
+        message: `Story 1 names a test in ${file}, which doesn't exist${finishBuildHint}`,
       })),
     );
   });
@@ -405,6 +408,8 @@ describe("specs check: every ledger", () => {
       [0, 1, 2, 3].map((t) => ["test-title", `rows.0.tests.${t}.name`]),
     );
     assert.match(result.findings[0]?.message ?? "", /"the thing"/);
+    for (const { message } of result.findings)
+      assert.ok(message.endsWith(finishBuildHint), message);
   });
 
   test("a named test whose file can't be parsed is a finding with the reason, not a missing title", async () => {
@@ -584,11 +589,16 @@ describe("specs check: every ledger", () => {
     const text = (how: string) =>
       `Story 1 has a mutation whose text must appear exactly once in src/thing.ts, but it ${how}`;
     const missing = (file: string) =>
-      `Story 1 has a mutation of ${file}, which isn't a file in the repo`;
+      `Story 1 has a mutation of ${file}, which isn't a file in the repo${finishBuildHint}`;
     assert.deepEqual(
       result.findings.map((f) => [f.rule, f.file, f.property, f.message]),
       [
-        ["mutation-text", 1, "text", text("doesn't appear")],
+        [
+          "mutation-text",
+          1,
+          "text",
+          `${text("doesn't appear")}${finishBuildHint}`,
+        ],
         ["mutation-text", 2, "text", text("appears more than once")],
         ["mutation-text", 3, "text", text("appears more than once")],
         ["mutation-file", 4, "file", missing("src/gone.ts")],

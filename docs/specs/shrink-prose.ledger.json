@@ -446,8 +446,8 @@
         },
         {
           "file": "src/check/cli.ts",
-          "text": "    (args[1] === \"push\" || args[1] === \"generated\") &&\n    !args.includes(\"--help\")",
-          "replacement": "    (args[1] === \"push\" || args[1] === \"generated\")"
+          "text": "    (args[1] === \"push\" || args[1] === \"generated\" || args[1] === \"review\") &&\n    !args.includes(\"--help\")",
+          "replacement": "    (args[1] === \"push\" || args[1] === \"generated\" || args[1] === \"review\")"
         }
       ],
       "evalCase": null

@@ -52,7 +52,10 @@ Commands:
                         of a landed spec's Supersedes section must name a
                         story or part of a landed ledger, by a story or part
                         of the spec's own, and that row's supersededBy must
-                        name it back. A static read; nothing is run.
+                        name it back. A finding for a test, file or mutation
+                        text that is no longer there says to call the
+                        finish-build skill before editing the row. A static
+                        read; nothing is run.
                         Prints JSON findings and exits 1 when there are
                         any. --specs defaults to ${defaultSpecsPath}.
   pinned (<ledger> | --base <ref> | --all)

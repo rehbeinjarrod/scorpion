@@ -271,7 +271,7 @@
       "mutation": [
         {
           "file": "src/specs/check.ts",
-          "text": "if (stale) findings.push(stale);",
+          "text": "if (stale) findings.push(isGone ? pointToFinishBuild(stale) : stale);",
           "replacement": ""
         },
         {
