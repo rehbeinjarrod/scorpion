@@ -10,7 +10,7 @@ type HookInput = {
 const text =
   "If you are building a ticket, once you have acted on this review, call the `finish-build` skill: it holds the rest of the build. For any other review, ignore this reminder.";
 
-export function reminderAfterReview(stdin: string): Reminder | undefined {
+export function reminderOnCodeReview(stdin: string): Reminder | undefined {
   const input = parseInput(stdin);
   const event = input?.hook_event_name;
   if (input === undefined || typeof event !== "string") return undefined;

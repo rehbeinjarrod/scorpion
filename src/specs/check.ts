@@ -329,11 +329,11 @@ function checkSupersedes(
   return findings;
 }
 
-const callFinishBuild =
+const finishBuildHint =
   ". If your diff broke this row, call the `finish-build` skill before you edit it";
 
 function pointToFinishBuild(finding: Finding): Finding {
-  return { ...finding, message: `${finding.message}${callFinishBuild}` };
+  return { ...finding, message: `${finding.message}${finishBuildHint}` };
 }
 
 async function checkLedger(
@@ -358,7 +358,7 @@ async function checkLedger(
           rule: "test-file",
           file,
           property: `${property}.file`,
-          message: `Story ${storyLabel(row)} names a test in ${named.file}, which doesn't exist${callFinishBuild}`,
+          message: `Story ${storyLabel(row)} names a test in ${named.file}, which doesn't exist${finishBuildHint}`,
         });
       } else if (!testFile.ok) {
         findings.push({
@@ -372,7 +372,7 @@ async function checkLedger(
           rule: "test-title",
           file,
           property: `${property}.name`,
-          message: `Story ${storyLabel(row)} names the test "${named.name}", but ${named.file} has no test( or it( with that title${callFinishBuild}`,
+          message: `Story ${storyLabel(row)} names the test "${named.name}", but ${named.file} has no test( or it( with that title${finishBuildHint}`,
         });
       }
     }

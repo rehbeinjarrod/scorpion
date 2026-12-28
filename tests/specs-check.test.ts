@@ -72,7 +72,7 @@ const testFile = [
 
 const ledgerPath = "docs/specs/in-flight.ledger.json";
 
-const callFinishBuild =
+const finishBuildHint =
   ". If your diff broke this row, call the `finish-build` skill before you edit it";
 
 describe("specs check: every ledger", () => {
@@ -377,7 +377,7 @@ describe("specs check: every ledger", () => {
         rule: "test-file",
         file: ledgerPath,
         property: `rows.0.tests.${index}.file`,
-        message: `Story 1 names a test in ${file}, which doesn't exist${callFinishBuild}`,
+        message: `Story 1 names a test in ${file}, which doesn't exist${finishBuildHint}`,
       })),
     );
   });
@@ -409,7 +409,7 @@ describe("specs check: every ledger", () => {
     );
     assert.match(result.findings[0]?.message ?? "", /"the thing"/);
     for (const { message } of result.findings)
-      assert.ok(message.endsWith(callFinishBuild), message);
+      assert.ok(message.endsWith(finishBuildHint), message);
   });
 
   test("a named test whose file can't be parsed is a finding with the reason, not a missing title", async () => {
@@ -589,7 +589,7 @@ describe("specs check: every ledger", () => {
     const text = (how: string) =>
       `Story 1 has a mutation whose text must appear exactly once in src/thing.ts, but it ${how}`;
     const missing = (file: string) =>
-      `Story 1 has a mutation of ${file}, which isn't a file in the repo${callFinishBuild}`;
+      `Story 1 has a mutation of ${file}, which isn't a file in the repo${finishBuildHint}`;
     assert.deepEqual(
       result.findings.map((f) => [f.rule, f.file, f.property, f.message]),
       [
@@ -597,7 +597,7 @@ describe("specs check: every ledger", () => {
           "mutation-text",
           1,
           "text",
-          `${text("doesn't appear")}${callFinishBuild}`,
+          `${text("doesn't appear")}${finishBuildHint}`,
         ],
         ["mutation-text", 2, "text", text("appears more than once")],
         ["mutation-text", 3, "text", text("appears more than once")],

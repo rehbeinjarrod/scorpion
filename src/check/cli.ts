@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { refusalOfGeneratedEdit } from "./generated-guard.ts";
 import { judgePush } from "./push-guard.ts";
-import { reminderAfterReview } from "./review-reminder.ts";
+import { reminderOnCodeReview } from "./review-reminder.ts";
 
 export type Step = {
   name: string;
@@ -218,7 +218,7 @@ function hookGenerated(input: CheckInput): CheckOutput {
 }
 
 function hookReview(input: CheckInput): CheckOutput {
-  const reminder = reminderAfterReview(input.stdin ?? "");
+  const reminder = reminderOnCodeReview(input.stdin ?? "");
   if (reminder === undefined) return { exitCode: 0, stdout: "", stderr: "" };
   const output = {
     hookSpecificOutput: {
