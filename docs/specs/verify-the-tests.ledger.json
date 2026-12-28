@@ -787,24 +787,24 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md tells an agent whose ticket changed code in scope to run mutate once, after acting on the code review"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill tells an agent whose ticket changed code in scope to run mutate once, after acting on the code review"
         }
       ],
       "deletion": "The root AGENTS.md no longer telling an agent whose ticket changed `src/` outside `src/schemas/` to run `mutate`, after acting on the code review and before finishing",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before the proof. ",
           "replacement": ""
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": "When your ticket changed `src/` outside `src/schemas/`, run",
           "replacement": "Run"
         },
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " once, after acting on the code review and before the proof.",
           "replacement": " once."
         }
@@ -818,14 +818,14 @@
       "clause": 1,
       "tests": [
         {
-          "file": "tests/committed-docs.test.ts",
-          "name": "the root AGENTS.md says to kill, simplify or give a reason for each survivor"
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says to kill, simplify or give a reason for each survivor"
         }
       ],
       "deletion": "The rule no longer saying to kill each survivor, simplify the code or give a reason in the final message",
       "mutation": [
         {
-          "file": "AGENTS.md",
+          "file": ".claude/skills/finish-build/SKILL.md",
           "text": " For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message.",
           "replacement": ""
         }

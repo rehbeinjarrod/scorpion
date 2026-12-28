@@ -7,6 +7,7 @@ entry-points:
   - .claude/skills/spec-review/SKILL.md
   - .claude/skills/review-ledger/SKILL.md
   - .claude/skills/classify-stories/SKILL.md
+  - .claude/skills/finish-build/SKILL.md
   - npm run specs -- check
   - npm run specs -- pinned
   - npm run specs -- closure
@@ -51,16 +52,20 @@ tests:
     name: "the core takes, optionally, the stories to class, and hands back entries for those alone"
   - file: tests/committed-docs.test.ts
     name: "without the list, the core classes every story of the spec"
-  - file: tests/committed-docs.test.ts
-    name: "the root AGENTS.md gives the steps after the code review in order: comment-sicko, mutate, the proof, then the evals"
-  - file: tests/committed-docs.test.ts
-    name: "the root AGENTS.md lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
-  - file: tests/committed-docs.test.ts
-    name: "the root AGENTS.md runs the proof again after any later commit, except the ledger agent's own and one that only records eval results"
-  - file: tests/committed-docs.test.ts
-    name: "the root AGENTS.md hands the rows a later proof newly lists, or newly faults, to the same ledger agent, resumed, and to no agent when there are none"
-  - file: tests/committed-docs.test.ts
-    name: "the root AGENTS.md leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message"
+  - file: tests/finish-build-skill.test.ts
+    name: "finish-build is a core: model-invocable and hidden from the operator's menu"
+  - file: tests/finish-build-skill.test.ts
+    name: "the root AGENTS.md names both moments to call finish-build, and repeats none of its steps"
+  - file: tests/finish-build-skill.test.ts
+    name: "the finish-build skill gives the steps after the code review in order: comment-sicko, mutate, the proof, then the evals"
+  - file: tests/finish-build-skill.test.ts
+    name: "the finish-build skill lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
+  - file: tests/finish-build-skill.test.ts
+    name: "the finish-build skill runs the proof again after any later commit, except the ledger agent's own and one that only records eval results"
+  - file: tests/finish-build-skill.test.ts
+    name: "the finish-build skill hands the rows a later proof newly lists, or newly faults, to the same ledger agent, resumed, and to no agent when there are none"
+  - file: tests/finish-build-skill.test.ts
+    name: "the finish-build skill leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message"
   - file: tests/specs-check.test.ts
     name: "a ledger matching the schema, naming tests that exist, has no findings and exits 0"
   - file: tests/specs-check.test.ts
@@ -103,7 +108,9 @@ A spec can't close while an eval case is stale. The review runs `npm run evals -
 
 When the review writes or changes the story ledger and finds something new, the first `ready-for-agent` sub-issue carries the ledger, so that its PR commits it. When only stale cases are new, a written or changed ledger gets one more `ready-for-agent` sub-issue, opened only to commit it.
 
-On a closed spec, `/spec-review <issue number>` reviews its landed ledger again instead, against everything since the ledger last changed. It calls `review-ledger`, a core skill hidden from the menu, which rewrites the rows the change moves, class changes included, each with its reason, runs `specs check` and `specs pinned` on the ledger, and opens each row it leaves unpinned as a `ready-for-agent` issue. It leaves the ledger uncommitted for you. After an implement, once the code review, `comment-sicko` and `mutate` are answered and the work is committed, an agent runs `npm run specs -- pinned --base origin/main` and, only when it leaves rows to judge, has one fresh agent call `review-ledger` with them and that command's JSON. It runs the command again after any later commit, except the ledger agent's own and one that only records eval results, and resumes that agent with any row newly left to judge, or with a new finding. The implementing agent itself edits a row only to follow what its diff renamed, moved or reworded, and each such row is still judged. It leaves a row whose test or mutated text its diff deleted to that agent, and declares the red `check` in the commit message. `review-ledger` takes such a list of rows, from one or more ledgers, in place of a landed spec: it then judges and changes only those rows, proves them with `specs pinned --base`, and opens issues only for the unpinned ones among them. Handed the command's JSON for the commit it reviews as well, it runs no second proof unless it changed a row; `specs check` always runs. `review-ledger` classes each row again by calling `classify-stories`, a core skill hidden from the menu that holds the clauses and returns each story's class, and the clause that decides it, as JSON: every story of the spec, or only the ones it is given, as when `review-ledger` is given rows. Spec review's coverage reviewer, a subagent, calls `classify-stories` the same way for its classes, and builds its rows from the entries.
+On a closed spec, `/spec-review <issue number>` reviews its landed ledger again instead, against everything since the ledger last changed. It calls `review-ledger`, a core skill hidden from the menu, which rewrites the rows the change moves, class changes included, each with its reason, runs `specs check` and `specs pinned` on the ledger, and opens each row it leaves unpinned as a `ready-for-agent` issue. It leaves the ledger uncommitted for you.
+
+While an agent builds a ticket, there is nothing to run. It calls `finish-build`, a core skill hidden from the menu, at two moments: when its diff breaks a ledger's row, for the edits it may make to that row, and after acting on the code review, for the steps that finish the build. Those are `comment-sicko` on its comments, `npm run mutate` ([Keep the repo green](keep-the-repo-green.md)), the proof of the ledger rows it touched, and any eval case the ticket adds or edits ([Evaluate the skills](evaluate-the-skills.md)). After an implement, once the code review, `comment-sicko` and `mutate` are answered and the work is committed, an agent runs `npm run specs -- pinned --base origin/main` and, only when it leaves rows to judge, has one fresh agent call `review-ledger` with them and that command's JSON. It runs the command again after any later commit, except the ledger agent's own and one that only records eval results, and resumes that agent with any row newly left to judge, or with a new finding. The implementing agent itself edits a row only to follow what its diff renamed, moved or reworded, and each such row is still judged. It leaves a row whose test or mutated text its diff deleted to that agent, and declares the red `check` in the commit message. `review-ledger` takes such a list of rows, from one or more ledgers, in place of a landed spec: it then judges and changes only those rows, proves them with `specs pinned --base`, and opens issues only for the unpinned ones among them. Handed the command's JSON for the commit it reviews as well, it runs no second proof unless it changed a row; `specs check` always runs. `review-ledger` classes each row again by calling `classify-stories`, a core skill hidden from the menu that holds the clauses and returns each story's class, and the clause that decides it, as JSON: every story of the spec, or only the ones it is given, as when `review-ledger` is given rows. Spec review's coverage reviewer, a subagent, calls `classify-stories` the same way for its classes, and builds its rows from the entries.
 
 The checks behind it also run alone:
 

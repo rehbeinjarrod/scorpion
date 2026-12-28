@@ -100,7 +100,7 @@ An eval case whose last verdict is fail. An eval run reports it, and does not fa
 _Avoid_: failing case, broken case
 
 **Core skill**:
-A model-invoked skill that owns rules more than one skill applies, which other skills call for those rules.
+A model-invoked skill that owns rules more than one skill applies, or that a rules file sends an agent to, and is called for those rules.
 _Avoid_: leaf skill, sub-skill, shared skill
 
 **Orchestrator skill**:

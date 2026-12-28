@@ -1334,7 +1334,7 @@
       "mutation": [
         {
           "file": "CONTEXT.md",
-          "text": "**Core skill**:\nA model-invoked skill that owns rules more than one skill applies, which other skills call for those rules.\n",
+          "text": "**Core skill**:\nA model-invoked skill that owns rules more than one skill applies, or that a rules file sends an agent to, and is called for those rules.\n",
           "replacement": "**Core skill**:\n"
         },
         {

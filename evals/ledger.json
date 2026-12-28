@@ -134,6 +134,7 @@
       "date": "2026-12-26",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
     },
+    "evals/cases/finish-build/starts-after-acting-on-the-review": null,
     "evals/cases/pr/includes-ledgers-when-the-proof-settled-every-touched-row": {
       "hash": "9a34c4c840ce6896e40fb939602812a372145b4453edb4052f31cadface4451e",
       "model": "claude-sonnet-5-5",
