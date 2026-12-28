@@ -402,35 +402,14 @@
       "story": 11,
       "class": "test",
       "clause": 2,
-      "tests": [
-        {
-          "file": "tests/check-stop-hook.test.ts",
-          "name": "blocks a red check on a clean tree with commits ahead of its upstream"
-        },
-        {
-          "file": "tests/check-stop-hook.test.ts",
-          "name": "blocks a red check on a branch with no upstream ahead of origin/main"
-        }
-      ],
+      "tests": [],
       "deletion": "hook stop letting a red turn end with commits ahead of the upstream, or of origin/main with no upstream",
-      "mutation": [
-        {
-          "file": "src/check/cli.ts",
-          "text": "return ahead === \"0\";",
-          "replacement": "return ahead !== undefined;"
-        },
-        {
-          "file": "src/check/cli.ts",
-          "text": "\"@{upstream}..HEAD\"",
-          "replacement": "\"HEAD..@{upstream}\""
-        },
-        {
-          "file": "src/check/cli.ts",
-          "text": "\"origin/main..HEAD\"",
-          "replacement": "\"HEAD..origin/main\""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/779",
+        "story": 17
+      }
     },
     {
       "story": 12,
