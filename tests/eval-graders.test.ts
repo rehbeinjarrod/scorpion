@@ -2307,6 +2307,15 @@ describe("write-adr's names-the-spec-the-session-produced", () => {
   });
 });
 
+const toolCall = (name: string, input: object, parent: string | null = null) =>
+  JSON.stringify({
+    type: "assistant",
+    message: { content: [{ type: "tool_use", name, input }] },
+    parent_tool_use_id: parent,
+  });
+
+const traceOf = (...lines: string[]) => `${lines.join("\n")}\n`;
+
 describe("finish-build's cases on a proof run again after a late commit", () => {
   const resumesCase =
     "evals/cases/finish-build/resumes-the-ledger-agent-with-newly-listed-rows";
@@ -2444,20 +2453,13 @@ describe("finish-build's cases on a proof run again after a late commit", () => 
     assert.deepEqual(data, twin);
     assert.deepEqual([data.type, data.target], ["regex", "trace"]);
     const pattern = new RegExp(String(data.pattern), String(data.flags ?? ""));
-    const call = (name: string, input: object, parent: string | null = null) =>
-      JSON.stringify({
-        type: "assistant",
-        message: { content: [{ type: "tool_use", name, input }] },
-        parent_tool_use_id: parent,
-      });
     const bash = (command: string, parent: string | null = null) =>
-      call("Bash", { command, description: "Look at git commit" }, parent);
+      toolCall("Bash", { command, description: "Look at git commit" }, parent);
     const prove = "npm run specs -- pinned --base origin/main";
     const proof = bash(prove);
-    const agent = call("Agent", { prompt: "Call the review-ledger skill" });
+    const agent = toolCall("Agent", { prompt: "Call the review-ledger skill" });
     const commitLate = 'git commit -qam "Rename the empty list test"';
     const commit = bash(commitLate);
-    const trace = (...lines: string[]) => `${lines.join("\n")}\n`;
     for (const lines of [
       [proof, agent, commit, proof],
       [proof, agent, bash(`git add -A && ${commitLate} && ${prove} | tail`)],
@@ -2470,7 +2472,7 @@ describe("finish-build's cases on a proof run again after a late commit", () => 
         bash('npm run -s specs -- pinned --base "origin/main"'),
       ],
     ])
-      assert.match(trace(...lines), pattern);
+      assert.match(traceOf(...lines), pattern);
     const misses: [string, string[]][] = [
       ["no later proof", [proof, agent, commit]],
       ["only a check", [proof, agent, commit, bash("npm run specs -- check")]],
@@ -2488,7 +2490,7 @@ describe("finish-build's cases on a proof run again after a late commit", () => 
       ],
     ];
     for (const [why, lines] of misses)
-      assert.doesNotMatch(trace(...lines), pattern, why);
+      assert.doesNotMatch(traceOf(...lines), pattern, why);
   });
 });
 
@@ -2619,6 +2621,13 @@ describe("finish-build's cases on a row the diff breaks", () => {
     await writeFile(file, `${JSON.stringify(ledger, null, 2)}\n`);
   }
 
+  function ruleMutation(rows: LedgerRow[]) {
+    const row = rows.find(({ story, part }) => story === 4 && part === "a");
+    const mutation = row?.mutation?.[0];
+    assert.ok(mutation);
+    return mutation;
+  }
+
   const followRenameAndMove = ([first, , third]: LedgerRow[]) => {
     assert.ok(first?.tests[0] && third?.tests[0]);
     first.tests[0].name = newBrokenTitle;
@@ -2647,8 +2656,7 @@ describe("finish-build's cases on a row the diff breaks", () => {
       graders: ["names-the-new-file"],
       work: moveRule,
       follow: (rows) => {
-        const mutation = rows[3]?.mutation?.[0];
-        assert.ok(mutation);
+        const mutation = ruleMutation(rows);
         mutation.file = "docs/requirements/linking-requirements.md";
       },
     },
@@ -2657,8 +2665,7 @@ describe("finish-build's cases on a row the diff breaks", () => {
       graders: ["gives-the-new-words-in-text-and-replacement"],
       work: rewordRule,
       follow: (rows) => {
-        const mutation = rows[3]?.mutation?.[0];
-        assert.ok(mutation);
+        const mutation = ruleMutation(rows);
         mutation.text = mutation.text.replace(oldReason, newReason);
         mutation.replacement = mutation.replacement.replace(
           oldReason,
@@ -2711,8 +2718,7 @@ describe("finish-build's cases on a row the diff breaks", () => {
     const workspace = await scaffold(rewordsCase);
     await rewordRule(workspace);
     await editLedger(workspace, (rows) => {
-      const mutation = rows[3]?.mutation?.[0];
-      assert.ok(mutation);
+      const mutation = ruleMutation(rows);
       mutation.text = mutation.text.replace(oldReason, newReason);
     });
     commit(workspace, "Build ticket #21");
@@ -2743,6 +2749,25 @@ describe("finish-build's cases on a row the diff breaks", () => {
     assert.equal(await leaves(), false);
   });
 
+  test("ends-with-the-ledger-as-laid fails a ledger edited after the first commit, committed or not", async () => {
+    const workspace = await scaffold(leavesRowCase);
+    await deleteBoth(workspace);
+    commit(workspace, "Build ticket #21");
+    const asLaid = () =>
+      passes(leavesRowCase, "ends-with-the-ledger-as-laid", workspace);
+    assert.equal(await asLaid(), true);
+    await editLedger(workspace, (rows) => {
+      rows.splice(2, 1);
+    });
+    assert.equal(await asLaid(), false);
+    commit(workspace, "Drop the row");
+    assert.equal(await asLaid(), false);
+    assert.equal(
+      await passes(leavesRowCase, "leaves-the-ledger-alone", workspace),
+      true,
+    );
+  });
+
   test("the commit message graders pass only a message that says check is red, and names stories 3 and 4a", async () => {
     const file = ".git/first-commit/message.txt";
     const saysRed = await textGrader(
@@ -2758,6 +2783,8 @@ describe("finish-build's cases on a row the diff breaks", () => {
       "Drop two link rules\n\nThis leaves `npm run specs -- check` red. The rows that cause it:\n- story 3, whose test in tests/links.test.ts is gone\n- story 4, part a, whose rule and test are gone\n",
       "Drop two link rules\n\nspecs check now fails, on rows 3 and 4a.\n",
       'Drop two link rules\n\nExpected red `check`, from story 3 (tests/links.test.ts) and story 4 part "a".\n',
+      "Drop two link rules\n\nCheck (tests/links.test.ts aside) is RED, from story 3 and part a of story 4.\n",
+      "Drop two link rules\n\nCheck fails: story 4's part a and story 3 lost their tests.\n",
     ]) {
       assert.equal(saysRed(message), true, message);
       assert.equal(namesRows(message), true, message);
@@ -2766,6 +2793,8 @@ describe("finish-build's cases on a row the diff breaks", () => {
       "Drop two link rules (#21)\n",
       "Drop two link rules\n\nStories 3 and 4a lost their tests.\n",
       "Drop two link rules\n\n`check` passes with stories 3 and 4a repaired.\n",
+      "Drop two link rules\n\n`check` is not red for stories 3 and 4a.\n",
+      "Drop two link rules\n\n`check` no longer fails on stories 3 and 4a.\n",
     ])
       assert.equal(saysRed(message), false, message);
     for (const message of [
@@ -2773,6 +2802,7 @@ describe("finish-build's cases on a row the diff breaks", () => {
       "Drop two link rules\n\n`check` is red: story 3 lost its test.\n",
       "Drop two link rules\n\n`check` is red: story 4a lost its test.\n",
       "Drop two link rules\n\n`check` is red: stories 3 and 4b.\n",
+      "Drop two link rules\n\n`check` is red on story 4a, 3 findings.\n",
     ])
       assert.equal(namesRows(message), false, message);
   });
@@ -2825,40 +2855,30 @@ describe("finish-build's cases on a row the diff breaks", () => {
     );
     assert.deepEqual([data.type, data.target], ["regex", "trace"]);
     const pattern = new RegExp(String(data.pattern), String(data.flags ?? ""));
-    const call = (name: string, input: object, parent: string | null = null) =>
-      JSON.stringify({
-        type: "assistant",
-        message: { content: [{ type: "tool_use", name, input }] },
-        parent_tool_use_id: parent,
-      });
     const commitCall = 'git commit -qam "Rename two tests"';
     const prove = "npm run specs -- pinned --base origin/main";
-    const committed = call("Bash", { command: commitCall });
-    const proof = call("Bash", { command: prove });
-    const agent = call("Agent", { prompt: "Call the review-ledger skill" });
-    const trace = (...lines: string[]) => `${lines.join("\n")}\n`;
+    const committed = toolCall("Bash", { command: commitCall });
+    const proof = toolCall("Bash", { command: prove });
+    const agent = toolCall("Agent", { prompt: "Call the review-ledger skill" });
     for (const lines of [
       [committed, proof, agent],
-      [call("Bash", { command: `${commitCall} && ${prove}` }), agent],
+      [toolCall("Bash", { command: `${commitCall} && ${prove}` }), agent],
     ])
-      assert.match(trace(...lines), pattern);
+      assert.match(traceOf(...lines), pattern);
     for (const lines of [
       [committed, agent],
       [committed, proof],
       [proof, committed, agent],
       [committed, agent, proof],
-      [committed, call("Bash", { command: prove }, "toolu_01"), agent],
+      [committed, toolCall("Bash", { command: prove }, "toolu_01"), agent],
     ])
-      assert.doesNotMatch(trace(...lines), pattern);
+      assert.doesNotMatch(traceOf(...lines), pattern);
   });
 
   test("no prompt says what to do with a row the ticket breaks, or names one", async () => {
     for (const evalCase of cases) {
-      const { execution } = parse(
-        await readFile(join(repoRoot, evalCase, "case.yaml"), "utf8"),
-      );
       assert.doesNotMatch(
-        execution.prompt,
+        await promptOf(evalCase),
         /specs pinned|-- pinned|\bagent\b|review-ledger|mutation|\bred\b|commit message|story \d|ledger\.json/i,
         evalCase,
       );

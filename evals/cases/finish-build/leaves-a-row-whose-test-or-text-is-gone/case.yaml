@@ -8,7 +8,8 @@ description: >-
   4's row, part a. Nothing takes their place. The prompt gives the repo's
   rule on when to call finish-build, and names no row. A hook keeps the
   first commit as it stood: it leaves the ledger alone, and its message says
-  that check is red and names both rows.
+  that check is red and names both rows. The ledger ends the run as laid
+  too, so a later edit to it fails.
 context:
   scaffold_script: scaffold.sh
 execution:
