@@ -158,7 +158,7 @@ function repoVersion(read: (file: string) => Promise<string>): RepoVersion {
     const end = start + text.length;
     return texts
       .filter((at) => at.text.start < end && start < at.text.end)
-      .map(({ block }) => source.slice(block.start, block.end).trimEnd());
+      .map(({ block }) => source.slice(block.start, block.end));
   };
   return { textOf, testsIn, surroundingsOf };
 }

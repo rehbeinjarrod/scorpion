@@ -873,6 +873,14 @@ It stops there.
 | +    | plus  |
 | -    | minus |
 
+> She said sums.
+>
+> He said totals.
+
+[^1]: Noted first.
+
+    Noted second.
+
 \`\`\`text
 # Not a heading
 sample
@@ -1095,6 +1103,20 @@ describe("specs pinned --base: what surrounds a row's mutation", () => {
       "half",
       "rounds nothing",
       "rounds up",
+    ],
+    [
+      "another paragraph of its Markdown blockquote",
+      "README.md",
+      "She said sums.",
+      "said totals",
+      "said tallies",
+    ],
+    [
+      "another paragraph of its Markdown footnote",
+      "README.md",
+      "Noted first.",
+      "Noted second.",
+      "Noted third.",
     ],
     [
       "the Markdown section above",
