@@ -382,7 +382,7 @@ tests:
   - file: tests/evals.test.ts
     name: "with no workspace, or more than one, prints its usage and exits 2"
   - file: tests/committed-docs.test.ts
-    name: "the root AGENTS.md has an agent whose ticket adds or edits an eval case run it last in the build, after mutate is answered, without asking"
+    name: "the root AGENTS.md has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
   - file: tests/committed-docs.test.ts
     name: "the root AGENTS.md says the build isn't finished until each new eval case has a pass verdict"
   - file: tests/committed-docs.test.ts
