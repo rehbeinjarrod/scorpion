@@ -10,7 +10,7 @@ import { parseMarkdown, readOutline } from "../src/markdown/parse.ts";
 import { feature } from "../src/schemas/feature.ts";
 import { findEntryPoints } from "./helpers/entry-points.ts";
 import { hasTest } from "./helpers/has-test.ts";
-import { section } from "./helpers/markdown.ts";
+import { bullet, section } from "./helpers/markdown.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -286,6 +286,31 @@ describe("the feature map", () => {
         /After an implement, once the code review, `comment-sicko` and `mutate` are answered and the work is committed, an agent runs `npm run specs -- pinned --base origin\/main` and, only when it leaves rows to judge, has one fresh agent call `review-ledger` with them and that command's JSON\. It runs the command again after any later commit, except the ledger agent's own and one that only records eval results, and resumes that agent with any row newly left to judge, or with a new finding\./,
       );
     });
+  });
+
+  test("says when the Stop hook is silent, what it records and what it does at its limit", () => {
+    const seen = (label: string) =>
+      bullet(
+        readFileSync(
+          join(repoRoot, featuresFolder, "keep-the-repo-green.md"),
+          "utf8",
+        ),
+        "## What you should see",
+        label,
+      );
+    assert.match(
+      seen("From `npm run check`"),
+      /A pass on a clean tree also records the commit, in the checkout's own git folder\. The next pass replaces the record, and a red run on that clean commit removes it\./,
+    );
+    const hooks = seen("From the hooks");
+    assert.match(
+      hooks,
+      /The hook says nothing and runs nothing when the tree is clean and either has nothing to push or is at the recorded commit/,
+    );
+    assert.match(
+      hooks,
+      /It has 300 seconds: after 285 it ends the steps it started and blocks, saying the check timed out and naming the steps that hadn't finished\. It records no pass then, so the next turn checks again\./,
+    );
   });
 
   test("a complete map of every kind of entry point passes", async () => {

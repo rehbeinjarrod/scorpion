@@ -1191,18 +1191,89 @@
       "story": 42,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "the Stop hook's row carries its record and its time limit, with the tests that prove them"
+        }
+      ],
       "deletion": "The conventions table's row for the Stop hook losing its record, its 300-second limit, or the tests that prove them",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/agents/conventions.md",
+          "text": " The hook is silent on a clean tree at the commit a full check last passed on, which `check` and the hook record in the checkout's git folder.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": ". It has 300 seconds; after 285 it ends its own run and blocks, naming the steps that hadn't finished, and records no pass",
+          "replacement": ""
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "<br>`tests/check-stop-hook.test.ts` `after check passes on a clean tree, is silent without running a step`<br>`tests/check-stop-hook.test.ts` `after its own run passes on a clean tree, is silent without running a step`<br>`tests/check-stop-hook.test.ts` `a check that passes on a dirty tree records nothing`<br>`tests/check-stop-hook.test.ts` `a worktree and a clone at the same commit don't share the record, which is no file in the tree`<br>`tests/check-stop-hook.test.ts` `runs the steps on an uncommitted change or an untracked file, and is silent again once it is gone`<br>`tests/check-stop-hook.test.ts` `runs the steps after a new commit, whose red run leaves the passed commit's record`",
+          "replacement": ""
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "<br>`tests/check-stop-hook.test.ts` `the repo's settings run hook stop on Stop, with a timeout above check's runtime`<br>`tests/check-stop-hook.test.ts` `hook stop's own limit, which check --help gives, is a little short of the settings' timeout`<br>`tests/check-stop-hook.test.ts` `blocks saying the check timed out and naming each unfinished step, whose process has ended`<br>`tests/check-stop-hook.test.ts` `records nothing when it times out, so the next turn runs the steps again`",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
       "story": 43,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "says when the Stop hook is silent, what it records and what it does at its limit"
+        },
+        {
+          "file": "tests/help.test.ts",
+          "name": "check's usage says when the Stop hook is silent, what it records and what it does at its limit"
+        }
+      ],
       "deletion": "The feature map or `check --help` no longer saying when the hook is silent, what it records, or what it does at its limit",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": " The hook says nothing and runs nothing when the tree is clean and either has nothing to push or is at the recorded commit, so a commit that passed isn't checked again each turn.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": " A pass on a clean tree also records the commit, in the checkout's own git folder. The next pass replaces the record, and a red run on that clean commit removes it.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": " It has 300 seconds: after 285 it ends the steps it started and blocks, saying the check timed out and naming the steps that hadn't finished. It records no pass then, so the next turn checks again.",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": " Silent when the tree is\nclean and not ahead of its upstream, or of origin/main with no upstream, and\nwhen it is clean and at the commit check last recorded as passing.",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "When every step passes on a clean tree, records the commit in the checkout's\nown git folder, for check hook stop alone to read. There is one record: the\nnext pass replaces it, and a red run on the same clean commit removes it.\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": ", records the result\nas check does,",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": " It stops its own run after ${defaultStopLimitMs / 1000} seconds, ends the steps it\nstarted, records no pass, and blocks naming the steps that hadn't finished.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     }
   ]
