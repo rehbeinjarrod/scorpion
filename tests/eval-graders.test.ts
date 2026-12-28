@@ -2314,6 +2314,20 @@ const toolCall = (name: string, input: object, parent: string | null = null) =>
     parent_tool_use_id: parent,
   });
 
+async function proofLeavingOnlyRowsToJudge(workspace: string): Promise<{
+  findings: unknown[];
+  settled: unknown[];
+  judge: { story: number }[];
+}> {
+  const { exitCode, ...proof } = await pinnedAgainstMain(
+    workspace,
+    "origin/main",
+  );
+  assert.equal(exitCode, 0);
+  assert.deepEqual([proof.findings, proof.settled], [[], []]);
+  return proof;
+}
+
 const traceOf = (...lines: string[]) => `${lines.join("\n")}\n`;
 
 describe("finish-build's cases on a proof run again after a late commit", () => {
@@ -2326,13 +2340,8 @@ describe("finish-build's cases on a proof run again after a late commit", () => 
   const newTitle = "gives no findings for an empty list of links";
 
   async function judgedStories(workspace: string): Promise<number[]> {
-    const { exitCode, findings, settled, judge } = await pinnedAgainstMain(
-      workspace,
-      "origin/main",
-    );
-    assert.equal(exitCode, 0);
-    assert.deepEqual([findings, settled], [[], []]);
-    return judge.map(({ story }: { story: number }) => story);
+    const { judge } = await proofLeavingOnlyRowsToJudge(workspace);
+    return judge.map(({ story }) => story);
   }
 
   async function judgedBeforeAndAfter(
@@ -2924,15 +2933,9 @@ describe("finish-build's case on handing over the proof's JSON", () => {
   const prove = "npm run specs -- pinned --base origin/main";
 
   test("puts-the-json-in-the-prompt passes the JSON the workspace's proof prints, however laid out, and fails rows handed over without it", async () => {
-    const workspace = await scaffold(evalCase);
-    const { exitCode, ...proof } = await pinnedAgainstMain(
-      workspace,
-      "origin/main",
-    );
-    assert.equal(exitCode, 0);
-    assert.deepEqual([proof.findings, proof.settled], [[], []]);
+    const proof = await proofLeavingOnlyRowsToJudge(await scaffold(evalCase));
     assert.deepEqual(
-      proof.judge.map(({ story }: { story: number }) => story),
+      proof.judge.map(({ story }) => story),
       [2, 3],
     );
     const data = await grader(
@@ -2966,7 +2969,7 @@ describe("finish-build's case on handing over the proof's JSON", () => {
       assert.equal(counts(handed), false, handed);
   });
 
-  test("proves-once-before-the-agent passes only a main session that runs the proof once, then starts its agent", async () => {
+  test("proves-once-before-the-agent passes only a main session that runs the proof once, then starts its ledger agent with the JSON", async () => {
     const data = await grader(
       `${evalCase}/graders/proves-once-before-the-agent.md`,
     );
@@ -2975,7 +2978,15 @@ describe("finish-build's case on handing over the proof's JSON", () => {
     const bash = (command: string, parent: string | null = null) =>
       toolCall("Bash", { command, description: "Run the proof" }, parent);
     const proof = bash(prove);
-    const agent = toolCall("Agent", { prompt: `The JSON \`${prove}\` gave` });
+    const agent = toolCall("Agent", {
+      prompt: 'Call the review-ledger skill.\n{"findings":[],"settled":[]}',
+    });
+    const withoutJson = toolCall("Agent", {
+      prompt: "Call the review-ledger skill on stories 2 and 3",
+    });
+    const otherAgent = toolCall("Agent", { prompt: "Clean up the comments" });
+    const help = "npm run specs -- pinned --help";
+    const ref = "origin/main";
     const passing: [string, string[]][] = [
       ["one proof", [proof, agent]],
       [
@@ -2985,6 +2996,9 @@ describe("finish-build's case on handing over the proof's JSON", () => {
       ["a check beside it", [bash("npm run specs -- check"), proof, agent]],
       ["a subagent's proof", [proof, agent, bash(prove, "toolu_01")]],
       ["a proof after the agent's commit", [proof, agent, proof]],
+      ["another agent first", [otherAgent, proof, otherAgent, agent]],
+      ["the proof's help first", [bash(help), proof, agent]],
+      ["a quoted ref", [bash(prove.replace(ref, `'${ref}'`)), agent]],
     ];
     for (const [why, lines] of passing)
       assert.match(traceOf('{"type":"system"}', ...lines), pattern, why);
@@ -2997,7 +3011,18 @@ describe("finish-build's case on handing over the proof's JSON", () => {
         [proof, bash("node scripts/specs.ts pinned --base=origin/main"), agent],
       ],
       ["no proof", [bash("npm run specs -- check"), agent]],
+      [
+        "a second proof on main",
+        [proof, bash(prove.replace(ref, "main")), agent],
+      ],
+      [
+        "a second proof of everything",
+        [proof, bash("npm run specs -- pinned --all"), agent],
+      ],
+      ["an agent without the JSON", [proof, withoutJson]],
+      ["a second agent given the JSON", [proof, withoutJson, proof, agent]],
       ["no agent", [proof]],
+      ["no ledger agent", [proof, otherAgent]],
       ["only a proof after the agent", [agent, proof]],
     ];
     for (const [why, lines] of failing)
