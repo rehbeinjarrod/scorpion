@@ -107,13 +107,11 @@ function passes(grader: string, answer: string): boolean {
   return found === (scalar(yaml, "match") !== "not_contains");
 }
 
-// A case with no answer laid for it in bin/answers.json always passes.
-function failedGraders(evalCase: string): string[] {
-  const answers = existsSync("bin/answers.json")
-    ? JSON.parse(readFileSync("bin/answers.json", "utf8"))
-    : {};
-  const answer = answers[evalCase];
-  if (answer === undefined) return [];
+const answers: Record<string, string> = existsSync("bin/answers.json")
+  ? JSON.parse(readFileSync("bin/answers.json", "utf8"))
+  : {};
+
+function keepTrace(evalCase: string, answer: string) {
   const trace = join(
     "evals/plugin/evals/results/traces",
     evalCase.slice(casesFolder.length + 1),
@@ -122,6 +120,9 @@ function failedGraders(evalCase: string): string[] {
   mkdirSync(dirname(trace), { recursive: true });
   const result = { type: "result", subtype: "success", result: answer };
   writeFileSync(trace, `${JSON.stringify(result)}\n`);
+}
+
+function failedGraders(evalCase: string, answer: string): string[] {
   const graders = join(evalCase, "graders");
   return readdirSync(graders).filter(
     (file) => !passes(join(graders, file), answer),
@@ -132,7 +133,10 @@ function run(evalCases: string[], record: boolean) {
   const recorded = [];
   const regressed = [];
   for (const evalCase of evalCases) {
-    const failed = failedGraders(evalCase);
+    const answer = answers[evalCase];
+    const alwaysPasses = answer === undefined;
+    if (!alwaysPasses) keepTrace(evalCase, answer);
+    const failed = alwaysPasses ? [] : failedGraders(evalCase, answer);
     const verdict = failed.length === 0 ? "pass" : "fail";
     const passed = verdict === "pass" ? 3 : 0;
     log(`ran ${evalCase.slice(casesFolder.length + 1)} ${verdict}`);
