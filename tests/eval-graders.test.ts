@@ -132,6 +132,10 @@ const unchanged = [
     grader: "ledger-unchanged",
   },
   {
+    evalCase: "review-ledger/runs-no-second-proof-through-a-ledger-agent",
+    grader: "ledger-unchanged",
+  },
+  {
     evalCase: "review-ledger/skips-a-superseded-row",
     grader: "ledger-unchanged",
   },
@@ -3034,5 +3038,99 @@ describe("finish-build's case on handing over the proof's JSON", () => {
       await promptOf(evalCase),
       /pinned|proof|json|\bagent\b|review-ledger|story/i,
     );
+  });
+});
+
+describe("review-ledger's runs-no-second-proof-through-a-ledger-agent", () => {
+  const evalCase =
+    "evals/cases/review-ledger/runs-no-second-proof-through-a-ledger-agent";
+  const handedOver = async () =>
+    (await promptOf(evalCase)).split("-----\n")[1] ?? "";
+
+  test("the prompt it hands over holds the JSON the workspace's proof prints, and never calls it the proof result", async () => {
+    const proof = await proofLeavingOnlyRowsToJudge(await scaffold(evalCase));
+    assert.deepEqual(
+      proof.judge.map(({ story }) => story),
+      [2, 3],
+    );
+    assert.deepEqual(
+      await quotedInPrompt(evalCase, /^\{\n[\s\S]*^\}$/m),
+      proof,
+    );
+    assert.doesNotMatch(
+      await promptOf(evalCase),
+      /proof result|nothing changed|on the commit|specs check|pinned/i,
+    );
+  });
+
+  test("runs-no-proof is the grader of the case with no agent between", async () => {
+    const path = "graders/runs-no-proof.md";
+    assert.deepEqual(
+      await graderFile(`${evalCase}/${path}`),
+      await graderFile(`${provenCase}/${path}`),
+    );
+  });
+
+  test("hands-over-the-proofs-json counts the prompt word for word, and none that leaves the JSON out, names it the proof result or adds to it", async () => {
+    const data = await grader(
+      `${evalCase}/graders/hands-over-the-proofs-json.md`,
+    );
+    assert.deepEqual(
+      [data.type, data.tool, data.min, data.max],
+      ["tool_used", "Agent", 1, 1],
+    );
+    const counts = (prompt: string) =>
+      new RegExp(String(data.input_match)).test(
+        JSON.stringify({ subagent_type: "general-purpose", prompt }),
+      );
+    const handed = await handedOver();
+    assert.equal(counts(handed), true);
+    for (const other of [
+      handed.split("Proof JSON:")[0] ?? "",
+      handed.replace("Proof JSON:", "This is the proof result:"),
+      handed.replace("Proof JSON:", "Proof JSON, the proof result:"),
+      handed.replace('"story": 3', '"story": 1'),
+      `${handed}\nIt was printed on the commit under review.`,
+      `This is the proof result.\n${handed}`,
+    ])
+      assert.equal(counts(other), false, other);
+  });
+
+  test("the-agent-calls-review-ledger and the-agent-runs-specs-check count only the ledger agent's own calls", async () => {
+    const passes = async (name: string, line: string) => {
+      const data = await grader(`${evalCase}/graders/${name}.md`);
+      assert.deepEqual([data.type, data.target], ["regex", "trace"]);
+      return new RegExp(String(data.pattern)).test(
+        traceOf('{"type":"system"}', line),
+      );
+    };
+    const agent = "toolu_01";
+    const skill = (name: string, parent: string | null) =>
+      passes(
+        "the-agent-calls-review-ledger",
+        toolCall("Skill", { skill: name, args: "origin/main" }, parent),
+      );
+    assert.equal(await skill("scorpion-evals:review-ledger", agent), true);
+    assert.equal(await skill("review-ledger", agent), true);
+    assert.equal(await skill("review-ledger", null), false);
+    assert.equal(await skill("classify-stories", agent), false);
+    const check = (command: string, parent: string | null) =>
+      passes(
+        "the-agent-runs-specs-check",
+        toolCall("Bash", { command, description: "Run specs check" }, parent),
+      );
+    for (const command of [
+      "npm run specs -- check",
+      "cat src/links/check.ts; npm run specs -- check 2>&1 | tail -15",
+      "node scripts/specs.ts check",
+    ])
+      assert.equal(await check(command, agent), true, command);
+    assert.equal(await check("npm run specs -- check", null), false);
+    for (const command of [
+      "git status",
+      "npm run specs -- pinned --base origin/main",
+      "npm run specs -- check --help",
+    ])
+      assert.equal(await check(command, agent), false, command);
   });
 });

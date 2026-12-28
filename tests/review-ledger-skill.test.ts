@@ -104,14 +104,27 @@ describe("the review-ledger skill", () => {
   test("it runs specs check, then specs pinned on a landed spec's ledger or with --base given rows", () => {
     assert.match(
       section("## 3. Apply and check"),
-      /```bash\nnpm run specs -- check\nnpm run specs -- pinned docs\/specs\/<slug>\.ledger\.json # given a landed spec\nnpm run specs -- pinned --base <base> # given rows\n```/,
+      /^- \*\*Otherwise\*\*: run the check, then the proof for what you were given\. .*\n\n {2}```bash\n {2}npm run specs -- check\n {2}npm run specs -- pinned docs\/specs\/<slug>\.ledger\.json # given a landed spec\n {2}npm run specs -- pinned --base <base> # given rows\n {2}```$/m,
     );
   });
 
   test("beside rows, it optionally takes the JSON of a specs pinned --base run on the commit it reviews", () => {
     assert.match(
       intro(),
-      /^- \*\*The proof result\*\*, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since\. Treat any other as not given\.$/m,
+      /^- \*\*The proof result\*\*, optional and only beside rows: the JSON that `npm run specs -- pinned --base <base>` printed on the commit you are reviewing, with nothing changed since\. It is an object of `findings`, `settled` and `judge`, whatever the prompt calls it, and may be how you were given the rows, which are then those under `judge`\. Treat it as not given only when you can tell that it was printed on another commit, against another base or before a later change\.$/m,
+    );
+  });
+
+  test("given rows, it looks for the proof result in everything it was sent before judging, the latest first, not only in its arguments", () => {
+    const read = section("## 1. Read");
+
+    assert.match(
+      read,
+      /^Given rows, also settle now whether you were given a proof result: look for its JSON in everything you were sent, the latest message first, not only in this skill's arguments\. What step 3 runs depends on it\.$/m,
+    );
+    assert.match(
+      read,
+      /^Done when you have read all four and, given rows, settled whether you were given a proof result\.$/m,
     );
   });
 
@@ -120,11 +133,11 @@ describe("the review-ledger skill", () => {
 
     assert.match(
       apply,
-      /^Run the check, then, unless you skip it, the proof for what you were given:$/m,
+      /^- \*\*Given rows and a proof result, with no row change written\*\*: run `npm run specs -- check` alone, and no proof\. The proof result stands for what `specs pinned` reports\.$/m,
     );
     assert.match(
       apply,
-      /^Skip the proof, and run the check alone, only when all three hold: you were given rows, you were given a proof result, and you have written no row change\. The proof result then stands for what `specs pinned` reports\. Once you write a row change, even one that settles a finding below, run both\.$/m,
+      /^- \*\*Otherwise\*\*: run the check, then the proof for what you were given\. Once you write a row change, even one that settles a finding below, this is your case\.$/m,
     );
     assert.match(
       section("## 5. Hand back"),

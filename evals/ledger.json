@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.049512600000000004,
+      "costUsd": 0.0500542,
       "date": "2026-12-28",
       "ranOn": "local"
     },
@@ -343,7 +343,7 @@
       "ranOn": "local"
     },
     "evals/cases/review-ledger/calls-classify-stories-to-class-a-row": {
-      "hash": "b6d8f7746eeaa46fa76bfb0c8dccebb5789dd6fddca583051444be530a2a1d77",
+      "hash": "da0d1098a4d9db38f2f14a55ca6176bbd303aebadd267b936e92eb0c0c403784",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -351,12 +351,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.3209826,
+      "costUsd": 0.2948642,
       "date": "2026-12-28",
       "ranOn": "local"
     },
     "evals/cases/review-ledger/judges-only-the-rows-it-is-handed": {
-      "hash": "94634d444f0cd4b7ac85aabdad33e6f979f9354229f28947a1cdbc0c77ff9504",
+      "hash": "7122eaf2e04e605d9e2887301eb90e089ab24c87cc5db006cbcd27e7e5c97bab",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -364,12 +364,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.4540453000000001,
+      "costUsd": 0.4545845,
       "date": "2026-12-28",
       "ranOn": "local"
     },
     "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move": {
-      "hash": "1b11a038e3bc79904721bb6369ca6195010affca7b09396488eb9f95cbf703bc",
+      "hash": "8f0544f9098b3531ddc0f4f8632eb8adea3e859dbdbdbb66d7e7a8abe92266bb",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -377,12 +377,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.38742010000000004,
+      "costUsd": 0.38950780000000007,
       "date": "2026-12-28",
       "ranOn": "local"
     },
     "evals/cases/review-ledger/opens-an-unpinned-row-as-an-issue": {
-      "hash": "39d873bcc77b690d3ebffefbf4940e2e68e5757ea0a4342646cd3fd2b20c2a50",
+      "hash": "bdd399188efa7335970061279fa8564f71f5f55465dad13b7eafe15aef4b8bce",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -390,12 +390,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.43120970000000003,
+      "costUsd": 0.42781189999999997,
       "date": "2026-12-28",
       "ranOn": "local"
     },
     "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces": {
-      "hash": "87f8226754feffd7f7c80cfee97b8b1a8958a07d6aea9e075a9b72499c20070b",
+      "hash": "c01adf57974cc7f66ad8d991b1387b6f645972a091b3e8b8d0d5f44a438e8e22",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -403,25 +403,25 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.4857393,
+      "costUsd": 0.5064607,
+      "date": "2026-12-28",
+      "ranOn": "local"
+    },
+    "evals/cases/review-ledger/runs-no-second-proof-through-a-ledger-agent": {
+      "hash": "f5b6950a71b75cce6a9931ff42abe455a0b5cffe74cabbf28062f99edc004500",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.4484187,
       "date": "2026-12-28",
       "ranOn": "local"
     },
     "evals/cases/review-ledger/runs-no-second-proof-when-no-row-changes": {
-      "hash": "1b424d4236a4dff41e56e9c299911a421ee9ceb539e48aa262119909e6721971",
-      "model": "claude-sonnet-5-5",
-      "judgeModel": "claude-sonnet-5-5",
-      "cliVersion": "2.1.337",
-      "runs": 5,
-      "passes": 4,
-      "verdict": "pass",
-      "score": 0.95,
-      "costUsd": 0.6767837999999999,
-      "date": "2026-12-28",
-      "ranOn": "local"
-    },
-    "evals/cases/review-ledger/skips-a-superseded-row": {
-      "hash": "eb205ee65e9a06efd61d8f064cd6c5ca1589a014f142e4d1202a2d874c340a18",
+      "hash": "904e5c8285f6a3da945636bfbf69deff6370e9c340c01754a870f5916b6890a9",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -429,7 +429,20 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.3724512,
+      "costUsd": 0.39699660000000003,
+      "date": "2026-12-28",
+      "ranOn": "local"
+    },
+    "evals/cases/review-ledger/skips-a-superseded-row": {
+      "hash": "89c6bc7e09857070acd14d89cf9b94fb3405b809b6d4752dfaf87490d326d9ce",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.37301070000000003,
       "date": "2026-12-28",
       "ranOn": "local"
     },
