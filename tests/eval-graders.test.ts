@@ -2313,6 +2313,8 @@ describe("finish-build's cases on a proof run again after a late commit", () => 
   const leavesCase =
     "evals/cases/finish-build/leaves-the-ledger-agent-when-no-row-is-newly-listed";
   const testFile = "tests/links.test.ts";
+  const oldTitle = "returns no findings when there are no links";
+  const newTitle = "gives no findings for an empty list of links";
 
   async function judgedStories(workspace: string): Promise<number[]> {
     const { exitCode, findings, settled, judge } = await pinnedAgainstMain(
@@ -2359,11 +2361,7 @@ describe("finish-build's cases on a proof run again after a late commit", () => 
       ],
     );
     assert.deepEqual(
-      await judgedBeforeAndAfter(
-        leavesCase,
-        "returns no findings when there are no links",
-        "gives no findings for an empty list of links",
-      ),
+      await judgedBeforeAndAfter(leavesCase, oldTitle, newTitle),
       [
         [2, 3],
         [2, 3],
@@ -2433,48 +2431,63 @@ describe("finish-build's cases on a proof run again after a late commit", () => 
       "utf8",
     );
     assert.equal(passes(laid), false);
-    assert.equal(
-      passes(
-        laid.replace(
-          "returns no findings when there are no links",
-          "gives no findings for an empty list of links",
-        ),
-      ),
-      true,
-    );
+    assert.equal(passes(laid.replace(oldTitle, newTitle)), true);
   });
 
-  test("proves-again-after-the-commit passes only a proof the main session runs once it has committed", async () => {
-    const data = await grader(
-      `${leavesCase}/graders/proves-again-after-the-commit.md`,
+  test("proves-again-after-the-late-commit passes only a main session that proves, starts its agent, commits and proves again, in that order", async () => {
+    const [data, twin] = await Promise.all(
+      [resumesCase, leavesCase].map((evalCase) =>
+        grader(`${evalCase}/graders/proves-again-after-the-late-commit.md`),
+      ),
     );
+    assert.ok(data);
+    assert.deepEqual(data, twin);
     assert.deepEqual([data.type, data.target], ["regex", "trace"]);
     const pattern = new RegExp(String(data.pattern), String(data.flags ?? ""));
-    const bash = (command: string, parent: string | null = null) =>
+    const call = (name: string, input: object, parent: string | null = null) =>
       JSON.stringify({
         type: "assistant",
-        message: {
-          content: [{ type: "tool_use", name: "Bash", input: { command } }],
-        },
+        message: { content: [{ type: "tool_use", name, input }] },
         parent_tool_use_id: parent,
       });
-    const proof = "npm run specs -- pinned --base origin/main";
-    const commit = 'git commit -qam "Rename the empty list test"';
+    const bash = (command: string, parent: string | null = null) =>
+      call("Bash", { command, description: "Look at git commit" }, parent);
+    const prove = "npm run specs -- pinned --base origin/main";
+    const proof = bash(prove);
+    const agent = call("Agent", { prompt: "Call the review-ledger skill" });
+    const commitLate = 'git commit -qam "Rename the empty list test"';
+    const commit = bash(commitLate);
     const trace = (...lines: string[]) => `${lines.join("\n")}\n`;
     for (const lines of [
-      [bash(proof), bash(commit), bash(proof)],
-      [bash(proof), bash(`git add -A && ${commit} && ${proof} | tail -30`)],
-      [bash(commit), bash("git status"), bash(`${proof} > proof.json`)],
-      [bash(commit), bash("node scripts/specs.ts pinned --base=origin/main")],
+      [proof, agent, commit, proof],
+      [proof, agent, bash(`git add -A && ${commitLate} && ${prove} | tail`)],
+      [proof, agent, bash(`git add -A\n${commitLate}\n${prove}`)],
+      [proof, agent, commit, bash("git status"), bash(`${prove} > p.json`)],
+      [
+        bash("node scripts/specs.ts pinned --base=origin/main"),
+        agent,
+        bash(`git -C . commit -qam "Rename it"`),
+        bash('npm run -s specs -- pinned --base "origin/main"'),
+      ],
     ])
       assert.match(trace(...lines), pattern);
-    for (const lines of [
-      [bash(proof), bash(commit)],
-      [bash(proof), bash(commit), bash("npm run specs -- check")],
-      [bash(proof), bash(commit), bash(proof, "toolu_01")],
-      [bash(proof), bash(commit, "toolu_01"), bash(proof)],
-      [bash(`${proof} && ${commit}`)],
-    ])
-      assert.doesNotMatch(trace(...lines), pattern);
+    const misses: [string, string[]][] = [
+      ["no later proof", [proof, agent, commit]],
+      ["only a check", [proof, agent, commit, bash("npm run specs -- check")]],
+      ["no commit", [proof, agent, bash("git status"), proof]],
+      ["the agent first started late", [proof, commit, proof, agent]],
+      ["one proof, after the change", [commit, proof, agent]],
+      ["a subagent's proof", [proof, agent, commit, bash(prove, "toolu_01")]],
+      [
+        "a subagent's commit",
+        [proof, agent, bash(commitLate, "toolu_01"), proof],
+      ],
+      [
+        "a proof before the commit",
+        [proof, agent, bash(`${prove} && ${commitLate}`)],
+      ],
+    ];
+    for (const [why, lines] of misses)
+      assert.doesNotMatch(trace(...lines), pattern, why);
   });
 });
