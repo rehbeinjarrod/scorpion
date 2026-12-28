@@ -438,7 +438,7 @@
       "tests": [],
       "deletion": "The agent committing, pushing, opening the PR and turning Auto-fix on without asking again",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/pr/takes-finished-work-on-main-to-an-open-pr"]
     },
     {
       "story": 13,
@@ -479,7 +479,7 @@
       "tests": [],
       "deletion": "The agent picking the ticket the thread built",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/pr/takes-finished-work-on-main-to-an-open-pr"]
     },
     {
       "story": 14,
@@ -751,7 +751,7 @@
       "tests": [],
       "deletion": "The agent moving work on main to a ticket branch",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/pr/takes-finished-work-on-main-to-an-open-pr"]
     },
     {
       "story": 19,
@@ -797,7 +797,7 @@
       "tests": [],
       "deletion": "The agent putting local main back once its commits are safe",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/pr/takes-finished-work-on-main-to-an-open-pr"]
     },
     {
       "story": 20,
@@ -843,7 +843,7 @@
       "tests": [],
       "deletion": "The agent committing all of the ticket's edits",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/pr/takes-finished-work-on-main-to-an-open-pr"]
     },
     {
       "story": 21,
@@ -954,7 +954,7 @@
       "tests": [],
       "deletion": "The agent choosing a short, descriptive kebab-case branch name with no ticket number",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/pr/takes-finished-work-on-main-to-an-open-pr"]
     },
     {
       "story": 23,
@@ -1139,7 +1139,7 @@
       "tests": [],
       "deletion": "The agent writing Closes #N for the ticket in the PR body",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/pr/takes-finished-work-on-main-to-an-open-pr"]
     },
     {
       "story": 25,
@@ -1282,7 +1282,7 @@
       "tests": [],
       "deletion": "The agent opening the PR without Auto-fix and saying it's off",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/pr/takes-finished-work-on-main-to-an-open-pr"]
     },
     {
       "story": 28,
@@ -1323,7 +1323,7 @@
       "tests": [],
       "deletion": "The agent ending its turn without polling CI",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/pr/takes-finished-work-on-main-to-an-open-pr"]
     },
     {
       "story": 29,
@@ -1369,7 +1369,7 @@
       "tests": [],
       "deletion": "The agent leaving the merge to the operator",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/pr/takes-finished-work-on-main-to-an-open-pr"]
     },
     {
       "story": 30,

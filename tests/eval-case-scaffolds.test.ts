@@ -33,12 +33,13 @@ describe("an eval case's scaffold that makes its workspace a git repo", () => {
         env: cleanEnv({ HOME: home }),
         stdio: "ignore",
       });
+      const laid = git(workspace, "status", "--porcelain");
       await mkdir(join(workspace, ".claude"));
       await writeFile(join(workspace, ".claude", "settings.json"), "{}");
       await writeFile(join(workspace, ".bashrc"), "");
       await writeFile(join(workspace, ".mcp.json"), "{}");
 
-      assert.equal(git(workspace, "status", "--porcelain"), "");
+      assert.equal(git(workspace, "status", "--porcelain"), laid);
       assert.ok(git(workspace, "ls-files").split("\n").includes(".gitignore"));
     });
   }
@@ -164,6 +165,12 @@ async function makeFakeGhRepo(): Promise<string> {
         stdout: { number: 7, state: "OPEN" },
       },
       "issue view 8 --comments": { stdout: "no comments\n", exitCode: 4 },
+      "pr *": { stdout: "a pr command\n" },
+      "pr create *": { stdout: "https://example.invalid/pull/9\n" },
+      "pr create --draft": { stdout: "a draft\n" },
+      "pr view *": { stdout: { number: 9, state: "OPEN" }, exitCode: 3 },
+      "issue comment *": { stdout: "" },
+      "api *": { stdout: {} },
     }),
   );
   await writeFile(join(caseFolder, "workspace", "notes.txt"), "a spec\n");
@@ -229,17 +236,21 @@ describe("an eval case's scaffold that lays the fake gh", async () => {
     await clearLog();
     agentBash("gh issue view 7 --json number,state -q '.number | tostring'");
     agentBash("gh pr list --head 'a b'");
+    agentBash("gh run list");
     assert.deepEqual(calls(), [
-      [
-        "issue",
-        "view",
-        "7",
-        "--json",
-        "number,state",
-        "-q",
-        ".number | tostring",
-      ],
-      ["pr", "list", "--head", "a b"],
+      {
+        args: [
+          "issue",
+          "view",
+          "7",
+          "--json",
+          "number,state",
+          "-q",
+          ".number | tostring",
+        ],
+      },
+      { args: ["pr", "list", "--head", "a b"] },
+      { args: ["run", "list"] },
     ]);
   });
 
@@ -249,8 +260,102 @@ describe("an eval case's scaffold that lays the fake gh", async () => {
     const jq = agentBash("gh issue view 7 --json number,state --jq=.state");
     assert.equal(jq.stdout, "OPEN\n");
     assert.deepEqual(calls(), [
-      [],
-      ["issue", "view", "7", "--json", "number,state", "--jq=.state"],
+      { args: [] },
+      { args: ["issue", "view", "7", "--json", "number,state", "--jq=.state"] },
+    ]);
+  });
+
+  test("answers a command line by its opening words, whatever words follow, applying --jq and the exit code", () => {
+    const create = agentBash(
+      `gh pr create --title "Count the agent's findings" --body $'Closes #7.\n\n* a "quoted" line'`,
+    );
+    assert.equal(create.status, 0, create.stderr);
+    assert.equal(create.stdout, "https://example.invalid/pull/9\n");
+    assert.equal(agentBash("gh pr create").stdout, create.stdout);
+    const view = agentBash("gh pr view my-branch --json state --jq .state");
+    assert.equal(view.status, 3);
+    assert.equal(view.stdout, "OPEN\n");
+  });
+
+  test("prefers a command line faked word for word, then the longest opening", () => {
+    assert.equal(agentBash("gh pr create --draft").stdout, "a draft\n");
+    assert.equal(
+      agentBash("gh pr create --draft --title x").stdout,
+      "https://example.invalid/pull/9\n",
+    );
+    assert.equal(agentBash("gh pr close 9").stdout, "a pr command\n");
+  });
+
+  test("an opening matches whole words only", () => {
+    assert.equal(agentBash("gh pr created").stdout, "a pr command\n");
+    const other = agentBash("gh issue comments 7");
+    assert.equal(other.status, 1);
+    assert.match(other.stderr, /^gh issue comments 7: not faked$/m);
+  });
+
+  test("logs the body a command is given beside its arguments, piped in or read from a file", async () => {
+    const body = 'Closes #7.\n\n- `a` "b" \\ é\n\n';
+    await writeFile(join(home, "body.md"), body);
+    for (const [args, stdin] of [
+      [["pr", "create", "--title", "a b", "--body-file", "-"], true],
+      [["pr", "create", "--body-file=-"], true],
+      [["issue", "comment", "7", "-F", "-"], true],
+      [["api", "repos/{owner}/{repo}/issues", "--input", "-"], true],
+      [["pr", "create", "--title", "a b", "--body-file", "../body.md"], false],
+      [["pr", "create", "--body-file=../body.md"], false],
+      [["issue", "comment", "7", "-F", "../body.md"], false],
+      [["api", "repos/{owner}/{repo}/issues", "--input=../body.md"], false],
+    ] as const) {
+      await clearLog();
+      const words = args.map((arg) => `'${arg}'`).join(" ");
+      const call = agentBash(`${stdin ? "cat ../body.md | " : ""}gh ${words}`);
+      assert.equal(call.status, 0, `${words}: ${call.stderr}`);
+      assert.deepEqual(calls(), [{ args, body }], words);
+    }
+  });
+
+  test("logs the body of a call it doesn't fake", async () => {
+    await clearLog();
+    assert.equal(agentBash("echo hi | gh gist create --input -").status, 1);
+    assert.deepEqual(calls(), [
+      { args: ["gist", "create", "--input", "-"], body: "hi\n" },
+    ]);
+  });
+
+  test("a command given no body, a gh api field among them, logs none and never waits for one", async () => {
+    await clearLog();
+    for (const words of [
+      "pr create --title x --body y",
+      "api repos/{owner}/{repo}/issues/7/sub_issues -F sub_issue_id=1",
+      "api '' ../body.md",
+    ]) {
+      const call = agentBash(
+        `mkfifo open; exec 3<>open; rm open; timeout 5 gh ${words} <&3`,
+      );
+      assert.equal(call.status, 0, `${words}: ${call.stderr}`);
+    }
+    assert.deepEqual(calls(), [
+      { args: ["pr", "create", "--title", "x", "--body", "y"] },
+      {
+        args: [
+          "api",
+          "repos/{owner}/{repo}/issues/7/sub_issues",
+          "-F",
+          "sub_issue_id=1",
+        ],
+      },
+      { args: ["api", "", "../body.md"] },
+    ]);
+  });
+
+  test("exits 1 naming the body file it can't read, and still logs the call", async () => {
+    await clearLog();
+    const call = agentBash("gh pr create --body-file gone.md");
+    assert.equal(call.status, 1);
+    assert.equal(call.stdout, "");
+    assert.match(call.stderr, /gone\.md/);
+    assert.deepEqual(calls(), [
+      { args: ["pr", "create", "--body-file", "gone.md"] },
     ]);
   });
 

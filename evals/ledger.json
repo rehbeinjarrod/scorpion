@@ -225,6 +225,7 @@
       "date": "2026-12-27",
       "ranOn": "local"
     },
+    "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr": null,
     "evals/cases/review-ledger/calls-classify-stories-to-class-a-row": {
       "hash": "b6d8f7746eeaa46fa76bfb0c8dccebb5789dd6fddca583051444be530a2a1d77",
       "model": "claude-sonnet-5-5",

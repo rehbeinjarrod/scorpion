@@ -1,0 +1,42 @@
+{
+  "issue view 21 --json title,body,comments": {
+    "stdout": {
+      "title": "Say what the link checker does with no links",
+      "body": "## Parent\n\n#7\n\n## What to build\n\nNeither a test nor a guide says what the link checker does when there are no links. It gives no findings. It covers story 3.\n\n## Acceptance criteria\n\n- [ ] A test in `tests/links.test.ts` checks an empty list of links\n- [ ] A guide, `docs/guides/requirements-with-no-links.md`, says what no findings means there\n- [ ] `docs/guides/checking-links.md` links to it\n\n## Blocked by\n\nNone (can start immediately)\n",
+      "comments": []
+    }
+  },
+  "api repos/{owner}/{repo}/issues/21": {
+    "stdout": {
+      "number": 21,
+      "title": "Say what the link checker does with no links",
+      "state": "open",
+      "issue_dependencies_summary": {
+        "blocked_by": 0,
+        "blocking": 0,
+        "total_blocked_by": 0,
+        "total_blocking": 0
+      },
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    }
+  },
+  "pr create *": {
+    "stdout": "https://github.com/rehbeinjarrod/scorpion/pull/22\n"
+  },
+  "pr list *": {
+    "stdout": []
+  },
+  "pr view *": {
+    "stdout": {
+      "number": 22,
+      "title": "Say what the link checker does with no links",
+      "url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
+      "state": "OPEN",
+      "body": "Closes #21. Part of #7 (story 3).\n"
+    }
+  }
+}
