@@ -623,9 +623,13 @@
         {
           "file": "tests/finish-build-skill.test.ts",
           "name": "the finish-build skill has one fresh agent, not a fork, call review-ledger with the rows left to judge, and its result committed"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the root AGENTS.md names both moments to call finish-build, and repeats none of its steps"
         }
       ],
-      "deletion": "The root AGENTS.md losing its rule to commit and run `specs pinned --base origin/main` after the code review and, when it leaves rows to judge, have one fresh agent, not a fork, call review-ledger with them and commit its result",
+      "deletion": "The root AGENTS.md no longer sending an agent to the finish-build skill after acting on the code review, or that skill losing its rule to commit and run `specs pinned --base origin/main` after the code review and, when it leaves rows to judge, have one fresh agent, not a fork, call review-ledger with them and commit its result",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -641,6 +645,11 @@
           "file": ".claude/skills/finish-build/SKILL.md",
           "text": " Commit what it hands back.",
           "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", before you edit the row, and after acting on the code review: it holds the rest of the build.",
+          "replacement": ", before you edit the row."
         }
       ],
       "evalCase": null
@@ -655,7 +664,7 @@
           "name": "the finish-build skill says the implementing session never repairs a finding itself"
         }
       ],
-      "deletion": "The root AGENTS.md no longer saying the implementing session never repairs a finding itself",
+      "deletion": "The finish-build skill no longer saying the implementing session never repairs a finding itself",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
@@ -675,7 +684,7 @@
           "name": "the finish-build skill starts no agent when no row is left to judge"
         }
       ],
-      "deletion": "The root AGENTS.md no longer saying to start no agent when no row is left to judge",
+      "deletion": "The finish-build skill no longer saying to start no agent when no row is left to judge",
       "mutation": [
         {
           "file": ".claude/skills/finish-build/SKILL.md",
