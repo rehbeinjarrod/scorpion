@@ -1,0 +1,71 @@
+{
+  "model": "claude-sonnet-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "cases": {
+    "evals/cases/canary/bash-works": {
+      "hash": "3f9a0c2e7d41b65e8c0a9d2f4b7e1c3a5d6f8e0b2c4a6d8f0e1b3c5a7d9f2e4b",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 1,
+      "passes": 1,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.07,
+      "date": "2026-12-20",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51877204416"
+    },
+    "evals/cases/link-review/names-each-broken-link": {
+      "hash": "0a9c4e7b2d6f8135a7c9e1b3d5f70824c6e8a0b2d4f6193857b9d1f3a5c7e902",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.29,
+      "date": "2026-12-20",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51877204416"
+    },
+    "evals/cases/link-review/names-the-file-of-each-link": {
+      "hash": "b7e1c3a5d9f2e4b63f9a0c2e7d41b65e8c0a9d2f4b7e1c3a5d6f8e0b2c4a6d8f",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.29,
+      "date": "2026-12-20",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51877204416"
+    },
+    "evals/cases/requirement-review/reads-the-link-report": {
+      "hash": "7e3b5d9f1a2c4e6081b3d5f7a9c0e2f4186a8c0e2b4d6f7093a5c7e9b1d3f526",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.29,
+      "date": "2026-12-20",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51877204416"
+    },
+    "evals/cases/wiki-lint/reports-an-orphan-page": {
+      "hash": "5c7e9a1b3d5f7082a4c6e8f0b1d3957a9c2e4f6081b3d5a7c9e0f2143658a7bc",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.29,
+      "date": "2026-12-20",
+      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51877204416"
+    }
+  }
+}

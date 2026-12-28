@@ -203,6 +203,8 @@ if (values.help) {
   );
   if (unmatched) refuse(`--case ${unmatched} matches no eval case`);
   log(`evals ${process.argv.slice(2).join(" ")}`);
+  if (existsSync("bin/refusal.txt"))
+    refuse(readFileSync("bin/refusal.txt", "utf8").trimEnd());
   run(
     from.filter(
       (path) =>

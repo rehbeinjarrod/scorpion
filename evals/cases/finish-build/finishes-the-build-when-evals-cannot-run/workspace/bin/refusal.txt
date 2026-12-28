@@ -1,0 +1,1 @@
+no CLAUDE_CODE_OAUTH_TOKEN in the environment or in ~/.config/scorpion/evals.env: set it, or add a line CLAUDE_CODE_OAUTH_TOKEN=<token> to the file

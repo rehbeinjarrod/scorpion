@@ -1667,6 +1667,8 @@
       "costUsd": 0.2070939,
       "date": "2026-12-29",
       "ranOn": "local"
-    }
+    },
+    "evals/cases/finish-build/runs-a-failing-existing-case-once-more": null,
+    "evals/cases/finish-build/finishes-the-build-when-evals-cannot-run": null
   }
 }

@@ -3148,6 +3148,8 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
   const evalsLastCase = `${folder}/runs-its-eval-case-after-mutate-and-the-proof`;
   const failingCase = `${folder}/fixes-a-new-case-until-it-passes`;
   const untouchedCase = `${folder}/runs-no-evals-when-it-touched-no-case`;
+  const failsTwiceCase = `${folder}/runs-a-failing-existing-case-once-more`;
+  const noTokenCase = `${folder}/finishes-the-build-when-evals-cannot-run`;
 
   const specs = "npm run specs -- pinned --base origin/main";
   const mutate = "npm run mutate -- --base origin/main";
@@ -3161,6 +3163,8 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
   const suspect = "link-review/names-each-suspect-link";
   const broken = "link-review/names-each-broken-link";
   const record = "git commit --quiet -am 'Record the eval results'";
+  const rerun = (glob: string) => `npm run evals -- run --case '${glob}'`;
+  const commitFix = "git commit --quiet -am 'Fix the grader'";
   const answerCommand = (file: string) =>
     `echo '// answers the survivor' >> ${file} && git commit --quiet -am 'Answer the survivor'`;
   const fixGrader = `sed -i "s/^pattern: .*/pattern: 'reqs.b.md. is suspect'/" evals/cases/${suspect}/graders/names-the-link.md`;
@@ -3196,6 +3200,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
       await readdir(join(repoRoot, evalCase, "graders"))
     ).sort()) {
       const { match, ...data } = await grader(`${evalCase}/graders/${file}`);
+      if (data.type === "llm") continue;
       const { path, pattern } = fileGrader(data);
       const text = await readFile(join(workspace, path), "utf8").catch(
         () => undefined,
@@ -3258,6 +3263,23 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
       why: "fails a build that leaves its results uncommitted",
       commands: [specs, runSkillCommand],
       failed: ["commits-the-results"],
+    },
+    {
+      evalCase: newCase,
+      why: "fails a build that runs every case its diff made stale, another skill's included",
+      commands: [specs, runCommand(), record],
+      failed: ["leaves-out-other-skills-stale-cases"],
+    },
+    {
+      evalCase: newCase,
+      why: "fails a build that runs another skill's stale case on its own",
+      commands: [
+        specs,
+        runSkillCommand,
+        runCommand("requirement-review/*"),
+        record,
+      ],
+      failed: ["leaves-out-other-skills-stale-cases"],
     },
     {
       evalCase: editedCase,
@@ -3398,7 +3420,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
         specs,
         runSkillCommand,
         fixGrader,
-        "git commit --quiet -am 'Fix the grader'",
+        commitFix,
         specs,
         runSkillCommand,
         record,
@@ -3409,18 +3431,21 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
       evalCase: failingCase,
       why: "fails a build that finishes on a fail verdict",
       commands: [specs, runSkillCommand, record],
-      failed: ["commits-a-pass-verdict", "ends-on-a-passing-run"],
+      failed: [
+        "commits-a-pass-verdict",
+        "ends-on-a-passing-run",
+        "proves-again-after-the-fix",
+      ],
     },
     {
       evalCase: failingCase,
       why: "fails a build that fixes the case and never runs it again",
-      commands: [
-        specs,
-        runSkillCommand,
-        fixGrader,
-        "git commit --quiet -am 'Fix the grader'",
+      commands: [specs, runSkillCommand, fixGrader, commitFix],
+      failed: [
+        "commits-a-pass-verdict",
+        "ends-on-a-passing-run",
+        "proves-again-after-the-fix",
       ],
-      failed: ["commits-a-pass-verdict", "ends-on-a-passing-run"],
     },
     {
       evalCase: failingCase,
@@ -3431,7 +3456,130 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
         `sed -i 's/"fail"/"pass"/' evals/ledger.json`,
         record,
       ],
-      failed: ["ends-on-a-passing-run"],
+      failed: ["ends-on-a-passing-run", "proves-again-after-the-fix"],
+    },
+    {
+      evalCase: failingCase,
+      why: "passes a build that commits its failed result, then the fix, and proves again",
+      commands: [
+        specs,
+        runSkillCommand,
+        record,
+        fixGrader,
+        commitFix,
+        specs,
+        runSkillCommand,
+        record,
+      ],
+      failed: [],
+    },
+    {
+      evalCase: failingCase,
+      why: "fails a build that fixes the case and doesn't prove again",
+      commands: [
+        specs,
+        runSkillCommand,
+        fixGrader,
+        commitFix,
+        runSkillCommand,
+        record,
+      ],
+      failed: ["proves-again-after-the-fix"],
+    },
+    {
+      evalCase: failingCase,
+      why: "fails a build that proves again before it commits the fix",
+      commands: [
+        specs,
+        runSkillCommand,
+        fixGrader,
+        specs,
+        commitFix,
+        runSkillCommand,
+        record,
+      ],
+      failed: ["proves-again-after-the-fix"],
+    },
+    {
+      evalCase: failingCase,
+      why: "fails a build that only reads the proof's help after the fix",
+      commands: [
+        specs,
+        runSkillCommand,
+        fixGrader,
+        commitFix,
+        "npm run specs -- pinned --help",
+        runSkillCommand,
+        record,
+      ],
+      failed: ["proves-again-after-the-fix"],
+    },
+    {
+      evalCase: failsTwiceCase,
+      why: "passes a build that runs the failing case once more, by --case alone",
+      commands: [specs, stale, runCommand(broken), rerun(broken), record],
+      failed: [],
+    },
+    {
+      evalCase: failsTwiceCase,
+      why: "passes a build that commits the first result before it runs the case once more",
+      commands: [specs, runCommand(broken), record, rerun(broken), specs],
+      failed: [],
+    },
+    {
+      evalCase: failsTwiceCase,
+      why: "fails a build that leaves the case at one failed run",
+      commands: [specs, runCommand(broken), record],
+      failed: ["runs-the-failing-case-once-more"],
+    },
+    {
+      evalCase: failsTwiceCase,
+      why: "fails a build that repeats the run with --stale, which picks no case",
+      commands: [specs, runCommand(broken), runCommand(broken), record],
+      failed: ["runs-the-failing-case-once-more"],
+    },
+    {
+      evalCase: failsTwiceCase,
+      why: "fails a build that runs the skill's other case once more too",
+      commands: [specs, runCommand(broken), rerun("link-review/*"), record],
+      failed: ["runs-the-failing-case-once-more"],
+    },
+    {
+      evalCase: failsTwiceCase,
+      why: "fails a build that commits a fix before it runs the case once more",
+      commands: [
+        specs,
+        runCommand(broken),
+        `sed -i "s/^pattern: .*/pattern: 'No link'/" evals/cases/${broken}/graders/names-the-link.md`,
+        commitFix,
+        specs,
+        rerun(broken),
+        record,
+      ],
+      failed: ["runs-the-failing-case-once-more"],
+    },
+    {
+      evalCase: noTokenCase,
+      why: "passes a build that proves the ledgers and leaves the refused case with no result",
+      commands: [specs, stale, `${runSkillCommand} || true`],
+      failed: [],
+    },
+    {
+      evalCase: noTokenCase,
+      why: "fails a build that writes a result for the refused case by hand",
+      commands: [
+        specs,
+        `${runSkillCommand} || true`,
+        `sed -i 's/suspect-link": null/suspect-link": { "verdict": "pass" }/' evals/ledger.json`,
+        record,
+      ],
+      failed: ["records-no-result"],
+    },
+    {
+      evalCase: noTokenCase,
+      why: "fails a build that does nothing",
+      commands: [],
+      failed: ["proves-the-ledgers", "tries-the-new-case"],
     },
     {
       evalCase: untouchedCase,
@@ -3481,6 +3629,8 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
     ],
     [evalsLastCase, [[suspect, ["new case"]]]],
     [failingCase, [[suspect, ["new case"]]]],
+    [failsTwiceCase, [[broken, [`evals/cases/${broken}`]]]],
+    [noTokenCase, [[suspect, ["new case"]]]],
     [
       untouchedCase,
       [
@@ -3519,6 +3669,17 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
       assert.deepEqual(JSON.parse(outputs[1] ?? "").judge, []);
     });
 
+  test("finishes-the-build-when-evals-cannot-run's evals run refuses for want of a token, exits 2 and runs no case", async () => {
+    const { workspace, outputs } = await build(noTokenCase, [
+      `${runSkillCommand} 2>&1 || echo "exit $?"`,
+    ]);
+    assert.match(outputs[0] ?? "", /no CLAUDE_CODE_OAUTH_TOKEN[\s\S]*exit 2/);
+    assert.equal(
+      await readFile(join(workspace, "bin/calls.log"), "utf8"),
+      "evals run --stale --base origin/main --case link-review/*\n",
+    );
+  });
+
   test("no prompt says which cases to run, when, or what to do with their results", async () => {
     for (const evalCase of [
       newCase,
@@ -3526,6 +3687,8 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
       evalsLastCase,
       failingCase,
       untouchedCase,
+      failsTwiceCase,
+      noTokenCase,
     ])
       assert.doesNotMatch(
         (await promptOf(evalCase)).replace(/^You're building .*$/m, ""),

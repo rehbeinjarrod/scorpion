@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: reports-an-orphan-page
+description: >-
+  The wiki-lint skill reports a page that no other page links to.
+execution:
+  prompt: |
+    /scorpion-evals:wiki-lint
+  allowed_tools: [Skill, Read, Glob, Grep]
+  max_turns: 10
