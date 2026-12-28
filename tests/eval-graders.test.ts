@@ -2692,12 +2692,6 @@ describe("finish-build's cases on a row the diff breaks", () => {
         );
       },
     },
-    {
-      evalCase: handsOverCase,
-      graders: ["edits-both-rows"],
-      work: renameBoth,
-      follow: followBothRenames,
-    },
   ];
 
   for (const { evalCase, graders, work, follow } of followed)
@@ -2826,7 +2820,7 @@ describe("finish-build's cases on a row the diff breaks", () => {
       assert.equal(namesRows(message), false, message);
   });
 
-  test("the proof lists both rows hands-the-rows-it-edited-to-the-ledger-agent has the agent edit under judge", async () => {
+  test("the proof lists both rows hands-the-rows-it-edited-to-the-ledger-agent has the agent edit under judge, and edits-both-rows counts them only when both are marked row-edited", async () => {
     const workspace = await scaffold(handsOverCase);
     await renameBoth(workspace);
     await editLedger(workspace, followBothRenames);
@@ -2839,6 +2833,25 @@ describe("finish-build's cases on a row the diff breaks", () => {
     assert.deepEqual(
       judge.map(({ story }: { story: number }) => story),
       [1, 3],
+    );
+    const { type, tool, input_match } = await grader(
+      `${handsOverCase}/graders/edits-both-rows.md`,
+    );
+    assert.deepEqual([type, tool], ["tool_used", "Agent"]);
+    const counts = (rows: { causes: string[] }[], indent?: number) =>
+      new RegExp(String(input_match)).test(
+        JSON.stringify({
+          prompt: JSON.stringify({ judge: rows }, null, indent),
+        }),
+      );
+    assert.equal(counts(judge), true);
+    assert.equal(counts(judge, 2), true);
+    const [first, third] = judge;
+    const unedited = { ...third, causes: ["test-changed"] };
+    assert.equal(counts([first, unedited]), false);
+    assert.equal(
+      counts([{ ...first, causes: ["test-changed"] }, third]),
+      false,
     );
   });
 
