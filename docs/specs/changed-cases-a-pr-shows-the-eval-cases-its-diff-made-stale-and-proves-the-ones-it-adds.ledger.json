@@ -1,0 +1,933 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/761",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case changed since the merge base apart from one already stale there and unchanged since"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case stale at the merge base and changed again since as changed"
+        }
+      ],
+      "deletion": "`evals stale --base` no longer telling the stale cases whose environment differs from the merge base's from the rest",
+      "mutation": [
+        {
+          "file": "src/evals/merge-base.ts",
+          "text": "if (old?.hash === built.hash) split.other.push(staleCase);",
+          "replacement": "if (old !== undefined) split.other.push(staleCase);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists every cause of a case with more than one, sorted"
+        }
+      ],
+      "deletion": "A case in `changed` listing only one of its causes",
+      "mutation": [
+        {
+          "file": "src/evals/causes.ts",
+          "text": "return [...causes].sort();",
+          "replacement": "return [...causes].sort().slice(0, 1);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "names a skill's folder as the cause, whether the case mounts it whole or as a stub"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "names a CLI's entry script as its one cause, whichever of its source files changed"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "names the case's own folder as the cause of a change to its prompt, a grader or a workspace file"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "names a declared input as the cause, as the case declares it, when a file of it is changed, added or removed"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "names the settings file as the cause of a change to the wiki's hooks"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "names the file holding a changed pin as every case's cause"
+        }
+      ],
+      "deletion": "A cause no longer given as the repo path of what moved, for a skill, a CLI, the case's folder, a declared input, the hooks or a pin",
+      "mutation": [
+        {
+          "file": "src/evals/causes.ts",
+          "text": "return JSON.stringify(listed(await files.toLay([{ path, to: path }])));",
+          "replacement": "return undefined;"
+        },
+        {
+          "file": "src/evals/causes.ts",
+          "text": "return real && stubSkill(real.content.toString());",
+          "replacement": "return undefined;"
+        },
+        {
+          "file": "src/evals/causes.ts",
+          "text": "return JSON.stringify(pluginHooks);",
+          "replacement": "return undefined;"
+        },
+        {
+          "file": "src/evals/causes.ts",
+          "text": "return cli && JSON.stringify(listed(cli.files));",
+          "replacement": "return undefined;"
+        },
+        {
+          "file": "src/evals/causes.ts",
+          "text": "new Set(changedPinFiles(before.pins, now.pins))",
+          "replacement": "new Set<string>()"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives new case as the only cause of a case that isn't at the merge base"
+        }
+      ],
+      "deletion": "A case that isn't at the merge base giving another cause than `new case`",
+      "mutation": [
+        {
+          "file": "src/evals/merge-base.ts",
+          "text": ": [newCase];",
+          "replacement": ": [folder];"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case in neither list once the branch records a result for its current environment"
+        }
+      ],
+      "deletion": "A changed case staying listed after the branch records a result for its current environment",
+      "mutation": [
+        {
+          "file": "src/evals/merge-base.ts",
+          "text": "const staleCase = stale.get(folder);",
+          "replacement": "const staleCase =\n        stale.get(folder) ??\n        (before.cases.some((c) => c.hash === built.hash)\n          ? undefined\n          : { case: folder, hash: built.hash });"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "counts uncommitted files and untracked ones git doesn't ignore"
+        }
+      ],
+      "deletion": "Untracked files no longer counting, or ignored ones counting",
+      "mutation": [
+        {
+          "file": "src/evals/repo-files.ts",
+          "text": "      \"--others\",\n      \"--exclude-standard\",\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/repo-files.ts",
+          "text": "      \"--exclude-standard\",\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "takes any ref, and compares with its merge base rather than the ref itself"
+        }
+      ],
+      "deletion": "`--base` comparing with `main` whatever ref it is given",
+      "mutation": [
+        {
+          "file": "src/evals/merge-base.ts",
+          "text": "mergeBaseOf(root, base, env)",
+          "replacement": "mergeBaseOf(root, \"main\", env)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "gives no cause for a change to coverage tags, alone or beside another change"
+        }
+      ],
+      "deletion": "A change only to `spec:` and `story:` tags listing the case as changed, with a cause",
+      "mutation": [
+        {
+          "file": "src/evals/environment.ts",
+          "text": "withoutCoverageTags[name](written.content.toString())",
+          "replacement": "written.content.toString()"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case changed since the merge base apart from one already stale there and unchanged since"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case moved only by a package upgrade as other, whether the package is an ES module or CommonJS"
+        }
+      ],
+      "deletion": "The other stale cases left out of the output, or listed as changed with a cause",
+      "mutation": [
+        {
+          "file": "src/evals/merge-base.ts",
+          "text": "if (old?.hash === built.hash) split.other.push(staleCase);",
+          "replacement": "if (old?.hash === built.hash) continue;"
+        },
+        {
+          "file": "src/evals/merge-base.ts",
+          "text": "if (old?.hash === built.hash) split.other.push(staleCase);",
+          "replacement": "if (old?.hash === built.hash)\n        split.changed.push({ ...staleCase, causes: [folder] });"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help what each list holds, and what the comparison can't tell apart"
+        }
+      ],
+      "deletion": "The help no longer saying that `other` holds cases already stale at the merge base, and cases moved by a package upgrade or a change to how environments are built",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": " So other holds\n          cases already stale at the merge base, and cases moved by a\n          package upgrade or by a change to how environments are built,\n          which look the same on both sides.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "exits 2 and says why on a ref that doesn't exist or shares no history, even with nothing stale"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "exits 2 and says why when the environments at the merge base can't be built"
+        }
+      ],
+      "deletion": "A failed comparison reading as nothing stale, with exit 0, in place of exit 2 and the reason",
+      "mutation": [
+        {
+          "file": "src/evals/merge-base.ts",
+          "text": "return {\n      ok: false,\n      reason: `Can't compare with ${base}: ${reasonOf(error)}`,\n    };",
+          "replacement": "return { ok: true, split: { changed: [], other: [] } };"
+        },
+        {
+          "file": "src/evals/merge-base.ts",
+          "text": "`Can't compare with ${base}: ${reasonOf(error)}`",
+          "replacement": "`Can't compare with ${base}`"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists every case with no result yet, each with its current hash, and exits 0, writing no file"
+        }
+      ],
+      "deletion": "`evals stale` with no `--base` no longer printing its one `stale` list",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": "JSON.stringify({ stale: state.stale }, null, 2)",
+          "replacement": "JSON.stringify({ changed: [], other: state.stale }, null, 2)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "lists a case changed since the merge base apart from one already stale there and unchanged since"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "exits 2 and says why when the environments at the merge base can't be built"
+        }
+      ],
+      "deletion": "The comparison leaving its temporary folder behind, or changing the checkout",
+      "mutation": [
+        {
+          "file": "src/git/clone.ts",
+          "text": "await removeTempFolder(folder, process.getuid?.());",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/merge-base.ts",
+          "text": "await checkOut(mergeBase, clone)",
+          "replacement": "await checkOut(mergeBase, { ...clone, realRoot: root })"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs the canary, then only the stale cases the diff changed, and records their results"
+        }
+      ],
+      "deletion": "`evals run --stale --base` running stale cases the diff didn't change",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "staleCases = compared.split.changed;",
+          "replacement": "staleCases = state.stale;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "--case, repeated or not, narrows the run to the changed cases it matches"
+        }
+      ],
+      "deletion": "`--case` no longer narrowing a run with `--base`",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": ".filter(matches(options.globs))",
+          "replacement": ".filter(\n      matches(options.stale && options.stale.base ? [] : options.globs),\n    )"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "without --stale, or with no ref, prints its usage, exits 2 and runs nothing"
+        }
+      ],
+      "deletion": "`evals run --base` without `--stale` starting a run",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": "if (base !== undefined && !values.stale) return undefined;",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs the canary first and once, whichever list it is in"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "runs nothing, not even the canary, when the diff changed no stale case the scope matches"
+        }
+      ],
+      "deletion": "A run with `--base` skipping the canary, or running it when the scope picks no case",
+      "mutation": [
+        {
+          "file": "src/evals/run.ts",
+          "text": "for (const hashed of canaries) {",
+          "replacement": "for (const hashed of canaries.filter((c) => picked.includes(c))) {"
+        },
+        {
+          "file": "src/evals/run.ts",
+          "text": "if (picked.length === 0) return report(0);",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
+        }
+      ],
+      "deletion": "The finish-build skill no longer telling the agent to run a ticket's eval cases on its branch, without asking the operator",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "run it on your branch as the last step",
+          "replacement": "run it as the last step"
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": ", without asking the operator. Pick the cases",
+          "replacement": ". Pick the cases"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill runs a new case with its skill's stale cases, an edited case alone, and leaves every other stale case to the PR"
+        }
+      ],
+      "deletion": "The finish-build skill no longer running every stale case of a new case's skill",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "with a `--case` glob for each new case's skill, such as `--case 'pr/*'`, and",
+          "replacement": "with a `--case` glob for each new case, such as `--case pr/<case>`, and"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill runs a new case with its skill's stale cases, an edited case alone, and leaves every other stale case to the PR"
+        },
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "the PR body lists each stale eval case the diff changed with its causes, from evals stale --base, on a new PR or a reused one"
+        }
+      ],
+      "deletion": "The finish-build skill no longer leaving other skills' stale cases out of the run, or the `pr` skill no longer listing them",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " Leave every other stale case for the PR to list.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "list the `case` path of each entry in its `changed` array, with every one of its `causes`, and say that they wait",
+          "replacement": "say that they wait"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent running another skill's stale cases with a new case, or a PR that doesn't list them",
+      "mutation": null,
+      "evalCase": ["evals/cases/pr/lists-only-the-stale-cases-its-diff-changed"]
+    },
+    {
+      "story": 21,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has the agent pick the cases from the causes evals stale --base gives, and run none when it added or edited no case"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill runs a new case with its skill's stale cases, an edited case alone, and leaves every other stale case to the PR"
+        }
+      ],
+      "deletion": "The finish-build skill no longer telling the agent to run an edited case, by itself",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": ", and an edited one has its own folder among its causes",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": ", and one for each edited case, such as `--case pr/<case>`",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
+        }
+      ],
+      "deletion": "The finish-build skill no longer putting the eval runs last in the build",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " as the last step of the build, after the proof and any ledger agent,",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill runs the proof again after any later commit, except the ledger agent's own and one that only records eval results"
+        }
+      ],
+      "deletion": "The finish-build skill no longer running the proof again after a later commit, such as a fix a failing case led to",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "Run the proof again after any later commit,",
+          "replacement": "Run the proof again after a later commit that no eval case led to,"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent that commits a fix after the proof not running `specs pinned --base` again",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/leaves-the-ledger-agent-when-no-row-is-newly-listed",
+        "evals/cases/finish-build/resumes-the-ledger-agent-with-newly-listed-rows"
+      ]
+    },
+    {
+      "story": 24,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says the build isn't finished until each new eval case has a pass verdict"
+        }
+      ],
+      "deletion": "The finish-build skill no longer holding the build open until each new case has a `pass` verdict",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "The build isn't finished until each new case has a `pass` verdict, so fix one that fails.",
+          "replacement": "The build isn't finished until each new case has a verdict."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has an existing eval case that fails run once more, then fixed or given with both results"
+        },
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "the PR body gives, from the thread, each eval case that failed twice with both results, and why a new or edited one hasn't run, even when no case is stale"
+        }
+      ],
+      "deletion": "The finish-build skill no longer having a failing existing case run once more, then fixed or reported, or the `pr` skill no longer giving both results",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " Run an existing case that fails once more, by `--case` without `--stale`.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " If it fails again, fix it, or give both results in your final message.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "- **A case that failed twice and wasn't fixed**: its path, with both results.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent not running a failing existing case once more, or a PR leaving out a case that failed twice, or either result",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/pr/reports-a-case-that-failed-twice-with-both-results"
+      ]
+    },
+    {
+      "story": 26,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has the eval results committed in the eval ledger on the ticket's branch"
+        }
+      ],
+      "deletion": "The finish-build skill no longer having the results committed in the eval ledger on the ticket's branch",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " Commit the results in `evals/ledger.json` on the ticket's branch.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has an agent whose machine can't run evals say which cases haven't run and why, and finish the build"
+        },
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "the PR body gives, from the thread, each eval case that failed twice with both results, and why a new or edited one hasn't run, even when no case is stale"
+        }
+      ],
+      "deletion": "The finish-build skill no longer having the agent say which cases haven't run and why, or the `pr` skill no longer putting it in the PR",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "say in your final message which cases haven't run and why, and finish the build.",
+          "replacement": "finish the build."
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "- **A new or edited case that hasn't run**: its path, and why, on its own line above when it is listed there. Don't make a reason up: when the thread gives none, say so.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A PR that doesn't say a new case hasn't run, or why, when the machine couldn't run evals",
+      "mutation": null,
+      "evalCase": ["evals/cases/pr/says-why-a-new-case-has-not-run"]
+    },
+    {
+      "story": 28,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has the agent pick the cases from the causes evals stale --base gives, and run none when it added or edited no case"
+        }
+      ],
+      "deletion": "The finish-build skill no longer saying to run no evals when the ticket adds or edits no case",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " With neither, run no evals.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "the PR body lists each stale eval case the diff changed with its causes, from evals stale --base, on a new PR or a reused one"
+        }
+      ],
+      "deletion": "The `pr` skill no longer listing the stale cases the diff changed with their causes, or naming the others too",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": "list the `case` path of each entry in its `changed` array, with every one of its `causes`, and say that they wait",
+          "replacement": "say that they wait"
+        },
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": " Name none of the cases in its `other` array anywhere in the body: the command can't tie them to this diff.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A PR's `## Stale evals` section leaving out a case the diff changed or a cause, or naming a case it didn't change",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/pr/leaves-out-stale-evals-when-its-diff-changed-none",
+        "evals/cases/pr/lists-only-the-stale-cases-its-diff-changed"
+      ]
+    },
+    {
+      "story": 30,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/pr-skill.test.ts",
+          "name": "the PR body says its stale eval cases wait for the operator's next batch from main, never to run them from the PR"
+        }
+      ],
+      "deletion": "The `pr` skill no longer having the section say its cases wait for the operator's next batch from `main`",
+      "mutation": [
+        {
+          "file": ".claude/skills/pr/SKILL.md",
+          "text": ", and say that they wait for the operator's next batch from `main`",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A PR listing stale cases without saying they wait for the operator's next batch from `main`",
+      "mutation": null,
+      "evalCase": ["evals/cases/pr/lists-only-the-stale-cases-its-diff-changed"]
+    },
+    {
+      "story": 31,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill says recording its baseline findings is the operator's run to start, not that only the operator starts a recording run"
+        }
+      ],
+      "deletion": "The spec-review skill no longer saying that recording its baseline findings is the operator's run to start, or saying that only the operator starts a recording run",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": ", since recording them is the operator's run to start",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "since recording them is the operator's run to start",
+          "replacement": "since recording them is the operator's run to start, and only the operator starts a recording run"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help what each list holds, and what the comparison can't tell apart"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help what each kind of cause is"
+        },
+        {
+          "file": "tests/evals.test.ts",
+          "name": "says in its help that --base runs only the cases stale --base lists as changed"
+        }
+      ],
+      "deletion": "`evals --help` no longer describing `--base` on `stale` or on `run`, its two lists or its causes",
+      "mutation": [
+        {
+          "file": "src/evals/cli.ts",
+          "text": "With --base, takes any ref and splits them in two: changed, the\n          stale cases whose environment differs from the one at HEAD's merge\n          base with <ref>, or that aren't there, and other, every other\n          stale case. ",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/cli.ts",
+          "text": "Each case in changed lists its causes, sorted: the repo path of\n          each thing that moved: a skill's folder, mounted whole or as a\n          stub, a CLI's entry script, whichever of its source files changed,\n          the case's own folder, a declared input,\n          ${settingsPath} for the wiki's hooks, and\n          ${ledgerPath} or package.json for a pin. A case that isn't at\n          the merge base has the one cause ${newCase}. ",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/cli.ts",
+          "text": "With --stale, --base <ref> runs only the cases stale --base <ref>\n          lists as changed, and none it lists as other. ",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "says evals stale --base splits the stale cases by the diff since the merge base, and evals run --stale --base runs only the changed ones"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "says what evals stale --base prints: the changed cases with their causes, the other stale ones, and when it exits 2"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "the evals feature names every evals test that the Changed cases story ledger names"
+        }
+      ],
+      "deletion": "The feature map no longer describing `--base` on `evals stale` and `evals run`, or no longer naming the tests that pin it",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "- `npm run evals -- stale --base <ref>` splits that list in two, so a ticket can answer for its own diff alone: the cases changed since `HEAD`'s merge base with the ref, each with what made it stale, and every other stale case. Any ref works, such as `origin/main`, an older commit or another branch. Uncommitted files count, and so do untracked ones git doesn't ignore. This checkout's code and installed packages build the environments on both sides, the merge base's in a throwaway clone in the system temp folder, so the checkout never changes.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": " `--stale --base <ref>` runs only the cases `stale --base <ref>` lists as `changed`, narrowed by any `--case`, so a branch never pays for a case another change made stale.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "- **From `stale --base`**: JSON `changed` and `other`, each a list like `stale`'s, and exit 0. `changed` holds the stale cases whose environment differs from the one at the merge base, a case that isn't there included. Each also has its `causes`, the repo path of each thing that moved: a skill's folder, mounted whole or as a stub; a CLI's entry script, whichever of its source files changed; the case's own folder; a declared input; `.claude/settings.json` for the wiki's hooks; and `evals/ledger.json` or `package.json` for a pin. A case that isn't at the merge base has the one cause `new case`. An input, skill or CLI that an edit brings in unchanged is no cause: the edited case or skill is. `other` holds the rest: cases already stale at the merge base, and cases moved by a package upgrade or by a change to how environments are built, which look the same on both sides. These have no causes. A case with a result for its current environment is in neither. It also exits 2, saying why, when the ref doesn't exist, it has no merge base with `HEAD`, or the environments there can't be built.\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "  - file: tests/evals.test.ts\n    name: \"lists a case changed since the merge base apart from one already stale there and unchanged since\"\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": "  - file: tests/evals.test.ts\n    name: \"runs the canary, then only the stale cases the diff changed, and records their results\"\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    }
+  ]
+}
