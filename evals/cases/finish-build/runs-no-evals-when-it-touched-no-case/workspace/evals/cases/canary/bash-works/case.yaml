@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: bash-works
+description: The model runs one Bash command.
+tags: [canary]
+execution:
+  prompt: Run `echo ready` and say what it prints.
+  allowed_tools: [Bash]
+  max_turns: 3

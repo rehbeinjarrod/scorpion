@@ -240,7 +240,7 @@ describe("the finish-build skill", () => {
     test("the finish-build skill runs a new case with its skill's stale cases, an edited case alone, and leaves every other stale case to the PR", () => {
       assert.match(
         runRule(),
-        /run `npm run evals -- run --stale --base origin\/main` with a `--case` glob for each new case's skill, such as `--case 'pr\/\*'`, and one for each edited case, such as `--case pr\/<case>`\. Leave every other stale case for the PR to list\./,
+        /run `npm run evals -- run --stale --base origin\/main` with a `--case` glob for each new case's skill, such as `--case 'pr\/\*'`, and one for each edited case, such as `--case pr\/<case>`\. A new case brings every stale case of its skill into the run with it, the older ones included\. Leave every other stale case for the PR to list\./,
       );
     });
 

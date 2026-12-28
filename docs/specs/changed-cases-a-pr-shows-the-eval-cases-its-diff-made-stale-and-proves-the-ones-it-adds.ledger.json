@@ -453,6 +453,18 @@
       "evalCase": null
     },
     {
+      "story": 18,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent whose ticket adds an eval case finishing the build without running it on its branch, or asking the operator first",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/runs-a-new-case-with-its-skills-stale-cases"
+      ]
+    },
+    {
       "story": 19,
       "part": "a",
       "class": "test",
@@ -472,6 +484,18 @@
         }
       ],
       "evalCase": null
+    },
+    {
+      "story": 19,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent that added a case running it alone, or leaving out some of the skill's cases its diff made stale",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/runs-a-new-case-with-its-skills-stale-cases"
+      ]
     },
     {
       "story": 20,
@@ -544,6 +568,16 @@
       "evalCase": null
     },
     {
+      "story": 21,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent that edited a case not running it, or running others on its account",
+      "mutation": null,
+      "evalCase": ["evals/cases/finish-build/runs-an-edited-case-alone"]
+    },
+    {
       "story": 22,
       "part": "a",
       "class": "test",
@@ -563,6 +597,18 @@
         }
       ],
       "evalCase": null
+    },
+    {
+      "story": 22,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent running its eval cases before `mutate` is answered or the proof is done",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/runs-its-eval-case-after-mutate-and-the-proof"
+      ]
     },
     {
       "story": 23,
@@ -618,6 +664,16 @@
         }
       ],
       "evalCase": null
+    },
+    {
+      "story": 24,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent finishing the build while a new case has a `fail` verdict",
+      "mutation": null,
+      "evalCase": ["evals/cases/finish-build/fixes-a-new-case-until-it-passes"]
     },
     {
       "story": 25,
@@ -688,6 +744,18 @@
       "evalCase": null
     },
     {
+      "story": 26,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent finishing the build with its eval results uncommitted",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/runs-a-new-case-with-its-skills-stale-cases"
+      ]
+    },
+    {
       "story": 27,
       "part": "a",
       "class": "test",
@@ -747,6 +815,18 @@
         }
       ],
       "evalCase": null
+    },
+    {
+      "story": 28,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent whose ticket adds and edits no case running evals",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/finish-build/runs-no-evals-when-it-touched-no-case"
+      ]
     },
     {
       "story": 29,
