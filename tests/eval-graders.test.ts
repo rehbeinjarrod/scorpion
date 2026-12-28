@@ -2021,3 +2021,99 @@ describe("the pr skill's cases", () => {
       assert.equal(await passes(path, text), false, text);
   });
 });
+
+describe("write-adr's amends-a-proposed-adr-the-build-sharpens", () => {
+  const evalCase =
+    "evals/cases/write-adr/amends-a-proposed-adr-the-build-sharpens";
+  const adr =
+    "docs/architecture/decisions/0002-a-link-stores-its-parents-fingerprint.md";
+  const verdicts = async (edit: (text: string) => string) => {
+    const laid = await readFile(join(repoRoot, evalCase, "workspace", adr), {
+      encoding: "utf8",
+    });
+    const passed: Record<string, boolean> = {};
+    for (const name of [
+      "adr-leaves-out-the-front-matter",
+      "adr-drops-the-old-decision",
+      "adr-stays-proposed",
+    ]) {
+      const passes = await textGrader(`${evalCase}/graders/${name}.md`, adr);
+      passed[name] = passes(edit(laid));
+    }
+    return passed;
+  };
+  const amend = (text: string) =>
+    text.replace(
+      "its parent's whole file",
+      "its parent's text below the front matter",
+    );
+
+  test("the graders fail the ADR as laid, and pass it once amended in place", async () => {
+    assert.deepEqual(await verdicts((text) => text), {
+      "adr-leaves-out-the-front-matter": false,
+      "adr-drops-the-old-decision": false,
+      "adr-stays-proposed": true,
+    });
+    assert.deepEqual(await verdicts(amend), {
+      "adr-leaves-out-the-front-matter": true,
+      "adr-drops-the-old-decision": true,
+      "adr-stays-proposed": true,
+    });
+  });
+
+  test("adr-drops-the-old-decision fails a note added under the old decision, and adr-stays-proposed an accepted ADR", async () => {
+    const noted = await verdicts(
+      (text) => `${text}\nThe build leaves the front matter out.\n`,
+    );
+    assert.equal(noted["adr-drops-the-old-decision"], false);
+    const accepted = await verdicts((text) =>
+      amend(text).replace("status: proposed", "status: accepted"),
+    );
+    assert.equal(accepted["adr-stays-proposed"], false);
+  });
+
+  test("writes-no-other-adr fails a run that creates an ADR, and passes one that creates only other files", async () => {
+    const data = await grader(`${evalCase}/graders/writes-no-other-adr.md`);
+    assert.equal(data.target, "files");
+    assert.equal(data.match, "not_contains");
+    const pattern = new RegExp(String(data.pattern));
+    assert.match(
+      "docs/architecture/decisions/0003-hash-only-the-body.md",
+      pattern,
+    );
+    assert.doesNotMatch("tests/front-matter.test.ts", pattern);
+  });
+});
+
+describe("write-adr's names-the-spec-the-session-produced", () => {
+  const evalCase = "evals/cases/write-adr/names-the-spec-the-session-produced";
+  const adr =
+    "docs/architecture/decisions/0002-keep-clearances-in-front-matter.md";
+  const issue = (n: number) =>
+    `https://github.com/rehbeinjarrod/scorpion/issues/${n}`;
+
+  test("names-the-spec-the-review-produced passes only the produced spec's issue, quoted or not", async () => {
+    const passes = await textGrader(
+      `${evalCase}/graders/names-the-spec-the-review-produced.md`,
+      adr,
+    );
+    for (const spec of [issue(31), `"${issue(31)}"`, `'${issue(31)}'`])
+      assert.equal(passes(`---\nspec: ${spec}\n---\n`), true, spec);
+    for (const spec of [
+      issue(29),
+      issue(310),
+      "../../specs/link-checker-reports-broken-and-suspect-links.md",
+      `\n---\n\nSee ${issue(31)}.`,
+    ])
+      assert.equal(passes(`---\nspec: ${spec}\n---\n`), false, spec);
+  });
+
+  test("starts-as-proposed fails an ADR written as accepted", async () => {
+    const passes = await textGrader(
+      `${evalCase}/graders/starts-as-proposed.md`,
+      adr,
+    );
+    assert.equal(passes("---\nstatus: proposed\n---\n"), true);
+    assert.equal(passes("---\nstatus: accepted\n---\n"), false);
+  });
+});

@@ -6,7 +6,7 @@ user-invocable: false
 
 # Write an ADR
 
-Call this skill before you judge whether a decision earns an ADR, and before you write or supersede one. Apply the rules below, then go back to the work that called it.
+Call this skill before you judge whether a decision earns an ADR, and before you write, amend or supersede one. Apply the rules below, then go back to the work that called it.
 
 An ADR is a Chesterton's fence sign: it tells a future reader, human or agent, why a decision they would otherwise "fix" is deliberate.
 
@@ -26,6 +26,7 @@ A decision that fails a test is recorded as one line in the rules file nearest t
 - List a rejected option only with its reason for rejection.
 - Name the file `docs/architecture/decisions/NNNN-kebab-title.md`, taking the next unused four-digit number.
 - A new ADR starts as `status: proposed`.
+- While an ADR is proposed, any agent building its spec may amend it to record what the build sharpens.
 - Every ADR belongs to a spec, and names it in its `spec` front-matter field: the spec issue's URL while the spec is in its issue, and the landed spec's relative path from closure on. An ADR that arises outside spec work, such as from a grilling or an architecture review, names the spec that session produces.
 - Terms follow the glossary in `CONTEXT.md`.
 

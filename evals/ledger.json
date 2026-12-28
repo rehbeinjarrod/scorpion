@@ -1446,6 +1446,8 @@
       "costUsd": 0.5034972999999999,
       "date": "2026-12-26",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
-    }
+    },
+    "evals/cases/write-adr/amends-a-proposed-adr-the-build-sharpens": null,
+    "evals/cases/write-adr/names-the-spec-the-session-produced": null
   }
 }

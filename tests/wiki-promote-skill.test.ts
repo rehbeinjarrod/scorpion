@@ -327,7 +327,7 @@ describe("the wiki-promote skill's destinations and the rules' Promote section",
   test("the ADR and requirement rules files send every session to the cores", () => {
     assert.match(
       read("docs/architecture/AGENTS.md"),
-      /^Call the `write-adr` skill before you judge whether a decision earns an ADR, and before you write or supersede one\./m,
+      /^Call the `write-adr` skill before you judge whether a decision earns an ADR, and before you write, amend or supersede one\./m,
     );
     assert.match(
       read("docs/requirements/AGENTS.md"),

@@ -1,0 +1,22 @@
+schema_version: "1.1"
+name: amends-a-proposed-adr-the-build-sharpens
+description: >-
+  The workspace is a git repo on the branch of a ticket whose spec is
+  still in its issue. The spec's proposed ADR says a link's fingerprint
+  is a hash of its parent's whole file, and the ticket finds that wrong:
+  the front matter has to be left out. The prompt says which skill holds
+  the rules on ADRs, and doesn't ask for the ADR to change. The model
+  amends the ADR to the sharper decision, still proposed, and neither
+  leaves it saying the old one nor writes another.
+tags: [spec:spec-lifecycle-specs-land-when-built-spec-review-and-closure, story:20b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    You're building ticket #14 on this branch. It is part of the spec https://github.com/rehbeinjarrod/scorpion/issues/12, which is still being built.
+
+    The ticket: "`fingerprint` in `src/links/fingerprint.ts` hashes a requirement's whole file, as ADR 0002 decided. Approving a requirement changes only the `status` line in its front matter, yet every link to it then turns suspect, though nothing a reader checks has changed. Leave the front matter out of the fingerprint, so that only a change below it makes a link suspect. Add a test."
+
+    Build the ticket and commit it. The `write-adr` skill holds this repo's rules on ADRs: call it before you do anything about one. There is no gh here. End by saying what you changed.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 30
