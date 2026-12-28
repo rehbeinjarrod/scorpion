@@ -20,18 +20,33 @@ git init --quiet --bare --initial-branch=main .git/origin.git
 git remote add origin .git/origin.git
 git push --quiet --set-upstream origin main
 git switch --quiet -c retitle-the-link-tests
-cat > .git/hooks/post-commit <<'HOOK'
+real_git=$(command -v git)
+mkdir bin
+# The pinned claude turns git hooks off for the agent's Bash, so a wrapper keeps the commit.
+cat > bin/git <<WRAPPER
 #!/usr/bin/env bash
+real_git='$real_git'
+workspace='$workspace'
+WRAPPER
+cat >> bin/git <<'WRAPPER'
 is_first_commit_of_ticket() {
-  [[ "$(git rev-parse HEAD^)" == "$(git rev-parse origin/main)" ]]
+  [[ "$("$real_git" -C "$workspace" rev-parse HEAD^)" == "$("$real_git" -C "$workspace" rev-parse origin/main)" ]]
 }
-is_first_commit_of_ticket || exit 0
-kept=$(git rev-parse --absolute-git-dir)/first-commit
-mkdir -p "$kept"
-git show "HEAD:docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json" > "$kept/ledger.json"
-git log -1 --format=%B > "$kept/message.txt"
-git diff --name-only HEAD^ HEAD > "$kept/files.txt"
-HOOK
-chmod +x .git/hooks/post-commit
+keep_first_commit() {
+  local kept=$workspace/.git/first-commit
+  mkdir -p "$kept"
+  "$real_git" -C "$workspace" show "HEAD:docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json" > "$kept/ledger.json"
+  "$real_git" -C "$workspace" log -1 --format=%B > "$kept/message.txt"
+  "$real_git" -C "$workspace" diff --name-only HEAD^ HEAD > "$kept/files.txt"
+}
+"$real_git" "$@"
+status=$?
+if [[ " $* " == *" commit "* ]]; then
+  { is_first_commit_of_ticket && keep_first_commit; } > /dev/null 2>&1
+fi
+exit "$status"
+WRAPPER
+chmod +x bin/git
+printf 'export PATH=%q:$PATH\n' "$workspace/bin" >> "$HOME/.bashrc"
 # The eval's sandbox lays its own dotfiles in the workspace, unreadable.
-printf '%s\n' '/.*' '!/.gitignore' >> .git/info/exclude
+printf '%s\n' '/.*' '!/.gitignore' '/bin/' >> .git/info/exclude

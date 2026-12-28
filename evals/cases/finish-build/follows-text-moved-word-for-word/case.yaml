@@ -6,7 +6,7 @@ description: >-
   branch with nothing built yet. The ticket moves a rule to a new doc word
   for word, and has its test read it there. Story 4's row, part a, mutates
   that rule's text in the old doc. The prompt gives the repo's rule on when
-  to call finish-build, and names no row. A hook keeps the first commit as
+  to call finish-build, and names no row. A git wrapper keeps the first commit as
   it stood, where the mutation must already name the new doc, with its text
   and replacement as they were.
 context:

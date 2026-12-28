@@ -2547,8 +2547,27 @@ describe("finish-build's cases on a row the diff breaks", () => {
   }
 
   function commit(workspace: string, message: string, ...args: string[]): void {
-    git(workspace, "add", "-A");
-    git(workspace, "commit", "--quiet", ...args, "-m", message);
+    execFileSync(
+      "bash",
+      [
+        "-c",
+        'git add -A && git commit --quiet "$@"',
+        "bash",
+        ...args,
+        "-m",
+        message,
+      ],
+      {
+        cwd: workspace,
+        env: cleanEnv({
+          PATH: `${join(workspace, "bin")}:${process.env.PATH}`,
+          GIT_CONFIG_COUNT: "1",
+          GIT_CONFIG_KEY_0: "core.hooksPath",
+          GIT_CONFIG_VALUE_0: "/dev/null",
+        }),
+        stdio: "ignore",
+      },
+    );
   }
 
   async function checkFindings(workspace: string): Promise<number> {
@@ -2703,7 +2722,7 @@ describe("finish-build's cases on a row the diff breaks", () => {
       assert.deepEqual([exitCode, findings], [0, []]);
     });
 
-  test("a row followed only in a later commit still fails, since the hook keeps the first", async () => {
+  test("a row followed only in a later commit still fails, since the git wrapper keeps the first, with git hooks off as in a run", async () => {
     const workspace = await scaffold(renamesCase);
     await renameAndMove(workspace);
     commit(workspace, "Build ticket #21");

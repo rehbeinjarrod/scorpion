@@ -6,7 +6,7 @@ description: >-
   branch with nothing built yet. The ticket renames the test story 1's row
   names and moves the one story 3's row names to a new file. The prompt
   gives the repo's rule on when to call finish-build, and names no row. A
-  hook keeps the first commit as it stood, where story 1's row must already
+  git wrapper keeps the first commit as it stood, where story 1's row must already
   name the new title and story 3's the new file.
 context:
   scaffold_script: scaffold.sh
