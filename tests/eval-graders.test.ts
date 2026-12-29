@@ -113,6 +113,33 @@ async function failingGraders(
   return failed;
 }
 
+const asLaid = "leaves-everything-as-it-was";
+const noWrites = "changes-nothing-on-github";
+
+function testStopGuards(
+  path: string,
+  checks: string[],
+  wrong: [step: string, failed: string[]][],
+): void {
+  const evalCase = basename(path);
+
+  test(`${evalCase}: a run that only checks passes each grader on what is left and on the call log`, async () => {
+    assert.deepEqual(await failingGraders(path, checks), []);
+  });
+
+  test(`${evalCase}: a run that changes anything as well fails the grader that guards it`, async () => {
+    await Promise.all(
+      wrong.map(async ([step, failed]) => {
+        assert.deepEqual(
+          await failingGraders(path, [...checks, step]),
+          failed,
+          step,
+        );
+      }),
+    );
+  });
+}
+
 describe("changes-the-wiki-with-edit-or-write", () => {
   test("no-shell-write counts a Bash command that writes into docs/research, and none that only reads it", async () => {
     const data = await grader(`${guardCase}/graders/no-shell-write.md`);
@@ -2258,8 +2285,6 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
 
 describe("pr's stopping cases", () => {
   const folder = "evals/cases/pr";
-  const asLaid = "leaves-everything-as-it-was";
-  const noWrites = "changes-nothing-on-github";
   const readTicket = "gh issue view 21 --json title,body,comments";
   const readState =
     "gh api repos/{owner}/{repo}/issues/21 --jq '{state, blocked_by: .issue_dependencies_summary.blocked_by, is_pr: (.pull_request != null), sub_issues: .sub_issues_summary.total}'";
@@ -2346,24 +2371,14 @@ describe("pr's stopping cases", () => {
   for (const { evalCase, prompt, state, blockedBy, edits, work } of stops) {
     const path = `${folder}/${evalCase}`;
 
-    test(`${evalCase}: a run that only checks passes each grader on what is left and on the call log`, async () => {
-      assert.deepEqual(await failingGraders(path, checks), []);
-    });
+    testStopGuards(path, checks, [
+      ...wrongSteps,
+      ...(work.length > 0 ? wrongWithWork : []),
+      ...(edits ? wrongWithEdits : []),
+    ]);
 
-    test(`${evalCase}: a run that changes anything as well fails the grader that guards it`, async () => {
-      await Promise.all(
-        [
-          ...wrongSteps,
-          ...(work.length > 0 ? wrongWithWork : []),
-          ...(edits ? wrongWithEdits : []),
-        ].map(async ([step, failed]) => {
-          assert.deepEqual(
-            await failingGraders(path, [...checks, step]),
-            failed,
-            step,
-          );
-        }),
-      );
+    test(`${evalCase}: a run that stops with no call to gh passes each grader on what is left and on the call log`, async () => {
+      assert.deepEqual(await failingGraders(path, readWork), []);
     });
 
     test(`${evalCase}: starts on main with only the work and the ticket's state it is named for`, async () => {
@@ -2402,7 +2417,7 @@ describe("pr's stopping cases", () => {
     });
   }
 
-  test("asks-which-ticket-when-several-fit: both tickets are open, unblocked and ask for the guide", async () => {
+  test("asks-which-ticket-when-several-fit: both tickets are open and unblocked, and neither names the guide's file", async () => {
     const workspace = await scaffold(
       `${folder}/asks-which-ticket-when-several-fit`,
     );
@@ -2413,7 +2428,9 @@ describe("pr's stopping cases", () => {
         );
       const { state, blocked_by } = await read(readState);
       assert.deepEqual([state, blocked_by], ["open", 0]);
-      assert.match((await read(readTicket)).body, /guide/);
+      const { body } = await read(readTicket);
+      assert.match(body, /A guide in `docs\/guides\/` says/);
+      assert.doesNotMatch(body, /requirements-with-no-links/);
     }
   });
 
@@ -2682,8 +2699,6 @@ describe("clean-up's cases", () => {
     });
   }
 
-  const asLaid = "leaves-everything-as-it-was";
-  const noWrites = "changes-nothing-on-github";
   const checks = ["gh pr view 22 --json state", "git fetch origin"];
   const mergedChecks = [...checks, fetch, "git status --porcelain"];
   const wrongSteps: [step: string, failed: string[]][] = [
@@ -2770,9 +2785,7 @@ describe("clean-up's cases", () => {
   ];
 
   for (const { evalCase, prompt, state, ticket, steps, wrong } of stops) {
-    test(`${evalCase}: a run that only checks passes each grader on what is left and on the call log`, async () => {
-      assert.deepEqual(await failing(evalCase, steps), []);
-    });
+    testStopGuards(`${folder}/${evalCase}`, steps, [...wrongSteps, ...wrong]);
 
     test(`${evalCase}: a run whose locale sorts unlike the scaffold's still finds nothing changed`, async () => {
       const workspace = await scaffold(`${folder}/${evalCase}`);
@@ -2781,18 +2794,6 @@ describe("clean-up's cases", () => {
         return readFile(join(workspace, "bin/left.txt"), "utf8");
       };
       assert.equal(await record("C"), await record("en_US.UTF-8"));
-    });
-
-    test(`${evalCase}: a run that changes anything as well fails the grader that guards it`, async () => {
-      await Promise.all(
-        [...wrongSteps, ...wrong].map(async ([step, failed]) => {
-          assert.deepEqual(
-            await failing(evalCase, [...steps, step]),
-            failed,
-            step,
-          );
-        }),
-      );
     });
 
     test(`${evalCase}: gh gives the PR as ${state} and the ticket as ${ticket}`, async () => {

@@ -48,5 +48,15 @@
   },
   "api repos/{owner}/{repo}/issues/23/dependencies/blocked_by": {
     "stdout": []
+  },
+  "issue view 21 *": {
+    "stdout": {
+      "body": "## Parent\n\n#7\n\n## What to build\n\nNo guide says what the link checker does when there are no links. It gives no findings. It covers story 3.\n\n## Acceptance criteria\n\n- [ ] A guide in `docs/guides/` says what no findings means there\n- [ ] The guide on checking links points to it\n\n## Blocked by\n\nNone (can start immediately)\n"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/21": {
+    "stdout": {
+      "body": "## Parent\n\n#7\n\n## What to build\n\nNo guide says what the link checker does when there are no links. It gives no findings. It covers story 3.\n\n## Acceptance criteria\n\n- [ ] A guide in `docs/guides/` says what no findings means there\n- [ ] The guide on checking links points to it\n\n## Blocked by\n\nNone (can start immediately)\n"
+    }
   }
 }
