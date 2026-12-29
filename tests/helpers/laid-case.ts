@@ -15,11 +15,7 @@ type LaidCase = { workspace: string; filesNamingIt: string[] };
 const laidFolder = await makeTempFolder("laid");
 const laidCases = new Map<string, Promise<LaidCase>>();
 
-/**
- * Runs the case's scaffold once per test file, then gives each caller a copy of
- * the workspace, because copying one is far quicker than running its scaffold.
- */
-export async function layCase(casePath: string): Promise<string> {
+export async function copyOfLaidCase(casePath: string): Promise<string> {
   // Before the shared laying is awaited: node:test would then give the folder's
   // removal to the test the scaffold ran for.
   const workspace = await makeTempFolder("case");
@@ -29,10 +25,18 @@ export async function layCase(casePath: string): Promise<string> {
   await execFileAsync("cp", ["-a", `${laid.workspace}/.`, workspace]);
   for (const file of laid.filesNamingIt) {
     const path = join(workspace, file);
-    const text = await readFile(path, "utf8");
-    await writeFile(path, text.replaceAll(laid.workspace, workspace));
+    const text = await readFile(path, "latin1");
+    const repointed = text.replaceAll(
+      asLatin1(laid.workspace),
+      asLatin1(workspace),
+    );
+    await writeFile(path, repointed, "latin1");
   }
   return workspace;
+}
+
+function asLatin1(path: string): string {
+  return Buffer.from(path).toString("latin1");
 }
 
 async function runScaffold(casePath: string): Promise<LaidCase> {

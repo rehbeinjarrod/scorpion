@@ -106,7 +106,7 @@
       "mutation": [
         {
           "file": "src/check/cli.ts",
-          "text": "  for (const step of steps)\n    results.push({ name: step.name, ...(await runStep(step, cwd, timeLimit)) });\n",
+          "text": "  for (const step of steps) {\n    results.push({ name: step.name, ...(await runStep(step, cwd, timeLimit)) });\n    if (results.at(-1)?.stoppedBy) break;\n  }\n",
           "replacement": "  for (const step of steps) {\n    const result = {\n      name: step.name,\n      ...(await runStep(step, cwd, timeLimit)),\n    };\n    results.push(result);\n    if (!result.passed) break;\n  }\n"
         },
         {

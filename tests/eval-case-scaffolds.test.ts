@@ -6,7 +6,7 @@ import { dirname, isAbsolute, join, relative } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { cleanEnv, git } from "./helpers/git.ts";
-import { layCase } from "./helpers/laid-case.ts";
+import { copyOfLaidCase } from "./helpers/laid-case.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -29,7 +29,7 @@ describe("an eval case's scaffold that makes its workspace a git repo", {
 }, () => {
   for (const evalCase of gitRepoCases) {
     test(`${evalCase} keeps the sandbox's dotfiles out of git, but commits its own .gitignore`, async () => {
-      const workspace = await layCase(`evals/cases/${evalCase}`);
+      const workspace = await copyOfLaidCase(`evals/cases/${evalCase}`);
       const laid = git(workspace, "status", "--porcelain");
       assert.equal(
         laid !== "",
@@ -50,7 +50,7 @@ describe("an eval case's scaffold that makes its workspace a git repo", {
 const baselineCase = "evals/cases/spec-review/raises-a-baseline-finding";
 
 async function layBaselineCase() {
-  const workspace = await layCase(baselineCase);
+  const workspace = await copyOfLaidCase(baselineCase);
   const npmRun = (...args: string[]) =>
     execFileSync("npm", ["run", "--silent", ...args], {
       cwd: workspace,

@@ -136,6 +136,7 @@ type StepResult = {
   passed: boolean;
   finished: boolean;
   output: string;
+  stoppedBy?: NodeJS.Signals | undefined;
 };
 
 async function runSteps(
@@ -146,8 +147,10 @@ async function runSteps(
   const commit = cleanCommit(cwd);
   if (commit !== undefined) clearRecordOf(cwd, commit);
   const results: StepResult[] = [];
-  for (const step of steps)
+  for (const step of steps) {
     results.push({ name: step.name, ...(await runStep(step, cwd, timeLimit)) });
+    if (results.at(-1)?.stoppedBy) break;
+  }
   if (
     commit !== undefined &&
     results.every(({ passed }) => passed) &&
@@ -194,6 +197,11 @@ async function hookStop(input: CheckInput): Promise<CheckOutput> {
     input.repoRoot,
     AbortSignal.timeout(limitMs),
   );
+  const stoppedBy = results.at(-1)?.stoppedBy;
+  if (stoppedBy) {
+    process.kill(process.pid, stoppedBy);
+    return silent;
+  }
   const unfinished = results.filter((r) => !r.finished);
   const failed = results.filter((r) => r.finished && !r.passed);
   if (unfinished.length > 0)
@@ -351,20 +359,13 @@ function runStep(
       detached: timeLimit !== undefined,
     });
     let ending: Promise<void> | undefined;
-    let hookIsStopping = false;
+    let stoppedBy: NodeJS.Signals | undefined;
     const stop = () => {
       ending ??= endStep(child);
-      return ending;
     };
-    const stopWithHook = async (signal: NodeJS.Signals) => {
-      hookIsStopping = true;
-      await stop();
-      stopListening();
-      process.kill(process.pid, signal);
-    };
-    const stopListening = () => {
-      timeLimit?.removeEventListener("abort", stop);
-      for (const signal of stopSignals) process.off(signal, stopWithHook);
+    const stopWithHook = (signal: NodeJS.Signals) => {
+      stoppedBy ??= signal;
+      stop();
     };
     if (timeLimit !== undefined) {
       timeLimit.addEventListener("abort", stop);
@@ -372,10 +373,9 @@ function runStep(
     }
     const end = async (result: Omit<StepResult, "name">) => {
       await ending;
-      // Unresolved, so no further step starts before the signal ends the hook.
-      if (hookIsStopping) return;
-      stopListening();
-      resolve(timeLimit?.aborted ? unfinished : result);
+      timeLimit?.removeEventListener("abort", stop);
+      for (const signal of stopSignals) process.off(signal, stopWithHook);
+      resolve(ending === undefined ? result : { ...unfinished, stoppedBy });
     };
     child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
     child.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -416,7 +416,11 @@ function signalGroup(leader: number, signal: NodeJS.Signals | 0): boolean {
   try {
     process.kill(-leader, signal);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    return !(
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "ESRCH"
+    );
   }
 }

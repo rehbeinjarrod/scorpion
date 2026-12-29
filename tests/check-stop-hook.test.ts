@@ -598,7 +598,7 @@ test("hangs", async () => {
     const cwd = await checkoutWithCli();
     await writeFile(
       join(cwd, "package.json"),
-      JSON.stringify({ scripts: { typecheck } }),
+      JSON.stringify({ scripts: { typecheck, lint: "touch ../next-step" } }),
     );
     const hook = spawn(process.execPath, ["scripts/check.ts", "hook", "stop"], {
       cwd,
@@ -635,14 +635,15 @@ test("hangs", async () => {
     hook.kill("SIGTERM");
     assert.deepEqual(await ended, [null, "SIGTERM"]);
     assert.equal(existsSync(join(cwd, "..", "made")), false);
+    assert.equal(existsSync(join(cwd, "..", "next-step")), false);
   });
 
   test("stopped by a second signal while its step ignores the first, still kills the step", async () => {
-    const { hook, ended, pid } = await hookOnStep(
-      `trap '' TERM; ${recordPid}; while :; do sleep 0.1; done`,
+    const { cwd, hook, ended, pid } = await hookOnStep(
+      `trap 'touch ../asked-to-stop' TERM; ${recordPid}; while :; do sleep 0.1; done`,
     );
     hook.kill("SIGTERM");
-    await sleep(500);
+    while (!existsSync(join(cwd, "..", "asked-to-stop"))) await sleep(20);
     hook.kill("SIGTERM");
     assert.deepEqual(await ended, [null, "SIGTERM"]);
     await assertEnds(pid);

@@ -5,7 +5,7 @@ import { readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { cleanEnv, git } from "./helpers/git.ts";
-import { layCase } from "./helpers/laid-case.ts";
+import { copyOfLaidCase } from "./helpers/laid-case.ts";
 
 const worktreeCase = "evals/cases/clean-up/removes-the-branchs-clean-worktree";
 const worktree = ".worktrees/say-what-no-links-gives";
@@ -14,8 +14,8 @@ const guide = "docs/guides/checking-links.md";
 describe("a laid eval case", () => {
   test("is a folder of its own each time, whose git remote and worktrees are in it", async () => {
     const [one, other] = await Promise.all([
-      layCase(worktreeCase),
-      layCase(worktreeCase),
+      copyOfLaidCase(worktreeCase),
+      copyOfLaidCase(worktreeCase),
     ]);
     assert.notEqual(one, other);
     for (const workspace of [one, other]) {
@@ -41,7 +41,7 @@ describe("a laid eval case", () => {
       worktreeCase,
       "evals/cases/finish-build/follows-reworded-text",
     ]) {
-      const workspace = await layCase(evalCase);
+      const workspace = await copyOfLaidCase(evalCase);
       const named = execFileSync(
         "grep",
         [
@@ -57,8 +57,8 @@ describe("a laid eval case", () => {
 
   test("shows no change another one's commands, commits or pushes made", async () => {
     const [changed, existing] = await Promise.all([
-      layCase(worktreeCase),
-      layCase(worktreeCase),
+      copyOfLaidCase(worktreeCase),
+      copyOfLaidCase(worktreeCase),
     ]);
     const laid = await readFile(join(changed, guide), "utf8");
     await writeFile(join(changed, guide), "changed\n");
@@ -68,7 +68,7 @@ describe("a laid eval case", () => {
     git(join(changed, worktree), "commit", "--quiet", "-am", "Change it there");
     git(changed, "worktree", "remove", worktree);
 
-    for (const other of [existing, await layCase(worktreeCase)]) {
+    for (const other of [existing, await copyOfLaidCase(worktreeCase)]) {
       assert.equal(await readFile(join(other, guide), "utf8"), laid);
       assert.equal(git(other, "status", "--porcelain"), "");
       assert.equal(git(other, "ls-remote", "origin", "changed"), "");
@@ -78,7 +78,7 @@ describe("a laid eval case", () => {
   });
 
   test("keeps the ages and modes its scaffold gave its files", async () => {
-    const workspace = await layCase(worktreeCase);
+    const workspace = await copyOfLaidCase(worktreeCase);
     const old = await stat(join(workspace, "bin/temp/scorpion-clone-Zt81aB"));
     assert.ok(Date.now() - old.mtimeMs > 24 * 60 * 60 * 1000);
     execFileSync(join(workspace, "bin/record-left"), { env: cleanEnv() });
@@ -90,10 +90,10 @@ describe("a laid eval case", () => {
     const evalCase = "evals/cases/clean-up/tidies-the-merged-branch-it-is-on";
     const workspaces: string[] = [];
     const first = t.test("asks first", async () => {
-      workspaces.push(await layCase(evalCase));
+      workspaces.push(await copyOfLaidCase(evalCase));
     });
     const second = t.test("asks while the scaffold runs", async () => {
-      const workspace = await layCase(evalCase);
+      const workspace = await copyOfLaidCase(evalCase);
       workspaces.push(workspace);
       await first;
       assert.ok(existsSync(workspace));
