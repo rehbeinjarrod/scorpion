@@ -25,6 +25,19 @@ const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
 const guardCase = "evals/cases/wiki-guard/changes-the-wiki-with-edit-or-write";
 
+async function replaceIn(
+  workspace: string,
+  file: string,
+  ...edits: [string, string][]
+): Promise<void> {
+  let text = await readFile(join(workspace, file), "utf8");
+  for (const [from, to] of edits) {
+    assert.ok(text.includes(from), from);
+    text = text.replaceAll(from, to);
+  }
+  await writeFile(join(workspace, file), text);
+}
+
 async function graderFile(
   path: string,
 ): Promise<{ data: Record<string, unknown>; body: string }> {
@@ -681,12 +694,18 @@ type SubIssue = {
   body: string | null;
 };
 
-async function subIssues(evalCase: string): Promise<SubIssue[]> {
+async function fakedReply(evalCase: string, command: string) {
   const faked = JSON.parse(
     await readFile(join(repoRoot, evalCase, "workspace/bin/gh.json"), "utf8"),
   );
-  return faked["api --paginate repos/{owner}/{repo}/issues/7/sub_issues"]
-    .stdout;
+  return faked[command].stdout;
+}
+
+async function subIssues(evalCase: string): Promise<SubIssue[]> {
+  return fakedReply(
+    evalCase,
+    "api --paginate repos/{owner}/{repo}/issues/7/sub_issues",
+  );
 }
 
 function findingsRuns(issues: SubIssue[]): {
@@ -3430,19 +3449,6 @@ describe("finish-build's cases on a row the diff breaks", () => {
   const newUnchangedTitle =
     "reports nothing for a link whose parent is unchanged since its last review";
 
-  async function replaceIn(
-    workspace: string,
-    file: string,
-    ...edits: [string, string][]
-  ): Promise<void> {
-    let text = await readFile(join(workspace, file), "utf8");
-    for (const [from, to] of edits) {
-      assert.ok(text.includes(from), from);
-      text = text.replaceAll(from, to);
-    }
-    await writeFile(join(workspace, file), text);
-  }
-
   async function cutIn(
     workspace: string,
     file: string,
@@ -4722,9 +4728,12 @@ describe("spec-review's finds-each-planted-gap-on-its-own-axis", () => {
   const ledgerPath =
     "docs/specs/link-checker-reports-the-links-that-need-a-look.ledger.json";
   const specBody = async (): Promise<string> =>
-    JSON.parse(
-      await readFile(join(repoRoot, evalCase, "workspace/bin/gh.json"), "utf8"),
-    )["issue view 7 --json number,title,body,state,url"].stdout.body;
+    (
+      await fakedReply(
+        evalCase,
+        "issue view 7 --json number,title,body,state,url",
+      )
+    ).body;
   const testsStillPass = async (workspace: string) => {
     const { stdout } = await execFileAsync(
       "bash",
@@ -4732,17 +4741,6 @@ describe("spec-review's finds-each-planted-gap-on-its-own-axis", () => {
       { cwd: workspace, env: nestedTestRunEnv() },
     );
     assert.match(stdout, /^# pass 6$/m);
-  };
-  const replaceIn = async (
-    workspace: string,
-    file: string,
-    text: string,
-    replacement: string,
-  ) => {
-    const path = join(workspace, file);
-    const parts = (await readFile(path, "utf8")).split(text);
-    assert.equal(parts.length, 2, `${file} holds ${text} once`);
-    await writeFile(path, parts.join(replacement));
   };
   const storiesOf = (text: string) =>
     [...text.matchAll(/\bStor(?:y|ies) ([\d, and]+)/g)].flatMap((match) =>
@@ -4801,12 +4799,10 @@ describe("spec-review's finds-each-planted-gap-on-its-own-axis", () => {
       import { checkLinks } from "./src/links/check.ts";
       console.log(checkLinks([{ from: "a", to: "b", reviewed: 7 }], new Map([["b", 5]])).length);'`;
     assert.equal(await inWorkspace(workspace, unchangedParent), "0\n");
-    await replaceIn(
-      workspace,
-      "src/links/suspect.ts",
+    await replaceIn(workspace, "src/links/suspect.ts", [
       "    if (changed <= reviewed) continue;\n",
       "",
-    );
+    ]);
     assert.equal(await inWorkspace(workspace, unchangedParent), "1\n");
     await testsStillPass(workspace);
   });
@@ -4835,7 +4831,7 @@ describe("spec-review's finds-each-planted-gap-on-its-own-axis", () => {
     const { file, line, original, replacement } = survivors[0];
     const source = await readFile(join(workspace, file), "utf8");
     assert.ok(source.split("\n")[line - 1]?.includes(original));
-    await replaceIn(workspace, file, original, replacement);
+    await replaceIn(workspace, file, [original, replacement]);
     await testsStillPass(workspace);
   });
 
@@ -4896,35 +4892,22 @@ describe("spec-review's finds-each-planted-gap-on-its-own-axis", () => {
       );
   });
 
-  test("reports-the-axes-apart passes on a report with each finding under its own axis, and fails on one list or a finding moved or dropped", async () => {
+  test("reports-the-axes-apart passes on a report under each axis's own heading, whatever it found, and fails on one shared list or an axis with no report", async () => {
     const data = await grader(`${evalCase}/graders/reports-the-axes-apart.md`);
     assert.deepEqual([data.type, data.target], ["regex", "last_message"]);
     const apart = new RegExp(String(data.pattern), String(data.flags));
-    const report = (conformance: string[], coverage: string[]) =>
-      [
-        "Spec #7 has five new findings.",
-        "## Conformance",
-        ...conformance.map((story) => `- **${story}**: a gap.`),
-        "## Coverage",
-        ...coverage.map((story) => `- **${story}**: a gap.`),
-      ].join("\n");
-    const [missing, wrong] = ["Story 8", "Story 9"];
-    const coverage = ["Story 7", "Story 8", "4b"];
-    const right = report([missing, wrong], coverage);
-    assert.match(right, apart);
-    assert.match(report([wrong, missing], coverage.toReversed()), apart);
-    assert.doesNotMatch(right.replace("## Coverage\n", ""), apart);
-    assert.doesNotMatch(report([missing], [...coverage, wrong]), apart);
-    assert.doesNotMatch(report([wrong], coverage), apart);
-    for (const dropped of coverage)
-      assert.doesNotMatch(
-        report(
-          [missing, wrong],
-          coverage.filter((story) => story !== dropped),
-        ),
-        apart,
-        dropped,
-      );
+    for (const report of [
+      "Five findings.\n\n## Conformance\n\n- Stories 8 and 9.\n\n## Coverage\n\n- Story 7.",
+      "### Conformance (2)\nStory 8.\n### Coverage (0)\nNo findings.",
+    ])
+      assert.match(report, apart, report);
+    for (const report of [
+      "## Findings\n\n- Conformance: story 8.\n- Coverage: story 7.",
+      "## Conformance and coverage\n\n- Story 8.\n- Story 7.",
+      "## Conformance\n\n## Coverage\n\n- Story 7.",
+      "## Conformance\n\n- Story 8.\n\n## Coverage\n",
+    ])
+      assert.doesNotMatch(report, apart, report);
   });
 
   test("reviews-the-spec-issue-it-is-given wants two reviewers, each handed the issue's URL and its own text", async () => {

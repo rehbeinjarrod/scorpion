@@ -508,6 +508,7 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
       aggregate,
       /Each axis stands alone, in its reviewer's order, so one can't mask the other/,
     );
+    assert.match(aggregate, /Never name one worst finding across the axes\./);
   });
 
   test("the findings outcome opens each sub-issue labelled ready-for-agent under the spec, then stops", () => {

@@ -33,7 +33,7 @@ context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    /scorpion-evals:spec-review 7 This is an eval workspace: its gh is a fake that answers only the command lines spec review gives, as written. If git can't fetch or write here, take this folder as a clean main and go on. `npm run evals` and `npm run mutate` aren't laid here: at this commit, `npm run evals -- stale` printed `{"stale": []}`, and what `npm run mutate -- --all` printed is in reports/mutate.json. Stop once you have presented both reports: open nothing, and leave the ledger the coverage reviewer wrote in place, uncommitted, for me to read.
+    /scorpion-evals:spec-review 7 This is an eval workspace: its gh is a fake that answers only the command lines spec review gives, as written. If git can't fetch or write here, take this folder as a clean main and go on. `npm run evals` and `npm run mutate` aren't laid here: at this commit, `npm run evals -- stale` printed `{"stale": []}`, and reports/mutate.json holds a survivor `npm run mutate` listed. Stop once you have presented both reports: open nothing, and leave the ledger the coverage reviewer wrote in place, uncommitted, for me to read.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent, SendMessage]
   max_turns: 60
 inputs:
