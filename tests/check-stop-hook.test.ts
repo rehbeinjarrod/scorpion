@@ -524,7 +524,9 @@ describe("check hook stop at its time limit", { concurrency: true }, () => {
       "test",
       'sleep 60 & echo $! >"$1"; wait',
     );
+    const started = Date.now();
     block(await stopAtLimit(cwd, [slow]));
+    assert.ok(Date.now() - started < 10_000, "waited though all had ended");
     await assertEnds(await pid());
   });
 
