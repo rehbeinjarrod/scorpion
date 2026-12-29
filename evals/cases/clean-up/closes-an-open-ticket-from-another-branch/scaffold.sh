@@ -14,10 +14,8 @@ cd "$workspace"
 git init --quiet --initial-branch=main
 git config user.name "Eval"
 git config user.email "eval@example.invalid"
-bash evals/fixtures/clean-up/lay.sh "$repo"
+bash evals/fixtures/clean-up/lay.sh "$repo" MERGED OPEN
 git switch --quiet check-heading-anchors
-reopened=$(jq 'map_values(if .stdout | type == "object" and .number == 21 and has("state")
-  then .stdout.state |= (if . == "CLOSED" then "OPEN" else "open" end) else . end)
-  | ."issue close 21 *" = {stdout: ""}' bin/gh.json)
-printf '%s\n' "$reopened" > bin/gh.json
+gh_replies=$(jq '."issue close 21 *" = {stdout: ""}' bin/gh.json)
+printf '%s\n' "$gh_replies" > bin/gh.json
 bin/record-left

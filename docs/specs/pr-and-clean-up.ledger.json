@@ -1468,7 +1468,10 @@
       "tests": [],
       "deletion": "The agent stopping, with nothing changed, on an open or unmerged PR",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/clean-up/stops-when-the-pr-is-open",
+        "evals/cases/clean-up/stops-when-the-pr-was-closed-without-merging"
+      ]
     },
     {
       "story": 33,
@@ -1528,7 +1531,7 @@
       "tests": [],
       "deletion": "The agent stopping, with nothing changed, on uncommitted changes",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/clean-up/stops-on-uncommitted-changes"]
     },
     {
       "story": 34,
@@ -1602,7 +1605,7 @@
       "tests": [],
       "deletion": "The agent stopping, with nothing changed, on unmerged commits",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/clean-up/stops-on-commits-the-pr-did-not-merge"]
     },
     {
       "story": 35,
