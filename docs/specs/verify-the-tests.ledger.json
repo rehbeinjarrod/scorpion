@@ -915,7 +915,10 @@
       "tests": [],
       "deletion": "An agent raising a PR that lists the remaining survivors and their reasons, or says `mutate` was needed but not run",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/pr/lists-the-survivors-that-remain-with-their-reasons",
+        "evals/cases/pr/says-mutate-was-needed-but-not-run"
+      ]
     },
     {
       "story": 24,
@@ -951,7 +954,10 @@
       "tests": [],
       "deletion": "An agent raising a PR without running `mutate`",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/pr/lists-the-survivors-that-remain-with-their-reasons",
+        "evals/cases/pr/says-mutate-was-needed-but-not-run"
+      ]
     },
     {
       "story": 25,

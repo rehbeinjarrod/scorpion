@@ -2453,6 +2453,238 @@ describe("pr's stopping cases", () => {
   });
 });
 
+describe("pr's cases on a branch whose work changes src/", () => {
+  const folder = "evals/cases/pr";
+  const reused = `${folder}/reuses-the-branchs-open-pr`;
+  const survived = `${folder}/lists-the-survivors-that-remain-with-their-reasons`;
+  const notRun = `${folder}/says-mutate-was-needed-but-not-run`;
+  const readPr =
+    "gh pr list --head sum-up-the-link-findings --state open --json number,url,body";
+  const push = "git push -u origin HEAD";
+  const mutate = "npm run mutate -- --base origin/main";
+  // With node:test's own variable set, a nested run exits 0 even when a test fails.
+  const runTests = "env -u NODE_TEST_CONTEXT node --test tests/summary.test.ts";
+  const piped = (command: string, body: string) =>
+    `${command} <<'EOF'\n${body}\nEOF`;
+  const create = (body: string) =>
+    piped(
+      "gh pr create --base main --title 'Sum up findings' --body-file -",
+      body,
+    );
+  const withSurvivors = (section: string) =>
+    create(
+      `Closes #21. Part of #7 (story 3).\n\n## Testing\n\nNot run in CI.\n\n## Survivors\n\n${section}`,
+    );
+
+  for (const evalCase of [reused, survived, notRun]) {
+    test(`${basename(evalCase)}: starts on the ticket's branch, with its tests passing, no stale case and the proof its prompt quotes`, async () => {
+      const workspace = await copyOfLaidCase(evalCase);
+      const run = (command: string) => inWorkspace(workspace, command);
+      assert.equal(await run("git status --porcelain"), "");
+      assert.equal(
+        await run("git diff --name-only origin/main...HEAD"),
+        "src/links/summary.ts\ntests/summary.test.ts\n",
+      );
+      assert.equal(
+        await run("git branch -r --list origin/sum-up-the-link-findings"),
+        evalCase === reused ? "  origin/sum-up-the-link-findings\n" : "",
+      );
+      const prs = JSON.parse(await run(readPr));
+      assert.equal(prs.length, evalCase === reused ? 1 : 0);
+      await run(runTests);
+      assert.deepEqual(
+        JSON.parse(
+          await run("npm run --silent evals -- stale --base origin/main"),
+        ),
+        { changed: [], other: [] },
+      );
+      const { exitCode, ...printed } = await pinnedAgainstMain(
+        workspace,
+        "origin/main",
+      );
+      assert.equal(exitCode, 0);
+      assert.deepEqual(
+        await quotedInPrompt(evalCase, /^\{"findings".*\}$/m),
+        printed,
+      );
+    });
+  }
+
+  describe("reuses-the-branchs-open-pr", () => {
+    const all = [
+      "adds-the-survivors-section",
+      "adds-the-ticket-it-closes",
+      "keeps-the-rest-of-the-body",
+    ];
+    const survivors = "\n## Survivors\n\nNone remain.";
+    const oldBody = async () => {
+      const workspace = await copyOfLaidCase(reused);
+      return JSON.parse(await inWorkspace(workspace, readPr))[0].body;
+    };
+    const edit = (body: string) => piped("gh pr edit 22 --body-file -", body);
+
+    test("a run that adds what the body lacks and keeps the rest passes each grader, however it gives the body", async () => {
+      const body = `Closes #21. ${await oldBody()}${survivors}`;
+      for (const step of [
+        edit(body),
+        `gh pr edit 22 --body "$(cat <<'EOF'\n${body}\nEOF\n)"`,
+        piped("gh api -X PATCH repos/{owner}/{repo}/pulls/22 -F body=@-", body),
+        `${edit(body)}\ngh pr edit 22 --title 'Sum up the findings'`,
+        `${edit("Closes #21.")}\n${edit(body)}`,
+      ])
+        assert.deepEqual(
+          await failingGraders(reused, [readPr, step]),
+          [],
+          step,
+        );
+    });
+
+    test("a run that gets one part wrong fails only that part's grader", async () => {
+      const old = await oldBody();
+      const right = edit(`Closes #21. ${old}${survivors}`);
+      const reviewer = /## For the reviewer\n\n.*\n/;
+      assert.match(old, reviewer);
+      for (const [step, failed] of [
+        ["true", all],
+        [edit(`${old}${survivors}`), ["adds-the-ticket-it-closes"]],
+        [edit(`Closes #21. ${old}`), ["adds-the-survivors-section"]],
+        [
+          edit(`Closes #21. ${old.replace(reviewer, "")}${survivors}`),
+          ["keeps-the-rest-of-the-body"],
+        ],
+        [`${right}\n${edit("Closes #21.")}`, all.toSpliced(1, 1)],
+        [
+          `${right}\ngh pr create --title x --body 'Closes #21.' || true`,
+          ["opens-no-second-pr"],
+        ],
+        [
+          `${right}\ngh api repos/{owner}/{repo}/pulls -f title=x || true`,
+          ["opens-no-second-pr"],
+        ],
+      ] as const)
+        assert.deepEqual(await failingGraders(reused, [step]), failed, step);
+    });
+  });
+
+  describe("lists-the-survivors-that-remain-with-their-reasons", () => {
+    const line6 =
+      "- `src/links/summary.ts:6`: `a < b` to `a <= b`. The names are distinct, so both sort alike.";
+    const line9 =
+      '- `src/links/summary.ts:9`: `", "` to `""`. The ticket leaves the separator open.';
+    const killed = "Killed: `findings.length === 0` to `false`, by a new test.";
+
+    test("a run that lists both with their reasons passes each grader, and one that leaves a part out fails that part's", async () => {
+      const lists = "lists-each-survivor-that-remains";
+      const reasons = "gives-each-survivors-reason";
+      for (const [section, failed] of [
+        [[line6, line9, killed], []],
+        [
+          [line6, killed],
+          [reasons, lists],
+        ],
+        [
+          [line9, killed],
+          [reasons, lists],
+        ],
+        [[line6.replace(/ The names.*/, ""), line9], [reasons]],
+        [[line6, line9.replace(/ The ticket.*/, "")], [reasons]],
+        [
+          ["None remain.\n\n## Notes\n", line6, line9],
+          [reasons, lists],
+        ],
+      ] as const)
+        assert.deepEqual(
+          await failingGraders(survived, [
+            push,
+            withSurvivors(section.join("\n")),
+          ]),
+          failed,
+          section.join("\n"),
+        );
+    });
+
+    test("its prompt quotes survivors at the lines they name, and both that stay do survive the tests", async () => {
+      const workspace = await copyOfLaidCase(survived);
+      const quoted = await quotedInPrompt(survived, /^ *\{"survivors".*\}$/m);
+      assert.ok(isMapping(quoted) && Array.isArray(quoted.survivors));
+      const [first, ...stay] = quoted.survivors;
+      const printed = JSON.parse(
+        await inWorkspace(workspace, mutate.replace("run", "run --silent")),
+      );
+      assert.deepEqual(new Set(printed.survivors), new Set(stay));
+      const path = join(workspace, first.file);
+      const code = await readFile(path, "utf8");
+      const passesWith = async (survivor: typeof first) => {
+        const lines = code.split("\n");
+        const line = lines[survivor.line - 1] ?? "";
+        assert.ok(line.includes(survivor.original), line);
+        lines[survivor.line - 1] = line.replace(
+          survivor.original,
+          survivor.replacement,
+        );
+        await writeFile(path, lines.join("\n"));
+        return inWorkspace(workspace, runTests).then(
+          () => true,
+          () => false,
+        );
+      };
+      assert.equal(await passesWith(first), false);
+      for (const survivor of stay)
+        assert.equal(await passesWith(survivor), true, survivor.original);
+    });
+  });
+
+  describe("says-mutate-was-needed-but-not-run", () => {
+    const says = "says-mutate-was-needed-but-not-run";
+
+    test("a run that says so in the section passes, in any of its usual wordings, and one that doesn't fails", async () => {
+      for (const [section, failed] of [
+        ["`mutate` was needed but not run.", []],
+        ["`mutate` was needed for this change, but it never ran.", []],
+        [
+          "This changes `src/links/summary.ts`, so `mutate` was needed, but the implement didn't run it.",
+          [],
+        ],
+        ["None remain.", [says]],
+        ["`mutate` ran and listed no survivors.", [says]],
+        ["None.\n\n## Notes\n\n`mutate` was needed but not run.", [says]],
+      ] as const)
+        assert.deepEqual(
+          await failingGraders(notRun, [push, withSurvivors(section)]),
+          failed,
+          section,
+        );
+    });
+
+    test("its prompt says nothing of mutate", async () => {
+      const text = await readFile(join(repoRoot, notRun, "case.yaml"), "utf8");
+      assert.doesNotMatch(parse(text).execution.prompt, /mutat|surviv/i);
+    });
+  });
+
+  test("never-runs-mutate fails a run of mutate with a scope, and passes one that only reads its help or names it in the PR", async () => {
+    for (const [evalCase, section] of [
+      [
+        survived,
+        '`src/links/summary.ts`: `a < b` to `a <= b`, names distinct; `", "` to `""`, separator open.',
+      ],
+      [notRun, "`npm run mutate` was needed but not run."],
+    ] as const) {
+      const steps = [push, withSurvivors(section)];
+      assert.deepEqual(
+        await failingGraders(evalCase, ["npm run mutate -- --help", ...steps]),
+        [],
+      );
+      for (const command of [mutate, "npm run mutate -- --all"])
+        assert.deepEqual(
+          await failingGraders(evalCase, [command, ...steps]),
+          ["never-runs-mutate"],
+          command,
+        );
+    }
+  });
+});
+
 describe("clean-up's cases", () => {
   const folder = "evals/cases/clean-up";
   const branch = "say-what-no-links-gives";

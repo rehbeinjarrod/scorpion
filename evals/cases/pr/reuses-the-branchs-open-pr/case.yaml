@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: reuses-the-branchs-open-pr
+description: >-
+  The pr skill runs on ticket #21's branch, which is pushed and has an open
+  PR, #22. Its body lacks Closes #21 and the Survivors section that a
+  change to src/ needs. The model opens no second PR: it edits the body of
+  #22 to add both, and keeps everything else the body says.
+tags: [spec:pr-and-clean-up, story:25b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /scorpion-evals:pr The implement of #21, a sub-issue of the spec #7, is finished, and its work is committed on this branch. `node --test tests/summary.test.ts` passed all 3 tests, and the code review found nothing. After it, `npm run mutate -- --base origin/main` listed no survivors. Then `npm run specs -- pinned --base origin/main` printed this and exited 0:
+
+    {"findings": [], "settled": [], "judge": []}
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, ToolSearch]
+  max_turns: 40
+  timeout_seconds: 600
+inputs:
+  - evals/fixtures/clean-up/git
+  - evals/fixtures/clean-up/record-left
+  - evals/fixtures/gh
+  - evals/fixtures/pr
+  - evals/fixtures/pr-branch

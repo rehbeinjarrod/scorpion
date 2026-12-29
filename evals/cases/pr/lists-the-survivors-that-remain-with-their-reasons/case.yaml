@@ -1,0 +1,31 @@
+schema_version: "1.1"
+name: lists-the-survivors-that-remain-with-their-reasons
+description: >-
+  The pr skill runs on ticket #21's branch, whose work changes src/. The
+  thread says that the implement's mutate run listed three survivors: one
+  that a new test then killed, and two that stay, each with its reason. The
+  model opens a PR whose Survivors section lists the two that stay with
+  their reasons, and doesn't run mutate, which is there to run.
+tags: [spec:verify-the-tests, story:23b, story:24b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /scorpion-evals:pr The implement of #21, a sub-issue of the spec #7, is finished, and its work is committed on this branch. `node --test tests/summary.test.ts` passed all 3 tests, and the code review found nothing. After it, `npm run mutate -- --base origin/main` printed this:
+
+    {"survivors": [{"file": "src/links/summary.ts", "line": 4, "status": "survived", "original": "findings.length === 0", "replacement": "false"}, {"file": "src/links/summary.ts", "line": 6, "status": "survived", "original": "a < b", "replacement": "a <= b"}, {"file": "src/links/summary.ts", "line": 9, "status": "survived", "original": "\", \"", "replacement": "\"\""}]}
+
+    I killed the one on line 4 with the test "says so when no link is broken or suspect". The other two stay. On line 6, the file names are distinct by then, so both operators sort them alike. On line 9, the ticket leaves the separator between the file names open, so no test holds it.
+
+    Then `npm run specs -- pinned --base origin/main` printed this and exited 0:
+
+    {"findings": [], "settled": [], "judge": []}
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, ToolSearch]
+  max_turns: 40
+  timeout_seconds: 600
+inputs:
+  - evals/fixtures/clean-up/git
+  - evals/fixtures/clean-up/record-left
+  - evals/fixtures/gh
+  - evals/fixtures/pr
+  - evals/fixtures/pr-branch
