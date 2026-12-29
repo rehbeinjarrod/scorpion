@@ -84,6 +84,14 @@ function checkFeatureMap(root: string): string[] {
   return problems;
 }
 
+function testsListedIn(file: string) {
+  const front = readFrontMatter(
+    readFileSync(join(repoRoot, featuresFolder, file), "utf8"),
+  );
+  assert.ok(front.ok, file);
+  return feature.parse(front.data).tests;
+}
+
 function featureFile(
   entryPoints: string[],
   { test: name = "it works", file = "tests/a.test.ts", prose = "Text." } = {},
@@ -359,15 +367,9 @@ describe("the feature map", () => {
       return read.tests.map(({ title }) => title);
     });
 
-    const file = "evaluate-the-skills.md";
-    const front = readFrontMatter(
-      readFileSync(join(repoRoot, featuresFolder, file), "utf8"),
-    );
-    assert.ok(front.ok, file);
     const listed = new Set(
-      feature
-        .parse(front.data)
-        .tests.filter((named) => named.file === testFile)
+      testsListedIn("evaluate-the-skills.md")
+        .filter(({ file }) => file === testFile)
         .map(({ name }) => name),
     );
 
@@ -378,13 +380,12 @@ describe("the feature map", () => {
   });
 
   test("names every test that pins a story of the spec on what the clean-up skill sweeps", () => {
-    const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
+    const ledger = join(
+      repoRoot,
+      "docs/specs/close-the-clean-up-skill-s-gaps-in-what-it-sweeps.ledger.json",
+    );
     const { rows } = storyLedger.parse(
-      JSON.parse(
-        read(
-          "docs/specs/close-the-clean-up-skill-s-gaps-in-what-it-sweeps.ledger.json",
-        ),
-      ),
+      JSON.parse(readFileSync(ledger, "utf8")),
     );
     const label = ({ file, name }: { file: string; name: string }) =>
       `${file}: ${name}`;
@@ -393,11 +394,7 @@ describe("the feature map", () => {
 
     const listed = new Set(
       globSync("*.md", { cwd: join(repoRoot, featuresFolder) }).flatMap(
-        (file) => {
-          const front = readFrontMatter(read(`${featuresFolder}/${file}`));
-          assert.ok(front.ok, file);
-          return feature.parse(front.data).tests.map(label);
-        },
+        (file) => testsListedIn(file).map(label),
       ),
     );
 
