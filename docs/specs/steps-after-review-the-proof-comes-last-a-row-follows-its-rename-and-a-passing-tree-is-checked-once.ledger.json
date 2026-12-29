@@ -813,7 +813,7 @@
       "mutation": [
         {
           "file": "src/check/cli.ts",
-          "text": "      await endGroup(child.pid);\n",
+          "text": "  await endGroup(child.pid);\n",
           "replacement": ""
         },
         {

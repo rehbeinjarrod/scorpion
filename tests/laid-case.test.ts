@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile, rm, stat, writeFile } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { cleanEnv, git } from "./helpers/git.ts";
@@ -56,19 +56,25 @@ describe("a laid eval case", () => {
   });
 
   test("shows no change another one's commands, commits or pushes made", async () => {
-    const changed = await layCase(worktreeCase);
+    const [changed, existing] = await Promise.all([
+      layCase(worktreeCase),
+      layCase(worktreeCase),
+    ]);
     const laid = await readFile(join(changed, guide), "utf8");
     await writeFile(join(changed, guide), "changed\n");
     git(changed, "commit", "--quiet", "-am", "Change the guide");
     git(changed, "push", "--quiet", "origin", "HEAD:refs/heads/changed");
-    await rm(join(changed, worktree), { recursive: true });
+    await writeFile(join(changed, worktree, guide), "changed there\n");
+    git(join(changed, worktree), "commit", "--quiet", "-am", "Change it there");
+    git(changed, "worktree", "remove", worktree);
 
-    const next = await layCase(worktreeCase);
-
-    assert.equal(await readFile(join(next, guide), "utf8"), laid);
-    assert.equal(git(next, "status", "--porcelain"), "");
-    assert.equal(git(next, "ls-remote", "origin", "changed"), "");
-    assert.equal(git(join(next, worktree), "status", "--porcelain"), "");
+    for (const other of [existing, await layCase(worktreeCase)]) {
+      assert.equal(await readFile(join(other, guide), "utf8"), laid);
+      assert.equal(git(other, "status", "--porcelain"), "");
+      assert.equal(git(other, "ls-remote", "origin", "changed"), "");
+      assert.equal(git(join(other, worktree), "status", "--porcelain"), "");
+      assert.equal(await readFile(join(other, worktree, guide), "utf8"), laid);
+    }
   });
 
   test("keeps the ages and modes its scaffold gave its files", async () => {

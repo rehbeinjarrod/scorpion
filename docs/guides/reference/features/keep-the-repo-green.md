@@ -29,7 +29,7 @@ tests:
   - file: tests/check-stop-hook.test.ts
     name: "blocks saying the check timed out and naming each unfinished step, whose process has ended"
   - file: tests/check-stop-hook.test.ts
-    name: "lets a step remove its temporary folder at the limit, though the process that started it ends first"
+    name: "stops the test run behind npm test at the limit without leaving its scorpion-coverage-* folder"
   - file: tests/check-push-hook.test.ts
     name: "refuses a push with --no-verify in any position"
   - file: tests/check-generated-hook.test.ts

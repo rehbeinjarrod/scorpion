@@ -1,6 +1,7 @@
-import { spawn, spawnSync } from "node:child_process";
+import { type ChildProcessByStdio, spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Readable } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import { refusalOfGeneratedEdit } from "./generated-guard.ts";
 import { judgePush } from "./push-guard.ts";
@@ -350,30 +351,30 @@ function runStep(
       detached: timeLimit !== undefined,
     });
     let ending: Promise<void> | undefined;
-    const endStep = async () => {
-      await endGroup(child.pid);
-      child.stdout.destroy();
-      child.stderr.destroy();
-    };
+    let hookIsStopping = false;
     const stop = () => {
-      ending ??= endStep();
+      ending ??= endStep(child);
       return ending;
     };
-    let hookIsStopping = false;
     const stopWithHook = async (signal: NodeJS.Signals) => {
       hookIsStopping = true;
       await stop();
+      stopListening();
       process.kill(process.pid, signal);
+    };
+    const stopListening = () => {
+      timeLimit?.removeEventListener("abort", stop);
+      for (const signal of stopSignals) process.off(signal, stopWithHook);
     };
     if (timeLimit !== undefined) {
       timeLimit.addEventListener("abort", stop);
-      for (const signal of stopSignals) process.once(signal, stopWithHook);
+      for (const signal of stopSignals) process.on(signal, stopWithHook);
     }
     const end = async (result: Omit<StepResult, "name">) => {
-      timeLimit?.removeEventListener("abort", stop);
-      for (const signal of stopSignals) process.off(signal, stopWithHook);
       await ending;
+      // Unresolved, so no further step starts before the signal ends the hook.
       if (hookIsStopping) return;
+      stopListening();
       resolve(timeLimit?.aborted ? unfinished : result);
     };
     child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -390,6 +391,14 @@ function runStep(
       end({ passed: code === 0, finished: true, output: output() }),
     );
   });
+}
+
+async function endStep(
+  child: ChildProcessByStdio<null, Readable, Readable>,
+): Promise<void> {
+  await endGroup(child.pid);
+  child.stdout.destroy();
+  child.stderr.destroy();
 }
 
 async function endGroup(leader: number | undefined): Promise<void> {

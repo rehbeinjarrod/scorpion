@@ -17,14 +17,14 @@ const laidCases = new Map<string, Promise<LaidCase>>();
 
 /**
  * Runs the case's scaffold once per test file, then gives each caller a copy of
- * the workspace: running a scaffold takes about a second, and copying one, 10 ms.
+ * the workspace, because copying one is far quicker than running its scaffold.
  */
-export async function layCase(evalCase: string): Promise<string> {
+export async function layCase(casePath: string): Promise<string> {
   // Before the shared laying is awaited: node:test would then give the folder's
   // removal to the test the scaffold ran for.
-  const workspace = await makeTempFolder("graders");
-  const laying = laidCases.get(evalCase) ?? runScaffold(evalCase);
-  laidCases.set(evalCase, laying);
+  const workspace = await makeTempFolder("case");
+  const laying = laidCases.get(casePath) ?? runScaffold(casePath);
+  laidCases.set(casePath, laying);
   const laid = await laying;
   await execFileAsync("cp", ["-a", `${laid.workspace}/.`, workspace]);
   for (const file of laid.filesNamingIt) {
@@ -35,13 +35,13 @@ export async function layCase(evalCase: string): Promise<string> {
   return workspace;
 }
 
-async function runScaffold(evalCase: string): Promise<LaidCase> {
-  const folder = join(laidFolder, evalCase);
+async function runScaffold(casePath: string): Promise<LaidCase> {
+  const folder = join(laidFolder, casePath);
   const workspace = join(folder, "workspace");
   const home = join(folder, "home");
   await mkdir(workspace, { recursive: true });
   await mkdir(home);
-  await execFileAsync("bash", [join(repoRoot, evalCase, "scaffold.sh")], {
+  await execFileAsync("bash", [join(repoRoot, casePath, "scaffold.sh")], {
     cwd: workspace,
     env: cleanEnv({ HOME: home }),
   });
