@@ -1,4 +1,5 @@
 import type { ThrowawayClone } from "../git/clone.ts";
+import { testFilesReaching } from "./reach.ts";
 import type { ChangedLines } from "./scope.ts";
 import {
   listMutants,
@@ -14,16 +15,25 @@ export async function mutateChanged(
   clone: ThrowawayClone,
   changed: ChangedLines,
 ): Promise<Report> {
-  const found = onChangedLines(
+  const uncovered = onChangedLines(
     await listMutants(clone, [...changed.keys()]),
     changed,
   );
-  const patterns = Object.entries(found.files).flatMap(([file, { mutants }]) =>
+  const mutated = Object.entries(uncovered.files).filter(
+    ([, { mutants }]) => mutants.length > 0,
+  );
+  if (mutated.length === 0) return uncovered;
+  const testFiles = await testFilesReaching(
+    clone,
+    mutated.map(([file]) => file),
+  );
+  // StrykerJS fails when given no test.
+  if (testFiles.length === 0) return uncovered;
+  const patterns = mutated.flatMap(([file, { mutants }]) =>
     mutants.map(({ location }) => `${file}:${rangeOf(location)}`),
   );
-  if (patterns.length === 0) return found;
   return onChangedLines(
-    await runStryker(clone, [...new Set(patterns)]),
+    await runStryker(clone, [...new Set(patterns)], testFiles),
     changed,
   );
 }

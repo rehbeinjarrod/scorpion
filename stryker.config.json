@@ -4,6 +4,7 @@
   "coverageAnalysis": "perTest",
   "disableTypeChecks": "src/**/*.ts",
   "timeoutMS": 10000,
+  "dryRunTimeoutMinutes": 15,
   "thresholds": { "break": 92 },
   "tap": {
     "testFiles": ["tests/**/*.test.ts"],

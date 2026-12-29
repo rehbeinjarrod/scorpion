@@ -13,7 +13,8 @@ const configPath = "stryker.config.json";
 
 const configSchema = z.looseObject({
   thresholds: z.object({ break: z.number() }),
-  tap: z.looseObject({}),
+  tap: z.looseObject({ testFiles: z.array(z.string()) }),
+  dryRunTimeoutMinutes: z.number(),
 });
 
 type Config = z.infer<typeof configSchema>;
@@ -50,23 +51,35 @@ export type Report = z.infer<typeof reportSchema>;
 export async function runStryker(
   clone: ThrowawayClone,
   mutate: readonly string[],
+  testFiles?: readonly string[],
 ): Promise<Report> {
-  return run(clone, mutate, await readConfig(clone));
+  const config = await readConfig(clone);
+  if (testFiles === undefined) return run(clone, mutate, config);
+  const tap = { ...config.tap, testFiles: testFiles.map(escapeGlob) };
+  return run(clone, mutate, { ...config, tap });
+}
+
+function escapeGlob(path: string): string {
+  return path.replace(/[?*()[\]{}]/g, "[$&]");
 }
 
 export async function listMutants(
   clone: ThrowawayClone,
   files: readonly string[],
 ): Promise<Report> {
-  const config = await readConfig(clone);
   const empty = join(clone.temp, "empty.test.mjs");
   await writeFile(empty, "");
-  const tap = { ...config.tap, testFiles: [empty] };
-  return run(clone, files, { ...config, tap });
+  return runStryker(clone, files, [empty]);
 }
 
 export async function readFloor(clone: ThrowawayClone): Promise<number> {
   return (await readConfig(clone)).thresholds.break;
+}
+
+export async function readTestPatterns(
+  clone: ThrowawayClone,
+): Promise<string[]> {
+  return (await readConfig(clone)).tap.testFiles;
 }
 
 async function readConfig(clone: ThrowawayClone): Promise<Config> {
@@ -75,7 +88,7 @@ async function readConfig(clone: ThrowawayClone): Promise<Config> {
     return configSchema.parse(JSON.parse(source));
   } catch (error) {
     throw new StrykerError(
-      `${configPath} must be JSON with a tap section and a floor, thresholds.break: ${error}`,
+      `${configPath} must be JSON with tap.testFiles, a limit on the initial run, dryRunTimeoutMinutes, and a floor, thresholds.break: ${error}`,
     );
   }
 }
@@ -95,6 +108,8 @@ async function run(
       mutate,
       // StrykerJS's sandbox mode crashes on TypeScript 7.
       inPlace: true,
+      // Colours would split the line that says the initial run timed out.
+      allowConsoleColors: false,
       tempDirName: join(clone.temp, "stryker"),
       reporters: ["json"],
       jsonReporter: { fileName: reportPath },
@@ -112,6 +127,10 @@ async function run(
     once(child, "close"),
   ]);
   if (exitCode !== 0)
-    throw new StrykerError(`StrykerJS failed:\n${stdout}${stderr}`);
+    throw new StrykerError(
+      stdout.includes("ERROR DryRunExecutor Initial test run timed out!")
+        ? `StrykerJS's initial run, of the tests with nothing mutated, hit its limit of ${config.dryRunTimeoutMinutes} minutes, which dryRunTimeoutMinutes in ${configPath} sets.`
+        : `StrykerJS failed:\n${stdout}${stderr}`,
+    );
   return reportSchema.parse(JSON.parse(await readFile(reportPath, "utf8")));
 }
