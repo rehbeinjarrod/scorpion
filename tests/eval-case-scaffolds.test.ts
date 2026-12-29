@@ -97,6 +97,8 @@ for (const evalCase of [baselineCase, finishedReportsCase])
     const workspace = await copyOfLaidCase(evalCase);
     if (!existsSync(join(workspace, ".git"))) {
       git(workspace, "init", "--quiet");
+      git(workspace, "config", "user.name", "Eval");
+      git(workspace, "config", "user.email", "eval@example.invalid");
       await writeFile(join(workspace, ".gitignore"), "node_modules\n");
       git(workspace, "add", "-A");
       git(workspace, "commit", "--quiet", "-m", "Lay the case");
