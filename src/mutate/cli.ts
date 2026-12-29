@@ -28,13 +28,16 @@ change to the code that no test notices, with its file, line, original and
 replacement. Its status is no-coverage when no test reaches it.
 With --base, makes only the changes that start or end on a line changed since
 the merge base with <ref>, uncommitted and untracked work included, exits 0
-whatever it finds, and says so when no such line is in scope. With --all,
-mutates everything in scope, which takes hours (2.5 and 4 on a GitHub runner
-when measured), and exits 1 when the score is below the floor: thresholds.break
-in stryker.config.json. Needs one of the two, and takes only one.
+whatever it finds, and says so when no such line is in scope. Runs only the test
+files that can reach a changed file through their imports, and any whose imports
+it can't follow. With --all, mutates everything in scope and runs every test
+file, which takes hours (2.5 and 4 on a GitHub runner when measured), and exits
+1 when the score is below the floor: thresholds.break in stryker.config.json.
+Needs one of the two, and takes only one.
 Works in a throwaway clone holding the checkout's files as they stand, so the
 checkout never changes. Prints JSON; exits 2 when git or StrykerJS fails, e.g.
-because a test fails with nothing mutated.
+because a test fails with nothing mutated, or because the initial run of the
+tests hits its limit: dryRunTimeoutMinutes in stryker.config.json.
 Not a step of check: the weekly workflow runs it with --all.
 `;
 

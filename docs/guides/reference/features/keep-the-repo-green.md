@@ -73,6 +73,10 @@ tests:
   - file: tests/mutate.test.ts
     name: "mutates only the changed lines in scope, lists each survivor and unreached mutant, exits 0 and leaves the checkout as it was"
   - file: tests/mutate.test.ts
+    name: "on a branch, are only those that can reach the change, so a failing one that can't doesn't stop it"
+  - file: tests/mutate.test.ts
+    name: "exits 2 naming the limit and its setting, with no stack trace, when the initial run times out, and leaves nothing behind"
+  - file: tests/mutate.test.ts
     name: "with neither --base nor --all, or with both, prints its usage, exits 2 and makes no clone"
   - file: tests/weekly-workflow.test.ts
     name: "the mutate job covers the whole scope on Node 24, and uploads its report even when it fails"
@@ -117,7 +121,7 @@ The other steps have homes of their own: `npm run specs -- check` is in [Review 
 Two checks compare a branch with its base, and aren't steps of `npm run check`:
 
 - `npm run history -- check --base origin/main` reports forbidden changes to ADRs, requirements, business rules and landed specs, and a missing plugin version bump. CI runs it on every PR.
-- `npm run mutate -- --base origin/main` lists changes to your new code that no test notices. Run it once, before `npm run specs -- pinned --base origin/main`, so that its answers are proven too. `npm run mutate -- --all` covers the whole scope instead, which takes hours on a GitHub runner (2.5 and 4 when measured). The weekly workflow in GitHub Actions does that, and you can start it by hand there. With neither `--base` nor `--all`, or with both, `mutate` prints its usage, exits 2 and runs nothing, so leaving something out never starts the long run.
+- `npm run mutate -- --base origin/main` lists changes to your new code that no test notices. Run it once, before `npm run specs -- pinned --base origin/main`, so that its answers are proven too. It runs only the test files that can reach a file you changed through their imports, and any whose imports it can't follow. `npm run mutate -- --all` covers the whole scope and runs every test file instead, which takes hours on a GitHub runner (2.5 and 4 when measured). The weekly workflow in GitHub Actions does that, and you can start it by hand there. With neither `--base` nor `--all`, or with both, `mutate` prints its usage, exits 2 and runs nothing, so leaving something out never starts the long run.
 
 ## What you should see
 
@@ -125,4 +129,4 @@ Two checks compare a branch with its base, and aren't steps of `npm run check`:
 - **From `npm run check`**: each step's output, then a `pass` or `FAIL` line per step, and exit 1 when any failed. A pass on a clean tree also records the commit, in the checkout's own git folder. The next pass replaces the record, and a red run on that clean commit removes it.
 - **From the hooks**: an agent can't end its turn while the check is red and its work is uncommitted or unpushed. The hook says nothing and runs nothing when the tree is clean and either has nothing to push or is at the recorded commit, so a commit that passed isn't checked again each turn. It has 300 seconds: after 285 it ends the steps it started and blocks, saying the check timed out and naming the steps that hadn't finished. It records no pass then, so the next turn checks again. It asks a step to end first, so `npm test` removes its temporary folder, and kills what is still running 8 seconds later. Pushes and CI ignore the record and always run the full check. A red push is aborted, and an agent's `git push --no-verify` is refused. An agent's `Edit` or `Write` to a generated file in `schemas/` or `plugin/dist/` is refused before it happens, with where its source is and to run `npm run build`; `npm run check:generated` still catches any other hand edit. These three Claude Code hooks are modes of `npm run check -- hook`: `stop`, `push` and `generated`. Its fourth, `review`, blocks nothing: it reminds an agent building a ticket to finish the build ([Review and close a spec](review-and-close-a-spec.md)).
 - **From `docs` and `history`**: JSON `findings`, and exit 1 when there are any.
-- **From `npm run mutate`**: JSON `survivors`, each with its file, line, original and replacement. With a base it exits 0 whatever it lists; with `--all`, it exits 1 when the score is below the floor. A weekly run keeps that JSON as an artifact, and GitHub notifies you when the run fails.
+- **From `npm run mutate`**: JSON `survivors`, each with its file, line, original and replacement. With a base it exits 0 whatever it lists; with `--all`, it exits 1 when the score is below the floor. StrykerJS first runs the tests with nothing mutated: when that hits its limit, `dryRunTimeoutMinutes` in `stryker.config.json`, `mutate` says so and exits 2. A weekly run keeps that JSON as an artifact, and GitHub notifies you when the run fails.

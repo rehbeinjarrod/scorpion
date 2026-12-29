@@ -240,6 +240,13 @@ describe("stryker.config.json", () => {
     assert.equal(config.thresholds?.break, 92);
   });
 
+  test("gives the initial run of the tests 15 minutes", async () => {
+    const config = JSON.parse(
+      await readFile(join(repoRoot, "stryker.config.json"), "utf8"),
+    );
+    assert.equal(config.dryRunTimeoutMinutes, 15);
+  });
+
   test("strips type checks only in src, which it mutates in place, so an eval fixture a test compares stays as committed", async () => {
     const config = JSON.parse(
       await readFile(join(repoRoot, "stryker.config.json"), "utf8"),
