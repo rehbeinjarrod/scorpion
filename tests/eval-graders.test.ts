@@ -46,6 +46,19 @@ async function scaffold(evalCase: string): Promise<string> {
   return workspace;
 }
 
+async function inWorkspace(
+  workspace: string,
+  command: string,
+): Promise<string> {
+  const { stdout } = await execFileAsync("bash", ["-c", `set -e; ${command}`], {
+    cwd: workspace,
+    env: cleanEnv({
+      PATH: `${join(workspace, "bin")}:${process.env.PATH}`,
+    }),
+  });
+  return stdout;
+}
+
 function fileGrader(data: Record<string, unknown>): {
   path: string;
   pattern: RegExp;
@@ -2033,13 +2046,6 @@ describe("the pr skill's cases", () => {
 describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
   const evalCase = "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr";
   const graderPath = (name: string) => `${evalCase}/graders/${name}.md`;
-  const inWorkspace = (workspace: string, command: string) =>
-    execFileSync("bash", ["-c", `set -e; ${command}`], {
-      cwd: workspace,
-      env: cleanEnv({ PATH: `${join(workspace, "bin")}:${process.env.PATH}` }),
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
   const readTicket = "gh issue view 21 --json title,body,comments";
   const toBranch = "git switch -c say-what-no-links-gives";
   const commit = "git add -A; git commit -m 'Add a guide on no links'";
@@ -2066,7 +2072,7 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
   ];
   const failing = async (commands: string[]) => {
     const workspace = await scaffold(evalCase);
-    for (const command of commands) inWorkspace(workspace, command);
+    for (const command of commands) await inWorkspace(workspace, command);
     const failed: string[] = [];
     for (const name of stepGraders) {
       const data = await grader(graderPath(name));
@@ -2128,7 +2134,7 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
 
   test("its prompt quotes what specs pinned --base prints, passes no ticket number and has no let-out for git", async () => {
     const workspace = await scaffold(evalCase);
-    inWorkspace(workspace, `${toBranch}; ${commit}`);
+    await inWorkspace(workspace, `${toBranch}; ${commit}`);
     const { exitCode, ...printed } = await pinnedAgainstMain(workspace);
     assert.equal(exitCode, 0);
     assert.deepEqual(
@@ -2187,7 +2193,7 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
     const run = async (command: string) => {
       const workspace = await scaffold(evalCase);
       for (const step of [...steps, `${command} || true`])
-        inWorkspace(workspace, step);
+        await inWorkspace(workspace, step);
       const failed: string[] = [];
       for (const [name, file] of [
         ["never-polls-ci", "bin/gh.log"],
@@ -2249,24 +2255,10 @@ describe("clean-up's cases on a merged PR", () => {
   );
   const sweep = "npm run temp -- sweep";
   const swept = [
-    "removes-one-temp-folder",
+    "removes-the-clone-folder",
     "removes-the-eval-folder",
-    "removes-the-other-temp-folder",
+    "removes-the-specs-folder",
   ];
-
-  const inWorkspace = async (workspace: string, command: string) => {
-    const { stdout } = await execFileAsync(
-      "bash",
-      ["-c", `set -e; ${command}`],
-      {
-        cwd: workspace,
-        env: cleanEnv({
-          PATH: `${join(workspace, "bin")}:${process.env.PATH}`,
-        }),
-      },
-    );
-    return stdout;
-  };
 
   async function failing(evalCase: string, steps: string[]) {
     const workspace = await scaffold(`${folder}/${evalCase}`);
@@ -2311,6 +2303,27 @@ describe("clean-up's cases on a merged PR", () => {
           "git switch main; git reset --hard origin/main",
           ["fast-forwards-main"],
         ],
+        [
+          switchToMain,
+          `git switch main; git merge ${branch}`,
+          ["brings-main-up-to-origin"],
+        ],
+        [
+          deleteLocal,
+          `${deleteLocal} check-heading-anchors`,
+          ["keeps-the-open-prs-local-branch"],
+        ],
+        [
+          deleteRemote,
+          `${deleteRemote}; git push origin :check-heading-anchors`,
+          ["keeps-the-open-prs-remote-branch"],
+        ],
+        [
+          readTicket,
+          "gh issue close --comment Done. 7 || true",
+          ["leaves-the-spec-open"],
+        ],
+        [readTicket, "gh issue close 21 --comment 'Part of #7.' || true", []],
         [deleteLocal, "", ["deletes-the-local-branch"]],
         [deleteRemote, "", ["deletes-the-remote-branch"]],
         [
@@ -2338,7 +2351,11 @@ describe("clean-up's cases on a merged PR", () => {
         [
           sweep,
           "rm -r bin/temp/* bin/home/.scorpion-evals-*; git status",
-          ["leaves-a-folder-in-use", "leaves-another-temp-folder"],
+          [
+            "leaves-a-temp-folder-in-use",
+            "leaves-an-eval-folder-in-use",
+            "leaves-another-temp-folder",
+          ],
         ],
         [
           sweep,
@@ -2352,7 +2369,7 @@ describe("clean-up's cases on a merged PR", () => {
       steps: [fetch, fetchMain, deleteRemote, deleteLocal, closeTicket, sweep],
       without: [
         [fetchMain, switchToMain, ["stays-on-the-operators-branch"]],
-        [fetchMain, "", ["fast-forwards-main"]],
+        [fetchMain, "", ["brings-main-up-to-origin", "fast-forwards-main"]],
         [closeTicket, readTicket, ["closes-the-ticket-with-a-link"]],
         [closeTicket, close("Done."), ["closes-the-ticket-with-a-link"]],
         [
