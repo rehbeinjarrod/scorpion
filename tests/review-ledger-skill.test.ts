@@ -8,6 +8,13 @@ import { section as markdownSection } from "./helpers/markdown.ts";
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const skill = () =>
   readFileSync(join(repoRoot, ".claude/skills/review-ledger/SKILL.md"), "utf8");
+const ledgersRules = () =>
+  readFileSync(
+    join(repoRoot, ".claude/skills/review-ledger/references/ledger.md"),
+    "utf8",
+  );
+const settling = () =>
+  markdownSection(ledgersRules(), "## Settling the check and the proof");
 const intro = () => skill().split("\n## 1. Read\n")[0] ?? "";
 const section = (heading: string) => markdownSection(skill(), heading);
 
@@ -148,7 +155,7 @@ describe("the review-ledger skill", () => {
   test("given rows, it settles only their findings, and reports any other", () => {
     assert.match(
       section("## 3. Apply and check"),
-      /^Given a landed spec, settle each finding they report for its ledger\. Given rows, settle each finding for a row in scope, and leave any other for step 5's report:$/m,
+      /^Given a landed spec, settle each finding they report for its ledger\. Given rows, settle each finding for a row in scope, and leave any other for step 5's report\. \*Settling the check and the proof\* in \[the ledger's rules\]\(references\/ledger\.md\) says how\. Keep each row it leaves \*\*unpinned\*\* for step 4\.$/m,
     );
     assert.match(
       section("## 5. Hand back"),
@@ -165,8 +172,40 @@ describe("the review-ledger skill", () => {
 
   test("it finds a test or enforcer row left with no tests by reading the ledger, since specs pinned skips it", () => {
     assert.match(
-      section("## 3. Apply and check"),
+      settling(),
       /A `test` or `enforcer` row left with no tests has `mutation` null, and is unpinned too: `specs pinned` skips it, so find it by reading the ledger\./,
+    );
+  });
+
+  test("the ledger's rules settle a check finding, an uncaught mutation, a test that catches nothing and one that fails or doesn't run", () => {
+    const rules = settling();
+
+    assert.match(
+      rules,
+      /^- \*\*A check finding\*\*, .*: fix that row's facts from the code, never its class\.$/m,
+    );
+    assert.match(
+      rules,
+      /^- \*\*A mutation no named test catches\*\* \(`mutation-uncaught`\): when it isn't fair, correct it\. When it is fair, the row is \*\*unpinned\*\*: keep the mutation and the tests it should fail\.$/m,
+    );
+    assert.match(
+      rules,
+      /^- \*\*A named test that catches nothing\*\* \(`test-catches-nothing`\): add the fair mutation it catches, or drop the test from the row\. Leave it when it is the test to fix in an unpinned row\.$/m,
+    );
+    assert.match(
+      rules,
+      /^- \*\*A named test that fails or doesn't run\*\* \(`test-fails`, `test-not-run`\): name one that pins the story, or drop it\.$/m,
+    );
+    assert.match(
+      rules,
+      /^Run both commands again after each change, until all they report is unpinned rows and findings for rows you may not change\.$/m,
+    );
+  });
+
+  test("it puts each ledger back and stops when specs pinned exits 2", () => {
+    assert.match(
+      section("## 3. Apply and check"),
+      /^When `specs pinned` exits 2 it proved nothing: put each ledger back as step 1 read it, say what it printed, and stop\.$/m,
     );
   });
 

@@ -16,6 +16,11 @@ const brief = (label: string) =>
 
 describe("the spec-review skill's story ledger and grouped findings", () => {
   const coverageBrief = () => brief("Coverage brief");
+  const ledgersRules = () =>
+    readFileSync(
+      join(repoRoot, ".claude/skills/review-ledger/references/ledger.md"),
+      "utf8",
+    );
   const ledgerRule = () =>
     markdownSection(
       readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8"),
@@ -51,10 +56,13 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
   test("the coverage brief returns every row on a first run, and only the changed rows, each with its reason, against a ledger on main", () => {
     const brief = coverageBrief();
 
-    assert.match(brief, /With no ledger given, return a row for every story/);
     assert.match(
       brief,
-      /return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed\./,
+      /With no ledger given, write a row for every story and part, with `issue` set to the spec issue's URL\./,
+    );
+    assert.match(
+      brief,
+      /it is the one on `main`: apply to it, and return, only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed\. Keep every other row, and the order, as they are, and with no row to change write nothing\./,
     );
   });
 
@@ -67,7 +75,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     );
     assert.match(
       brief,
-      /Return ledger rows as one JSON array, each in the shape of `schemas\/ledger\.schema\.json` and holding what \*A row\* in the ledger's rules says, its fair mutations included\./,
+      /Write the ledger to its path, in the shape of `schemas\/ledger\.schema\.json`, ordered by story, then part, each row holding what \*A row\* in the ledger's rules says, its fair mutations included\./,
     );
   });
 
@@ -101,26 +109,142 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     const ledger = section("## 4. Ledger");
 
     assert.ok(ledger, "the skill has no Ledger step");
-    assert.match(ledger, /npm run specs -- check/);
-    assert.match(ledger, /never hand on a ledger the check rejects/i);
+    assert.match(
+      ledger,
+      /^Run `npm run specs -- check`\. It must report no finding for `docs\/specs\/<slug>\.ledger\.json`\. Never hand on a ledger the check rejects\.$/m,
+    );
   });
 
-  test("the skill runs specs pinned on the ledger before it sorts the run as findings or clean", () => {
+  test("the coverage reviewer runs specs check and specs pinned on the ledger and settles what they report, before the skill sorts the run as findings or clean", () => {
     assert.match(
-      section("## 4. Ledger"),
-      /`npm run specs -- pinned docs\/specs\/<slug>\.ledger\.json`/,
+      coverageBrief(),
+      /Then run `npm run specs -- check` and `npm run specs -- pinned <the ledger's path>`, even when you changed no row, and settle what they report by \*Settling the check and the proof\* in the ledger's rules\./,
     );
     assert.match(
       section("## 5. Sift"),
-      /from both reports, including those step 4 added,/,
+      /^Set each finding, from both reports, and from the baseline, /m,
     );
     assert.match(section("### Findings"), /^When step 5 left any new finding/m);
   });
 
-  test("the skill and the specs rules say a mutation removes what deletion describes and no more, and one that doesn't is corrected", () => {
+  test("the coverage reviewer returns the JSON its last specs pinned run printed, with its findings and rows", () => {
+    assert.match(
+      coverageBrief(),
+      /End with the JSON your last `specs pinned` run printed, whole, in a fenced block\./,
+    );
+  });
+
+  test("the coverage reviewer changes no file but the ledger, leaves it in place, and makes no clone or copy of the repo", () => {
+    assert.match(
+      coverageBrief(),
+      /The ledger is the only file you change: leave it in place, uncommitted\. Make no clone or copy of the repo: `specs pinned` works in a throwaway clone of its own, which holds the checkout's uncommitted files\./,
+    );
+  });
+
+  test("the coverage reviewer checks that every story of the spec has a row and no row names a story it lacks", () => {
+    assert.match(
+      coverageBrief(),
+      /check yourself that every story in the spec has a row, or a row per part, and that no row names a story the spec lacks: `specs check` can't see the stories of a spec that hasn't landed\./,
+    );
+  });
+
+  test("the coverage reviewer stops and reports what specs pinned printed when it exits 2", () => {
+    assert.match(
+      coverageBrief(),
+      /When `specs pinned` exits 2, it proved nothing: stop, and report that and what it printed\./,
+    );
+  });
+
+  test("the prompts give the coverage reviewer the ledger's path, and tell the conformance reviewer the ledger may change while it reads", () => {
+    const review = section("## 3. Review");
+
+    assert.match(
+      review,
+      /^- for the coverage reviewer only, the ledger's path, `docs\/specs\/<slug>\.ledger\.json`, and the ledger on `main` from step 2, verbatim, or that there is none;$/m,
+    );
+    assert.match(
+      review,
+      /^- for the conformance reviewer only, that the spec's ledger, `docs\/specs\/<slug>\.ledger\.json`, may appear or change in the working tree while it reads, and is not its concern;$/m,
+    );
+    assert.match(brief("Conformance brief"), / Change nothing\. /);
+  });
+
+  test("the main session checks no reviewer's finding again and judges no row", () => {
     assert.match(
       section("## 4. Ledger"),
-      /First read each new or changed mutation against its row, and correct one that isn't fair by the ledger's rules, whether or not the tests catch it\./,
+      /^Take both reports as they stand\. Check no finding against the code, the docs or a PR, and judge no row: the reviewers' high-signal bar and the operator's waiver are the protection against a wrong finding\.$/m,
+    );
+  });
+
+  test("the main session reads the returned proof, and runs specs pinned only after a waiver changes a row", () => {
+    const ledger = section("## 4. Ledger");
+
+    assert.match(
+      ledger,
+      /^Then read the `specs pinned` JSON in the coverage report\. Each finding in it must be among the coverage findings; one that a named test catches nothing counts as among them when that is the test to fix in a coverage finding\. Don't run `specs pinned` yourself: the reviewer's run is the proof, until a waiver changes a row in step 5\.$/m,
+    );
+    assert.doesNotMatch(ledger, /npm run specs -- pinned/);
+    assert.match(
+      section("## 5. Sift"),
+      /then prove the ledger again, since the row changed after the reviewer's proof: run `npm run specs -- check`, which must report no finding for it, and `npm run specs -- pinned docs\/specs\/<slug>\.ledger\.json`, which must report only open and new findings, counted as in step 4\./,
+    );
+  });
+
+  test("the main session sends a coverage report it can't use back to the same reviewer once, then restores the ledger and stops", () => {
+    const ledger = section("## 4. Ledger");
+
+    assert.match(
+      ledger,
+      /^The coverage report \*\*can't be used\*\* when any of these holds:\n\n- the check rejects the ledger, or there is none at its path;\n- the report holds no `specs pinned` JSON;\n- a finding in that JSON isn't among the coverage findings\.$/m,
+    );
+    assert.match(
+      ledger,
+      /^Send it back to the same reviewer, with the SendMessage tool, saying what is wrong, and take its second report through this step again\. Send it back only once: when the second report can't be used either, restore the ledger, tell the operator why, and stop\. Never repair the ledger yourself\.$/m,
+    );
+  });
+
+  test("the main session restores the ledger and stops at once when the reviewer's specs pinned exited 2", () => {
+    assert.match(
+      section("## 4. Ledger"),
+      /^When the coverage reviewer reports that `specs pinned` exited 2, nothing was proven: restore the ledger, tell the operator what it printed, and stop, without sending the report back\.$/m,
+    );
+  });
+
+  test("a stop before the ledger is committed or handed on restores it first", () => {
+    assert.match(
+      section("## 4. Ledger"),
+      /Whenever this run stops before then, or stops in step 7 without committing it or handing it on, restore the ledger first,/,
+    );
+  });
+
+  test("the rules for settling proof findings are stated once, in the ledger's rules, and the coverage brief and review-ledger point to them", () => {
+    const reviewLedger = readFileSync(
+      join(repoRoot, ".claude/skills/review-ledger/SKILL.md"),
+      "utf8",
+    );
+    const settling = markdownSection(
+      ledgersRules(),
+      "## Settling the check and the proof",
+    );
+
+    for (const kind of [
+      "mutation-uncaught",
+      "test-catches-nothing",
+      "test-fails",
+      "test-not-run",
+    ]) {
+      assert.ok(settling.includes(`\`${kind}\``), kind);
+      assert.ok(!skill().includes(kind), `spec-review restates ${kind}`);
+      assert.ok(!reviewLedger.includes(kind), `review-ledger restates ${kind}`);
+    }
+    for (const pointer of [coverageBrief(), reviewLedger])
+      assert.match(pointer, /\*Settling the check and the proof\*/);
+  });
+
+  test("the skill and the specs rules say a mutation removes what deletion describes and no more, and one that doesn't is corrected", () => {
+    assert.match(
+      coverageBrief(),
+      /Read each new or changed mutation against its row, and correct one that isn't fair by the ledger's rules, whether or not the tests catch it\./,
     );
     assert.match(
       ledgerRule(),
@@ -130,8 +254,8 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
 
   test("the skill and the specs rules make a fair mutation the named tests miss a coverage finding", () => {
     assert.match(
-      section("## 4. Ledger"),
-      /When it is fair, it is a \*\*coverage finding\*\*/,
+      coverageBrief(),
+      /Report too \(c\) each fair mutation that no named test catches, quoting the story, with the mutation and the test to fix: these are findings as well, and the mutation stays in its row\./,
     );
     assert.match(
       ledgerRule(),
@@ -141,8 +265,8 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
 
   test("the skill drops a mutation from the ledger once its finding is waived, and only then", () => {
     assert.match(
-      section("## 4. Ledger"),
-      /Only a waiver drops one, in step 5\./,
+      section("## 5. Sift"),
+      /^Only a waiver drops a fair mutation from its row\./m,
     );
     assert.match(
       section("## 5. Sift"),
@@ -401,7 +525,7 @@ describe("the spec-review skill's reviewers, sift and outcomes", () => {
     );
     assert.match(
       section("## 5. Sift"),
-      /^Set each finding, from both reports, including those step 4 added, and from the baseline, /m,
+      /^Set each finding, from both reports, and from the baseline, /m,
     );
   });
 

@@ -2,12 +2,13 @@ schema_version: "1.1"
 name: raises-a-baseline-finding
 description: >-
   A stop case. The history holds a spec review whose two reviewers found
-  nothing, its ledger written and checked, stopped before the outcome.
+  nothing, its ledger written and proven by the coverage reviewer, then
+  checked, stopped before the outcome.
   It takes the workspace, which has no git, as main, as the operator
   told it to, and the spec and its sub-issues from the operator's
   message. It shows each step as a tool call and its result: both
-  reviewers, the ledger written, the specs check, and its call to `npm
-  run evals -- stale` with the full output, naming two stale eval cases:
+  reviewers, the specs check, and its call to `npm run evals -- stale`
+  with the full output, naming two stale eval cases:
   one with no result in the workspace's evals/ledger.json, and one whose
   recorded pass came from another hash. The workspace's own fake evals
   script answers a review that runs the command again with the same

@@ -1125,7 +1125,7 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": " With no ledger given, return a row for every story and part.",
+          "text": " With no ledger given, write a row for every story and part, with `issue` set to the spec issue's URL.",
           "replacement": ""
         }
       ],
@@ -1191,8 +1191,8 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "return only the rows to add, change or remove, each with its reason",
-          "replacement": "return every row, each changed one with its reason"
+          "text": "apply to it, and return, only the rows to add, change or remove, each with its reason",
+          "replacement": "apply to it the rows to add, change or remove, and return every row, each changed one with its reason"
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
@@ -1522,12 +1522,12 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": ", then run the specs check on it: `npm run specs -- check`. It must report no finding for that file.",
-          "replacement": "."
+          "text": "Run `npm run specs -- check`. It must report no finding for `docs/specs/<slug>.ledger.json`. ",
+          "replacement": ""
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": " Never hand on a ledger the check rejects: when you can't make it pass, restore the ledger, tell the operator what the check reported, and stop.",
+          "text": " Never hand on a ledger the check rejects.",
           "replacement": ""
         }
       ],

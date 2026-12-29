@@ -16,3 +16,16 @@ A test pins a story only when breaking the behaviour turns it red: read its asse
 ## A fair mutation
 
 A fair mutation removes what `deletion` describes and no more. Correct one that isn't, even when the tests catch it, so that no row passes by breaking something else, such as a file's syntax. A fair mutation the named tests miss leaves the row unpinned: the test needs fixing, never the mutation. Never weaken, swap or drop a fair mutation to make `specs pinned` pass.
+
+## Settling the check and the proof
+
+`npm run specs -- check` checks a ledger's facts, and `npm run specs -- pinned` proves its rows. Settle each finding they report for a row you may change:
+
+- **A check finding**, such as a test title that doesn't match: fix that row's facts from the code, never its class.
+- **A mutation no named test catches** (`mutation-uncaught`): when it isn't fair, correct it. When it is fair, the row is **unpinned**: keep the mutation and the tests it should fail.
+- **A named test that catches nothing** (`test-catches-nothing`): add the fair mutation it catches, or drop the test from the row. Leave it when it is the test to fix in an unpinned row.
+- **A named test that fails or doesn't run** (`test-fails`, `test-not-run`): name one that pins the story, or drop it.
+
+A `test` or `enforcer` row left with no tests has `mutation` null, and is unpinned too: `specs pinned` skips it, so find it by reading the ledger.
+
+Run both commands again after each change, until all they report is unpinned rows and findings for rows you may not change.

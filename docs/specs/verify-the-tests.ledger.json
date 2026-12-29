@@ -352,7 +352,7 @@
         },
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "the skill runs specs pinned on the ledger before it sorts the run as findings or clean"
+          "name": "the coverage reviewer runs specs check and specs pinned on the ledger and settles what they report, before the skill sorts the run as findings or clean"
         }
       ],
       "deletion": "The coverage brief no longer having the coverage reviewer return each row with its fair mutations, or the skill no longer running `specs pinned` on the ledger before the run ends as findings or clean",
@@ -364,13 +364,13 @@
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "Then prove its rows: `npm run specs -- pinned docs/specs/<slug>.ledger.json`. ",
+          "text": " and `npm run specs -- pinned <the ledger's path>`",
           "replacement": ""
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "from both reports, including those step 4 added,",
-          "replacement": "from both reports,"
+          "text": ", even when you changed no row, and settle",
+          "replacement": " only when you changed a row, and settle"
         }
       ],
       "evalCase": null
@@ -475,7 +475,7 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "When it is fair, it is a **coverage finding**: the tests miss the break, so a test needs fixing. ",
+          "text": " Report too (c) each fair mutation that no named test catches, quoting the story, with the mutation and the test to fix: these are findings as well, and the mutation stays in its row.",
           "replacement": ""
         },
         {

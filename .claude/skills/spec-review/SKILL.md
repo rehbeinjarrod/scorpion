@@ -7,7 +7,7 @@ argument-hint: <spec issue number>
 
 # Spec review
 
-Check one whole spec, from its issue, against the code as it stands on `main`, using its sub-issues and PRs only as pointers, with a conformance and a coverage reviewer, and end in exactly one outcome. The story ledger it writes follows [the ledger's rules](../review-ledger/references/ledger.md), from the `review-ledger` skill: what a row holds and when a mutation is fair. Its coverage reviewer classes the stories by calling the `classify-stories` skill.
+Check one whole spec, from its issue, against the code as it stands on `main`, using its sub-issues and PRs only as pointers, with a conformance and a coverage reviewer, and end in exactly one outcome. The reviewers judge, and you do only mechanical work with their reports. The coverage reviewer owns the spec's story ledger, its proof included: it classes the stories by calling the `classify-stories` skill, and follows [the ledger's rules](../review-ledger/references/ledger.md), from the `review-ledger` skill, on what a row holds, when a mutation is fair and how to settle what the check and the proof report.
 
 The argument is the spec issue's number.
 
@@ -32,7 +32,7 @@ Fetch, for spec issue `N`:
   ```
 
 - **Its slug**: the spec's title in kebab-case: lowercase it, turn each run of characters other than `a`–`z` and `0`–`9` into one hyphen, and trim hyphens from both ends. The landed spec will be `docs/specs/<slug>.md`, and its story ledger is `docs/specs/<slug>.ledger.json`.
-- **Its ledger**: `docs/specs/<slug>.ledger.json` on `main`, if there is one. With none, this run writes the ledger's first version.
+- **Its ledger**: `docs/specs/<slug>.ledger.json` on `main`, if there is one. With none, the coverage reviewer writes the ledger's first version.
 - **Its baseline**: `npm run evals -- stale`, run on the commit from step 1. Each entry in the `stale` array it prints, a `case` with its current `hash`, is a baseline finding, whichever spec made the case stale, and a case with no result yet is one too. So a spec can't close while any eval case is stale. When it exits 2, tell the operator why, from what it printed, and stop: never take that as no stale cases.
 
 Sort the sub-issues into three sets:
@@ -66,8 +66,9 @@ Spawn both reviewers in one message, as two `general-purpose` subagents, so they
 - the spec issue's number, title, URL and full body, verbatim;
 - the commit from step 1, and that the working tree at the repo root is that commit;
 - the **done** sub-issues, each as `#S title` with its merged PRs as `PR #P title`, as pointers to where to look;
-- for the coverage reviewer only, the ledger on `main` from step 2, verbatim, or that there is none;
+- for the coverage reviewer only, the ledger's path, `docs/specs/<slug>.ledger.json`, and the ledger on `main` from step 2, verbatim, or that there is none;
 - for the coverage reviewer only, [the ledger's rules](../review-ledger/references/ledger.md) from the `review-ledger` skill, verbatim;
+- for the conformance reviewer only, that the spec's ledger, `docs/specs/<slug>.ledger.json`, may appear or change in the working tree while it reads, and is not its concern;
 - that a survivor `npm run mutate` lists is never a finding, on either axis: it is a question about the tests, answered while its ticket is built, and each review could raise new ones without end;
 - its brief, below, pasted in full;
 - the high-signal bar: "Flag only findings you are certain of, each one worth an issue an agent will act on. If you are not certain a finding is real, leave it out. A short report, or `No findings.`, is a good result."
@@ -76,33 +77,37 @@ Keep the waived and open sub-issues out of both prompts: each reviewer judges th
 
 **Conformance brief**: "Judge the whole tree at this commit, not a diff, against the spec. The sub-issues and PRs point to where to look; the spec alone is the scope, and it is a slice of the requirements, so judge against the spec, not `docs/requirements/`. Landing the spec, accepting its ADRs and marking the stories it supersedes with their successor are closure's work, after this review, so leave them out. A change made by a PR outside the pointers, such as a later spec's, answers to that spec; leave it out too. Report: (a) stories or decisions the spec asked for that are missing or partial; (b) behaviour traceable to this spec's sub-issues or PRs that the spec didn't ask for (scope creep); (c) stories or decisions that look implemented but where the implementation looks wrong. Quote the spec line for each finding, with `path:line` evidence. Change nothing. Under 400 words."
 
-**Coverage brief**: "Call the `classify-stories` skill with the Skill tool, by that bare name, giving it the spec's body above and the working tree as what holds the stories now, and build a row from each entry it hands back, with its story, part, class and clause: one row per story, or per part of a split story. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. Return ledger rows as one JSON array, each in the shape of `schemas/ledger.schema.json` and holding what *A row* in the ledger's rules says, its fair mutations included. With no ledger given, return a row for every story and part. With a ledger given, it is the one on `main`: return only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised. A row of an earlier spec's ledger that this spec supersedes, and that doesn't name its successor yet, is never a finding: closure marks it. Change nothing. Under 400 words, the rows aside."
+**Coverage brief**: "Call the `classify-stories` skill with the Skill tool, by that bare name, giving it the spec's body above and the working tree as what holds the stories now, and build a row from each entry it hands back, with its story, part, class and clause: one row per story, or per part of a split story. For each `test` or `enforcer` story or part, find the deterministic tests that would fail if its behaviour were removed: tests `npm test` runs. You own the spec's ledger, its proof included. Write the ledger to its path, in the shape of `schemas/ledger.schema.json`, ordered by story, then part, each row holding what *A row* in the ledger's rules says, its fair mutations included. With no ledger given, write a row for every story and part, with `issue` set to the spec issue's URL. With a ledger given, it is the one on `main`: apply to it, and return, only the rows to add, change or remove, each with its reason, and for a class flip say why the class changed. Keep every other row, and the order, as they are, and with no row to change write nothing. The ledger is the only file you change: leave it in place, uncommitted. Make no clone or copy of the repo: `specs pinned` works in a throwaway clone of its own, which holds the checkout's uncommitted files. Read each new or changed mutation against its row, and correct one that isn't fair by the ledger's rules, whether or not the tests catch it. Also check yourself that every story in the spec has a row, or a row per part, and that no row names a story the spec lacks: `specs check` can't see the stories of a spec that hasn't landed. Then run `npm run specs -- check` and `npm run specs -- pinned <the ledger's path>`, even when you changed no row, and settle what they report by *Settling the check and the proof* in the ledger's rules. When `specs pinned` exits 2, it proved nothing: stop, and report that and what it printed. Then report: (a) `test` or `enforcer` rows with no tests, even when the code works, quoting the story, with where its behaviour lives and the test that would pin it: these are the findings; (b) the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised. A row of an earlier spec's ledger that this spec supersedes, and that doesn't name its successor yet, is never a finding: closure marks it. Report too (c) each fair mutation that no named test catches, quoting the story, with the mutation and the test to fix: these are findings as well, and the mutation stays in its row. End with the JSON your last `specs pinned` run printed, whole, in a fenced block. Under 400 words, the rows and that JSON aside."
 
 Done when both reports are back.
 
 ## 4. Ledger
 
-Build the spec's full ledger from the coverage reviewer's rows. With no ledger on `main`, its rows are the ledger, with `issue` set to `<url>`, the spec issue's URL from step 2. With one, apply the changed rows to it: add, replace or remove each, and keep every other row as it is. Keep the rows ordered by story, then part.
-
-Write it to `docs/specs/<slug>.ledger.json`, then run the specs check on it: `npm run specs -- check`. It must report no finding for that file. Until the spec lands the check treats the ledger as in flight and can't see the spec's stories, so also check yourself that every story in the spec has a row, or a row per part, and that no row names a story the spec lacks. When either reports a problem, such as a test title that doesn't match or a story with no row, fix that row's facts from the code, never its class, and run it again. Never hand on a ledger the check rejects: when you can't make it pass, restore the ledger, tell the operator what the check reported, and stop.
+Take both reports as they stand. Check no finding against the code, the docs or a PR, and judge no row: the reviewers' high-signal bar and the operator's waiver are the protection against a wrong finding.
 
 To **restore the ledger** means `git checkout -- docs/specs/<slug>.ledger.json` when the ledger is on `main`, otherwise `rm -f docs/specs/<slug>.ledger.json`.
 
-Then prove its rows: `npm run specs -- pinned docs/specs/<slug>.ledger.json`. First read each new or changed mutation against its row, and correct one that isn't fair by the ledger's rules, whether or not the tests catch it. Then settle each finding the command reports:
+When the coverage reviewer reports that `specs pinned` exited 2, nothing was proven: restore the ledger, tell the operator what it printed, and stop, without sending the report back.
 
-- **A mutation no named test catches** (`mutation-uncaught`): when it isn't fair, correct it. When it is fair, it is a **coverage finding**: the tests miss the break, so a test needs fixing. Leave the mutation and the tests it should fail in the row, and add the finding to the coverage report, quoting the story, with the mutation and the test to fix. Never weaken, swap or drop a fair mutation to make the command pass. Only a waiver drops one, in step 5.
-- **A named test that catches nothing** (`test-catches-nothing`): add the fair mutation it catches, or drop the test from the row. Leave it when it is the test to fix in a coverage finding above.
-- **A named test that fails or doesn't run** (`test-fails`, `test-not-run`): it pins nothing, so name one that does, or drop it.
+Run `npm run specs -- check`. It must report no finding for `docs/specs/<slug>.ledger.json`. Never hand on a ledger the check rejects.
 
-A row left with no tests has `mutation` null, and is a coverage finding too. After any change to the ledger, run both commands again, until the specs check reports nothing for the file and `specs pinned` reports only what you added as coverage findings. When `specs pinned` exits 2, it proved nothing: restore the ledger, tell the operator what it printed, and stop.
+Then read the `specs pinned` JSON in the coverage report. Each finding in it must be among the coverage findings; one that a named test catches nothing counts as among them when that is the test to fix in a coverage finding. Don't run `specs pinned` yourself: the reviewer's run is the proof, until a waiver changes a row in step 5.
+
+The coverage report **can't be used** when any of these holds:
+
+- the check rejects the ledger, or there is none at its path;
+- the report holds no `specs pinned` JSON;
+- a finding in that JSON isn't among the coverage findings.
+
+Send it back to the same reviewer, with the SendMessage tool, saying what is wrong, and take its second report through this step again. Send it back only once: when the second report can't be used either, restore the ledger, tell the operator why, and stop. Never repair the ledger yourself.
 
 Leave the file in place: step 7 commits it or hands it on. Whenever this run stops before then, or stops in step 7 without committing it or handing it on, restore the ledger first, so the next run starts from a clean `main`. When `git status --porcelain` shows no change to it, the ledger on `main` is current and this run has no ledger to hand on.
 
-Done when the ledger is written, the specs check reports no finding for it, and every finding `specs pinned` still reports is in the coverage report.
+Done when the specs check reports no finding for the ledger, and every finding in the reviewer's `specs pinned` JSON is among the coverage findings.
 
 ## 5. Sift
 
-Set each finding, from both reports, including those step 4 added, and from the baseline, against the tracker:
+Set each finding, from both reports, and from the baseline, against the tracker:
 
 - **Waived**: a waived sub-issue already raised the same gap (same story or decision, same missing behaviour or test). Skip it, and note the sub-issue it matches.
 - **Open**: an open sub-issue already carries the same work. Skip it, and note the sub-issue.
@@ -112,7 +117,7 @@ Match on substance, not wording, and finding by finding: a sub-issue may list se
 
 Baseline findings match by case. A waived baseline finding is skipped only while its case still has the hash the finding names: once the case changes again, it is a new finding. An open one is matched by its case alone, whatever its hash, since the recording run it asks for covers the change too.
 
-When a waived finding is a fair mutation the named tests miss, drop that mutation from its row, and each test that then catches nothing. A row left with no tests has `mutation` null, and the waiver covers that gap too, so it isn't a new finding. Give the waived sub-issue as the changed row's reason, then run the specs check and `specs pinned` on the ledger again, as in step 4: `specs pinned` must report only open and new findings.
+Only a waiver drops a fair mutation from its row. When a waived finding is a fair mutation the named tests miss, drop that mutation from its row, and each test that then catches nothing. A row left with no tests has `mutation` null, and the waiver covers that gap too, so it isn't a new finding. Give the waived sub-issue as the changed row's reason, then prove the ledger again, since the row changed after the reviewer's proof: run `npm run specs -- check`, which must report no finding for it, and `npm run specs -- pinned docs/specs/<slug>.ledger.json`, which must report only open and new findings, counted as in step 4. When your edit can't be corrected to get there, or `specs pinned` exits 2, restore the ledger, tell the operator what was reported, and stop.
 
 Done when every finding is waived, open or new, and the ledger holds no waived mutation.
 
@@ -239,7 +244,7 @@ Done when every ADR naming the spec is accepted or left out.
 
 The file name is the spec's slug from step 2. When `docs/specs/<slug>.md` already exists, stop and tell the operator: a landed spec never changes, so two specs can't share a title.
 
-Start the closure branch from the pinned commit, replacing any local one: `git switch -C close-spec-N`. The ledger step 4 wrote comes with it, uncommitted.
+Start the closure branch from the pinned commit, replacing any local one: `git switch -C close-spec-N`. The ledger comes with it, uncommitted.
 
 Write the front matter and title, in the shape of [the spec template](../../../docs/templates/docs/spec.md):
 

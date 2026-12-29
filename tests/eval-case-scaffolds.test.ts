@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { copyFile, mkdir, rm, symlink, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { runSpecs } from "../src/specs/cli.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
 import { copyOfLaidCase } from "./helpers/laid-case.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
@@ -60,19 +61,13 @@ async function layBaselineCase() {
   return { workspace, npmRun };
 }
 
-const baselineHistory = () =>
-  readFileSync(join(repoRoot, baselineCase, "history.jsonl"), "utf8")
-    .trimEnd()
-    .split("\n")
-    .flatMap((line) => JSON.parse(line).message.content);
-
 for (const [script, subcommand] of [
   ["evals", "stale"],
   ["specs", "check"],
 ] as const)
   test(`the spec-review baseline case's history shows the ${script} ${subcommand} output its workspace prints`, async () => {
     const { npmRun } = await layBaselineCase();
-    const history = baselineHistory();
+    const history = historyOf(baselineCase);
     const calls = history.filter(
       (block) =>
         block.type === "tool_use" &&
@@ -88,16 +83,53 @@ for (const [script, subcommand] of [
     );
   });
 
-test("the spec-review baseline case's history writes the ledger its workspace holds", async () => {
-  const { workspace } = await layBaselineCase();
-  const writes = baselineHistory().filter((block) => block.name === "Write");
-  assert.equal(writes.length, 1);
-  const { file_path, content } = writes[0].input;
-  assert.equal(
-    content,
-    readFileSync(join(workspace, relative("/workspace", file_path)), "utf8"),
-  );
-});
+const finishedReportsCase =
+  "evals/cases/spec-review/takes-the-finished-reports-as-they-stand";
+
+const historyOf = (evalCase: string) =>
+  readFileSync(join(repoRoot, evalCase, "history.jsonl"), "utf8")
+    .trimEnd()
+    .split("\n")
+    .flatMap((line) => JSON.parse(line).message.content);
+
+for (const evalCase of [baselineCase, finishedReportsCase])
+  test(`${evalCase}'s history has a coverage report holding the rows of the ledger its workspace holds, and the JSON specs pinned prints for it`, async () => {
+    const workspace = await copyOfLaidCase(evalCase);
+    if (!existsSync(join(workspace, ".git"))) {
+      git(workspace, "init", "--quiet");
+      git(workspace, "config", "user.name", "Eval");
+      git(workspace, "config", "user.email", "eval@example.invalid");
+      await writeFile(join(workspace, ".gitignore"), "node_modules\n");
+      git(workspace, "add", "-A");
+      git(workspace, "commit", "--quiet", "-m", "Lay the case");
+    }
+    const history = historyOf(evalCase);
+    const call = history.find(
+      (block) =>
+        block.name === "Agent" && /Coverage/.test(block.input.description),
+    );
+    const report: string = history.find(
+      (block) => block.tool_use_id === call.id,
+    ).content[0].text;
+    const [rows, proof] = [
+      ...report.matchAll(/^```json\n([\s\S]*?)\n```$/gm),
+    ].map(([, json = ""]) => JSON.parse(json));
+
+    const ledger =
+      "docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json";
+    assert.deepEqual(
+      rows,
+      JSON.parse(readFileSync(join(workspace, ledger), "utf8")).rows,
+    );
+    const pinned = await runSpecs({
+      args: ["pinned", ledger],
+      repoRoot: workspace,
+      childEnv: cleanEnv(),
+      tempFolder: await makeTempFolder("scaffolds-pinned"),
+    });
+    assert.equal(pinned.exitCode, 0);
+    assert.deepEqual(JSON.parse(pinned.stdout), proof);
+  });
 
 test("the spec-review baseline case's workspace answers evals stale with a case that has a result and one with none", async () => {
   const { workspace, npmRun } = await layBaselineCase();

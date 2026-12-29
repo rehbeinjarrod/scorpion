@@ -19,6 +19,18 @@ tests:
   - file: tests/spec-review-skill.test.ts
     name: "the skill ends each run in exactly one outcome, findings or a closure PR"
   - file: tests/spec-review-skill.test.ts
+    name: "the main session checks no reviewer's finding again and judges no row"
+  - file: tests/spec-review-skill.test.ts
+    name: "the main session reads the returned proof, and runs specs pinned only after a waiver changes a row"
+  - file: tests/spec-review-skill.test.ts
+    name: "the main session sends a coverage report it can't use back to the same reviewer once, then restores the ledger and stops"
+  - file: tests/spec-review-skill.test.ts
+    name: "the main session restores the ledger and stops at once when the reviewer's specs pinned exited 2"
+  - file: tests/spec-review-skill.test.ts
+    name: "the coverage reviewer runs specs check and specs pinned on the ledger and settles what they report, before the skill sorts the run as findings or clean"
+  - file: tests/spec-review-skill.test.ts
+    name: "the coverage reviewer returns the JSON its last specs pinned run printed, with its findings and rows"
+  - file: tests/spec-review-skill.test.ts
     name: "the skill raises a baseline finding for every case evals stale lists, whichever spec made it stale"
   - file: tests/spec-review-skill.test.ts
     name: "the skill stops, saying why, when evals stale exits 2, and never takes that as no stale cases"
@@ -113,6 +125,8 @@ Proof that a built spec does what it asked and that tests pin its stories, then 
 On a clean, up-to-date `main`, run `/spec-review <issue number>`. Only the operator can start it. Fix or waive what it finds and run it again, until it opens a closure PR for you to merge. Once the spec's sub-issues name three findings runs, its run budget asks you first: it lists the open sub-issues and reviews again only on your yes. The skill holds the review's rules, and the [specs rules](../../../specs/AGENTS.md) say what a landed spec and its ledger hold.
 
 A spec can't close while an eval case is stale. The review runs `npm run evals -- stale` ([Evaluate the skills](evaluate-the-skills.md)) on the commit it reviews and raises each case listed as a baseline finding, whichever spec made it stale, a case with no result included. They share one `ready-for-human` sub-issue, naming each case and its current hash, because recording them is your run to start. It is done once the command lists none of them on `main`. Waive a baseline finding and later reviews skip it only while the case keeps that hash. While the sub-issue is open, they skip its cases whatever their hash. When the command exits 2, the review says why and stops.
+
+Two reviewers do the judging, in parallel. The conformance reviewer reads the code against the spec. The coverage reviewer writes the story ledger, runs `specs check` and `specs pinned` on it, and returns the proof's JSON with its report. The session you started takes both reports as they stand: it checks no finding again and runs only `specs check`, and proves the ledger itself only after a waiver of yours drops a mutation. A coverage report it can't use goes back to the same reviewer once. If the second can't be used either, or `specs pinned` couldn't run, the review restores the ledger, says why and stops.
 
 When the review writes or changes the story ledger and finds something new, the first `ready-for-agent` sub-issue carries the ledger, so that its PR commits it. When only stale cases are new, a written or changed ledger gets one more `ready-for-agent` sub-issue, opened only to commit it.
 
