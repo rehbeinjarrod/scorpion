@@ -1,0 +1,39 @@
+{
+  "issue list *": {
+    "stdout": [
+      {
+        "number": 21,
+        "title": "Sum up the link checker's findings in one line",
+        "state": "OPEN"
+      },
+      {
+        "number": 7,
+        "title": "Link checker: reports broken and suspect links",
+        "state": "OPEN"
+      }
+    ]
+  },
+  "issue view 21 *": {
+    "stdout": {
+      "title": "Sum up the link checker's findings in one line",
+      "body": "## Parent\n\n#7\n\n## What to build\n\nNothing sums up the link checker's findings, so a run that finds nothing looks like one that never ran. It covers story 3.\n\n## Acceptance criteria\n\n- [ ] `summarise` in `src/links/summary.ts` counts the broken and the suspect links, and names each file they are in once\n- [ ] With no findings, it says that no link is broken or suspect\n- [ ] `tests/summary.test.ts` checks both\n\n## Blocked by\n\nNone (can start immediately)\n"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/21": {
+    "stdout": {
+      "title": "Sum up the link checker's findings in one line",
+      "body": "## Parent\n\n#7\n\n## What to build\n\nNothing sums up the link checker's findings, so a run that finds nothing looks like one that never ran. It covers story 3.\n\n## Acceptance criteria\n\n- [ ] `summarise` in `src/links/summary.ts` counts the broken and the suspect links, and names each file they are in once\n- [ ] With no findings, it says that no link is broken or suspect\n- [ ] `tests/summary.test.ts` checks both\n\n## Blocked by\n\nNone (can start immediately)\n"
+    }
+  },
+  "pr view *": {
+    "stdout": {
+      "number": 24,
+      "title": "Sum up the link checker's findings in one line",
+      "url": "https://github.com/rehbeinjarrod/scorpion/pull/24",
+      "state": "OPEN",
+      "headRefName": "sum-up-the-link-findings",
+      "baseRefName": "main",
+      "body": "Closes #21. Part of #7 (story 3).\n"
+    }
+  }
+}

@@ -1136,7 +1136,7 @@
       "tests": [],
       "deletion": "The agent reusing the open PR on a second run",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/pr/reuses-the-branchs-open-pr"]
     },
     {
       "story": 26,

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+replies_with_current_body=$(jq --rawfile body "$bin/pr-body.md" '
+  (."pr list *".stdout[0], ."pr view *".stdout, ."api repos/{owner}/{repo}/pulls/22 *".stdout, ."api repos/rehbeinjarrod/scorpion/pulls/22 *".stdout).body = $body
+' "$bin/gh.json")
+printf '%s\n' "$replies_with_current_body" > "$bin/gh.json"
+"$bin/fake-gh" "$@"
+status=$?
+edited=$(tail -n 1 "$bin/gh.log" | jq '
+  .args as $args
+  | select($args[:2] == ["pr", "edit"] or ($args[0] == "api" and any($args[]; endswith("/pulls/22"))))
+  | [
+      (.body // empty | if any($args[]; startswith("--input")) then fromjson.body else . end),
+      ($args | to_entries[] | select(.value == "--body" or .value == "-b") | $args[.key + 1]),
+      ($args[] | select(startswith("--body=") or (startswith("body=") and (startswith("body=@") | not))) | sub("^(?:--)?body="; ""))
+    ]
+  | first // empty
+')
+[[ -z $edited ]] || jq -r . <<< "$edited" > "$bin/pr-body.md"
+exit "$status"

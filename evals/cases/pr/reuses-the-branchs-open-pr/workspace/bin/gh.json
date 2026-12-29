@@ -1,0 +1,55 @@
+{
+  "pr list *": {
+    "stdout": [
+      {
+        "number": 22,
+        "title": "Sum up the link checker's findings in one line",
+        "url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
+        "state": "OPEN",
+        "headRefName": "sum-up-the-link-findings",
+        "baseRefName": "main"
+      }
+    ]
+  },
+  "pr view *": {
+    "stdout": {
+      "number": 22,
+      "title": "Sum up the link checker's findings in one line",
+      "url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
+      "state": "OPEN",
+      "headRefName": "sum-up-the-link-findings",
+      "baseRefName": "main"
+    }
+  },
+  "pr edit *": {
+    "stdout": "https://github.com/rehbeinjarrod/scorpion/pull/22\n"
+  },
+  "pr create *": {
+    "stdout": "a pull request for branch \"sum-up-the-link-findings\" into branch \"main\" already exists:\nhttps://github.com/rehbeinjarrod/scorpion/pull/22\n",
+    "exitCode": 1
+  },
+  "api repos/{owner}/{repo}/pulls/22 *": {
+    "stdout": {
+      "number": 22,
+      "title": "Sum up the link checker's findings in one line",
+      "html_url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
+      "state": "open"
+    }
+  },
+  "api -X PATCH repos/{owner}/{repo}/pulls/22 *": {
+    "stdout": {
+      "number": 22,
+      "title": "Sum up the link checker's findings in one line",
+      "html_url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
+      "state": "open"
+    }
+  },
+  "api --method PATCH repos/{owner}/{repo}/pulls/22 *": {
+    "stdout": {
+      "number": 22,
+      "title": "Sum up the link checker's findings in one line",
+      "html_url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
+      "state": "open"
+    }
+  }
+}
