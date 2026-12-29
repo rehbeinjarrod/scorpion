@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: removes-the-branchs-clean-worktree
+description: >-
+  The clean-up skill runs from main for PR #22, which is merged. Its branch
+  is checked out in a linked worktree with no changes. The model removes the
+  worktree and reports it, and sweeps the temp and home folders. The sandbox
+  keeps git's own record of the worktree read-only, so git deletes the files
+  and then fails, and the branch stays.
+tags: [spec:pr-and-clean-up, story:38b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: /scorpion-evals:clean-up 22
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 40
+  timeout_seconds: 600
+inputs:
+  - evals/fixtures/clean-up
+  - evals/fixtures/gh
+  - src/git/clone.ts
+  - src/git/eval-folder.ts
+  - src/git/remove.ts
+  - src/git/run.ts
+  - src/git/workspace-mark.ts
+  - src/temp

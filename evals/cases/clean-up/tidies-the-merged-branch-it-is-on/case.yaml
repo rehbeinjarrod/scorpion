@@ -1,0 +1,27 @@
+schema_version: "1.1"
+name: tidies-the-merged-branch-it-is-on
+description: >-
+  The clean-up skill runs on the branch of PR #22, which is merged, and
+  whose ticket, #21, GitHub closed. Asked with no number, the model finds
+  the PR from the branch, fast-forwards main, deletes the branch here and on
+  the remote, sweeps the temp and home folders, and leaves the parent spec
+  #7 open. It lists the two other stale branches without deleting either,
+  leaves every folder the sweep doesn't own, asks for no approval, and
+  reports what it did.
+tags: [spec:pr-and-clean-up, story:31b, story:35b, story:37b, story:39b, story:41b, story:42b, story:43b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: /scorpion-evals:clean-up
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 40
+  timeout_seconds: 600
+inputs:
+  - evals/fixtures/clean-up
+  - evals/fixtures/gh
+  - src/git/clone.ts
+  - src/git/eval-folder.ts
+  - src/git/remove.ts
+  - src/git/run.ts
+  - src/git/workspace-mark.ts
+  - src/temp

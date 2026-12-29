@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+PATH=${PATH//"$bin:"/}
+cd "$bin/.." || exit
+left=$(mktemp "$bin/left-XXXXXX")
+{
+  git for-each-ref --format='local %(refname:short)' refs/heads
+  git -C bin/origin.git for-each-ref --format='origin %(refname:short)' refs/heads
+  find bin/temp bin/home .worktrees -type f ! -name .git
+} > "$left" 2> /dev/null
+mv "$left" "$bin/left.txt"

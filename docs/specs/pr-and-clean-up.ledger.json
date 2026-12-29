@@ -1445,7 +1445,7 @@
       "tests": [],
       "deletion": "The agent making only those deletions, without asking again for each",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/clean-up/tidies-the-merged-branch-it-is-on"]
     },
     {
       "story": 32,
@@ -1724,7 +1724,7 @@
       "tests": [],
       "deletion": "The agent updating local main by fast-forward only",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/clean-up/tidies-the-merged-branch-it-is-on"]
     },
     {
       "story": 36,
@@ -1769,7 +1769,9 @@
       "tests": [],
       "deletion": "The agent staying on the operator's branch and still updating main",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/clean-up/closes-an-open-ticket-from-another-branch"
+      ]
     },
     {
       "story": 37,
@@ -1814,7 +1816,7 @@
       "tests": [],
       "deletion": "The agent deleting the merged branch in both places",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/clean-up/tidies-the-merged-branch-it-is-on"]
     },
     {
       "story": 38,
@@ -1874,7 +1876,10 @@
       "tests": [],
       "deletion": "The agent removing a clean worktree, and leaving and reporting any other",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes",
+        "evals/cases/clean-up/removes-the-branchs-clean-worktree"
+      ]
     },
     {
       "story": 39,
@@ -1924,7 +1929,7 @@
       "tests": [],
       "deletion": "The agent finding and listing other stale branches without deleting one",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/clean-up/tidies-the-merged-branch-it-is-on"]
     },
     {
       "story": 40,
@@ -1974,7 +1979,9 @@
       "tests": [],
       "deletion": "The agent checking the ticket, and closing it with a link if it's open",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/clean-up/closes-an-open-ticket-from-another-branch"
+      ]
     },
     {
       "story": 41,
@@ -2015,7 +2022,10 @@
       "tests": [],
       "deletion": "The agent leaving the parent spec open",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/clean-up/closes-an-open-ticket-from-another-branch",
+        "evals/cases/clean-up/tidies-the-merged-branch-it-is-on"
+      ]
     },
     {
       "story": 42,
@@ -2051,7 +2061,7 @@
       "tests": [],
       "deletion": "The agent running the sweep",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/clean-up/tidies-the-merged-branch-it-is-on"]
     },
     {
       "story": 43,
@@ -2112,7 +2122,7 @@
       "tests": [],
       "deletion": "The agent reporting accurately what it updated, deleted, closed, left and couldn't do",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/clean-up/tidies-the-merged-branch-it-is-on"]
     },
     {
       "story": 44,

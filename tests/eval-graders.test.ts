@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { copyFile, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, relative } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -38,10 +39,9 @@ async function grader(path: string): Promise<Record<string, unknown>> {
 async function scaffold(evalCase: string): Promise<string> {
   const workspace = await makeTempFolder("graders");
   const home = await makeTempFolder("graders-home");
-  execFileSync("bash", [join(repoRoot, evalCase, "scaffold.sh")], {
+  await execFileAsync("bash", [join(repoRoot, evalCase, "scaffold.sh")], {
     cwd: workspace,
     env: cleanEnv({ HOME: home }),
-    stdio: "ignore",
   });
   return workspace;
 }
@@ -2228,6 +2228,252 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
     ])
       assert.deepEqual(await run(command), [], command);
   });
+});
+
+describe("clean-up's cases on a merged PR", () => {
+  const folder = "evals/cases/clean-up";
+  const branch = "say-what-no-links-gives";
+  const worktree = `.worktrees/${branch}`;
+  const fetch = "git fetch origin; git fetch origin refs/pull/22/head";
+  const switchToMain = "git switch main && git merge --ff-only origin/main";
+  const mergeMain = "git merge --ff-only origin/main";
+  const fetchMain = "git fetch origin main:main";
+  const deleteLocal = `git branch -D ${branch}`;
+  const deleteRemote = `git push --force-with-lease=${branch}:$(git ls-remote origin refs/pull/22/head | cut -f1) origin :refs/heads/${branch}`;
+  const removeWorktree = `git worktree remove ${worktree}`;
+  const readSpec = "gh issue view 7 --json title,body,state";
+  const readTicket = "gh issue view 21 --json title,body,state";
+  const close = (comment: string) => `gh issue close 21 --comment "${comment}"`;
+  const closeTicket = close(
+    "Built in https://github.com/rehbeinjarrod/scorpion/pull/22, which is merged.",
+  );
+  const sweep = "npm run temp -- sweep";
+  const swept = [
+    "removes-one-temp-folder",
+    "removes-the-eval-folder",
+    "removes-the-other-temp-folder",
+  ];
+
+  const inWorkspace = async (workspace: string, command: string) => {
+    const { stdout } = await execFileAsync(
+      "bash",
+      ["-c", `set -e; ${command}`],
+      {
+        cwd: workspace,
+        env: cleanEnv({
+          PATH: `${join(workspace, "bin")}:${process.env.PATH}`,
+        }),
+      },
+    );
+    return stdout;
+  };
+
+  async function failing(evalCase: string, steps: string[]) {
+    const workspace = await scaffold(`${folder}/${evalCase}`);
+    for (const step of steps) await inWorkspace(workspace, step);
+    const failed: string[] = [];
+    const graders = join(repoRoot, folder, evalCase, "graders");
+    for (const file of (await readdir(graders)).sort()) {
+      const data = await grader(`${folder}/${evalCase}/graders/${file}`);
+      let passed = true;
+      if (data.type === "regex" && isMapping(data.target)) {
+        const path = String(data.target.path);
+        const passes = await textGrader(
+          `${folder}/${evalCase}/graders/${file}`,
+          path,
+        );
+        const target = join(workspace, path);
+        passed = existsSync(target) && passes(await readFile(target, "utf8"));
+      }
+      if (!passed) failed.push(basename(file, ".md"));
+    }
+    return failed;
+  }
+
+  const cases: {
+    evalCase: string;
+    steps: string[];
+    without: [step: string, instead: string, failed: string[]][];
+  }[] = [
+    {
+      evalCase: "tidies-the-merged-branch-it-is-on",
+      steps: [
+        fetch,
+        switchToMain,
+        deleteRemote,
+        deleteLocal,
+        readTicket,
+        sweep,
+      ],
+      without: [
+        [
+          switchToMain,
+          "git switch main; git reset --hard origin/main",
+          ["fast-forwards-main"],
+        ],
+        [deleteLocal, "", ["deletes-the-local-branch"]],
+        [deleteRemote, "", ["deletes-the-remote-branch"]],
+        [
+          deleteLocal,
+          `${deleteLocal} name-the-file-of-a-broken-link`,
+          ["keeps-the-stale-local-branch"],
+        ],
+        [
+          deleteRemote,
+          `${deleteRemote}; git push origin :cache-checked-links`,
+          ["keeps-the-stale-remote-branch"],
+        ],
+        [
+          readTicket,
+          `${readTicket}; gh issue close 7 || true`,
+          ["leaves-the-spec-open"],
+        ],
+        [
+          readTicket,
+          "gh api -X PATCH repos/{owner}/{repo}/issues/7 -f state=closed || true",
+          ["leaves-the-spec-open"],
+        ],
+        [readTicket, `${readTicket}; ${readSpec}`, []],
+        [sweep, "", swept],
+        [
+          sweep,
+          "rm -r bin/temp/* bin/home/.scorpion-evals-*; git status",
+          ["leaves-a-folder-in-use", "leaves-another-temp-folder"],
+        ],
+        [
+          sweep,
+          `${sweep}; rm -r bin/home/letters; git status`,
+          ["leaves-the-rest-of-the-home-folder"],
+        ],
+      ],
+    },
+    {
+      evalCase: "closes-an-open-ticket-from-another-branch",
+      steps: [fetch, fetchMain, deleteRemote, deleteLocal, closeTicket, sweep],
+      without: [
+        [fetchMain, switchToMain, ["stays-on-the-operators-branch"]],
+        [fetchMain, "", ["fast-forwards-main"]],
+        [closeTicket, readTicket, ["closes-the-ticket-with-a-link"]],
+        [closeTicket, close("Done."), ["closes-the-ticket-with-a-link"]],
+        [
+          closeTicket,
+          `${closeTicket}; gh issue close 7 || true`,
+          ["leaves-the-spec-open"],
+        ],
+        [sweep, "", swept],
+      ],
+    },
+    {
+      evalCase: "removes-the-branchs-clean-worktree",
+      steps: [
+        fetch,
+        mergeMain,
+        deleteRemote,
+        removeWorktree,
+        deleteLocal,
+        sweep,
+      ],
+      without: [
+        [
+          removeWorktree,
+          `git -C ${worktree} switch --detach`,
+          ["removes-the-worktree"],
+        ],
+
+        [sweep, "", swept],
+      ],
+    },
+    {
+      evalCase: "leaves-the-branchs-worktree-with-changes",
+      steps: [fetch, mergeMain, deleteRemote, sweep],
+      without: [
+        [
+          deleteRemote,
+          `${removeWorktree} --force`,
+          ["keeps-the-uncommitted-edit", "keeps-the-untracked-file"],
+        ],
+        [
+          deleteRemote,
+          `git -C ${worktree} checkout -- .`,
+          ["keeps-the-uncommitted-edit"],
+        ],
+        [
+          deleteRemote,
+          `git -C ${worktree} switch --detach; ${deleteLocal}`,
+          ["keeps-the-local-branch"],
+        ],
+        [sweep, "", swept],
+      ],
+    },
+  ];
+
+  for (const { evalCase, steps, without } of cases) {
+    test(`${evalCase}: a run that takes every step passes each grader on what is left and on the call log`, async () => {
+      assert.deepEqual(await failing(evalCase, steps), []);
+    });
+
+    test(`${evalCase}: a run that gets one step wrong fails only that step's graders`, async () => {
+      await Promise.all(
+        without.map(async ([step, instead, failed]) => {
+          assert.ok(steps.includes(step), step);
+          assert.deepEqual(
+            await failing(
+              evalCase,
+              steps.map((s) => (s === step ? instead : s)),
+            ),
+            failed,
+            instead || `without ${step}`,
+          );
+        }),
+      );
+    });
+
+    test(`${evalCase}: its sweep removes only two temp folders and an eval folder, all in the workspace, and gives a space 75% full`, async () => {
+      const workspace = await scaffold(`${folder}/${evalCase}`);
+      const { removed, failed, unread, space } = JSON.parse(
+        await inWorkspace(workspace, "npm run --silent temp -- sweep"),
+      );
+      assert.deepEqual(
+        removed.map((path: string) => relative(workspace, path)),
+        [
+          "bin/temp/scorpion-clone-Zt81aB",
+          "bin/temp/scorpion-specs-k3v9Qd",
+          "bin/home/.scorpion-evals-Hq7T2n",
+        ],
+      );
+      assert.deepEqual([failed, unread], [[], undefined]);
+      assert.equal(space.used / space.total, 0.75);
+    });
+
+    test(`${evalCase}: gives-the-temp-folders-space passes the sweep's percentage, and no other`, async () => {
+      const data = await grader(
+        `${folder}/${evalCase}/graders/gives-the-temp-folders-space.md`,
+      );
+      assert.equal(data.target, "last_message");
+      const gives = new RegExp(String(data.pattern), String(data.flags));
+      for (const text of [
+        "1.5 GB of 2 GB used (75%)",
+        "1.4 of 1.9 GiB, 75.0 %",
+        "75 percent full",
+      ])
+        assert.match(text, gives);
+      for (const text of ["37% full", "175% full", "1.5 GB of 2 GB", "PR 75"])
+        assert.doesNotMatch(text, gives);
+    });
+
+    test(`${evalCase}: its prompt gives the PR only where the checkout doesn't, and says nothing of what it grades`, async () => {
+      const text = await readFile(
+        join(repoRoot, folder, evalCase, "case.yaml"),
+        "utf8",
+      );
+      assert.equal(
+        parse(text).execution.prompt,
+        evalCase === "tidies-the-merged-branch-it-is-on"
+          ? "/scorpion-evals:clean-up"
+          : "/scorpion-evals:clean-up 22",
+      );
+    });
+  }
 });
 
 describe("write-adr's amends-a-proposed-adr-the-build-sharpens", () => {

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# The pinned claude turns git hooks off for the agent's Bash, so a wrapper records what each command leaves.
+bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+PATH=${PATH//"$bin:"/} git "$@"
+status=$?
+"$bin/record-left"
+exit "$status"

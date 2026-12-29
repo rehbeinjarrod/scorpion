@@ -134,6 +134,10 @@
       "date": "2026-12-26",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
     },
+    "evals/cases/clean-up/closes-an-open-ticket-from-another-branch": null,
+    "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes": null,
+    "evals/cases/clean-up/removes-the-branchs-clean-worktree": null,
+    "evals/cases/clean-up/tidies-the-merged-branch-it-is-on": null,
     "evals/cases/finish-build/puts-its-proofs-json-in-the-ledger-agents-prompt": {
       "hash": "ed598ade9eecc9c87efc58ceb8ba54baff588a05c4c54aa0e9cd75c046430fbf",
       "model": "claude-sonnet-5-5",
