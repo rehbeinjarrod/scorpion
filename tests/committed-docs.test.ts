@@ -677,10 +677,16 @@ describe("committed docs", () => {
         /An `eval-only` row's `evalCase` lists the eval case folders under `evals\/cases\/` that carry the tags `spec:<spec-slug>` and `story:<n><part>` in their `case\.yaml` or `prompt\.md` front matter, or is null when no case covers it\. Every other row's `evalCase` is null\./,
       ));
 
-    test("every eval-only row of a spec that lands after Eval layer names an eval case", () =>
+    test("every eval-only row of a spec that lands after Eval layer names an eval case or carries a waiver", () =>
       assert.match(
         ledger(),
-        /For a spec that lands after \[Eval layer\]\(https:\/\/github\.com\/rehbeinjarrod\/scorpion\/issues\/346\), every `eval-only` row names a case\./,
+        /For a spec that lands after \[Eval layer\]\(https:\/\/github\.com\/rehbeinjarrod\/scorpion\/issues\/346\), every `eval-only` row names a case or carries a waiver\./,
+      ));
+
+    test("an eval-only row with no case may carry a waiver, its reason and the sub-issue the operator closed as not planned", () =>
+      assert.match(
+        ledger(),
+        /^An `eval-only` row with no case may carry a \*\*waiver\*\*, the operator's acceptance of that gap: its `reason`, and its `issue`, the URL of the sub-issue the operator closed as not planned, in this repo\./m,
       ));
 
     test("a case two specs' rows name gets the later spec's tags with its ledger, and may keep a superseded row's", () =>
@@ -692,7 +698,7 @@ describe("committed docs", () => {
     test("a superseded row names the story that took over in `supersededBy`, names no tests, and is skipped by `specs pinned`", () =>
       assert.match(
         ledger(),
-        /A story that a later spec superseded keeps its row, with `supersededBy` naming the story that took over, as an ADR or a requirement records its successor: its `issue`, the superseding spec's GitHub issue URL, its `story`, and for a split story its `part`\. `npm run specs -- check` reports a `supersededBy` whose spec has no landed ledger, or whose story or part that ledger has no row for\. A superseded row names no tests, and its `mutation` and `evalCase` are null, so `specs pinned` skips it\./,
+        /A story that a later spec superseded keeps its row, with `supersededBy` naming the story that took over, as an ADR or a requirement records its successor: its `issue`, the superseding spec's GitHub issue URL, its `story`, and for a split story its `part`\. `npm run specs -- check` reports a `supersededBy` whose spec has no landed ledger, or whose story or part that ledger has no row for\. A superseded row names no tests and has no waiver, and its `mutation` and `evalCase` are null, so `specs pinned` skips it\./,
       ));
 
     test("the rules say where the ledger lives, that it is mutable, and that spec review writes it", () => {
@@ -1175,6 +1181,12 @@ describe("committed docs", () => {
       assertDefines(
         "Eval-only story",
         /only an agent's judgement satisfies, so only an eval case can cover it/i,
+      ));
+
+    test("CONTEXT.md defines Waiver under Building the product", () =>
+      assertDefines(
+        "Waiver",
+        /^The operator's acceptance of a gap, given by closing the sub-issue that raised it as not planned, with a reason\. On an eval-only story that no eval case covers, the story ledger's row records it, with the reason and a link to that sub-issue\.$/,
       ));
 
     test("CONTEXT.md defines Eval case under Building the product", () =>

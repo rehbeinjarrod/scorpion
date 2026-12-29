@@ -1445,7 +1445,7 @@
       "tests": [
         {
           "file": "tests/specs-check.test.ts",
-          "name": "a superseded row that names tests or has a mutation or eval case breaks the schema"
+          "name": "a superseded row that names tests or has a mutation, eval case or waiver breaks the schema"
         },
         {
           "file": "tests/specs-pinned.test.ts",
@@ -1465,7 +1465,7 @@
         },
         {
           "file": "docs/specs/AGENTS.md",
-          "text": " A superseded row names no tests, and its `mutation` and `evalCase` are null, so `specs pinned` skips it.",
+          "text": " A superseded row names no tests and has no waiver, and its `mutation` and `evalCase` are null, so `specs pinned` skips it.",
           "replacement": ""
         }
       ],
@@ -1482,7 +1482,7 @@
         },
         {
           "file": "tests/specs-check.test.ts",
-          "name": "a superseded row that names tests or has a mutation or eval case breaks the schema"
+          "name": "a superseded row that names tests or has a mutation, eval case or waiver breaks the schema"
         },
         {
           "file": "tests/specs-check.test.ts",

@@ -31,6 +31,10 @@ tests:
   - file: tests/spec-review-skill.test.ts
     name: "the coverage reviewer returns the JSON its last specs pinned run printed, with its findings and rows"
   - file: tests/spec-review-skill.test.ts
+    name: "the skill writes a waiver on an eval-only row only from a waived sub-issue, with the operator's reason, and hands the ledger on"
+  - file: tests/spec-review-skill.test.ts
+    name: "the skill raises and removes a waiver whose link isn't a sub-issue closed as not planned that raised its row"
+  - file: tests/spec-review-skill.test.ts
     name: "the skill raises a baseline finding for every case evals stale lists, whichever spec made it stale"
   - file: tests/spec-review-skill.test.ts
     name: "the skill stops, saying why, when evals stale exits 2, and never takes that as no stale cases"
@@ -127,6 +131,8 @@ On a clean, up-to-date `main`, run `/spec-review <issue number>`. Only the opera
 A spec can't close while an eval case is stale. The review runs `npm run evals -- stale` ([Evaluate the skills](evaluate-the-skills.md)) on the commit it reviews and raises each case listed as a baseline finding, whichever spec made it stale, a case with no result included. They share one `ready-for-human` sub-issue, naming each case and its current hash, because recording them is your run to start. It is done once the command lists none of them on `main`. Waive a baseline finding and later reviews skip it only while the case keeps that hash. While the sub-issue is open, they skip its cases whatever their hash. When the command exits 2, the review says why and stops.
 
 Two reviewers do the judging, in parallel. The conformance reviewer reads the code against the spec. The coverage reviewer writes the story ledger, runs `specs check` and `specs pinned` on it, and returns the proof's JSON with its report. The session you started takes both reports as they stand: it checks no finding again and runs only `specs check`, and proves the ledger itself only after a waiver of yours drops a mutation. A coverage report it can't use goes back to the same reviewer once. If the second can't be used either, or `specs pinned` couldn't run, the review restores the ledger, says why and stops.
+
+A story that only an agent's judgement satisfies needs an eval case. The review raises each one that has none, whatever its spec. To accept the gap, close its sub-issue as not planned with a reason: the next run writes a waiver on the story's row, holding your reason and the sub-issue's link, and lists the row from then on. It writes one only from such a sub-issue, and raises and removes a waiver whose link isn't one, such as when you reopen the sub-issue.
 
 When the review writes or changes the story ledger and finds something new, the first `ready-for-agent` sub-issue carries the ledger, so that its PR commits it. When only stale cases are new, a written or changed ledger gets one more `ready-for-agent` sub-issue, opened only to commit it.
 

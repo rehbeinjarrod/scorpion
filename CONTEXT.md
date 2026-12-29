@@ -59,6 +59,10 @@ _Avoid_: stale row, affected row
 A story, or part of one, that only an agent's judgement satisfies, so only an eval case can cover it. A story with an eval case is "covered by an eval", never "pinned".
 _Avoid_: untestable story
 
+**Waiver**:
+The operator's acceptance of a gap, given by closing the sub-issue that raised it as not planned, with a reason. On an eval-only story that no eval case covers, the story ledger's row records it, with the reason and a link to that sub-issue.
+_Avoid_: exemption, exception, skip
+
 **Eval case**:
 A scripted run of an agent on a skill, graded on what the agent does, that covers one or more eval-only stories.
 _Avoid_: eval test, test case

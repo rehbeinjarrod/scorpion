@@ -193,7 +193,6 @@ describe("specs check: every ledger", () => {
 
   test("an evalCase that is empty, isn't a case folder, or sits on a row that isn't eval-only breaks the schema", async () => {
     const folder = "evals/cases/wiki-capture/report";
-    const evalOnly = { class: "eval-only", clause: 4, tests: [] };
     const rows = [
       row({ ...evalOnly, evalCase: [] }),
       row({ ...evalOnly, story: 2, evalCase: ["evals/cases/report"] }),
@@ -222,6 +221,127 @@ describe("specs check: every ledger", () => {
         properties.some((p) => p?.startsWith(`rows.${i}.evalCase`)),
         `row ${i}: ${properties.join()}`,
       );
+    }
+  });
+
+  const evalOnly = { class: "eval-only", clause: 4, tests: [] };
+  const waiver = {
+    reason: "A run has no tools for it",
+    issue: "https://github.com/rehbeinjarrod/scorpion/issues/41",
+  };
+
+  test("an eval-only row with no eval case may carry a waiver", async () => {
+    const cwd = await makeRepo({
+      [ledgerPath]: ledger([row({ ...evalOnly, waiver })]),
+    });
+    const result = await check(cwd);
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.exitCode, 0);
+  });
+
+  test("a waiver beside an eval case, or on a row that isn't eval-only, breaks the schema", async () => {
+    const cwd = await makeRepo({
+      "tests/thing.test.ts": testFile,
+      [ledgerPath]: ledger([
+        row({ ...evalOnly, evalCase: ["evals/cases/a/b"], waiver }),
+        row({ story: 2, waiver }),
+        row({ story: 3, class: "enforcer", clause: 3, waiver }),
+        row({ story: 4, class: "done", clause: 0, tests: [], waiver }),
+      ]),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    const onlyEvalOnly = "Only an eval-only row carries a waiver";
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property, f.message]),
+      [
+        [
+          "ledger-schema",
+          "rows.0.waiver",
+          "A row that names an eval case has no waiver",
+        ],
+        ["ledger-schema", "rows.1.waiver", onlyEvalOnly],
+        ["ledger-schema", "rows.2.waiver", onlyEvalOnly],
+        ["ledger-schema", "rows.3.waiver", onlyEvalOnly],
+      ],
+    );
+  });
+
+  test("a waiver with no reason, or no link to an issue, breaks the schema", async () => {
+    const { reason, issue: waived } = waiver;
+    const broken: [string, unknown][] = [
+      ["reason", { issue: waived }],
+      ["reason", { reason: "", issue: waived }],
+      ["reason", { reason: " \n", issue: waived }],
+      ["issue", { reason }],
+      ["issue", { reason, issue: "#41" }],
+      ["issue", { reason, issue: waived.replace("/issues/", "/pull/") }],
+    ];
+    const cwd = await makeRepo({
+      [ledgerPath]: ledger(
+        broken.map(([, value], i) =>
+          row({ ...evalOnly, story: i + 1, waiver: value }),
+        ),
+      ),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property]),
+      broken.map(([field], i) => [
+        "ledger-schema",
+        `rows.${i}.waiver.${field}`,
+      ]),
+    );
+  });
+
+  test("a waiver linking an issue of another repo than the ledger's spec breaks the schema", async () => {
+    const others = [
+      "https://github.com/rehbeinjarrod/scorpion-fork/issues/41",
+      "https://github.com/someone/scorpion/issues/41",
+    ];
+    const cwd = await makeRepo({
+      [ledgerPath]: ledger(
+        others.map((other, i) =>
+          row({
+            ...evalOnly,
+            story: i + 1,
+            waiver: { ...waiver, issue: other },
+          }),
+        ),
+      ),
+    });
+    const result = await check(cwd);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(
+      result.findings.map((f) => [f.rule, f.property, f.message]),
+      others.map((_, i) => [
+        "ledger-schema",
+        `rows.${i}.waiver.issue`,
+        "Must be an issue of the same repo as the ledger's spec",
+      ]),
+    );
+  });
+
+  test("the JSON Schema also allows a waiver only on an eval-only row, and never beside a case", async () => {
+    const schema = JSON.parse(
+      await readFile(join(repoRoot, "schemas", "ledger.schema.json"), "utf8"),
+    );
+    const { oneOf } = schema.properties.rows.items;
+    assert.equal(oneOf.length, 4);
+    for (const rowSchema of oneOf) {
+      const { waiver: waiverSchema } = rowSchema.properties;
+      assert.ok(!rowSchema.required.includes("waiver"));
+      if (rowSchema.properties.class.const !== "eval-only") {
+        assert.deepEqual(waiverSchema, { not: {} });
+        continue;
+      }
+      assert.deepEqual(waiverSchema.required, ["reason", "issue"]);
+      assert.equal(waiverSchema.additionalProperties, false);
+      assert.deepEqual(rowSchema.if, { required: ["waiver"] });
+      assert.deepEqual(rowSchema.then, {
+        properties: { evalCase: { type: "null" } },
+      });
     }
   });
 
@@ -896,7 +1016,7 @@ describe("specs check: every ledger", () => {
     );
   });
 
-  test("a superseded row that names tests or has a mutation or eval case breaks the schema", async () => {
+  test("a superseded row that names tests or has a mutation, eval case or waiver breaks the schema", async () => {
     const supersededBy = superseding;
     const rows = [
       row({ supersededBy }),
@@ -910,6 +1030,7 @@ describe("specs check: every ledger", () => {
         evalCase: ["evals/cases/a/b"],
         supersededBy,
       }),
+      row({ ...evalOnly, story: 5, waiver, supersededBy }),
     ];
     const cwd = await makeRepo({
       ...successor,
@@ -927,6 +1048,7 @@ describe("specs check: every ledger", () => {
         ["rows.1.mutation", "A superseded row has no mutations"],
         ["rows.2.mutation", "A superseded row has no mutations"],
         ["rows.3.evalCase", "A superseded row has no eval case"],
+        ["rows.4.waiver", "A superseded row has no waiver"],
       ].map(([property, message]) => ["ledger-schema", property, message]),
     );
   });
@@ -956,6 +1078,7 @@ describe("specs check: every ledger", () => {
           tests: { maxItems: 0 },
           mutation: { type: "null" },
           evalCase: { type: "null" },
+          waiver: { not: {} },
         },
       },
     });

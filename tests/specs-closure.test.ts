@@ -254,6 +254,34 @@ describe("specs closure", () => {
     assert.equal(result.exitCode, 0);
   });
 
+  test("passes a closure branch that marks a waived row superseded only when it drops the waiver", async () => {
+    const waivedRow = {
+      ...oldRow,
+      class: "eval-only",
+      clause: 4,
+      tests: [],
+      mutation: null,
+      evalCase: null,
+    };
+    const waiver = {
+      reason: "A run has no tools for it",
+      issue: "https://github.com/o/r/issues/7",
+    };
+    const outcomes = [
+      { after: { ...waivedRow, supersededBy: successor }, exitCode: 0 },
+      { after: waivedRow, exitCode: 1 },
+    ];
+    for (const { after, exitCode } of outcomes) {
+      const cwd = await closureRepo(
+        { ...landing, ...oldLedgerWith(after) },
+        undefined,
+        { ...landedFixtures(), ...oldLedgerWith({ ...waivedRow, waiver }) },
+      );
+      const result = await closure(cwd, "--base", "main");
+      assert.equal(result.exitCode, exitCode, result.stdout);
+    }
+  });
+
   test("passes a closure branch that rewrites its own ledger, already on main beside no landed spec", async () => {
     const cwd = await closureRepo({
       ...landing,
@@ -334,7 +362,7 @@ describe("specs closure", () => {
       );
       assert.equal(
         result.findings[0]?.message,
-        "A closure may change another spec's ledger only by marking a row superseded, giving it supersededBy with no tests and null mutation and evalCase; this branch changes story 10's row otherwise since its merge base with main.",
+        "A closure may change another spec's ledger only by marking a row superseded, giving it supersededBy with no tests or waiver and null mutation and evalCase; this branch changes story 10's row otherwise since its merge base with main.",
         change,
       );
     }

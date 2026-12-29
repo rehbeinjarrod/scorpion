@@ -155,7 +155,7 @@ function judgeOtherLedger(change: Change, { since }: Closure): Finding[] {
         rule: "closure-ledger-row",
         file,
         property: `rows.${index}`,
-        message: `A closure may change another spec's ledger only by marking a row superseded, giving it supersededBy with no tests and null mutation and evalCase; this branch changes story ${storyLabel(row)}'s row otherwise ${since}.`,
+        message: `A closure may change another spec's ledger only by marking a row superseded, giving it supersededBy with no tests or waiver and null mutation and evalCase; this branch changes story ${storyLabel(row)}'s row otherwise ${since}.`,
       },
     ];
   });
@@ -171,10 +171,11 @@ function ledgerIn(text: string): StoryLedger | undefined {
 
 function isMarkedSuperseded(before: LedgerRow, after: LedgerRow): boolean {
   const { supersededBy, ...rest } = after;
+  const { waiver: _, ...unwaived } = before;
   return (
     supersededBy !== undefined &&
     isDeepStrictEqual(rest, {
-      ...before,
+      ...unwaived,
       tests: [],
       mutation: null,
       evalCase: null,

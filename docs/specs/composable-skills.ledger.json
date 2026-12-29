@@ -1210,12 +1210,12 @@
       "mutation": [
         {
           "file": "evals/cases/review-ledger/reclasses-a-row-the-diff-now-enforces/case.yaml",
-          "text": "story:41b, ",
+          "text": "story:28b, ",
           "replacement": ""
         },
         {
           "file": "evals/cases/review-ledger/leaves-a-ledger-the-diff-does-not-move/case.yaml",
-          "text": "story:44b, ",
+          "text": "story:25b, ",
           "replacement": ""
         },
         {
@@ -1391,14 +1391,14 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "every eval-only row of a spec that lands after Eval layer names an eval case"
+          "name": "every eval-only row of a spec that lands after Eval layer names an eval case or carries a waiver"
         }
       ],
-      "deletion": "docs/specs/AGENTS.md no longer saying every `eval-only` row of a spec that lands after Eval layer names a case",
+      "deletion": "docs/specs/AGENTS.md no longer saying every `eval-only` row of a spec that lands after Eval layer names a case or carries a waiver",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "every `eval-only` row names a case.",
+          "text": "every `eval-only` row names a case or carries a waiver.",
           "replacement": "an `eval-only` row may name no case."
         }
       ],
@@ -1615,7 +1615,7 @@
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": ", and in another spec's ledger only the rows its `Supersedes` section names, each by gaining `supersededBy` and dropping its tests, `mutation` and `evalCase`",
+          "text": ", and in another spec's ledger only the rows its `Supersedes` section names, each by gaining `supersededBy` and dropping its tests, `mutation`, `evalCase` and `waiver`",
           "replacement": ""
         }
       ],
@@ -1683,7 +1683,7 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "and in another spec's ledger only the rows its `Supersedes` section names, each by gaining `supersededBy` and dropping its tests, `mutation` and `evalCase`.",
+          "text": "and in another spec's ledger only the rows its `Supersedes` section names, each by gaining `supersededBy` and dropping its tests, `mutation`, `evalCase` and `waiver`.",
           "replacement": "and no other ledger."
         },
         {

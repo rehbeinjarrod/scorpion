@@ -96,6 +96,9 @@
               "evalCase": {
                 "type": "null",
                 "description": "Null: only an eval-only row is covered by eval cases"
+              },
+              "waiver": {
+                "not": {}
               }
             },
             "required": [
@@ -235,6 +238,9 @@
               "evalCase": {
                 "type": "null",
                 "description": "Null: only an eval-only row is covered by eval cases"
+              },
+              "waiver": {
+                "not": {}
               }
             },
             "required": [
@@ -387,6 +393,9 @@
               "evalCase": {
                 "type": "null",
                 "description": "Null: only an eval-only row is covered by eval cases"
+              },
+              "waiver": {
+                "not": {}
               }
             },
             "required": [
@@ -525,6 +534,27 @@
                   }
                 ],
                 "description": "The eval case folders tagged with this row's spec and story; null when no case covers it"
+              },
+              "waiver": {
+                "description": "Only on a row with no eval case: the operator's acceptance of that gap",
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "Why the operator accepts that no eval case covers the row"
+                  },
+                  "issue": {
+                    "type": "string",
+                    "pattern": "^https:\\/\\/github\\.com\\/[^/\\s]+\\/[^/\\s]+\\/issues\\/\\d+$",
+                    "description": "The URL of the sub-issue the operator closed as not planned, in the same repo as the spec"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "issue"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -536,7 +566,19 @@
               "mutation",
               "evalCase"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "if": {
+              "required": [
+                "waiver"
+              ]
+            },
+            "then": {
+              "properties": {
+                "evalCase": {
+                  "type": "null"
+                }
+              }
+            }
           }
         ],
         "if": {
@@ -554,6 +596,9 @@
             },
             "evalCase": {
               "type": "null"
+            },
+            "waiver": {
+              "not": {}
             }
           }
         }

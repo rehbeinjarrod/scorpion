@@ -34,7 +34,10 @@ Commands:
   check [--specs <dir>]
                         Check every story ledger (*.ledger.json) in the
                         specs folder: it matches the ledger schema (which
-                        requires mutations on every row that names tests),
+                        requires mutations on every row that names tests,
+                        and allows a waiver only on an eval-only row with no
+                        eval case, with a reason and the URL of an issue in
+                        the repo of the ledger's spec),
                         each test it names is in a file that exists and
                         parses as TypeScript, as the string literal title
                         of a test( or it( call, and
@@ -125,12 +128,13 @@ Commands:
                         a ledger other than one beside a spec the branch
                         adds, unless it only marks rows superseded: rows
                         compared one by one, each unchanged or gaining
-                        supersededBy with no tests and null mutation and
-                        evalCase. A file moved in from outside is reported
-                        by its old path. Prints JSON findings and exits 1
-                        when there are any; exits 2 when git fails, e.g. on
-                        an unknown ref. CI runs it with --base origin/main
-                        on a PR from a close-spec- branch.
+                        supersededBy with no tests or waiver and null
+                        mutation and evalCase. A file moved in from outside
+                        is reported by its old path. Prints JSON findings
+                        and exits 1 when there are any; exits 2 when git
+                        fails, e.g. on an unknown ref. CI runs it with
+                        --base origin/main on a PR from a close-spec-
+                        branch.
 `;
 
 export async function runSpecs(input: SpecsInput): Promise<SpecsOutput> {

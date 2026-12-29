@@ -57,12 +57,13 @@ async function coverageGaps(root: string): Promise<string[]> {
       if (row.supersededBy !== undefined) continue;
       const story = storyName(row.story, row.part);
       if (
+        row.waiver === undefined &&
         row.class === "eval-only" &&
         row.evalCase === null &&
         !evalLayerAndEarlier.has(slug)
       ) {
         gaps.push(
-          `${ledger}: story ${story} is eval-only and names no eval case`,
+          `${ledger}: story ${story} is eval-only, with no eval case or waiver`,
         );
       }
       for (const folder of row.evalCase ?? []) {
@@ -237,7 +238,7 @@ describe("eval case coverage", () => {
         [`${other}/case.yaml`]: caseYaml(["spec:gone", "story:1"]),
       }),
       [
-        `${later}: story 1b is eval-only and names no eval case`,
+        `${later}: story 1b is eval-only, with no eval case or waiver`,
         `${capture}: tagged story:1b, but no row of later-spec accounts for it`,
         `${capture}: tagged story:9, but no row of later-spec accounts for it`,
         `${capture}: tagged story:x, but no row of later-spec accounts for it`,
@@ -310,7 +311,7 @@ describe("eval case coverage", () => {
         [`${capture}/case.yaml`]: caseYaml([...bothSpecsTags, "story:42"]),
       }),
       [
-        `${earlier}: story 41b is eval-only and names no eval case`,
+        `${earlier}: story 41b is eval-only, with no eval case or waiver`,
         `${capture}: tagged story:41b, but no row of earlier-spec or later-spec accounts for it`,
         `${capture}: tagged story:42, but no row of earlier-spec or later-spec accounts for it`,
         `${capture}: tagged spec:earlier-spec, but no row of earlier-spec accounts for its story tags`,
@@ -328,6 +329,24 @@ describe("eval case coverage", () => {
     );
   });
 
+  test("an eval-only row with a waiver is no gap, in any spec", async () => {
+    const waived = {
+      ...row(1, "b", null),
+      waiver: {
+        reason: "A run has no tools for it",
+        issue: "https://github.com/rehbeinjarrod/scorpion/issues/41",
+      },
+    };
+    const rows = ledger([waived, row(2, undefined, null)]);
+    assert.deepEqual(
+      await gapsIn({
+        "docs/specs/eval-layer.ledger.json": rows,
+        [later]: rows,
+      }),
+      [`${later}: story 2 is eval-only, with no eval case or waiver`],
+    );
+  });
+
   test("an eval-only row with no case is a gap only for a spec that lands after Eval layer", async () => {
     const rows = ledger([row(1, "b", null)]);
     assert.deepEqual(
@@ -336,7 +355,7 @@ describe("eval case coverage", () => {
         "docs/specs/widen.ledger.json": rows,
         [later]: rows,
       }),
-      [`${later}: story 1b is eval-only and names no eval case`],
+      [`${later}: story 1b is eval-only, with no eval case or waiver`],
     );
   });
 });
