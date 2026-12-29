@@ -6,6 +6,7 @@ import { dirname, isAbsolute, join, relative } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { cleanEnv, git } from "./helpers/git.ts";
+import { layCase } from "./helpers/laid-case.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -23,16 +24,12 @@ test("some eval case's scaffold makes its workspace a git repo", () => {
   assert.notDeepEqual(gitRepoCases, []);
 });
 
-describe("an eval case's scaffold that makes its workspace a git repo", () => {
+describe("an eval case's scaffold that makes its workspace a git repo", {
+  concurrency: 3,
+}, () => {
   for (const evalCase of gitRepoCases) {
     test(`${evalCase} keeps the sandbox's dotfiles out of git, but commits its own .gitignore`, async () => {
-      const workspace = await makeTempFolder("scaffold");
-      const home = await makeTempFolder("scaffold-home");
-      execFileSync("bash", [join(casesFolder, evalCase, "scaffold.sh")], {
-        cwd: workspace,
-        env: cleanEnv({ HOME: home }),
-        stdio: "ignore",
-      });
+      const workspace = await layCase(`evals/cases/${evalCase}`);
       const laid = git(workspace, "status", "--porcelain");
       assert.equal(
         laid !== "",
@@ -50,19 +47,10 @@ describe("an eval case's scaffold that makes its workspace a git repo", () => {
   }
 });
 
-const baselineCase = join(
-  casesFolder,
-  "spec-review",
-  "raises-a-baseline-finding",
-);
+const baselineCase = "evals/cases/spec-review/raises-a-baseline-finding";
 
 async function layBaselineCase() {
-  const workspace = await makeTempFolder("scaffold");
-  execFileSync("bash", [join(baselineCase, "scaffold.sh")], {
-    cwd: workspace,
-    env: cleanEnv({}),
-    stdio: "ignore",
-  });
+  const workspace = await layCase(baselineCase);
   const npmRun = (...args: string[]) =>
     execFileSync("npm", ["run", "--silent", ...args], {
       cwd: workspace,
@@ -73,7 +61,7 @@ async function layBaselineCase() {
 }
 
 const baselineHistory = () =>
-  readFileSync(join(baselineCase, "history.jsonl"), "utf8")
+  readFileSync(join(repoRoot, baselineCase, "history.jsonl"), "utf8")
     .trimEnd()
     .split("\n")
     .flatMap((line) => JSON.parse(line).message.content);

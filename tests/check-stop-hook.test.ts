@@ -527,6 +527,35 @@ describe("check hook stop at its time limit", { concurrency: true }, () => {
     await assertEnds(await pid());
   });
 
+  /** Its folder goes only when it is let end itself, as `npm test`'s does. */
+  function stepWithFolder(cwd: string) {
+    const folder = join(cwd, "..", "made-by-the-step");
+    const { slow, pid } = slowStep(
+      cwd,
+      "test",
+      `trap 'sleep 0.5; rm -r "${folder}"; exit 1' TERM; mkdir "${folder}"; echo $$ >"$1"; while :; do sleep 0.1; done`,
+    );
+    const behindAParent: Step = {
+      ...slow,
+      args: [
+        "-c",
+        'sh -c "$1" sh "$2" & wait',
+        "sh",
+        slow.args[1] ?? "",
+        slow.args[3] ?? "",
+      ],
+    };
+    return { slow: behindAParent, pid, folder };
+  }
+
+  test("lets a step remove its temporary folder at the limit, though the process that started it ends first", async () => {
+    const cwd = await aheadCheckout();
+    const { slow, pid, folder } = stepWithFolder(cwd);
+    assert.match(block(await stopAtLimit(cwd, [slow])), /timed out/);
+    assert.equal(isRunning(await pid()), false, "the step is still running");
+    assert.equal(existsSync(folder), false, "the folder is left");
+  });
+
   test("returns at the limit though a process that left the step's group holds its output open", async () => {
     const cwd = await aheadCheckout();
     const { slow, pid } = slowStep(

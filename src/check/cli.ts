@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { refusalOfGeneratedEdit } from "./generated-guard.ts";
 import { judgePush } from "./push-guard.ts";
 import { reminderOnCodeReview } from "./review-reminder.ts";
@@ -52,6 +53,7 @@ const stopSignals = ["SIGHUP", "SIGINT", "SIGTERM"] as const;
 
 const settingsStopLimitMs = 300_000;
 const defaultStopLimitMs = settingsStopLimitMs - 15_000;
+const cleanUpLimitMs = 8_000;
 
 const usage = `Usage: check
        check hook stop
@@ -79,7 +81,8 @@ as check does, and blocks when any failed. The repo's settings give it
 ${settingsStopLimitMs / 1000} seconds. It stops its own run after ${defaultStopLimitMs / 1000} seconds, ends the steps it
 started, records no pass, and blocks naming the steps that hadn't finished.
 Always exits 0, unless SIGHUP, SIGINT or SIGTERM stops it, when it ends its
-step first.
+step first. It ends a step with SIGTERM, so npm test removes its temporary
+folder, and kills what is still running ${cleanUpLimitMs / 1000} seconds later.
 
 check hook push: the repo's Claude Code PreToolUse hook on Bash. Reads the
 hook's JSON on stdin and refuses a git push that skips the pre-push hook, with
@@ -346,22 +349,31 @@ function runStep(
       stdio: ["ignore", "pipe", "pipe"],
       detached: timeLimit !== undefined,
     });
-    const stop = () => {
-      killGroup(child.pid);
+    let ending: Promise<void> | undefined;
+    const endStep = async () => {
+      await endGroup(child.pid);
       child.stdout.destroy();
       child.stderr.destroy();
     };
-    const stopWithHook = (signal: NodeJS.Signals) => {
-      stop();
+    const stop = () => {
+      ending ??= endStep();
+      return ending;
+    };
+    let hookIsStopping = false;
+    const stopWithHook = async (signal: NodeJS.Signals) => {
+      hookIsStopping = true;
+      await stop();
       process.kill(process.pid, signal);
     };
     if (timeLimit !== undefined) {
       timeLimit.addEventListener("abort", stop);
       for (const signal of stopSignals) process.once(signal, stopWithHook);
     }
-    const end = (result: Omit<StepResult, "name">) => {
+    const end = async (result: Omit<StepResult, "name">) => {
       timeLimit?.removeEventListener("abort", stop);
       for (const signal of stopSignals) process.off(signal, stopWithHook);
+      await ending;
+      if (hookIsStopping) return;
       resolve(timeLimit?.aborted ? unfinished : result);
     };
     child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -380,11 +392,22 @@ function runStep(
   });
 }
 
-function killGroup(leader: number | undefined): void {
+async function endGroup(leader: number | undefined): Promise<void> {
   if (leader === undefined) return;
+  const deadline = Date.now() + cleanUpLimitMs;
+  signalGroup(leader, "SIGTERM");
+  while (Date.now() < deadline) {
+    if (!signalGroup(leader, 0)) return;
+    await sleep(50);
+  }
+  signalGroup(leader, "SIGKILL");
+}
+
+function signalGroup(leader: number, signal: NodeJS.Signals | 0): boolean {
   try {
-    process.kill(-leader, "SIGKILL");
+    process.kill(-leader, signal);
+    return true;
   } catch {
-    return;
+    return false;
   }
 }

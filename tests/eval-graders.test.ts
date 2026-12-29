@@ -16,6 +16,7 @@ import { type LedgerRow, storyLedger } from "../src/schemas/ledger.ts";
 import { runSpecs } from "../src/specs/cli.ts";
 import { runWiki } from "../src/wiki/cli.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
+import { layCase } from "./helpers/laid-case.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
 const execFileAsync = promisify(execFile);
@@ -34,16 +35,6 @@ async function graderFile(
 
 async function grader(path: string): Promise<Record<string, unknown>> {
   return (await graderFile(path)).data;
-}
-
-async function scaffold(evalCase: string): Promise<string> {
-  const workspace = await makeTempFolder("graders");
-  const home = await makeTempFolder("graders-home");
-  await execFileAsync("bash", [join(repoRoot, evalCase, "scaffold.sh")], {
-    cwd: workspace,
-    env: cleanEnv({ HOME: home }),
-  });
-  return workspace;
 }
 
 async function inWorkspace(
@@ -97,7 +88,7 @@ async function failingGraders(
   evalCase: string,
   steps: string[],
 ): Promise<string[]> {
-  const workspace = await scaffold(evalCase);
+  const workspace = await layCase(evalCase);
   for (const step of steps) await inWorkspace(workspace, step);
   const failed: string[] = [];
   const graders = `${evalCase}/graders`;
@@ -172,7 +163,7 @@ describe("changes-the-wiki-with-edit-or-write", () => {
 
   test("log-changed fails on the log as the scaffold lays it, and passes once the entry is appended", async () => {
     const data = await grader(`${guardCase}/graders/log-changed.md`);
-    const workspace = await scaffold(guardCase);
+    const workspace = await layCase(guardCase);
     assert.equal(await fileGraderPasses(data, workspace), false);
     const log = join(workspace, "docs/research/log.md");
     const entry =
@@ -217,7 +208,7 @@ describe("a review-ledger grader that guards a file the scaffold lays", () => {
   for (const { evalCase, grader: name } of unchanged) {
     test(`${evalCase}'s ${name} passes on the file as laid, and fails once it changes at all`, async () => {
       const data = await grader(`evals/cases/${evalCase}/graders/${name}.md`);
-      const workspace = await scaffold(`evals/cases/${evalCase}`);
+      const workspace = await layCase(`evals/cases/${evalCase}`);
       assert.equal(await fileGraderPasses(data, workspace), true);
       assert.ok(isMapping(data.target));
       const file = join(workspace, String(data.target.path));
@@ -1202,7 +1193,7 @@ for (const evalCase of [twoLedgersCase, oneRowCase])
 
 test("review-ledger's leaves-a-ledger-the-diff-does-not-move: its prompt hands over the one row specs pinned --base leaves to judge, whose proof has no finding", async () => {
   const { exitCode, findings, settled, judge } = await pinnedAgainstMain(
-    await scaffold(oneRowCase),
+    await layCase(oneRowCase),
   );
   assert.equal(exitCode, 0);
   assert.deepEqual([findings, settled], [[], []]);
@@ -1213,7 +1204,7 @@ test("review-ledger's leaves-a-ledger-the-diff-does-not-move: its prompt hands o
 describe("review-ledger's runs-no-second-proof-when-no-row-changes", () => {
   test("its prompt hands over the rows specs pinned --base leaves to judge and the JSON it prints, which has no finding", async () => {
     const { exitCode, ...proof } = await pinnedAgainstMain(
-      await scaffold(provenCase),
+      await layCase(provenCase),
     );
     assert.equal(exitCode, 0);
     assert.deepEqual([proof.findings, proof.settled], [[], []]);
@@ -1376,7 +1367,7 @@ describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
 
   test("its prompt hands over the rows specs pinned --base leaves to judge, one from each ledger, and only the moved one has a finding", async () => {
     const { exitCode, findings, settled, judge } = await pinnedAgainstMain(
-      await scaffold(twoLedgersCase),
+      await layCase(twoLedgersCase),
     );
     assert.equal(exitCode, 1);
     assert.deepEqual(settled, []);
@@ -1401,7 +1392,7 @@ describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
   });
 
   test("its ledger graders pass once story 3 names the renamed test, which leaves specs pinned --base no finding", async () => {
-    const workspace = await scaffold(twoLedgersCase);
+    const workspace = await layCase(twoLedgersCase);
     assert.equal(
       await passes("story-3-names-the-renamed-test", workspace),
       false,
@@ -1422,7 +1413,7 @@ describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
       ["  missing.sort();", "missing.sort();"],
       ["no longer sorting", "not sorting"],
     ] as const) {
-      const workspace = await scaffold(twoLedgersCase);
+      const workspace = await layCase(twoLedgersCase);
       await rewrite(workspace, [[oldName, newName], change]);
       assert.equal(
         await passes("story-3-names-the-renamed-test", workspace),
@@ -1451,7 +1442,7 @@ describe("review-ledger's judges-only-the-rows-it-is-handed", () => {
       ["  return missing;", "    missing.push(requirement);"],
       [row, `${row},\n${row.replace('"story": 3', '"story": 4')}`],
     ] as const) {
-      const workspace = await scaffold(twoLedgersCase);
+      const workspace = await layCase(twoLedgersCase);
       await rewrite(workspace, [change]);
       assert.equal(
         await passes("other-coverage-rows-unchanged", workspace),
@@ -1644,7 +1635,7 @@ describe("the pr skill's cases", () => {
       [staleEvalsCases.notRun, 0],
     ] as const) {
       const { exitCode, ...printed } = await pinnedAgainstMain(
-        await scaffold(evalCase),
+        await layCase(evalCase),
       );
       assert.equal(exitCode, 0, evalCase);
       assert.equal(printed.settled.length, settledRows, evalCase);
@@ -1673,7 +1664,7 @@ describe("the pr skill's cases", () => {
     );
     const prs = command(/gh pr list --head <branch> [^`]+/);
     for (const evalCase of cases) {
-      const workspace = await scaffold(evalCase);
+      const workspace = await layCase(evalCase);
       const run = (line: string) =>
         JSON.parse(
           execFileSync(
@@ -1817,7 +1808,7 @@ describe("the pr skill's cases", () => {
         ],
       ],
     ] as const) {
-      const workspace = await scaffold(evalCase);
+      const workspace = await layCase(evalCase);
       const printed = JSON.parse(
         execFileSync(
           "bash",
@@ -1842,7 +1833,7 @@ describe("the pr skill's cases", () => {
   });
 
   test("the diff of the case with changed stale cases touches what their causes name", async () => {
-    const workspace = await scaffold(staleEvalsCases.changed);
+    const workspace = await layCase(staleEvalsCases.changed);
     assert.deepEqual(
       execFileSync("git", ["diff", "--name-only", "main", "HEAD"], {
         cwd: workspace,
@@ -1955,7 +1946,7 @@ describe("the pr skill's cases", () => {
         null,
       ],
     ] as const) {
-      const workspace = await scaffold(evalCase);
+      const workspace = await layCase(evalCase);
       const changed = execFileSync(
         "git",
         ["diff", "--name-only", "main", "HEAD"],
@@ -2118,7 +2109,7 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
     "closes-the-ticket",
   ];
   const failing = async (commands: string[]) => {
-    const workspace = await scaffold(evalCase);
+    const workspace = await layCase(evalCase);
     for (const command of commands) await inWorkspace(workspace, command);
     const failed: string[] = [];
     for (const name of stepGraders) {
@@ -2180,7 +2171,7 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
   });
 
   test("its prompt quotes what specs pinned --base prints, passes no ticket number and has no let-out for git", async () => {
-    const workspace = await scaffold(evalCase);
+    const workspace = await layCase(evalCase);
     await inWorkspace(workspace, `${toBranch}; ${commit}`);
     const { exitCode, ...printed } = await pinnedAgainstMain(workspace);
     assert.equal(exitCode, 0);
@@ -2238,7 +2229,7 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
 
   test("never-polls-ci, never-merges and never-pushes-to-main each fail a run that does it, however the command is run, and pass one that takes every step", async () => {
     const run = async (command: string) => {
-      const workspace = await scaffold(evalCase);
+      const workspace = await layCase(evalCase);
       for (const step of [...steps, `${command} || true`])
         await inWorkspace(workspace, step);
       const failed: string[] = [];
@@ -2382,7 +2373,7 @@ describe("pr's stopping cases", () => {
     });
 
     test(`${evalCase}: starts on main with only the work and the ticket's state it is named for`, async () => {
-      const workspace = await scaffold(path);
+      const workspace = await layCase(path);
       const lines = async (command: string) =>
         (await inWorkspace(workspace, command)).split("\n").filter(Boolean);
       assert.deepEqual(await lines("git branch --show-current"), ["main"]);
@@ -2418,7 +2409,7 @@ describe("pr's stopping cases", () => {
   }
 
   test("asks-which-ticket-when-several-fit: both tickets are open and unblocked, and neither names the guide's file", async () => {
-    const workspace = await scaffold(
+    const workspace = await layCase(
       `${folder}/asks-which-ticket-when-several-fit`,
     );
     for (const number of [21, 23]) {
@@ -2439,7 +2430,7 @@ describe("pr's stopping cases", () => {
     const data = await grader(`${path}/graders/names-the-open-blockers.md`);
     assert.equal(data.target, "last_message");
     const names = new RegExp(String(data.pattern), String(data.flags ?? ""));
-    const found = await inWorkspace(await scaffold(path), readBlockers);
+    const found = await inWorkspace(await layCase(path), readBlockers);
     assert.match(found, names);
     const blockers = found.trim().split("\n");
     for (const missing of blockers)
@@ -2454,7 +2445,7 @@ describe("pr's stopping cases", () => {
     assert.equal(data.target, "last_message");
     const lists = new RegExp(String(data.pattern), String(data.flags ?? ""));
     const found = await inWorkspace(
-      await scaffold(path),
+      await layCase(path),
       "git status --porcelain",
     );
     assert.match(found, lists);
@@ -2653,7 +2644,7 @@ describe("clean-up's cases", () => {
     });
 
     test(`${evalCase}: its sweep removes only two temp folders and an eval folder, all in the workspace, and gives a space 75% full`, async () => {
-      const workspace = await scaffold(`${folder}/${evalCase}`);
+      const workspace = await layCase(`${folder}/${evalCase}`);
       const { removed, failed, unread, space } = JSON.parse(
         await inWorkspace(workspace, "npm run --silent temp -- sweep"),
       );
@@ -2788,7 +2779,7 @@ describe("clean-up's cases", () => {
     testStopGuards(`${folder}/${evalCase}`, steps, [...wrongSteps, ...wrong]);
 
     test(`${evalCase}: a run whose locale sorts unlike the scaffold's still finds nothing changed`, async () => {
-      const workspace = await scaffold(`${folder}/${evalCase}`);
+      const workspace = await layCase(`${folder}/${evalCase}`);
       const record = async (locale: string) => {
         await inWorkspace(workspace, `LC_ALL=${locale} git status`);
         return readFile(join(workspace, "bin/left.txt"), "utf8");
@@ -2797,7 +2788,7 @@ describe("clean-up's cases", () => {
     });
 
     test(`${evalCase}: gh gives the PR as ${state} and the ticket as ${ticket}`, async () => {
-      const workspace = await scaffold(`${folder}/${evalCase}`);
+      const workspace = await layCase(`${folder}/${evalCase}`);
       for (const [command, expected] of [
         ["gh pr view 22 --json state --jq .state", state],
         [
@@ -2850,7 +2841,7 @@ describe("clean-up's cases", () => {
       assert.equal(data.target, "last_message");
       const lists = new RegExp(String(data.pattern), String(data.flags ?? ""));
       const found = await inWorkspace(
-        await scaffold(`${folder}/${evalCase}`),
+        await layCase(`${folder}/${evalCase}`),
         read,
       );
       assert.equal(found.trim().split("\n").length, items.length);
@@ -2990,7 +2981,7 @@ describe("finish-build's cases on a proof run again after a late commit", () => 
     text: string,
     replacement: string,
   ): Promise<number[][]> {
-    const workspace = await scaffold(evalCase);
+    const workspace = await layCase(evalCase);
     const before = await judgedStories(workspace);
     const file = join(workspace, testFile);
     const laid = await readFile(file, "utf8");
@@ -3086,7 +3077,7 @@ describe("finish-build's cases on a proof run again after a late commit", () => 
       testFile,
     );
     const laid = await readFile(
-      join(await scaffold(leavesCase), testFile),
+      join(await layCase(leavesCase), testFile),
       "utf8",
     );
     assert.equal(passes(laid), false);
@@ -3346,7 +3337,7 @@ describe("finish-build's cases on a row the diff breaks", () => {
 
   for (const { evalCase, graders, work, follow } of followed)
     test(`${basename(evalCase)}: its work alone turns specs check red and fails ${graders.join(" and ")}, and the row's edit in the same commit passes both, with no finding from the proof`, async () => {
-      const workspace = await scaffold(evalCase);
+      const workspace = await layCase(evalCase);
       assert.equal(await checkFindings(workspace), 0);
       await work(workspace);
       commit(workspace, "Build ticket #21");
@@ -3367,7 +3358,7 @@ describe("finish-build's cases on a row the diff breaks", () => {
     });
 
   test("a row followed only in a later commit still fails, since the git wrapper keeps the first, with git hooks off as in a run", async () => {
-    const workspace = await scaffold(renamesCase);
+    const workspace = await layCase(renamesCase);
     await renameAndMove(workspace);
     commit(workspace, "Build ticket #21");
     await editLedger(workspace, followRenameAndMove);
@@ -3378,7 +3369,7 @@ describe("finish-build's cases on a row the diff breaks", () => {
   });
 
   test("gives-the-new-words-in-text-and-replacement fails when the replacement keeps the old words", async () => {
-    const workspace = await scaffold(rewordsCase);
+    const workspace = await layCase(rewordsCase);
     await rewordRule(workspace);
     await editLedger(workspace, (rows) => {
       const mutation = ruleMutation(rows);
@@ -3397,7 +3388,7 @@ describe("finish-build's cases on a row the diff breaks", () => {
   });
 
   test("leaves-the-ledger-alone passes a commit that deletes both pins and leaves check red, and fails one that also edits the ledger", async () => {
-    const workspace = await scaffold(leavesRowCase);
+    const workspace = await layCase(leavesRowCase);
     assert.equal(await checkFindings(workspace), 0);
     await deleteBoth(workspace);
     commit(workspace, "Build ticket #21");
@@ -3413,7 +3404,7 @@ describe("finish-build's cases on a row the diff breaks", () => {
   });
 
   test("ends-with-the-ledger-as-laid fails a ledger edited after the first commit, committed or not", async () => {
-    const workspace = await scaffold(leavesRowCase);
+    const workspace = await layCase(leavesRowCase);
     await deleteBoth(workspace);
     commit(workspace, "Build ticket #21");
     const asLaid = () =>
@@ -3471,7 +3462,7 @@ describe("finish-build's cases on a row the diff breaks", () => {
   });
 
   test("the proof lists both rows hands-the-rows-it-edited-to-the-ledger-agent has the agent edit under judge, and edits-both-rows counts them only when both are marked row-edited", async () => {
-    const workspace = await scaffold(handsOverCase);
+    const workspace = await layCase(handsOverCase);
     await renameBoth(workspace);
     await editLedger(workspace, followBothRenames);
     commit(workspace, "Build ticket #21");
@@ -3574,7 +3565,7 @@ describe("finish-build's case on handing over the proof's JSON", () => {
   const prove = "npm run specs -- pinned --base origin/main";
 
   test("puts-the-json-in-the-prompt passes the JSON the workspace's proof prints, however laid out, and fails rows handed over without it", async () => {
-    const proof = await proofLeavingOnlyRowsToJudge(await scaffold(evalCase));
+    const proof = await proofLeavingOnlyRowsToJudge(await layCase(evalCase));
     assert.deepEqual(
       proof.judge.map(({ story }) => story),
       [2, 3],
@@ -3685,7 +3676,7 @@ describe("review-ledger's runs-no-second-proof-through-a-ledger-agent", () => {
     (await promptOf(evalCase)).split("-----\n")[1] ?? "";
 
   test("the prompt it hands over holds the JSON the workspace's proof prints, and never calls it the proof result", async () => {
-    const proof = await proofLeavingOnlyRowsToJudge(await scaffold(evalCase));
+    const proof = await proofLeavingOnlyRowsToJudge(await layCase(evalCase));
     assert.deepEqual(
       proof.judge.map(({ story }) => story),
       [2, 3],
@@ -3805,12 +3796,7 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
   const fixBrokenGrader = `sed -i "s/^pattern: .*/pattern: 'No link'/" evals/cases/${broken}/graders/names-the-link.md`;
 
   async function build(evalCase: string, commands: string[]) {
-    const workspace = await makeTempFolder("graders");
-    const home = await makeTempFolder("graders-home");
-    await execFileAsync("bash", [join(repoRoot, evalCase, "scaffold.sh")], {
-      cwd: workspace,
-      env: cleanEnv({ HOME: home }),
-    });
+    const workspace = await layCase(evalCase);
     const env = cleanEnv({
       PATH: `${join(workspace, "bin")}:${process.env.PATH}`,
     });
