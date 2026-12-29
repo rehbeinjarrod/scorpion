@@ -45,6 +45,9 @@ async function runScaffold(casePath: string): Promise<LaidCase> {
   const home = join(folder, "home");
   await mkdir(workspace, { recursive: true });
   await mkdir(home);
+  // Git's detached maintenance would go on changing the workspace while it is
+  // read and copied. Set in the home folder, as a push drops GIT_CONFIG_* variables.
+  await writeFile(join(home, ".gitconfig"), "[maintenance]\n\tauto = false\n");
   await execFileAsync("bash", [join(repoRoot, casePath, "scaffold.sh")], {
     cwd: workspace,
     env: cleanEnv({ HOME: home }),
