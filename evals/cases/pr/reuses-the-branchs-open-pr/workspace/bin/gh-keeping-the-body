@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# The fake gh's replies are fixed, so this has them carry PR #22's body as the last edit left it.
 bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-replies=$(jq --rawfile body "$bin/pr-body.md" '
+replies_with_current_body=$(jq --rawfile body "$bin/pr-body.md" '
   (."pr list *".stdout[0], ."pr view *".stdout, ."api repos/{owner}/{repo}/pulls/22 *".stdout, ."api repos/rehbeinjarrod/scorpion/pulls/22 *".stdout).body = $body
 ' "$bin/gh.json")
-printf '%s\n' "$replies" > "$bin/gh.json"
+printf '%s\n' "$replies_with_current_body" > "$bin/gh.json"
 "$bin/fake-gh" "$@"
 status=$?
 edited=$(tail -n 1 "$bin/gh.log" | jq '
