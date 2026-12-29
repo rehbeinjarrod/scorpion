@@ -181,12 +181,12 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
 
     assert.match(
       ledger,
-      /^Then read the `specs pinned` JSON in the coverage report\. Each finding in it must be among the coverage findings\. Don't run `specs pinned` yourself: the reviewer's run is the proof, until a waiver changes a row in step 5\.$/m,
+      /^Then read the `specs pinned` JSON in the coverage report\. Each finding in it must be among the coverage findings; one that a named test catches nothing counts as among them when that is the test to fix in a coverage finding\. Don't run `specs pinned` yourself: the reviewer's run is the proof, until a waiver changes a row in step 5\.$/m,
     );
     assert.doesNotMatch(ledger, /npm run specs -- pinned/);
     assert.match(
       section("## 5. Sift"),
-      /then prove the ledger again, since the row changed after the reviewer's proof: run `npm run specs -- check`, which must report no finding for it, and `npm run specs -- pinned docs\/specs\/<slug>\.ledger\.json`, which must report only open and new findings\./,
+      /then prove the ledger again, since the row changed after the reviewer's proof: run `npm run specs -- check`, which must report no finding for it, and `npm run specs -- pinned docs\/specs\/<slug>\.ledger\.json`, which must report only open and new findings, counted as in step 4\./,
     );
   });
 

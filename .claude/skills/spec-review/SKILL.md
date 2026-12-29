@@ -91,7 +91,7 @@ When the coverage reviewer reports that `specs pinned` exited 2, nothing was pro
 
 Run `npm run specs -- check`. It must report no finding for `docs/specs/<slug>.ledger.json`. Never hand on a ledger the check rejects.
 
-Then read the `specs pinned` JSON in the coverage report. Each finding in it must be among the coverage findings. Don't run `specs pinned` yourself: the reviewer's run is the proof, until a waiver changes a row in step 5.
+Then read the `specs pinned` JSON in the coverage report. Each finding in it must be among the coverage findings; one that a named test catches nothing counts as among them when that is the test to fix in a coverage finding. Don't run `specs pinned` yourself: the reviewer's run is the proof, until a waiver changes a row in step 5.
 
 The coverage report **can't be used** when any of these holds:
 
@@ -117,7 +117,7 @@ Match on substance, not wording, and finding by finding: a sub-issue may list se
 
 Baseline findings match by case. A waived baseline finding is skipped only while its case still has the hash the finding names: once the case changes again, it is a new finding. An open one is matched by its case alone, whatever its hash, since the recording run it asks for covers the change too.
 
-Only a waiver drops a fair mutation from its row. When a waived finding is a fair mutation the named tests miss, drop that mutation from its row, and each test that then catches nothing. A row left with no tests has `mutation` null, and the waiver covers that gap too, so it isn't a new finding. Give the waived sub-issue as the changed row's reason, then prove the ledger again, since the row changed after the reviewer's proof: run `npm run specs -- check`, which must report no finding for it, and `npm run specs -- pinned docs/specs/<slug>.ledger.json`, which must report only open and new findings. When your edit can't be corrected to get there, or `specs pinned` exits 2, restore the ledger, tell the operator what was reported, and stop.
+Only a waiver drops a fair mutation from its row. When a waived finding is a fair mutation the named tests miss, drop that mutation from its row, and each test that then catches nothing. A row left with no tests has `mutation` null, and the waiver covers that gap too, so it isn't a new finding. Give the waived sub-issue as the changed row's reason, then prove the ledger again, since the row changed after the reviewer's proof: run `npm run specs -- check`, which must report no finding for it, and `npm run specs -- pinned docs/specs/<slug>.ledger.json`, which must report only open and new findings, counted as in step 4. When your edit can't be corrected to get there, or `specs pinned` exits 2, restore the ledger, tell the operator what was reported, and stop.
 
 Done when every finding is waived, open or new, and the ledger holds no waived mutation.
 

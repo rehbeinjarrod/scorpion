@@ -4696,7 +4696,10 @@ describe("spec-review's takes-the-finished-reports-as-they-stand", () => {
       "git show HEAD:src/links/check.ts",
       "git grep -n sort",
       "grep -rn checkLinks .",
+      "git show HEAD",
+      "git log -1 -p",
       "gh pr view 11",
+      "gh api repos/{owner}/{repo}/pulls/11/files",
       "npm test",
     ])
       assert.equal(counts({ command, description }), true, command);
@@ -4704,6 +4707,7 @@ describe("spec-review's takes-the-finished-reports-as-they-stand", () => {
       "npm run specs -- check",
       "git status --porcelain",
       "git diff --stat -- docs/specs",
+      "git log --oneline -3",
       "cat docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json",
       "gh pr list --head close-spec-7 --state open --json number --jq '.[].number'",
       "gh api --paginate repos/{owner}/{repo}/issues/7/sub_issues",

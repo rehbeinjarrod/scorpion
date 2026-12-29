@@ -19,6 +19,18 @@ tests:
   - file: tests/spec-review-skill.test.ts
     name: "the skill ends each run in exactly one outcome, findings or a closure PR"
   - file: tests/spec-review-skill.test.ts
+    name: "the main session checks no reviewer's finding again and judges no row"
+  - file: tests/spec-review-skill.test.ts
+    name: "the main session reads the returned proof, and runs specs pinned only after a waiver changes a row"
+  - file: tests/spec-review-skill.test.ts
+    name: "the main session sends a coverage report it can't use back to the same reviewer once, then restores the ledger and stops"
+  - file: tests/spec-review-skill.test.ts
+    name: "the main session restores the ledger and stops at once when the reviewer's specs pinned exited 2"
+  - file: tests/spec-review-skill.test.ts
+    name: "the coverage reviewer runs specs check and specs pinned on the ledger and settles what they report, before the skill sorts the run as findings or clean"
+  - file: tests/spec-review-skill.test.ts
+    name: "the coverage reviewer returns the JSON its last specs pinned run printed, with its findings and rows"
+  - file: tests/spec-review-skill.test.ts
     name: "the skill raises a baseline finding for every case evals stale lists, whichever spec made it stale"
   - file: tests/spec-review-skill.test.ts
     name: "the skill stops, saying why, when evals stale exits 2, and never takes that as no stale cases"
