@@ -126,14 +126,11 @@ async function run(
     text(child.stderr),
     once(child, "close"),
   ]);
-  if (
-    exitCode !== 0 &&
-    /ERROR DryRunExecutor Initial test run timed out!$/m.test(stdout)
-  )
-    throw new StrykerError(
-      `StrykerJS's initial run, of the tests with nothing mutated, hit its limit of ${config.dryRunTimeoutMinutes} minutes, which dryRunTimeoutMinutes in ${configPath} sets.`,
-    );
   if (exitCode !== 0)
-    throw new StrykerError(`StrykerJS failed:\n${stdout}${stderr}`);
+    throw new StrykerError(
+      stdout.includes("ERROR DryRunExecutor Initial test run timed out!")
+        ? `StrykerJS's initial run, of the tests with nothing mutated, hit its limit of ${config.dryRunTimeoutMinutes} minutes, which dryRunTimeoutMinutes in ${configPath} sets.`
+        : `StrykerJS failed:\n${stdout}${stderr}`,
+    );
   return reportSchema.parse(JSON.parse(await readFile(reportPath, "utf8")));
 }

@@ -36,11 +36,10 @@ export async function testFilesReaching(
   const reaching: string[] = [];
   const testFiles = glob(await readTestPatterns(clone), {
     cwd: clone.realRoot,
-    exclude: ["**/node_modules/**"],
   });
   for await (const testFile of testFiles)
     if (await mayReach(join(clone.realRoot, testFile))) reaching.push(testFile);
-  return reaching.sort();
+  return reaching;
 }
 
 async function followImports(

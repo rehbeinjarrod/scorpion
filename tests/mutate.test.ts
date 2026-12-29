@@ -303,6 +303,7 @@ test("asserts nothing", () => {
     git(cwd, "mv", "scripts/thing.ts", "src/moved.ts");
     const [first, second, third] = thing.split("\n");
     await writeFiles(cwd, {
+      "tests/not-run.test.ts": 'require("not run");\n',
       "src/thing.ts": `// Above.\n${first}\n${second}\n${third}\n// Below.\n`,
     });
 
@@ -402,13 +403,24 @@ test("fails if it runs", () => {
 
   test("on a branch, are only those that can reach the change, so a failing one that can't doesn't stop it", async () => {
     const cwd = await makeRepo();
+    const other = "export const limit = 1 + 1;\n";
+    await writeFiles(cwd, { "src/other.ts": other });
+    git(cwd, "add", ".");
+    git(cwd, "commit", "--quiet", "-m", "other");
+    git(cwd, "branch", "--force", "main");
     await writeFiles(cwd, {
       "src/thing.ts": changedThing,
-      "src/other.ts": "export type Other = string;\n",
-      "tests/unrelated.test.ts": `import type { isAdult } from "../src/thing.ts";
+      "src/other.ts": `${other}export type Other = string;\n`,
+      "tests/unrelated.test.ts": `import "node:fs/promises";
+import type { isAdult } from "../src/thing.ts";
 import "../src/other.ts";
+import "./helpers/one.ts";
+export type { isAdult as Same } from "../src/thing.ts";
 export type Check = typeof isAdult;
+await import("node:os");
 ${failing}`,
+      "tests/helpers/one.ts": 'import "./two.ts";\n',
+      "tests/helpers/two.ts": 'import "./one.ts";\n',
     });
 
     const result = await mutate(cwd, "--base", "main");
@@ -464,6 +476,20 @@ test("knows the limit", () => {
         "tests/required.test.ts": killing(
           'import { createRequire } from "node:module";\nconst { isOver } = createRequire(import.meta.url)("../src/required.ts");',
         ),
+      },
+      commonjs: {
+        "tests/commonjs.test.ts": killing(
+          'import thing from "./helpers/commonjs.cjs";\nconst { isOver } = thing;',
+        ),
+        "tests/helpers/commonjs.cjs":
+          'module.exports = require("../../src/commonjs.ts");\n',
+      },
+      unparsed: {
+        "tests/unparsed.test.ts": killing(
+          'import thing from "./helpers/unparsed.cjs";\nconst { isOver } = thing;',
+        ),
+        "tests/helpers/unparsed.cjs":
+          'module.exports = require("../../src/unparsed.ts");\nreturn;\n',
       },
       mapped: {
         "package.json":
@@ -573,6 +599,19 @@ test("is slow", () => setTimeout(60_000));
 
     assert.equal(result.exitCode, 2);
     assert.match(result.stderr, /stryker\.config\.json.*thresholds\.break/s);
+    assert.deepEqual(result.left, []);
+  });
+
+  test("exits 2 when the configuration names no test files", async () => {
+    const cwd = await makeRepo();
+    await writeFiles(cwd, {
+      "stryker.config.json": JSON.stringify({ ...config, tap: {} }),
+    });
+
+    const result = await mutate(cwd, "--all");
+
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stderr, /stryker\.config\.json.*tap\.testFiles/s);
     assert.deepEqual(result.left, []);
   });
 
