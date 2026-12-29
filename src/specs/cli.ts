@@ -34,7 +34,10 @@ Commands:
   check [--specs <dir>]
                         Check every story ledger (*.ledger.json) in the
                         specs folder: it matches the ledger schema (which
-                        requires mutations on every row that names tests),
+                        requires mutations on every row that names tests,
+                        and allows a waiver only on an eval-only row with no
+                        eval case, with a reason and the URL of an issue in
+                        the repo of the ledger's spec),
                         each test it names is in a file that exists and
                         parses as TypeScript, as the string literal title
                         of a test( or it( call, and

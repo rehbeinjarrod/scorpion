@@ -111,7 +111,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
 
     assert.match(
       sift,
-      /^Only a waived sub-issue gives an `eval-only` row a waiver\. When a waived finding is such a row with no case, set the row's `waiver`, in place of one that doesn't hold: its `reason` is the operator's, from the sub-issue, and its `issue` is the sub-issue's URL\. When the sub-issue gives no reason, ask the operator for it, and never supply one yourself\./m,
+      /^Only a waived sub-issue gives an `eval-only` row a waiver\. When a waived finding is such a row with no case, set the row's `waiver`: its `reason` is the operator's, from the sub-issue, and its `issue` is the sub-issue's URL\. When the sub-issue gives no reason, ask the operator for it, and never supply one yourself\./m,
     );
     assert.match(
       sift,
@@ -119,16 +119,22 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     );
     assert.match(
       coverageBrief(),
-      /Never write or change a waiver: drop one only when its row gains a case or changes class\./,
+      /Never write or change a waiver, only drop one as the ledger's rules say\./,
     );
-    for (const rules of [ledgersRules(), ledgerRule()])
-      assert.match(rules, /Write one only from such a sub-issue\./);
+    assert.match(
+      ledgersRules(),
+      /Write one only from such a sub-issue\. Drop it when the row gains a case or changes class\./,
+    );
   });
 
-  test("the skill raises a waiver whose link isn't a sub-issue closed as not planned that raised its row", () => {
+  test("the skill raises and removes a waiver whose link isn't a sub-issue closed as not planned that raised its row", () => {
     assert.match(
       section("## 5. Sift"),
       /^Check each `waiver` in the ledger first\. It holds only when its `issue` links a sub-issue in the waived set that raised that row's gap\. One that doesn't hold is a coverage finding:/m,
+    );
+    assert.match(
+      section("## 5. Sift"),
+      /Remove it from its row, whatever the finding matches below, so that no closure lands a gap the operator no longer accepts,/,
     );
     assert.match(
       section("## 6. Aggregate"),
@@ -212,7 +218,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
 
     assert.match(
       ledger,
-      /^Then read the `specs pinned` JSON in the coverage report\. Each finding in it must be among the coverage findings; one that a named test catches nothing counts as among them when that is the test to fix in a coverage finding\. Don't run `specs pinned` yourself: the reviewer's run is the proof, until a waiver changes a row in step 5\.$/m,
+      /^Then read the `specs pinned` JSON in the coverage report\. Each finding in it must be among the coverage findings; one that a named test catches nothing counts as among them when that is the test to fix in a coverage finding\. Don't run `specs pinned` yourself: the reviewer's run is the proof, until a waiver drops a mutation in step 5\.$/m,
     );
     assert.doesNotMatch(ledger, /npm run specs -- pinned/);
     assert.match(
