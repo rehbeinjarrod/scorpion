@@ -1,0 +1,991 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/707",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/test-run.test.ts",
+          "name": "keeps its coverage data in a scorpion-coverage-* folder directly in the temp folder, gone after a passing run"
+        }
+      ],
+      "deletion": "The test run leaving its coverage data in a node-coverage-* folder directly in the temp folder, or naming its own folder with a prefix the sweep passes over",
+      "mutation": [
+        {
+          "file": "src/test-run/cli.ts",
+          "text": "        TMPDIR: folder,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/test-run/cli.ts",
+          "text": "`${sweptFolderPrefix}coverage-`",
+          "replacement": "\"node-coverage-\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/test-run.test.ts",
+          "name": "gives two runs at once a folder each"
+        }
+      ],
+      "deletion": "Two test runs at once sharing one coverage folder",
+      "mutation": [
+        {
+          "file": "src/test-run/cli.ts",
+          "text": "const folder = mkdtempSync(\n    join(input.tempFolder ?? tmpdir(), `${sweptFolderPrefix}coverage-`),\n  );",
+          "replacement": "const folder = join(\n    input.tempFolder ?? tmpdir(),\n    `${sweptFolderPrefix}coverage-run`,\n  );\n  process.getBuiltinModule(\"fs\").mkdirSync(folder, { recursive: true });"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/test-run.test.ts",
+          "name": "keeps its coverage data in a scorpion-coverage-* folder directly in the temp folder, gone after a passing run"
+        },
+        {
+          "file": "tests/test-run.test.ts",
+          "name": "removes the folder after a failing run, and exits with the tests' exit code"
+        }
+      ],
+      "deletion": "The test run leaving its coverage folder behind when it ends, after a passing or a failing run",
+      "mutation": [
+        {
+          "file": "src/test-run/cli.ts",
+          "text": "    await removeTempFolder(folder, process.getuid?.());\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/test-run.test.ts",
+          "name": "stopped by a signal, ends the tests, removes the folder and exits 1"
+        }
+      ],
+      "deletion": "The test run leaving its coverage folder behind when a signal stops it",
+      "mutation": [
+        {
+          "file": "src/test-run/cli.ts",
+          "text": "    await removeTempFolder(folder, process.getuid?.());\n",
+          "replacement": "    if (!stopped.signal.aborted)\n      await removeTempFolder(folder, process.getuid?.());\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/test-run.test.ts",
+          "name": "removes the folder after a failing run, and exits with the tests' exit code"
+        },
+        {
+          "file": "tests/test-run.test.ts",
+          "name": "passes the tests' output through"
+        },
+        {
+          "file": "tests/test-run.test.ts",
+          "name": "the script behind npm test passes both of the tests' outputs through"
+        },
+        {
+          "file": "tests/test-run.test.ts",
+          "name": "exits 1 when Node's test runner is killed"
+        }
+      ],
+      "deletion": "npm test no longer passing the tests' output through, or no longer exiting with their exit code",
+      "mutation": [
+        {
+          "file": "src/test-run/cli.ts",
+          "text": "stopped.signal.aborted ? 1 : (code ?? 1)",
+          "replacement": "0"
+        },
+        {
+          "file": "src/test-run/cli.ts",
+          "text": "(code ?? 1)",
+          "replacement": "(code ?? 0)"
+        },
+        {
+          "file": "src/test-run/cli.ts",
+          "text": "stdio: [0, input.output.stdout, input.output.stderr]",
+          "replacement": "stdio: \"ignore\""
+        },
+        {
+          "file": "scripts/test.ts",
+          "text": "output: { stdout: 1, stderr: 2 }",
+          "replacement": "output: { stdout: 1, stderr: 1 }"
+        },
+        {
+          "file": "scripts/test.ts",
+          "text": "process.exitCode = result.exitCode;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "is measured over src and scripts, with floors for lines, branches and functions"
+        },
+        {
+          "file": "tests/toolchain.test.ts",
+          "name": "below a floor makes npm test exit 1, though every test passes"
+        },
+        {
+          "file": "tests/test-run.test.ts",
+          "name": "fails below a coverage floor it is given, though every test passes"
+        }
+      ],
+      "deletion": "The test script in package.json losing a coverage floor, or the test run passing below one",
+      "mutation": [
+        {
+          "file": "package.json",
+          "text": "--test-coverage-lines=97 ",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "--test-coverage-branches=89 ",
+          "replacement": ""
+        },
+        {
+          "file": "package.json",
+          "text": "--test-coverage-functions=98 ",
+          "replacement": ""
+        },
+        {
+          "file": "src/test-run/cli.ts",
+          "text": "[\"--test\", ...input.args]",
+          "replacement": "[\n      \"--test\",\n      ...input.args.filter(\n        (arg) => !/^--test-coverage-(lines|branches|functions)=/.test(arg),\n      ),\n    ]"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/help.test.ts",
+          "name": "every command prints its usage and exits 0, alone and after a subcommand"
+        },
+        {
+          "file": "tests/help.test.ts",
+          "name": "--help runs no step, makes no clone and changes no file"
+        }
+      ],
+      "deletion": "npm test -- --help running the tests instead of printing the usage, or doing anything else besides",
+      "mutation": [
+        {
+          "file": "src/test-run/cli.ts",
+          "text": "  if (input.args.includes(\"--help\"))\n    return { exitCode: 0, stdout: usage, stderr: \"\" };\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/test-run/cli.ts",
+          "text": "  if (input.args.includes(\"--help\"))\n    return { exitCode: 0, stdout: usage, stderr: \"\" };\n",
+          "replacement": "  if (input.args.includes(\"--help\")) {\n    mkdtempSync(\n      join(input.tempFolder ?? tmpdir(), `${sweptFolderPrefix}coverage-`),\n    );\n    return { exitCode: 0, stdout: usage, stderr: \"\" };\n  }\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-folder.test.ts",
+          "name": "removes its folder after a passing test"
+        }
+      ],
+      "deletion": "A test file no longer running alone under node --test, such as the helper it uses needing the folder npm test makes",
+      "mutation": [
+        {
+          "file": "tests/helpers/temp-folder.ts",
+          "text": "  const folder = await mkdtemp(",
+          "replacement": "  if (!/scorpion-coverage-\\w+$/.test(tmpdir()))\n    throw new Error(\"Run the tests with npm test\");\n  const folder = await mkdtemp("
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes a scorpion-* folder holding a read-only folder with an unopenable one inside"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes a workspace holding a sealed folder, and one holding a folder it can list but not search"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes an eval folder holding a sealed run an hour old"
+        }
+      ],
+      "deletion": "The sweep no longer making a folder writable before removing it, or making only the top one writable, so a sealed folder fails with EACCES",
+      "mutation": [
+        {
+          "file": "src/git/remove.ts",
+          "text": "    await restoreOwnerAccess(folder, uid);\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/git/remove.ts",
+          "text": "    for (const entry of await readdir(path))\n      await restoreOwnerAccess(join(path, entry), uid);\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves the permissions of a sealed folder it doesn't remove, as less than an hour old or another user's"
+        },
+        {
+          "file": "tests/specs-pinned.test.ts",
+          "name": "changes no folder another user owns, and reports the removal that still fails"
+        }
+      ],
+      "deletion": "The sweep, or the removal it shares with the clones, changing the permissions of a folder another user owns",
+      "mutation": [
+        {
+          "file": "src/temp/sweep.ts",
+          "text": " || stats.uid !== uid",
+          "replacement": ""
+        },
+        {
+          "file": "src/git/remove.ts",
+          "text": " || stats.uid !== uid",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "changes nothing a link in a sealed folder it removes points to"
+        }
+      ],
+      "deletion": "The sweep changing the permissions of what a symbolic link inside a folder it removes points to",
+      "mutation": [
+        {
+          "file": "src/git/remove.ts",
+          "text": "import { chmod, lstat, readdir, rm }",
+          "replacement": "import { chmod, stat as lstat, readdir, rm }"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves the permissions of a sealed folder it doesn't remove, as less than an hour old or another user's"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a workspace holding a sealed folder, permissions and all, when that folder or a file beside it changed within the hour"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves an eval folder sealed when the folder in it that can't be opened changed within the hour"
+        }
+      ],
+      "deletion": "The sweep making a folder writable before deciding whether to remove it, so one it leaves is changed",
+      "mutation": [
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "      const stats = await lstat(folder);\n",
+          "replacement": "      const stats = await lstat(folder);\n      const { chmod } = await import(\"node:fs/promises\");\n      for (const name of await readdir(folder))\n        await chmod(join(folder, name), 0o700);\n"
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "      if (await changedAfter(folder, cutoffMs)) continue;\n",
+          "replacement": "      const { chmod } = await import(\"node:fs/promises\");\n      for (const name of await readdir(folder))\n        await chmod(join(folder, name), 0o700);\n      if (await changedAfter(folder, cutoffMs)) continue;\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "reports a folder it couldn't remove, removes the rest and exits 1"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "reports a workspace it couldn't remove, removes the rest and exits 1"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "reports an eval folder it couldn't remove after the temp folder's failures, and exits 1"
+        }
+      ],
+      "deletion": "The sweep no longer reporting a folder it couldn't remove with its reason, or exiting 0 then",
+      "mutation": [
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "      result.failed.push({ folder, reason });\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "      result.failed.push({ folder, reason: reasonOf(error) });\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "result.failed.length > 0 ? 1 : 0",
+          "replacement": "0"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes scorpion-* folders an hour old, with what they hold, and reports them"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes workspaces an hour old, at the top of the temp folder and nested in it, and reports them"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes .scorpion-evals-* folders an hour old, and lists them by full path after the temp folder's"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "npm run temp -- sweep sweeps the user's home folder as of now"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves everything else in the home folder, however old"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a .scorpion-evals-* folder in the temp folder"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a folder whose name doesn't start with scorpion-"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a scorpion-* folder that isn't directly in the temp folder"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a folder with no mark, however old"
+        }
+      ],
+      "deletion": "The sweep no longer removing one of the three kinds of folder, or removing anything else in the temp or home folder",
+      "mutation": [
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "await sweepEvalFolders(homeFolder, cutoffMs, uid)",
+          "replacement": "{ removed: [], failed: [], unread: undefined }"
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "await sweepWorkspaces(tempFolder, cutoffMs, uid)",
+          "replacement": "{ removed: [], failed: [] }"
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "      await removeTempFolder(folder, uid);\n      result.removed.push(folder);\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "input.homeFolder ?? homedir()",
+          "replacement": "input.homeFolder ?? \"home\""
+        },
+        {
+          "file": "src/temp/eval-folders.ts",
+          "text": "    if (!name.startsWith(evalFolderPrefix)) continue;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "    if (!name.startsWith(sweptFolderPrefix)) continue;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "(await readdir(tempFolder)).sort()) {\n    if (!name.startsWith(sweptFolderPrefix)) continue;",
+          "replacement": "(\n    await readdir(tempFolder, { recursive: true })\n  ).sort()) {\n    if (!name.split(\"/\").at(-1)?.startsWith(sweptFolderPrefix)) continue;"
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "if (await isMarkedWorkspace(folder)) return [folder];",
+          "replacement": "return [folder];"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves an eval folder another user owns"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves a file or symbolic link named like an eval folder, and what the link points to"
+        }
+      ],
+      "deletion": "The sweep removing a .scorpion-evals-* folder another user owns, or a file or symbolic link with such a name",
+      "mutation": [
+        {
+          "file": "src/temp/eval-folders.ts",
+          "text": "if ((await ownerOf(folder)) === uid) owned.push(folder);",
+          "replacement": "owned.push(folder);"
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "entry.isDirectory()",
+          "replacement": "!entry.isSymbolicLink()"
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "entry.isDirectory()",
+          "replacement": "!entry.isFile()"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes .scorpion-evals-* folders an hour old, and lists them by full path after the temp folder's"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves an eval folder where only something nested changed within the hour"
+        }
+      ],
+      "deletion": "The sweep taking an eval folder's age from its top folder alone, or using an age other than an hour",
+      "mutation": [
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "    for (const name of await readdir(path))\n      if (await changedAfter(join(path, name), cutoffMs)) return true;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "      if (await changedAfter(folder, cutoffMs)) continue;\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "const abandonedAfterMs = 60 * 60 * 1000;",
+          "replacement": "const abandonedAfterMs = 59 * 60 * 1000;"
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "const abandonedAfterMs = 60 * 60 * 1000;",
+          "replacement": "const abandonedAfterMs = 61 * 60 * 1000;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes an eval folder holding a sealed run an hour old"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves an eval folder sealed when the folder in it that can't be opened changed within the hour"
+        }
+      ],
+      "deletion": "A folder that can't be opened making the eval folder's age unknown, or its own last change no longer counting",
+      "mutation": [
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "if (!isDenied(error)) throw error;",
+          "replacement": "throw error;"
+        },
+        {
+          "file": "src/temp/workspaces.ts",
+          "text": "  if (stats.mtimeMs > cutoffMs) return true;\n",
+          "replacement": "  const unopenable = stats.isDirectory() && (stats.mode & 0o500) !== 0o500;\n  if (stats.mtimeMs > cutoffMs && !unopenable) return true;\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes .scorpion-evals-* folders an hour old, and lists them by full path after the temp folder's"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "reports an eval folder it couldn't remove after the temp folder's failures, and exits 1"
+        }
+      ],
+      "deletion": "The home folder's removals or failures missing from the removed and failed lists, or not given by full path",
+      "mutation": [
+        {
+          "file": "src/temp/sweep.ts",
+          "text": ", ...evalFolders.removed]",
+          "replacement": "]"
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": ", ...evalFolders.failed]",
+          "replacement": "]"
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "...evalFolders.removed]",
+          "replacement": "...evalFolders.removed.map((folder) => folder.slice(homeFolder.length + 1))]"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "sweeps the temp folder when the home folder can't be read, and says so"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "says so when the home folder can be listed but not entered"
+        }
+      ],
+      "deletion": "The sweep failing as a whole when the home folder can't be read, or not saying so",
+      "mutation": [
+        {
+          "file": "src/temp/eval-folders.ts",
+          "text": "    return { removed: [], failed: [], unread };\n",
+          "replacement": "    throw error;\n"
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "    unread: evalFolders.unread,\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/eval-folders.ts",
+          "text": "    if (isMissing(error)) return undefined;\n    throw error;\n",
+          "replacement": "    return undefined;\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "removes scorpion-* folders an hour old, with what they hold, and reports them"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "reports a folder it couldn't remove, removes the rest and exits 1"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "gives the used and total bytes of the temp folder's file system"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "reads the space after everything it removes is gone"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "gives the space when it couldn't remove a folder, and still exits 1"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "npm run temp -- sweep reads the real file system"
+        }
+      ],
+      "deletion": "The sweep no longer reporting as JSON what it removed, what it couldn't with the reason, or the temp file system's used and total space after the sweep, or exiting 0 when it couldn't remove a folder",
+      "mutation": [
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "      result.removed.push(folder);\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/sweep.ts",
+          "text": "      result.failed.push({ folder, reason });\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "JSON.stringify(result, null, 2)",
+          "replacement": "result.removed.join(\"\\n\")"
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "result.failed.length > 0 ? 1 : 0",
+          "replacement": "0"
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "{ ...swept, space }",
+          "replacement": "{ ...swept }"
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "    const swept = await sweepTemp(\n      tempFolder,\n      input.homeFolder ?? homedir(),\n      input.now ?? new Date(),\n      uid,\n    );\n    const space = await readSpace(tempFolder, input.statFileSystem ?? statfs);\n",
+          "replacement": "    const space = await readSpace(tempFolder, input.statFileSystem ?? statfs);\n    const swept = await sweepTemp(\n      tempFolder,\n      input.homeFolder ?? homedir(),\n      input.now ?? new Date(),\n      uid,\n    );\n"
+        },
+        {
+          "file": "src/temp/space.ts",
+          "text": "statFileSystem(folder)",
+          "replacement": "statFileSystem(\"/\")"
+        },
+        {
+          "file": "src/temp/space.ts",
+          "text": "(blocks - bfree) * bsize",
+          "replacement": "bfree * bsize"
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "input.statFileSystem ?? statfs",
+          "replacement": "input.statFileSystem ?? (async () => ({ bsize: 1, blocks: 1, bfree: 1 }))"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "leaves the space out, and still succeeds, when the system can't give it"
+        }
+      ],
+      "deletion": "The sweep failing, or giving a made-up figure, when the system can't give the space",
+      "mutation": [
+        {
+          "file": "src/temp/space.ts",
+          "text": ".catch(() => undefined)",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/space.ts",
+          "text": " || stats.blocks === 0",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "starting it approves the deletions it lists and no others"
+        }
+      ],
+      "deletion": "The clean-up skill's opening approval no longer listing the home folder's eval folders, or no longer naming them",
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "the temp folders the sweep removes, and the eval folders it finds in the home folder, `~/.scorpion-evals-*`.",
+          "replacement": "and the temp folders the sweep removes."
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "it finds in the home folder, `~/.scorpion-evals-*`.",
+          "replacement": "it finds in the home folder."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent removing the eval folders the sweep finds in the home folder, without asking the operator again",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/clean-up/closes-an-open-ticket-from-another-branch",
+        "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes",
+        "evals/cases/clean-up/removes-the-branchs-clean-worktree",
+        "evals/cases/clean-up/tidies-the-merged-branch-it-is-on"
+      ]
+    },
+    {
+      "story": 23,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "it reports how full the temp folder is after the sweep, as the file system's figure and not the operator's quota"
+        }
+      ],
+      "deletion": "The clean-up skill no longer saying to report how full the temp folder is after the sweep, or where the figure comes from",
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": "- **Temp folder**: how full it is after the sweep, from `space`, as used of total and a percentage. Say that",
+          "replacement": "- **Temp folder**: say that"
+        },
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": " `space` gives the used and total bytes of the file system holding the temp folder, read after the sweep, and is missing when the system can't give them.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent reporting how full the temp folder is after the sweep",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/clean-up/closes-an-open-ticket-from-another-branch",
+        "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes",
+        "evals/cases/clean-up/removes-the-branchs-clean-worktree",
+        "evals/cases/clean-up/tidies-the-merged-branch-it-is-on"
+      ]
+    },
+    {
+      "story": 24,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/clean-up-skill.test.ts",
+          "name": "it reports how full the temp folder is after the sweep, as the file system's figure and not the operator's quota"
+        }
+      ],
+      "deletion": "The clean-up skill no longer saying that the report calls the figure the file system's, not the operator's quota",
+      "mutation": [
+        {
+          "file": ".claude/skills/clean-up/SKILL.md",
+          "text": " Say that the figure is the file system's, not the operator's quota on it, so the quota can run out first.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "The agent saying in its report that the figure is the file system's, not the operator's quota",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/clean-up/closes-an-open-ticket-from-another-branch",
+        "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes",
+        "evals/cases/clean-up/removes-the-branchs-clean-worktree",
+        "evals/cases/clean-up/tidies-the-merged-branch-it-is-on"
+      ]
+    },
+    {
+      "story": 25,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "describes the home folder in its help"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "describes the space in its help"
+        },
+        {
+          "file": "tests/temp-sweep.test.ts",
+          "name": "describes the permission change in its help"
+        }
+      ],
+      "deletion": "temp sweep --help no longer describing the home folder, the permission change or the space figures",
+      "mutation": [
+        {
+          "file": "src/temp/cli.ts",
+          "text": "Also removes the ${evalFolderPrefix}* folders a killed evals run left directly in\nthe home folder, once nothing in one has changed for an hour. Only folders the\ncurrent user owns go, and nothing else in the home folder is touched.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "Under space it gives the used and total bytes of the file system holding the\ntemp folder, read after the sweep, and leaves them out when the system can't\ngive them. They are the file system's, not the current user's quota on it.\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/temp/cli.ts",
+          "text": "Once it has decided to remove any of these, and only then, it gives the owner\nfull permissions on the folders in it when one blocks the removal, such as one claude plugin eval --keep-temp sealed. It changes only folders the\ncurrent user owns, and nothing through a symbolic link. A folder it decides to\nleave keeps its permissions.\n\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md commands table lists the temp sweep"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md commands table has a row for every npm command the feature map lists"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the root AGENTS.md commands table says npm test holds the coverage floors and removes its coverage folder"
+        }
+      ],
+      "deletion": "The commands table losing the npm test row, or its row no longer saying the run removes its coverage folder, or the sweep's row no longer giving the home folder's eval folders and the space",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": " and `.scorpion-evals-*` folders from home",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", then prints the temp file system's space",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "| `npm test` | Runs `tests/**/*.test.ts`, fails below the coverage floors in the `test` script, and removes its `scorpion-coverage-*` folder when it ends |\n",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", fails below the coverage floors in the `test` script, and removes its `scorpion-coverage-*` folder when it ends",
+          "replacement": " and fails below the coverage floors in the `test` script"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "names every test that pins a story of the spec on what the clean-up skill sweeps"
+        }
+      ],
+      "deletion": "The feature map no longer listing npm test as an entry point, or no longer naming the tests that pin the test run, the sweep or the clean-up skill",
+      "mutation": [
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": "  - npm test\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/keep-the-repo-green.md",
+          "text": "  - file: tests/test-run.test.ts\n    name: \"keeps its coverage data in a scorpion-coverage-* folder directly in the temp folder, gone after a passing run\"\n  - file: tests/test-run.test.ts\n    name: \"removes the folder after a failing run, and exits with the tests' exit code\"\n  - file: tests/test-run.test.ts\n    name: \"stopped by a signal, ends the tests, removes the folder and exits 1\"\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/raise-a-pr-and-clean-up.md",
+          "text": "  - file: tests/temp-sweep.test.ts\n    name: \"removes .scorpion-evals-* folders an hour old, and lists them by full path after the temp folder's\"\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/raise-a-pr-and-clean-up.md",
+          "text": "  - file: tests/clean-up-skill.test.ts\n    name: \"it reports how full the temp folder is after the sweep, as the file system's figure and not the operator's quota\"\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    }
+  ]
+}

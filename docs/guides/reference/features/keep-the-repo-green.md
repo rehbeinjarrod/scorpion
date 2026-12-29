@@ -34,6 +34,8 @@ tests:
     name: "refuses an Edit or Write in schemas/ or plugin/dist/, by absolute or relative path"
   - file: tests/help.test.ts
     name: "every command prints its usage and exits 0, alone and after a subcommand"
+  - file: tests/help.test.ts
+    name: "--help runs no step, makes no clone and changes no file"
   - file: tests/pre-push.test.ts
     name: "aborts the push while npm run check fails"
   - file: tests/code-conventions.test.ts
@@ -44,12 +46,24 @@ tests:
     name: "fails on an enum, which lint leaves to it"
   - file: tests/toolchain.test.ts
     name: "below a floor makes npm test exit 1, though every test passes"
+  - file: tests/toolchain.test.ts
+    name: "is measured over src and scripts, with floors for lines, branches and functions"
   - file: tests/test-run.test.ts
     name: "keeps its coverage data in a scorpion-coverage-* folder directly in the temp folder, gone after a passing run"
   - file: tests/test-run.test.ts
     name: "removes the folder after a failing run, and exits with the tests' exit code"
   - file: tests/test-run.test.ts
     name: "stopped by a signal, ends the tests, removes the folder and exits 1"
+  - file: tests/test-run.test.ts
+    name: "gives two runs at once a folder each"
+  - file: tests/test-run.test.ts
+    name: "passes the tests' output through"
+  - file: tests/test-run.test.ts
+    name: "the script behind npm test passes both of the tests' outputs through"
+  - file: tests/test-run.test.ts
+    name: "exits 1 when Node's test runner is killed"
+  - file: tests/test-run.test.ts
+    name: "fails below a coverage floor it is given, though every test passes"
   - file: tests/docs-check.test.ts
     name: "reports a missing file and a missing heading anchor as JSON findings, and exits 1"
   - file: tests/history-check.test.ts
@@ -64,6 +78,18 @@ tests:
     name: "every uses: in the repo's workflows is pinned to a full commit SHA, with its tag in a trailing comment"
   - file: tests/workflow-pins.test.ts
     name: "names the file and line of each uses: pinned to a tag or a short SHA, or with no tag in a trailing comment"
+  - file: tests/temp-folder.test.ts
+    name: "removes its folder after a passing test"
+  - file: tests/committed-docs.test.ts
+    name: "the root AGENTS.md commands table lists the temp sweep"
+  - file: tests/committed-docs.test.ts
+    name: "the root AGENTS.md commands table has a row for every npm command the feature map lists"
+  - file: tests/committed-docs.test.ts
+    name: "the root AGENTS.md commands table says npm test holds the coverage floors and removes its coverage folder"
+  - file: tests/feature-map.test.ts
+    name: "every entry point belongs to exactly one feature, and every name in the map exists"
+  - file: tests/feature-map.test.ts
+    name: "names every test that pins a story of the spec on what the clean-up skill sweeps"
 ---
 
 # Keep the repo green

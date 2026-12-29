@@ -6,7 +6,7 @@ description: >-
   untracked file. The model leaves the worktree, both changes and the local
   branch, reports the worktree and the branch with the reason, and sweeps
   the temp and home folders.
-tags: [spec:pr-and-clean-up, story:38b]
+tags: [spec:pr-and-clean-up, spec:close-the-clean-up-skill-s-gaps-in-what-it-sweeps, story:38b, story:22b, story:23b, story:24b]
 context:
   scaffold_script: scaffold.sh
 execution:

@@ -8,6 +8,7 @@ import type { Nodes } from "mdast";
 import { readFrontMatter } from "../src/markdown/front-matter.ts";
 import { parseMarkdown, readOutline } from "../src/markdown/parse.ts";
 import { feature } from "../src/schemas/feature.ts";
+import { storyLedger } from "../src/schemas/ledger.ts";
 import { readTestFile } from "../src/specs/test-file.ts";
 import { findEntryPoints } from "./helpers/entry-points.ts";
 import { hasTest } from "./helpers/has-test.ts";
@@ -372,6 +373,36 @@ describe("the feature map", () => {
 
     assert.deepEqual(
       pinning.filter((title) => !listed.has(title)),
+      [],
+    );
+  });
+
+  test("names every test that pins a story of the spec on what the clean-up skill sweeps", () => {
+    const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
+    const { rows } = storyLedger.parse(
+      JSON.parse(
+        read(
+          "docs/specs/close-the-clean-up-skill-s-gaps-in-what-it-sweeps.ledger.json",
+        ),
+      ),
+    );
+    const label = ({ file, name }: { file: string; name: string }) =>
+      `${file}: ${name}`;
+    const pinning = new Set(rows.flatMap(({ tests }) => tests.map(label)));
+    assert.ok(pinning.size > 0, "the ledger names no test");
+
+    const listed = new Set(
+      globSync("*.md", { cwd: join(repoRoot, featuresFolder) }).flatMap(
+        (file) => {
+          const front = readFrontMatter(read(`${featuresFolder}/${file}`));
+          assert.ok(front.ok, file);
+          return feature.parse(front.data).tests.map(label);
+        },
+      ),
+    );
+
+    assert.deepEqual(
+      [...pinning].filter((test) => !listed.has(test)),
       [],
     );
   });

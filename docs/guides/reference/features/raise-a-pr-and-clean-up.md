@@ -54,8 +54,48 @@ tests:
     name: "gives the space when it couldn't remove a folder, and still exits 1"
   - file: tests/temp-sweep.test.ts
     name: "leaves the space out, and still succeeds, when the system can't give it"
+  - file: tests/temp-sweep.test.ts
+    name: "removes an eval folder holding a sealed run an hour old"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves a workspace holding a sealed folder, permissions and all, when that folder or a file beside it changed within the hour"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves an eval folder sealed when the folder in it that can't be opened changed within the hour"
+  - file: tests/temp-sweep.test.ts
+    name: "reports a folder it couldn't remove, removes the rest and exits 1"
+  - file: tests/temp-sweep.test.ts
+    name: "reports a workspace it couldn't remove, removes the rest and exits 1"
+  - file: tests/temp-sweep.test.ts
+    name: "reports an eval folder it couldn't remove after the temp folder's failures, and exits 1"
+  - file: tests/temp-sweep.test.ts
+    name: "npm run temp -- sweep sweeps the user's home folder as of now"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves a .scorpion-evals-* folder in the temp folder"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves a folder whose name doesn't start with scorpion-"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves a scorpion-* folder that isn't directly in the temp folder"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves a folder with no mark, however old"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves an eval folder another user owns"
+  - file: tests/temp-sweep.test.ts
+    name: "leaves a file or symbolic link named like an eval folder, and what the link points to"
+  - file: tests/temp-sweep.test.ts
+    name: "says so when the home folder can be listed but not entered"
+  - file: tests/temp-sweep.test.ts
+    name: "npm run temp -- sweep reads the real file system"
+  - file: tests/temp-sweep.test.ts
+    name: "describes the home folder in its help"
+  - file: tests/temp-sweep.test.ts
+    name: "describes the space in its help"
+  - file: tests/temp-sweep.test.ts
+    name: "describes the permission change in its help"
   - file: tests/clean-up-skill.test.ts
     name: "it reports how full the temp folder is after the sweep, as the file system's figure and not the operator's quota"
+  - file: tests/clean-up-skill.test.ts
+    name: "starting it approves the deletions it lists and no others"
+  - file: tests/specs-pinned.test.ts
+    name: "changes no folder another user owns, and reports the removal that still fails"
 ---
 
 # Raise a PR and clean up
