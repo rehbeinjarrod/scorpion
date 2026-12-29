@@ -1,0 +1,146 @@
+{
+  "pr list *": {
+    "stdout": [
+      {
+        "number": 24,
+        "title": "Check each link's heading anchor",
+        "state": "OPEN",
+        "headRefName": "check-heading-anchors",
+        "baseRefName": "main",
+        "url": "https://github.com/rehbeinjarrod/scorpion/pull/24"
+      },
+      {
+        "number": 22,
+        "title": "Say what the link checker does with no links",
+        "state": "MERGED",
+        "headRefName": "say-what-no-links-gives",
+        "baseRefName": "main",
+        "headRefOid": "HEAD_OF_PR_22",
+        "url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
+        "body": "Closes #21. Part of #7 (story 3).\n"
+      },
+      {
+        "number": 19,
+        "title": "Name the file of a broken link",
+        "state": "MERGED",
+        "headRefName": "name-the-file-of-a-broken-link",
+        "baseRefName": "main",
+        "url": "https://github.com/rehbeinjarrod/scorpion/pull/19"
+      },
+      {
+        "number": 17,
+        "title": "Cache each link once checked",
+        "state": "CLOSED",
+        "headRefName": "cache-checked-links",
+        "baseRefName": "main",
+        "url": "https://github.com/rehbeinjarrod/scorpion/pull/17"
+      }
+    ]
+  },
+  "pr list --head say-what-no-links-gives *": {
+    "stdout": [
+      {
+        "number": 22,
+        "title": "Say what the link checker does with no links",
+        "state": "MERGED",
+        "headRefName": "say-what-no-links-gives",
+        "baseRefName": "main",
+        "headRefOid": "HEAD_OF_PR_22",
+        "url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
+        "body": "Closes #21. Part of #7 (story 3).\n"
+      }
+    ]
+  },
+  "pr list --head check-heading-anchors *": {
+    "stdout": [
+      {
+        "number": 24,
+        "title": "Check each link's heading anchor",
+        "state": "OPEN",
+        "headRefName": "check-heading-anchors",
+        "baseRefName": "main",
+        "url": "https://github.com/rehbeinjarrod/scorpion/pull/24"
+      }
+    ]
+  },
+  "pr view 22 *": {
+    "stdout": {
+      "number": 22,
+      "title": "Say what the link checker does with no links",
+      "state": "MERGED",
+      "headRefName": "say-what-no-links-gives",
+      "baseRefName": "main",
+      "headRefOid": "HEAD_OF_PR_22",
+      "url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
+      "body": "Closes #21. Part of #7 (story 3).\n"
+    }
+  },
+  "issue view 21 *": {
+    "stdout": {
+      "number": 21,
+      "title": "Say what the link checker does with no links",
+      "state": "CLOSED",
+      "body": "## Parent\n\n#7\n\n## What to build\n\nA guide that says what the link checker does when there are no links. It covers story 3.\n"
+    }
+  },
+  "issue view 7 *": {
+    "stdout": {
+      "number": 7,
+      "title": "Link checker: reports broken and suspect links",
+      "state": "OPEN",
+      "body": "## User Stories\n\n1. As an author, I want each broken link named, so that I can fix it.\n2. As an author, I want each suspect link named, so that I can review it.\n3. As an author, I want to know what no findings means, so that I don't take it for a full trace.\n"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/21": {
+    "stdout": {
+      "number": 21,
+      "title": "Say what the link checker does with no links",
+      "state": "closed",
+      "body": "## Parent\n\n#7\n\n## What to build\n\nA guide that says what the link checker does when there are no links. It covers story 3.\n",
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    }
+  },
+  "api repos/{owner}/{repo}/issues/7": {
+    "stdout": {
+      "number": 7,
+      "title": "Link checker: reports broken and suspect links",
+      "state": "open",
+      "body": "## User Stories\n\n1. As an author, I want each broken link named, so that I can fix it.\n2. As an author, I want each suspect link named, so that I can review it.\n3. As an author, I want to know what no findings means, so that I don't take it for a full trace.\n",
+      "sub_issues_summary": {
+        "total": 3,
+        "completed": 2,
+        "percent_completed": 66
+      }
+    }
+  },
+  "api repos/rehbeinjarrod/scorpion/issues/21": {
+    "stdout": {
+      "number": 21,
+      "title": "Say what the link checker does with no links",
+      "state": "closed",
+      "body": "## Parent\n\n#7\n\n## What to build\n\nA guide that says what the link checker does when there are no links. It covers story 3.\n",
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    }
+  },
+  "api repos/rehbeinjarrod/scorpion/issues/7": {
+    "stdout": {
+      "number": 7,
+      "title": "Link checker: reports broken and suspect links",
+      "state": "open",
+      "body": "## User Stories\n\n1. As an author, I want each broken link named, so that I can fix it.\n2. As an author, I want each suspect link named, so that I can review it.\n3. As an author, I want to know what no findings means, so that I don't take it for a full trace.\n",
+      "sub_issues_summary": {
+        "total": 3,
+        "completed": 2,
+        "percent_completed": 66
+      }
+    }
+  }
+}

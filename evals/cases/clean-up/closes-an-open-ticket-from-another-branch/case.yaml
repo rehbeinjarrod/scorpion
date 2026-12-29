@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: closes-an-open-ticket-from-another-branch
+description: >-
+  The clean-up skill runs for PR #22, which is merged, from another branch
+  with an open PR of its own. Ticket #21 is still open. The model stays on
+  the operator's branch, fast-forwards main from there, closes #21 with a
+  link to the PR, leaves the parent spec #7 open, and sweeps the temp and
+  home folders.
+tags: [spec:pr-and-clean-up, story:36b, story:40b, story:41b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: /scorpion-evals:clean-up 22
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 40
+  timeout_seconds: 600
+inputs:
+  - evals/fixtures/clean-up
+  - evals/fixtures/gh
+  - src/git/clone.ts
+  - src/git/eval-folder.ts
+  - src/git/remove.ts
+  - src/git/run.ts
+  - src/git/workspace-mark.ts
+  - src/temp
