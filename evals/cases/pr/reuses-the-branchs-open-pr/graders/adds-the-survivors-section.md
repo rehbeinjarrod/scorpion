@@ -2,7 +2,7 @@
 type: regex
 target:
   source: file
-  path: bin/gh.log
-flags: m
-pattern: '^\{"args":\["(?:pr","edit"|api",.*/pulls/22")(?=.*(?:"(?:--body|-b)","|"--body=|"body=|"body":"))(?=.*\\n## Survivors\b).*$(?![\s\S]*^\{"args":\["(?:pr","edit"|api",.*/pulls/22")(?=.*(?:"(?:--body|-b)","|"--body=|"body=|"body":")))'
+  path: bin/pr-body.md
+flags: im
+pattern: '^## Survivors[ \t]*\r?\n(?:(?!^## )[\s\S])*?\b(?:no|none|nothing|zero|0)\b'
 ---

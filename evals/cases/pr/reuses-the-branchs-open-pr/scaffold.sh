@@ -16,3 +16,6 @@ git config user.name "Eval"
 git config user.email "eval@example.invalid"
 bash evals/fixtures/pr-branch/lay.sh "$repo"
 git push --quiet --set-upstream origin HEAD
+mv bin/gh bin/fake-gh
+install -m 755 bin/gh-keeping-the-body bin/gh
+rm bin/gh-keeping-the-body

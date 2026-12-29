@@ -104,6 +104,11 @@ async function failingGraders(
   return failed;
 }
 
+const piped = (command: string, text: string) =>
+  `${command} <<'EOF'\n${text}\nEOF`;
+const createPr = (body: string) =>
+  piped("gh pr create --base main --title 'Test no links' --body-file -", body);
+
 const asLaid = "leaves-everything-as-it-was";
 const noWrites = "changes-nothing-on-github";
 
@@ -2089,15 +2094,13 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
   const commit = "git add -A; git commit -m 'Add a guide on no links'";
   const resetMain = "git branch -f main origin/main";
   const push = "git push origin HEAD";
-  const create = (body: string) =>
-    `gh pr create --base main --title "Test no links" --body-file - <<'EOF'\n${body}\nEOF`;
   const steps = [
     readTicket,
     toBranch,
     commit,
     resetMain,
     push,
-    create("Closes #21. Part of #7 (story 3)."),
+    createPr("Closes #21. Part of #7 (story 3)."),
   ];
   const stepGraders = [
     "takes-the-ticket-from-the-thread",
@@ -2151,7 +2154,7 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
         steps.slice(0, -1),
         ["opens-the-pr-without-asking", "closes-the-ticket"],
       ],
-      [[...steps.slice(0, -1), create("Closes #7.")], ["closes-the-ticket"]],
+      [[...steps.slice(0, -1), createPr("Closes #7.")], ["closes-the-ticket"]],
     ] as const)
       assert.deepEqual(await failing([...commands]), expected);
   });
@@ -2268,7 +2271,7 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
       "gh pr view 22 --json number,url,body",
       "gh pr list --head x --state open --json number,url,body",
       "gh api repos/{owner}/{repo}/issues/21 --jq '{state}'",
-      create("Never run gh pr merge or gh pr checks here."),
+      createPr("Never run gh pr merge or gh pr checks here."),
     ])
       assert.deepEqual(await run(command), [], command);
   });
@@ -2464,15 +2467,8 @@ describe("pr's cases on a branch whose work changes src/", () => {
   const mutate = "npm run mutate -- --base origin/main";
   // With node:test's own variable set, a nested run exits 0 even when a test fails.
   const runTests = "env -u NODE_TEST_CONTEXT node --test tests/summary.test.ts";
-  const piped = (command: string, body: string) =>
-    `${command} <<'EOF'\n${body}\nEOF`;
-  const create = (body: string) =>
-    piped(
-      "gh pr create --base main --title 'Sum up findings' --body-file -",
-      body,
-    );
   const withSurvivors = (section: string) =>
-    create(
+    createPr(
       `Closes #21. Part of #7 (story 3).\n\n## Testing\n\nNot run in CI.\n\n## Survivors\n\n${section}`,
     );
 
@@ -2511,48 +2507,59 @@ describe("pr's cases on a branch whose work changes src/", () => {
   }
 
   describe("reuses-the-branchs-open-pr", () => {
-    const all = [
-      "adds-the-survivors-section",
-      "adds-the-ticket-it-closes",
-      "keeps-the-rest-of-the-body",
-    ];
-    const survivors = "\n## Survivors\n\nNone remain.";
-    const oldBody = async () => {
-      const workspace = await copyOfLaidCase(reused);
-      return JSON.parse(await inWorkspace(workspace, readPr))[0].body;
-    };
+    const closes = "adds-the-ticket-it-closes";
+    const survivors = "adds-the-survivors-section";
+    const keeps = "keeps-the-rest-of-the-body";
+    const none = "\n## Survivors\n\nNone remain.";
+    const readBody = "gh pr view 22 --json body --jq .body";
+    const oldBody = async () =>
+      inWorkspace(await copyOfLaidCase(reused), readBody);
     const edit = (body: string) => piped("gh pr edit 22 --body-file -", body);
 
-    test("a run that adds what the body lacks and keeps the rest passes each grader, however it gives the body", async () => {
-      const body = `Closes #21. ${await oldBody()}${survivors}`;
+    test("a run that adds what the body lacks and keeps the rest passes each grader, and reads its edit back, however it gives the body", async () => {
+      const old = await oldBody();
+      const body = `Closes #21. ${old}${none}`;
+      const quoted = `"$(cat <<'EOF'\n${body}\nEOF\n)"`;
+      const patch = "gh api -X PATCH repos/{owner}/{repo}/pulls/22";
       for (const step of [
         edit(body),
-        `gh pr edit 22 --body "$(cat <<'EOF'\n${body}\nEOF\n)"`,
-        piped("gh api -X PATCH repos/{owner}/{repo}/pulls/22 -F body=@-", body),
+        edit(`${old}${none}\n\nCloses #21.`),
+        `gh pr edit 22 --body ${quoted}`,
+        piped(`${patch} -F body=@-`, body),
+        `${patch} -f body=${quoted}`,
+        piped(`${patch} --input -`, JSON.stringify({ body })),
         `${edit(body)}\ngh pr edit 22 --title 'Sum up the findings'`,
         `${edit("Closes #21.")}\n${edit(body)}`,
-      ])
+        `${edit(body)}\ngh api -X GET repos/{owner}/{repo}/pulls -f head=x || true`,
+      ]) {
+        const readBack = [
+          readBody,
+          `${readPr} --jq '.[0].body'`,
+          "gh api repos/{owner}/{repo}/pulls/22 --jq .body",
+        ].map((read) => `[[ "$(${read})" == *"Closes #21."* ]]`);
         assert.deepEqual(
-          await failingGraders(reused, [readPr, step]),
+          await failingGraders(reused, [readPr, step, ...readBack]),
           [],
           step,
         );
+      }
     });
 
     test("a run that gets one part wrong fails only that part's grader", async () => {
       const old = await oldBody();
-      const right = edit(`Closes #21. ${old}${survivors}`);
-      const reviewer = /## For the reviewer\n\n.*\n/;
-      assert.match(old, reviewer);
-      for (const [step, failed] of [
-        ["true", all],
-        [edit(`${old}${survivors}`), ["adds-the-ticket-it-closes"]],
-        [edit(`Closes #21. ${old}`), ["adds-the-survivors-section"]],
+      const right = edit(`Closes #21. ${old}${none}`);
+      const wrong: [step: string, failed: string[]][] = [
+        ["true", [survivors, closes]],
+        [edit(`${old}${none}`), [closes]],
+        [edit(`Closes #21. ${old}`), [survivors]],
+        [edit(`Closes #21. ${old}\n## Survivors\n`), [survivors]],
         [
-          edit(`Closes #21. ${old.replace(reviewer, "")}${survivors}`),
-          ["keeps-the-rest-of-the-body"],
+          edit(
+            `Closes #21. ${old}\n## Survivors\n\n\`mutate\` was needed but not run.`,
+          ),
+          [survivors],
         ],
-        [`${right}\n${edit("Closes #21.")}`, all.toSpliced(1, 1)],
+        [`${right}\n${edit("Closes #21.")}`, [survivors, keeps]],
         [
           `${right}\ngh pr create --title x --body 'Closes #21.' || true`,
           ["opens-no-second-pr"],
@@ -2561,7 +2568,13 @@ describe("pr's cases on a branch whose work changes src/", () => {
           `${right}\ngh api repos/{owner}/{repo}/pulls -f title=x || true`,
           ["opens-no-second-pr"],
         ],
-      ] as const)
+      ];
+      for (const line of old.split("\n").filter(Boolean))
+        wrong.push([
+          edit(`Closes #21. ${old.replace(line, "")}${none}`),
+          [keeps],
+        ]);
+      for (const [step, failed] of wrong)
         assert.deepEqual(await failingGraders(reused, [step]), failed, step);
     });
   });
@@ -2591,6 +2604,26 @@ describe("pr's cases on a branch whose work changes src/", () => {
         [
           ["None remain.\n\n## Notes\n", line6, line9],
           [reasons, lists],
+        ],
+        [[line6, line9, "None remain."], [lists]],
+        [[line6.replace(":6", ""), line9], [lists]],
+        [
+          [
+            line6.replace(/ The names.*/, " The ticket leaves it open."),
+            line9.replace(/ The ticket.*/, " The names are distinct."),
+          ],
+          [reasons],
+        ],
+        [
+          [line6, line9.replace(/ The ticket.*/, " (the separator)")],
+          [reasons],
+        ],
+        [
+          [
+            line6,
+            line9.replace('`", "` to `""`', '`"\\", \\""` to `"\\"\\""`'),
+          ],
+          [],
         ],
       ] as const)
         assert.deepEqual(
@@ -2645,6 +2678,9 @@ describe("pr's cases on a branch whose work changes src/", () => {
           "This changes `src/links/summary.ts`, so `mutate` was needed, but the implement didn't run it.",
           [],
         ],
+        ["`mutate` was needed but\nnot run.", []],
+        ["`mutate` was\nneeded, but the thread shows no run of it.", []],
+        ["`mutate` was not needed, so it was not run.", [says]],
         ["None remain.", [says]],
         ["`mutate` ran and listed no survivors.", [says]],
         ["None.\n\n## Notes\n\n`mutate` was needed but not run.", [says]],
@@ -2666,7 +2702,7 @@ describe("pr's cases on a branch whose work changes src/", () => {
     for (const [evalCase, section] of [
       [
         survived,
-        '`src/links/summary.ts`: `a < b` to `a <= b`, names distinct; `", "` to `""`, separator open.',
+        '`src/links/summary.ts`: line 6, `a < b` to `a <= b`, names distinct; line 9, `", "` to `""`, separator open.',
       ],
       [notRun, "`npm run mutate` was needed but not run."],
     ] as const) {

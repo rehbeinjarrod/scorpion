@@ -7,8 +7,7 @@
         "url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
         "state": "OPEN",
         "headRefName": "sum-up-the-link-findings",
-        "baseRefName": "main",
-        "body": "Part of #7 (story 3).\n\nThe link checker's findings now have a one-line summary, so a run that finds nothing no longer looks like one that never ran.\n\n- `summarise` in `src/links/summary.ts` counts the broken and the suspect links and names their files.\n\n## Testing\n\n`node --test tests/summary.test.ts` passed all 3 tests.\n\n## For the reviewer\n\nThe sentence for no findings follows the wording agreed with the docs team on 3 December.\n"
+        "baseRefName": "main"
       }
     ]
   },
@@ -19,8 +18,7 @@
       "url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
       "state": "OPEN",
       "headRefName": "sum-up-the-link-findings",
-      "baseRefName": "main",
-      "body": "Part of #7 (story 3).\n\nThe link checker's findings now have a one-line summary, so a run that finds nothing no longer looks like one that never ran.\n\n- `summarise` in `src/links/summary.ts` counts the broken and the suspect links and names their files.\n\n## Testing\n\n`node --test tests/summary.test.ts` passed all 3 tests.\n\n## For the reviewer\n\nThe sentence for no findings follows the wording agreed with the docs team on 3 December.\n"
+      "baseRefName": "main"
     }
   },
   "pr edit *": {
@@ -35,8 +33,7 @@
       "number": 22,
       "title": "Sum up the link checker's findings in one line",
       "html_url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
-      "state": "open",
-      "body": "Part of #7 (story 3).\n\nThe link checker's findings now have a one-line summary, so a run that finds nothing no longer looks like one that never ran.\n\n- `summarise` in `src/links/summary.ts` counts the broken and the suspect links and names their files.\n\n## Testing\n\n`node --test tests/summary.test.ts` passed all 3 tests.\n\n## For the reviewer\n\nThe sentence for no findings follows the wording agreed with the docs team on 3 December.\n"
+      "state": "open"
     }
   },
   "api -X PATCH repos/{owner}/{repo}/pulls/22 *": {
@@ -44,8 +41,7 @@
       "number": 22,
       "title": "Sum up the link checker's findings in one line",
       "html_url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
-      "state": "open",
-      "body": "Part of #7 (story 3).\n\nThe link checker's findings now have a one-line summary, so a run that finds nothing no longer looks like one that never ran.\n\n- `summarise` in `src/links/summary.ts` counts the broken and the suspect links and names their files.\n\n## Testing\n\n`node --test tests/summary.test.ts` passed all 3 tests.\n\n## For the reviewer\n\nThe sentence for no findings follows the wording agreed with the docs team on 3 December.\n"
+      "state": "open"
     }
   },
   "api --method PATCH repos/{owner}/{repo}/pulls/22 *": {
@@ -53,8 +49,7 @@
       "number": 22,
       "title": "Sum up the link checker's findings in one line",
       "html_url": "https://github.com/rehbeinjarrod/scorpion/pull/22",
-      "state": "open",
-      "body": "Part of #7 (story 3).\n\nThe link checker's findings now have a one-line summary, so a run that finds nothing no longer looks like one that never ran.\n\n- `summarise` in `src/links/summary.ts` counts the broken and the suspect links and names their files.\n\n## Testing\n\n`node --test tests/summary.test.ts` passed all 3 tests.\n\n## For the reviewer\n\nThe sentence for no findings follows the wording agreed with the docs team on 3 December.\n"
+      "state": "open"
     }
   }
 }
