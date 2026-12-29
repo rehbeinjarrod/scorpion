@@ -1081,7 +1081,7 @@
           "name": "every eval-only row of a spec that lands after Eval layer names an eval case or carries a waiver"
         }
       ],
-      "deletion": "docs/specs/AGENTS.md no longer saying every `eval-only` row of a spec that lands after Eval layer names a case",
+      "deletion": "docs/specs/AGENTS.md no longer saying every `eval-only` row of a spec that lands after Eval layer names a case or carries a waiver",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
@@ -1139,7 +1139,7 @@
           "name": "eval-only rows are listed in the coverage report, and only one with neither an eval case nor a waiver is raised as a finding, whatever its spec"
         }
       ],
-      "deletion": "`docs/specs/AGENTS.md` no longer saying that every `eval-only` row of a spec that lands after Eval layer names a case, or the spec-review skill's coverage brief no longer raising a missing eval case as a finding only for a spec that lands after Eval layer",
+      "deletion": "`docs/specs/AGENTS.md` no longer saying that every `eval-only` row of a spec that lands after Eval layer names a case or carries a waiver, or the spec-review skill's coverage brief no longer raising a row with neither an eval case nor a waiver as a finding, whatever its spec",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",

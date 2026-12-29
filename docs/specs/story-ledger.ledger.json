@@ -667,6 +667,11 @@
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": "(a) `test` or `enforcer` rows with no tests",
           "replacement": "(a) `test`, `enforcer` or `done` rows with no tests"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " A `done` row is never a finding.",
+          "replacement": ""
         }
       ],
       "evalCase": null
