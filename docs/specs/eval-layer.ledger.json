@@ -1159,35 +1159,15 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/pr-skill.test.ts",
-          "name": "the PR body lists each stale eval case the diff changed with its causes, from evals stale --base, on a new PR or a reused one"
-        },
-        {
-          "file": "tests/pr-skill.test.ts",
-          "name": "it lists stale eval cases but never runs them"
-        }
-      ],
+      "tests": [],
       "deletion": "The `pr` skill no longer saying to list the stale cases the branch's diff changed, from `npm run evals -- stale --base origin/main`, in the PR body, and only list them",
-      "mutation": [
-        {
-          "file": ".claude/skills/pr/SKILL.md",
-          "text": "list the `case` path of each entry in its `changed` array, with every one of its `causes`, and say that they wait",
-          "replacement": "say that they wait"
-        },
-        {
-          "file": ".claude/skills/pr/SKILL.md",
-          "text": " List them only: running them is the operator's.",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/pr/SKILL.md",
-          "text": " Never run an eval case here either: the PR reports what the build said of them.",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/761",
+        "story": 29,
+        "part": "a"
+      }
     },
     {
       "story": 41,
@@ -1197,7 +1177,12 @@
       "tests": [],
       "deletion": "An agent opening a PR listing the branch's stale cases in its body",
       "mutation": null,
-      "evalCase": null
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/761",
+        "story": 29,
+        "part": "b"
+      }
     },
     {
       "story": 42,
