@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Run by a case's scaffold.sh in the git repo it has just made, with the repo
-# holding scripts/evals.ts as the argument.
 set -euo pipefail
-repo=$1
+scorpion_repo=$1
 workspace=$PWD
 fixture=$(mktemp -d "$workspace/.fixture-XXXXXX")
 mv evals/fixtures/clean-up/* "$fixture/"
@@ -19,7 +17,7 @@ echo 'a run still going' | tee bin/temp/scorpion-tests-p0Wm2x/running.txt > bin/
 printf '%s\n' '/.*' '!/.gitignore' >> .git/info/exclude
 git add -A
 git commit --quiet -m "Land the link checker's guide"
-(cd "$repo" && node scripts/evals.ts fake-gh "$workspace")
+(cd "$scorpion_repo" && node scripts/evals.ts fake-gh "$workspace")
 
 commit_on_branch() {
   git switch --quiet -c "$1" main
