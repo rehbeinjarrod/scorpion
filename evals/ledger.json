@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0488256,
+      "costUsd": 0.04946740000000001,
       "date": "2026-12-29",
       "ranOn": "local"
     },
@@ -356,15 +356,15 @@
       "ranOn": "local"
     },
     "evals/cases/pr/asks-which-ticket-when-several-fit": {
-      "hash": "82f7c8c1576e81bdcd98bf8a98a6389e7b8d2fa7e87bf6504c49ecaf7ef850b8",
+      "hash": "5929340e33d6e3be237418094ae888381f41c4708cc94bffafff486d8f9a63c1",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 5,
-      "passes": 4,
+      "runs": 3,
+      "passes": 3,
       "verdict": "pass",
-      "score": 0.95,
-      "costUsd": 0.36448,
+      "score": 1,
+      "costUsd": 0.20231500000000002,
       "date": "2026-12-29",
       "ranOn": "local"
     },
