@@ -1,6 +1,8 @@
-import { spawn, spawnSync } from "node:child_process";
+import { type ChildProcessByStdio, spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Readable } from "node:stream";
+import { setTimeout as sleep } from "node:timers/promises";
 import { refusalOfGeneratedEdit } from "./generated-guard.ts";
 import { judgePush } from "./push-guard.ts";
 import { reminderOnCodeReview } from "./review-reminder.ts";
@@ -52,6 +54,7 @@ const stopSignals = ["SIGHUP", "SIGINT", "SIGTERM"] as const;
 
 const settingsStopLimitMs = 300_000;
 const defaultStopLimitMs = settingsStopLimitMs - 15_000;
+const cleanUpLimitMs = 8_000;
 
 const usage = `Usage: check
        check hook stop
@@ -79,7 +82,8 @@ as check does, and blocks when any failed. The repo's settings give it
 ${settingsStopLimitMs / 1000} seconds. It stops its own run after ${defaultStopLimitMs / 1000} seconds, ends the steps it
 started, records no pass, and blocks naming the steps that hadn't finished.
 Always exits 0, unless SIGHUP, SIGINT or SIGTERM stops it, when it ends its
-step first.
+step first. It ends a step with SIGTERM, so npm test removes its temporary
+folder, and kills what is still running ${cleanUpLimitMs / 1000} seconds later.
 
 check hook push: the repo's Claude Code PreToolUse hook on Bash. Reads the
 hook's JSON on stdin and refuses a git push that skips the pre-push hook, with
@@ -132,6 +136,7 @@ type StepResult = {
   passed: boolean;
   finished: boolean;
   output: string;
+  stoppedBy?: NodeJS.Signals | undefined;
 };
 
 async function runSteps(
@@ -142,8 +147,10 @@ async function runSteps(
   const commit = cleanCommit(cwd);
   if (commit !== undefined) clearRecordOf(cwd, commit);
   const results: StepResult[] = [];
-  for (const step of steps)
+  for (const step of steps) {
     results.push({ name: step.name, ...(await runStep(step, cwd, timeLimit)) });
+    if (results.at(-1)?.stoppedBy) break;
+  }
   if (
     commit !== undefined &&
     results.every(({ passed }) => passed) &&
@@ -190,6 +197,11 @@ async function hookStop(input: CheckInput): Promise<CheckOutput> {
     input.repoRoot,
     AbortSignal.timeout(limitMs),
   );
+  const stoppedBy = results.at(-1)?.stoppedBy;
+  if (stoppedBy) {
+    process.kill(process.pid, stoppedBy);
+    return silent;
+  }
   const unfinished = results.filter((r) => !r.finished);
   const failed = results.filter((r) => r.finished && !r.passed);
   if (unfinished.length > 0)
@@ -346,23 +358,24 @@ function runStep(
       stdio: ["ignore", "pipe", "pipe"],
       detached: timeLimit !== undefined,
     });
+    let ending: Promise<void> | undefined;
+    let stoppedBy: NodeJS.Signals | undefined;
     const stop = () => {
-      killGroup(child.pid);
-      child.stdout.destroy();
-      child.stderr.destroy();
+      ending ??= endStep(child);
     };
     const stopWithHook = (signal: NodeJS.Signals) => {
+      stoppedBy ??= signal;
       stop();
-      process.kill(process.pid, signal);
     };
     if (timeLimit !== undefined) {
       timeLimit.addEventListener("abort", stop);
-      for (const signal of stopSignals) process.once(signal, stopWithHook);
+      for (const signal of stopSignals) process.on(signal, stopWithHook);
     }
-    const end = (result: Omit<StepResult, "name">) => {
+    const end = async (result: Omit<StepResult, "name">) => {
+      await ending;
       timeLimit?.removeEventListener("abort", stop);
       for (const signal of stopSignals) process.off(signal, stopWithHook);
-      resolve(timeLimit?.aborted ? unfinished : result);
+      resolve(ending === undefined ? result : { ...unfinished, stoppedBy });
     };
     child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
     child.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -380,11 +393,30 @@ function runStep(
   });
 }
 
-function killGroup(leader: number | undefined): void {
+async function endStep(
+  child: ChildProcessByStdio<null, Readable, Readable>,
+): Promise<void> {
+  await endGroup(child.pid);
+  child.stdout.destroy();
+  child.stderr.destroy();
+}
+
+async function endGroup(leader: number | undefined): Promise<void> {
   if (leader === undefined) return;
+  const deadline = Date.now() + cleanUpLimitMs;
+  signalGroup(leader, "SIGTERM");
+  while (Date.now() < deadline) {
+    if (!signalGroup(leader, 0)) return;
+    await sleep(50);
+  }
+  signalGroup(leader, "SIGKILL");
+}
+
+function signalGroup(leader: number, signal: NodeJS.Signals | 0): boolean {
   try {
-    process.kill(-leader, "SIGKILL");
+    process.kill(-leader, signal);
+    return true;
   } catch {
-    return;
+    return false;
   }
 }

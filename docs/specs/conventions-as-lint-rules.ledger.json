@@ -1483,7 +1483,7 @@
         },
         {
           "file": "tests/helpers/has-test.ts",
-          "text": "return read.tests.some((test) => test.title === title);",
+          "text": "return titles.has(title);",
           "replacement": "return true;"
         },
         {

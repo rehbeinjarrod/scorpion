@@ -6,6 +6,7 @@ import {
   chmod,
   copyFile,
   mkdir,
+  readdir,
   readFile,
   rm,
   writeFile,
@@ -492,7 +493,7 @@ describe("check hook stop at its time limit", { concurrency: true }, () => {
     const reason = block(
       await stopAtLimit(cwd, [step("lint", 0), slow, traced]),
     );
-    assert.ok(Date.now() - started < 30_000, "waited for the step to end");
+    assert.ok(Date.now() - started < 20_000, "waited for the step to end");
     assert.equal(isRunning(await pid()), false, "the step is still running");
     assert.equal(ran(), false, "a step started after the limit");
     assert.equal(
@@ -523,8 +524,42 @@ describe("check hook stop at its time limit", { concurrency: true }, () => {
       "test",
       'sleep 60 & echo $! >"$1"; wait',
     );
+    const started = Date.now();
     block(await stopAtLimit(cwd, [slow]));
+    assert.ok(Date.now() - started < 10_000, "waited though all had ended");
     await assertEnds(await pid());
+  });
+
+  test("stops the test run behind npm test at the limit without leaving its scorpion-coverage-* folder", async () => {
+    const cwd = await aheadCheckout();
+    const temp = join(cwd, "..", "temp");
+    await mkdir(temp);
+    const started = join(cwd, "..", "started");
+    await writeFile(
+      join(cwd, "hangs.test.ts"),
+      `import { readdirSync, writeFileSync } from "node:fs";
+import { test } from "node:test";
+test("hangs", async () => {
+  writeFileSync(${JSON.stringify(started)}, readdirSync(${JSON.stringify(temp)}).join());
+  await new Promise((end) => setTimeout(end, 60_000));
+});
+`,
+    );
+    const testRun: Step = {
+      name: "test",
+      command: "sh",
+      args: [
+        "-c",
+        'env -u NODE_TEST_CONTEXT TMPDIR="$1" "$2" "$3" --experimental-test-coverage hangs.test.ts & wait',
+        "sh",
+        temp,
+        process.execPath,
+        join(repoRoot, "scripts/test.ts"),
+      ],
+    };
+    assert.match(block(await stopAtLimit(cwd, [testRun])), /timed out/);
+    assert.match(await readFile(started, "utf8"), /^scorpion-coverage-\w+$/);
+    assert.deepEqual(await readdir(temp), []);
   });
 
   test("returns at the limit though a process that left the step's group holds its output open", async () => {
@@ -561,30 +596,60 @@ describe("check hook stop at its time limit", { concurrency: true }, () => {
     silent(await stopAtLimit(cwd, green));
   });
 
+  async function hookOnStep(typecheck: string) {
+    const cwd = await checkoutWithCli();
+    await writeFile(
+      join(cwd, "package.json"),
+      JSON.stringify({ scripts: { typecheck, lint: "touch ../next-step" } }),
+    );
+    const hook = spawn(process.execPath, ["scripts/check.ts", "hook", "stop"], {
+      cwd,
+      env: cleanEnv(),
+      stdio: "ignore",
+    });
+    const ended = once(hook, "exit");
+    const pidFile = join(cwd, "..", "typecheck.pid");
+    while (!existsSync(pidFile)) {
+      assert.equal(hook.exitCode, null, "the hook ended before its step ran");
+      await sleep(20);
+    }
+    const pid = Number(await readFile(pidFile, "utf8"));
+    return { cwd, hook, ended, pid };
+  }
+
+  const recordPid =
+    "echo $$ > ../typecheck.part && mv ../typecheck.part ../typecheck.pid";
+
   for (const signal of ["SIGHUP", "SIGINT", "SIGTERM"] as const)
     test(`stopped by ${signal} before the limit, ends its step and itself`, async () => {
-      const cwd = await checkoutWithCli();
-      const pidFile = join(cwd, "..", "typecheck.pid");
-      const typecheck =
-        "echo $$ > ../typecheck.part && mv ../typecheck.part ../typecheck.pid && exec sleep 60";
-      await writeFile(
-        join(cwd, "package.json"),
-        JSON.stringify({ scripts: { typecheck } }),
+      const { hook, ended, pid } = await hookOnStep(
+        `${recordPid} && exec sleep 60`,
       );
-      const hook = spawn(
-        process.execPath,
-        ["scripts/check.ts", "hook", "stop"],
-        { cwd, env: cleanEnv(), stdio: "ignore" },
-      );
-      const ended = once(hook, "exit");
-      while (!existsSync(pidFile)) {
-        assert.equal(hook.exitCode, null, "the hook ended before its step ran");
-        await sleep(20);
-      }
       hook.kill(signal);
       assert.deepEqual(await ended, [null, signal]);
-      await assertEnds(Number(await readFile(pidFile, "utf8")));
+      await assertEnds(pid);
     });
+
+  test("stopped by a signal, lets its step clean up before it ends by that signal", async () => {
+    const { cwd, hook, ended } = await hookOnStep(
+      `trap 'sleep 0.5; rm -r ../made; exit 1' TERM; mkdir ../made; ${recordPid}; while :; do sleep 0.1; done`,
+    );
+    hook.kill("SIGTERM");
+    assert.deepEqual(await ended, [null, "SIGTERM"]);
+    assert.equal(existsSync(join(cwd, "..", "made")), false);
+    assert.equal(existsSync(join(cwd, "..", "next-step")), false);
+  });
+
+  test("stopped by a second signal while its step ignores the first, still kills the step", async () => {
+    const { cwd, hook, ended, pid } = await hookOnStep(
+      `trap 'touch ../asked-to-stop' TERM; ${recordPid}; while :; do sleep 0.1; done`,
+    );
+    hook.kill("SIGTERM");
+    while (!existsSync(join(cwd, "..", "asked-to-stop"))) await sleep(20);
+    hook.kill("SIGTERM");
+    assert.deepEqual(await ended, [null, "SIGTERM"]);
+    await assertEnds(pid);
+  });
 
   test("names a step whose command is missing as failed, not as unfinished", async () => {
     const cwd = await aheadCheckout();
@@ -687,7 +752,10 @@ describe("check hook stop's wiring", () => {
       new RegExp(`settings give it ${settings?.timeout} seconds\\.`),
     );
     const limit = /stops its own run after (\d+) seconds/.exec(usage)?.[1];
-    const spare = (settings?.timeout ?? 0) - Number(limit);
+    const grace = /kills what is still running (\d+) seconds later/.exec(
+      usage,
+    )?.[1];
+    const spare = (settings?.timeout ?? 0) - Number(limit) - Number(grace);
     assert.ok(spare >= 5 && spare <= 30, `${spare} seconds to spare`);
   });
 

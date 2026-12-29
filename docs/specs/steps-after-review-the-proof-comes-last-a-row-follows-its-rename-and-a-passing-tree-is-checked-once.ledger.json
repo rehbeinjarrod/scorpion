@@ -813,13 +813,13 @@
       "mutation": [
         {
           "file": "src/check/cli.ts",
-          "text": "      killGroup(child.pid);\n",
+          "text": "  await endGroup(child.pid);\n",
           "replacement": ""
         },
         {
           "file": "src/check/cli.ts",
-          "text": "process.kill(-leader, \"SIGKILL\");",
-          "replacement": "process.kill(leader, \"SIGKILL\");"
+          "text": "process.kill(-leader, signal);",
+          "replacement": "process.kill(leader, signal);"
         }
       ],
       "evalCase": null

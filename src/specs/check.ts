@@ -100,10 +100,16 @@ export async function checkSpecs(
   }
   const malformed = new Set<string>();
   const ledgers = new Map<string, ReadLedger>();
+  const testFiles = new Map<string, TestFile | null>();
   for (const name of await ledgerNames(specsDir)) {
     const path = join(specsDir, name);
     const file = displayPath(cwd, path);
-    const { findings: found, ledger } = await checkLedger(path, file, cwd);
+    const { findings: found, ledger } = await checkLedger(
+      path,
+      file,
+      cwd,
+      testFiles,
+    );
     findings.push(...found);
     if (ledger) ledgers.set(name, { file, ledger });
     else malformed.add(name);
@@ -340,10 +346,10 @@ async function checkLedger(
   path: string,
   file: string,
   cwd: string,
+  testFiles: Map<string, TestFile | null>,
 ): Promise<{ findings: Finding[]; ledger?: StoryLedger }> {
   const { ledger, findings } = await readLedger(path, file);
   if (!ledger) return { findings };
-  const testFiles = new Map<string, TestFile | null>();
   for (const [r, row] of ledger.rows.entries()) {
     for (const [t, named] of row.tests.entries()) {
       const property = `rows.${r}.tests.${t}`;

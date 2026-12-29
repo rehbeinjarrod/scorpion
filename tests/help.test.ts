@@ -296,6 +296,7 @@ describe("--help", () => {
       /check hook stop: the repo's Claude Code Stop hook\. Silent when the tree is clean and not ahead of its upstream, or of origin\/main with no upstream, and when it is clean and at the commit check last recorded as passing\./,
       /runs the same steps, records the result as check does, and blocks when any failed\./,
       /It stops its own run after \d+ seconds, ends the steps it started, records no pass, and blocks naming the steps that hadn't finished\./,
+      /It ends a step with SIGTERM, so npm test removes its temporary folder, and kills what is still running \d+ seconds later\./,
     ])
       assert.match(usage, pattern);
   });
