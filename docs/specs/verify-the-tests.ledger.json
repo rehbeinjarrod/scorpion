@@ -369,8 +369,8 @@
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "from both reports, including those step 4 added,",
-          "replacement": "from both reports,"
+          "text": ", even when you changed no row, and settle",
+          "replacement": " only when you changed a row, and settle"
         }
       ],
       "evalCase": null
