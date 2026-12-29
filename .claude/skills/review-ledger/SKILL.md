@@ -6,7 +6,7 @@ user-invocable: false
 
 # Review a ledger
 
-Re-review one landed spec's story ledger, or the rows you are given, against what changed since a base ref, and hand back ledgers that hold, uncommitted. [The ledger's rules](references/ledger.md) say what a row holds and when a mutation is fair; read them before step 2.
+Re-review one landed spec's story ledger, or the rows you are given, against what changed since a base ref, and hand back ledgers that hold, uncommitted. [The ledger's rules](references/ledger.md) say what a row holds, when a mutation is fair and how to settle what the check and the proof report; read them before step 2.
 
 It takes a base, and either a landed spec or rows:
 
@@ -64,14 +64,9 @@ What you run next depends on what you were given and whether you wrote a row cha
 
 With `--base`, `judge` still lists rows you have judged or edited: an entry there is no finding.
 
-Given a landed spec, settle each finding they report for its ledger. Given rows, settle each finding for a row in scope, and leave any other for step 5's report:
+Given a landed spec, settle each finding they report for its ledger. Given rows, settle each finding for a row in scope, and leave any other for step 5's report. *Settling the check and the proof* in [the ledger's rules](references/ledger.md) says how. Keep each row it leaves **unpinned** for step 4.
 
-- **A check finding**, such as a test title that doesn't match: fix that row's facts from the code, never its class.
-- **A mutation no named test catches** (`mutation-uncaught`): when it isn't fair, correct it. When it is fair, the row is **unpinned**: keep the mutation and the tests it should fail, for step 4.
-- **A named test that catches nothing** (`test-catches-nothing`): add the fair mutation it catches, or drop the test from the row.
-- **A named test that fails or doesn't run** (`test-fails`, `test-not-run`): name one that pins the story, or drop it.
-
-A `test` or `enforcer` row left with no tests has `mutation` null, and is unpinned too: `specs pinned` skips it, so find it by reading the ledger. Run both commands again after each change, until all they report is unpinned rows and, given rows, findings left for step 5. When `specs pinned` exits 2 it proved nothing: put each ledger back as step 1 read it, say what it printed, and stop.
+When `specs pinned` exits 2 it proved nothing: put each ledger back as step 1 read it, say what it printed, and stop.
 
 Done when all both commands report is unpinned rows and, given rows, findings left for step 5.
 

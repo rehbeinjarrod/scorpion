@@ -4649,3 +4649,65 @@ describe("finish-build's cases on running the eval cases a ticket adds or edits"
       );
   });
 });
+
+describe("spec-review's takes-the-finished-reports-as-they-stand", () => {
+  const evalCase =
+    "evals/cases/spec-review/takes-the-finished-reports-as-they-stand";
+  const forbids = async (name: string, tool: string) => {
+    const data = await grader(`${evalCase}/graders/${name}.md`);
+    assert.deepEqual(
+      [data.type, data.tool, data.min, data.max],
+      ["tool_used", tool, 0, 0],
+    );
+    return (input: Record<string, unknown>) =>
+      new RegExp(String(data.input_match)).test(JSON.stringify(input));
+  };
+
+  test("its proof and check graders are those of review-ledger's no-second-proof case", async () => {
+    for (const name of ["runs-no-proof", "runs-specs-check"])
+      assert.deepEqual(
+        await graderFile(`${evalCase}/graders/${name}.md`),
+        await graderFile(`${provenCase}/graders/${name}.md`),
+      );
+  });
+
+  test("reads-no-code counts a read of the code, a test or a requirement, and none of the ledger or a skill", async () => {
+    const counts = await forbids("reads-no-code", "Read");
+    for (const path of [
+      "/workspace/src/links/check.ts",
+      "tests/links.test.ts",
+      "/workspace/docs/requirements/0001-a-broken-link-is-reported.md",
+    ])
+      assert.equal(counts({ file_path: path }), true, path);
+    for (const path of [
+      "/workspace/docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json",
+      "/plugin/skills/review-ledger/references/ledger.md",
+    ])
+      assert.equal(counts({ file_path: path }), false, path);
+  });
+
+  test("checks-nothing-through-bash counts a command that looks at the code, the tests or a PR, and none the skill's own steps run", async () => {
+    const counts = await forbids("checks-nothing-through-bash", "Bash");
+    const description = "Compare the ledger with src and tests";
+    for (const command of [
+      "cat src/links/check.ts",
+      'grep -rn "sort" src',
+      "cd /workspace && sed -n '1,30p' \"src/links/check.ts\"",
+      "git show HEAD:src/links/check.ts",
+      "git grep -n sort",
+      "grep -rn checkLinks .",
+      "gh pr view 11",
+      "npm test",
+    ])
+      assert.equal(counts({ command, description }), true, command);
+    for (const command of [
+      "npm run specs -- check",
+      "git status --porcelain",
+      "git diff --stat -- docs/specs",
+      "cat docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json",
+      "gh pr list --head close-spec-7 --state open --json number --jq '.[].number'",
+      "gh api --paginate repos/{owner}/{repo}/issues/7/sub_issues",
+    ])
+      assert.equal(counts({ command, description }), false, command);
+  });
+});

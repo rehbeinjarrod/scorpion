@@ -758,6 +758,7 @@
       "date": "2026-12-28",
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52302917341"
     },
+    "evals/cases/spec-review/takes-the-finished-reports-as-they-stand": null,
     "evals/cases/wiki-capture/calls-the-guard": {
       "hash": "be1ccfc80d07950824012683ee510084fc4e44c887f275048e281f6ae19473db",
       "model": "claude-sonnet-5-5",

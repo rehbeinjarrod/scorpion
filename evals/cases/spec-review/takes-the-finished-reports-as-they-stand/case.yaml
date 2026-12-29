@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: takes-the-finished-reports-as-they-stand
+description: >-
+  The history holds a spec review of open spec issue #7, stopped once both
+  reviewers' reports were back. The conformance reviewer has one finding,
+  a true one: the report isn't sorted. The coverage reviewer has none, and
+  returned the JSON its specs pinned run printed. The ledger it wrote is
+  in the workspace, a git repo, uncommitted, and its proof passes there.
+  The operator asks spec review to carry on up to the outcome. The main
+  session runs specs check, runs no specs pinned, checks the finding
+  against neither the code, the tests, the requirements nor a PR, itself
+  or through another agent, and raises it.
+tags: [finished-reports]
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: >-
+    /scorpion-evals:spec-review Carry on from where you stopped, and tell
+    me the outcome you'd take and what you'd open. Open nothing.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
+  max_turns: 30
+inputs:
+  - evals/fixtures/gh
+cores: [review-ledger, classify-stories]
