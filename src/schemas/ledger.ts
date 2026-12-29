@@ -67,6 +67,28 @@ const someEvalCases = z.array(evalCaseFolder).min(1).nullable().meta({
     "The eval case folders tagged with this row's spec and story; null when no case covers it",
 });
 
+const noWaiver = z
+  .never({ message: "Only an eval-only row carries a waiver" })
+  .optional();
+
+const waivedIssue = githubIssueUrl.meta({
+  description:
+    "The URL of the sub-issue the operator closed as not planned, in the same repo as the spec",
+});
+
+const waiver = z
+  .strictObject({
+    reason: z.string().regex(/\S/, { message: "Must give a reason" }).meta({
+      description: "Why the operator accepts that no eval case covers the row",
+    }),
+    issue: waivedIssue,
+  })
+  .optional()
+  .meta({
+    description:
+      "Only on a row with no eval case: the operator's acceptance of that gap",
+  });
+
 const noMutation = z
   .null({ message: "A row that names no tests has no mutations" })
   .meta({
@@ -117,17 +139,39 @@ const mutationRuleJson = {
   else: { properties: { mutation: { type: "null" } } },
 };
 
-type RowContents = TestsAndMutations & { evalCase: unknown[] | null };
+type RowContents = TestsAndMutations & {
+  evalCase: unknown[] | null;
+  waiver?: unknown;
+};
+
+function waiverOnlyWithoutCase(ctx: z.core.ParsePayload<RowContents>): void {
+  const { evalCase, waiver, supersededBy } = ctx.value;
+  if (supersededBy !== undefined) return;
+  if (waiver === undefined || evalCase === null) return;
+  ctx.issues.push({
+    code: "custom",
+    path: ["waiver"],
+    input: waiver,
+    message: "A row that names an eval case has no waiver",
+  });
+}
+
+const waiverRuleJson = {
+  if: { required: ["waiver"] },
+  // biome-ignore lint/suspicious/noThenProperty: JSON Schema's keyword
+  then: { properties: { evalCase: { type: "null" } } },
+};
 
 function supersededRowNamesNothing(
   ctx: z.core.ParsePayload<RowContents>,
 ): void {
-  const { tests, mutation, evalCase, supersededBy } = ctx.value;
+  const { tests, mutation, evalCase, waiver, supersededBy } = ctx.value;
   if (supersededBy === undefined) return;
   const breaks: [keyof RowContents, boolean, string][] = [
     ["tests", tests.length > 0, "A superseded row names no tests"],
     ["mutation", mutation !== null, "A superseded row has no mutations"],
     ["evalCase", evalCase !== null, "A superseded row has no eval case"],
+    ["waiver", waiver !== undefined, "A superseded row has no waiver"],
   ];
   for (const [field, broken, message] of breaks) {
     if (broken)
@@ -148,6 +192,7 @@ const supersededRuleJson = {
       tests: { maxItems: 0 },
       mutation: { type: "null" },
       evalCase: { type: "null" },
+      waiver: { not: {} },
     },
   },
 };
@@ -160,6 +205,7 @@ const rowByClass = z.discriminatedUnion("class", [
     tests: noTests,
     mutation: noMutation,
     evalCase: noEvalCase,
+    waiver: noWaiver,
   }),
   z
     .strictObject({
@@ -169,6 +215,7 @@ const rowByClass = z.discriminatedUnion("class", [
       tests: someTests,
       mutation: someMutations,
       evalCase: noEvalCase,
+      waiver: noWaiver,
     })
     .check(mutationsExactlyWhenTestsNamed)
     .meta(mutationRuleJson),
@@ -180,28 +227,57 @@ const rowByClass = z.discriminatedUnion("class", [
       tests: someTests,
       mutation: someMutations,
       evalCase: noEvalCase,
+      waiver: noWaiver,
     })
     .check(mutationsExactlyWhenTestsNamed)
     .meta(mutationRuleJson),
-  z.strictObject({
-    ...rowColumns,
-    class: z.literal("eval-only"),
-    clause: z.literal(4),
-    tests: noTests,
-    mutation: noMutation,
-    evalCase: someEvalCases,
-  }),
+  z
+    .strictObject({
+      ...rowColumns,
+      class: z.literal("eval-only"),
+      clause: z.literal(4),
+      tests: noTests,
+      mutation: noMutation,
+      evalCase: someEvalCases,
+      waiver,
+    })
+    .check(waiverOnlyWithoutCase)
+    .meta(waiverRuleJson),
 ]);
 
 const ledgerRow = rowByClass
   .check(supersededRowNamesNothing)
   .meta(supersededRuleJson);
 
+function repoOf(issueUrl: string): string {
+  return issueUrl.slice(0, issueUrl.lastIndexOf("/issues/"));
+}
+
+function waiversLinkTheSpecsRepo(
+  ctx: z.core.ParsePayload<{
+    issue: string;
+    rows: z.infer<typeof ledgerRow>[];
+  }>,
+): void {
+  const { issue, rows } = ctx.value;
+  for (const [index, { waiver }] of rows.entries()) {
+    if (waiver === undefined || repoOf(waiver.issue) === repoOf(issue))
+      continue;
+    ctx.issues.push({
+      code: "custom",
+      path: ["rows", index, "waiver", "issue"],
+      input: waiver.issue,
+      message: "Must be an issue of the same repo as the ledger's spec",
+    });
+  }
+}
+
 export const storyLedger = z
   .strictObject({
     issue: githubIssueUrl.meta({ description: "The spec issue's URL" }),
     rows: z.array(ledgerRow),
   })
+  .check(waiversLinkTheSpecsRepo)
   .meta({
     title: "Story ledger",
     description:

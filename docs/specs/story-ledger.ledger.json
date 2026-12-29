@@ -574,8 +574,8 @@
         },
         {
           "file": "src/schemas/ledger.ts",
-          "text": "    mutation: noMutation,\n    evalCase: someEvalCases,\n",
-          "replacement": "    mutation: noMutation,\n"
+          "text": "      mutation: noMutation,\n      evalCase: someEvalCases,\n",
+          "replacement": "      mutation: noMutation,\n"
         },
         {
           "file": "src/schemas/ledger.ts",
@@ -649,7 +649,7 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "eval-only rows are listed in the coverage report, and only a later spec's row with no eval case is raised as a finding"
+          "name": "eval-only rows are listed in the coverage report, and only one with neither an eval case nor a waiver is raised as a finding, whatever its spec"
         },
         {
           "file": "tests/spec-review-skill.test.ts",
@@ -660,8 +660,8 @@
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised.",
-          "replacement": "listed by story with their eval cases: these are all findings."
+          "text": "listed by story with their eval cases and waivers: one with neither a case nor a waiver is a finding, whatever its spec, quoting the story, with what an eval case would have to show, and any other is listed, not raised.",
+          "replacement": "listed by story with their eval cases and waivers: these are all findings."
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
@@ -1613,19 +1613,19 @@
       "tests": [
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "eval-only rows are listed in the coverage report, and only a later spec's row with no eval case is raised as a finding"
+          "name": "eval-only rows are listed in the coverage report, and only one with neither an eval case nor a waiver is raised as a finding, whatever its spec"
         }
       ],
       "deletion": "The skill no longer listing eval-only rows apart from findings",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised.",
-          "replacement": "listed by story with their eval cases: these are all findings."
+          "text": "listed by story with their eval cases and waivers: one with neither a case nor a waiver is a finding, whatever its spec, quoting the story, with what an eval case would have to show, and any other is listed, not raised.",
+          "replacement": "listed by story with their eval cases and waivers: these are all findings."
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "; (b) the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised",
+          "text": "; (b) the `eval-only` rows, listed by story with their eval cases and waivers: one with neither a case nor a waiver is a finding, whatever its spec, quoting the story, with what an eval case would have to show, and any other is listed, not raised",
           "replacement": ""
         },
         {

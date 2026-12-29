@@ -1078,14 +1078,14 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "every eval-only row of a spec that lands after Eval layer names an eval case"
+          "name": "every eval-only row of a spec that lands after Eval layer names an eval case or carries a waiver"
         }
       ],
       "deletion": "docs/specs/AGENTS.md no longer saying every `eval-only` row of a spec that lands after Eval layer names a case",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "every `eval-only` row names a case.",
+          "text": "every `eval-only` row names a case or carries a waiver.",
           "replacement": "an `eval-only` row may name no case."
         }
       ],
@@ -1132,23 +1132,23 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "every eval-only row of a spec that lands after Eval layer names an eval case"
+          "name": "every eval-only row of a spec that lands after Eval layer names an eval case or carries a waiver"
         },
         {
           "file": "tests/spec-review-skill.test.ts",
-          "name": "eval-only rows are listed in the coverage report, and only a later spec's row with no eval case is raised as a finding"
+          "name": "eval-only rows are listed in the coverage report, and only one with neither an eval case nor a waiver is raised as a finding, whatever its spec"
         }
       ],
       "deletion": "`docs/specs/AGENTS.md` no longer saying that every `eval-only` row of a spec that lands after Eval layer names a case, or the spec-review skill's coverage brief no longer raising a missing eval case as a finding only for a spec that lands after Eval layer",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
-          "text": " For a spec that lands after [Eval layer](https://github.com/rehbeinjarrod/scorpion/issues/346), every `eval-only` row names a case.",
+          "text": " For a spec that lands after [Eval layer](https://github.com/rehbeinjarrod/scorpion/issues/346), every `eval-only` row names a case or carries a waiver.",
           "replacement": ""
         },
         {
           "file": ".claude/skills/spec-review/SKILL.md",
-          "text": ": one with no case is a finding only for a spec that lands after Eval layer (#346), and for Eval layer and the specs that landed before it such rows are listed, not raised",
+          "text": ": one with neither a case nor a waiver is a finding, whatever its spec, quoting the story, with what an eval case would have to show, and any other is listed, not raised",
           "replacement": ""
         }
       ],

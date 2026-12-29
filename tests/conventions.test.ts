@@ -167,7 +167,7 @@ describe("the conventions table", () => {
         "A landed spec never changes, except for a link's target, a `requirements:` list that only grows",
       ],
       "`npm run specs -- check`": [
-        "A superseded row's `supersededBy` names a GitHub issue URL and a story, and the row names no tests and has no mutation or eval case",
+        "A superseded row's `supersededBy` names a GitHub issue URL and a story, and the row names no tests and has no mutation, eval case or waiver",
       ],
     });
   });

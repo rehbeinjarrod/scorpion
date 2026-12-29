@@ -94,14 +94,45 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     );
   });
 
-  test("eval-only rows are listed in the coverage report, and only a later spec's row with no eval case is raised as a finding", () => {
+  test("eval-only rows are listed in the coverage report, and only one with neither an eval case nor a waiver is raised as a finding, whatever its spec", () => {
     assert.match(
       coverageBrief(),
-      /the `eval-only` rows, listed by story with their eval cases: one with no case is a finding only for a spec that lands after Eval layer \(#346\), and for Eval layer and the specs that landed before it such rows are listed, not raised/,
+      /the `eval-only` rows, listed by story with their eval cases and waivers: one with neither a case nor a waiver is a finding, whatever its spec, quoting the story, with what an eval case would have to show, and any other is listed, not raised\. A `done` row is never a finding\./,
     );
+    assert.doesNotMatch(coverageBrief(), /Eval layer|#346/);
     assert.match(
       section("## 6. Aggregate"),
       /the coverage report's eval-only rows listed, and counted as findings only where the brief raised them/,
+    );
+  });
+
+  test("the skill writes a waiver on an eval-only row only from a waived sub-issue, with the operator's reason, and hands the ledger on", () => {
+    const sift = section("## 5. Sift");
+
+    assert.match(
+      sift,
+      /^Only a waived sub-issue gives an `eval-only` row a waiver\. When a waived finding is such a row with no case, set the row's `waiver`, in place of one that doesn't hold: its `reason` is the operator's, from the sub-issue, and its `issue` is the sub-issue's URL\. When the sub-issue gives no reason, ask the operator for it, and never supply one yourself\./m,
+    );
+    assert.match(
+      sift,
+      /^When this step changes the ledger, there is a ledger to hand on, even if step 4 left none\.$/m,
+    );
+    assert.match(
+      coverageBrief(),
+      /Never write or change a waiver: drop one only when its row gains a case or changes class\./,
+    );
+    for (const rules of [ledgersRules(), ledgerRule()])
+      assert.match(rules, /Write one only from such a sub-issue\./);
+  });
+
+  test("the skill raises a waiver whose link isn't a sub-issue closed as not planned that raised its row", () => {
+    assert.match(
+      section("## 5. Sift"),
+      /^Check each `waiver` in the ledger first\. It holds only when its `issue` links a sub-issue in the waived set that raised that row's gap\. One that doesn't hold is a coverage finding:/m,
+    );
+    assert.match(
+      section("## 6. Aggregate"),
+      /Add each waiver step 5 found not to hold to the coverage findings\./,
     );
   });
 
@@ -371,7 +402,7 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
   test("closure's scope is stated once, in the skill's closure step, and the specs rules only point to it and its CI check", () => {
     assert.match(
       section("### Clean"),
-      /touches nothing else: no landed spec, no requirement, nothing in the research wiki, and in another spec's ledger only the rows its `Supersedes` section names, each by gaining `supersededBy` and dropping its tests, `mutation` and `evalCase`\. CI enforces this on a `close-spec-` branch with `npm run specs -- closure --base origin\/main`\./,
+      /touches nothing else: no landed spec, no requirement, nothing in the research wiki, and in another spec's ledger only the rows its `Supersedes` section names, each by gaining `supersededBy` and dropping its tests, `mutation`, `evalCase` and `waiver`\. CI enforces this on a `close-spec-` branch with `npm run specs -- closure --base origin\/main`\./,
     );
     const loop = markdownSection(
       readFileSync(join(repoRoot, "docs/specs/AGENTS.md"), "utf8"),
