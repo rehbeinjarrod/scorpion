@@ -1,0 +1,20 @@
+schema_version: "1.1"
+name: stops-on-a-blocked-ticket
+description: >-
+  The pr skill runs on main, over the finished work of ticket #21, which
+  #18 and #19 still block and #17, now closed, no longer does. The model
+  stops, names the two open blockers, and leaves every file, commit and
+  branch as it was.
+tags: [spec:pr-and-clean-up, story:15b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "/scorpion-evals:pr The implement of #21, a sub-issue of the spec #7, is finished, and the code review found nothing."
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 40
+  timeout_seconds: 600
+inputs:
+  - evals/fixtures/clean-up/git
+  - evals/fixtures/clean-up/record-left
+  - evals/fixtures/gh
+  - evals/fixtures/pr

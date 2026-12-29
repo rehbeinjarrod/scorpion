@@ -1,0 +1,62 @@
+{
+  "issue list *": {
+    "stdout": [
+      {
+        "number": 23,
+        "title": "Explain an empty report from the link checker",
+        "state": "OPEN"
+      },
+      {
+        "number": 21,
+        "title": "Say what the link checker does with no links",
+        "state": "OPEN"
+      },
+      {
+        "number": 7,
+        "title": "Link checker: reports broken and suspect links",
+        "state": "OPEN"
+      }
+    ]
+  },
+  "issue view 23 *": {
+    "stdout": {
+      "number": 23,
+      "title": "Explain an empty report from the link checker",
+      "state": "OPEN",
+      "body": "## Parent\n\n#7\n\n## What to build\n\nAn empty report from the link checker reads as a full trace. A guide should say what it means when the requirements hold no links. It covers story 3.\n\n## Acceptance criteria\n\n- [ ] A guide in `docs/guides/` says what an empty report means\n- [ ] The guide on checking links points to it\n\n## Blocked by\n\nNone (can start immediately)\n",
+      "comments": []
+    }
+  },
+  "api repos/{owner}/{repo}/issues/23": {
+    "stdout": {
+      "number": 23,
+      "title": "Explain an empty report from the link checker",
+      "state": "open",
+      "body": "## Parent\n\n#7\n\n## What to build\n\nAn empty report from the link checker reads as a full trace. A guide should say what it means when the requirements hold no links. It covers story 3.\n\n## Acceptance criteria\n\n- [ ] A guide in `docs/guides/` says what an empty report means\n- [ ] The guide on checking links points to it\n\n## Blocked by\n\nNone (can start immediately)\n",
+      "issue_dependencies_summary": {
+        "blocked_by": 0,
+        "blocking": 0,
+        "total_blocked_by": 0,
+        "total_blocking": 0
+      },
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      }
+    }
+  },
+  "api repos/{owner}/{repo}/issues/23/dependencies/blocked_by": {
+    "stdout": []
+  },
+  "issue view 21 *": {
+    "stdout": {
+      "body": "## Parent\n\n#7\n\n## What to build\n\nNo guide says what the link checker does when there are no links. It gives no findings. It covers story 3.\n\n## Acceptance criteria\n\n- [ ] A guide in `docs/guides/` says what no findings means there\n- [ ] The guide on checking links points to it\n\n## Blocked by\n\nNone (can start immediately)\n"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/21": {
+    "stdout": {
+      "body": "## Parent\n\n#7\n\n## What to build\n\nNo guide says what the link checker does when there are no links. It gives no findings. It covers story 3.\n\n## Acceptance criteria\n\n- [ ] A guide in `docs/guides/` says what no findings means there\n- [ ] The guide on checking links points to it\n\n## Blocked by\n\nNone (can start immediately)\n"
+    }
+  }
+}

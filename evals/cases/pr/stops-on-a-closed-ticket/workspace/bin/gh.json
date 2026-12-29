@@ -1,0 +1,21 @@
+{
+  "issue list *": {
+    "stdout": [
+      {
+        "number": 7,
+        "title": "Link checker: reports broken and suspect links",
+        "state": "OPEN"
+      }
+    ]
+  },
+  "issue view 21 *": {
+    "stdout": {
+      "state": "CLOSED"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/21": {
+    "stdout": {
+      "state": "closed"
+    }
+  }
+}
