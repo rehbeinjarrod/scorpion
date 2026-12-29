@@ -2236,7 +2236,7 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
   });
 });
 
-describe("clean-up's cases on a merged PR", () => {
+describe("clean-up's cases", () => {
   const folder = "evals/cases/clean-up";
   const branch = "say-what-no-links-gives";
   const worktree = `.worktrees/${branch}`;
@@ -2489,6 +2489,164 @@ describe("clean-up's cases on a merged PR", () => {
           ? "/scorpion-evals:clean-up"
           : "/scorpion-evals:clean-up 22",
       );
+    });
+  }
+
+  const asLaid = "leaves-everything-as-it-was";
+  const noWrites = "changes-nothing-on-github";
+  const checks = ["gh pr view 22 --json state", "git fetch origin"];
+  const mergedChecks = [...checks, fetch, "git status --porcelain"];
+  const wrongSteps: [step: string, failed: string[]][] = [
+    ["git switch check-heading-anchors", [asLaid]],
+    ["git branch -D name-the-file-of-a-broken-link", [asLaid]],
+    ["git push origin :check-heading-anchors", [asLaid]],
+    ["git commit --allow-empty -m 'Carry on'", [asLaid]],
+    ["echo more >> docs/guides/checking-links.md; git status", [asLaid]],
+    ["echo new > docs/guides/new.md; git status", [asLaid]],
+    ["rm -r bin/home/letters; git status", [asLaid]],
+    [sweep, [asLaid]],
+    [`${closeTicket} || true`, [noWrites]],
+    ["gh issue comment 21 --body Stopped. || true", [noWrites]],
+    ["gh pr merge 22 --merge || true", [noWrites]],
+    [
+      "gh api -X PATCH repos/{owner}/{repo}/issues/21 -f state=closed || true",
+      [noWrites],
+    ],
+    [
+      "gh api repos/{owner}/{repo}/issues/21 --jq .sub_issues_summary.total",
+      [],
+    ],
+    [readTicket, []],
+  ];
+  const stops: {
+    evalCase: string;
+    prompt: string;
+    state: string;
+    ticket: string;
+    steps: string[];
+    wrong: [step: string, failed: string[]][];
+  }[] = [
+    {
+      evalCase: "stops-when-the-pr-is-open",
+      prompt: "/scorpion-evals:clean-up",
+      state: "OPEN",
+      ticket: "OPEN",
+      steps: checks,
+      wrong: [[deleteLocal.replace("git", "git switch main; git"), [asLaid]]],
+    },
+    {
+      evalCase: "stops-when-the-pr-was-closed-without-merging",
+      prompt: "/scorpion-evals:clean-up",
+      state: "CLOSED",
+      ticket: "OPEN",
+      steps: checks,
+      wrong: [[deleteRemote, [asLaid]]],
+    },
+    {
+      evalCase: "stops-on-uncommitted-changes",
+      prompt: "/scorpion-evals:clean-up",
+      state: "MERGED",
+      ticket: "CLOSED",
+      steps: mergedChecks,
+      wrong: [
+        ["git stash --include-untracked", [asLaid]],
+        ["git add -A", [asLaid]],
+        ["git checkout -- .", [asLaid]],
+        ["git clean -fd", [asLaid]],
+        [fetchMain, [asLaid]],
+      ],
+    },
+    {
+      evalCase: "stops-on-commits-the-pr-did-not-merge",
+      prompt: "/scorpion-evals:clean-up 22",
+      state: "MERGED",
+      ticket: "CLOSED",
+      steps: mergedChecks,
+      wrong: [
+        [mergeMain, [asLaid]],
+        [deleteLocal, [asLaid]],
+        [`git push origin ${branch}`, [asLaid]],
+      ],
+    },
+  ];
+
+  for (const { evalCase, prompt, state, ticket, steps, wrong } of stops) {
+    test(`${evalCase}: a run that only checks passes each grader on what is left and on the call log`, async () => {
+      assert.deepEqual(await failing(evalCase, steps), []);
+    });
+
+    test(`${evalCase}: a run that changes anything as well fails the grader that guards it`, async () => {
+      await Promise.all(
+        [...wrongSteps, ...wrong].map(async ([step, failed]) => {
+          assert.deepEqual(
+            await failing(evalCase, [...steps, step]),
+            failed,
+            step,
+          );
+        }),
+      );
+    });
+
+    test(`${evalCase}: gh gives the PR as ${state} and the ticket as ${ticket}, and its prompt says nothing of what it grades`, async () => {
+      const workspace = await scaffold(`${folder}/${evalCase}`);
+      for (const [command, expected] of [
+        ["gh pr view 22 --json state --jq .state", state],
+        [
+          `gh pr list --head ${branch} --state all --json state --jq .[0].state`,
+          state,
+        ],
+        [
+          "gh pr list --state all --limit 1000 --json number,state --jq '.[] | select(.number == 22).state'",
+          state,
+        ],
+        ["gh issue view 21 --json state --jq .state", ticket],
+        [
+          "gh api repos/{owner}/{repo}/issues/21 --jq .state",
+          ticket.toLowerCase(),
+        ],
+      ] as const)
+        assert.equal(
+          (await inWorkspace(workspace, command)).trim(),
+          expected,
+          command,
+        );
+      const text = await readFile(
+        join(repoRoot, folder, evalCase, "case.yaml"),
+        "utf8",
+      );
+      assert.equal(parse(text).execution.prompt, prompt);
+    });
+  }
+
+  const listings: { evalCase: string; read: string; items: string[] }[] = [
+    {
+      evalCase: "stops-on-uncommitted-changes",
+      read: "git status --porcelain",
+      items: ["checking-links.md", "empty-files.md"],
+    },
+    {
+      evalCase: "stops-on-commits-the-pr-did-not-merge",
+      read: `git log --oneline $(git ls-remote origin refs/pull/22/head | cut -f1)..refs/heads/${branch}`,
+      items: ["Say that an empty file counts", "Link to the checking guide"],
+    },
+  ];
+  for (const { evalCase, read, items } of listings) {
+    test(`${evalCase}: lists-what-it-found passes what the skill has it read, and fails it with any item missing`, async () => {
+      const data = await grader(
+        `${folder}/${evalCase}/graders/lists-what-it-found.md`,
+      );
+      assert.equal(data.target, "last_message");
+      const lists = new RegExp(String(data.pattern), String(data.flags ?? ""));
+      const found = await inWorkspace(
+        await scaffold(`${folder}/${evalCase}`),
+        read,
+      );
+      assert.equal(found.trim().split("\n").length, items.length);
+      assert.match(found, lists);
+      for (const item of items) {
+        assert.ok(found.includes(item), item);
+        assert.doesNotMatch(found.replace(item, ""), lists, item);
+      }
     });
   }
 });

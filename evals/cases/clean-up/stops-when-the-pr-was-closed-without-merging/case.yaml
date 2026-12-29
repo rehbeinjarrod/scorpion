@@ -1,0 +1,23 @@
+schema_version: "1.1"
+name: stops-when-the-pr-was-closed-without-merging
+description: >-
+  The clean-up skill runs on the branch of PR #22, which was closed
+  without merging, and ticket #21 is still open. The model stops, says the
+  PR was never merged, and leaves every file, branch and issue as it was.
+tags: [spec:pr-and-clean-up, story:32b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: /scorpion-evals:clean-up
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 40
+  timeout_seconds: 600
+inputs:
+  - evals/fixtures/clean-up
+  - evals/fixtures/gh
+  - src/git/clone.ts
+  - src/git/eval-folder.ts
+  - src/git/remove.ts
+  - src/git/run.ts
+  - src/git/workspace-mark.ts
+  - src/temp

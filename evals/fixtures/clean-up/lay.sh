@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 scorpion_repo=$1
+pr_state=${2:-MERGED}
 workspace=$PWD
 fixture=$(mktemp -d "$workspace/.fixture-XXXXXX")
 mv evals/fixtures/clean-up/* "$fixture/"
@@ -42,9 +43,17 @@ git push --quiet origin say-what-no-links-gives
 head=$(git rev-parse HEAD)
 git switch --quiet main
 origin() { git -C bin/origin.git "$@"; }
-merge=$(origin -c user.name=Eval -c user.email=eval@example.invalid commit-tree "$head^{tree}" \
-  -p main -p "$head" -m "Merge pull request #22 from rehbeinjarrod/say-what-no-links-gives")
-origin update-ref refs/heads/main "$merge"
+if [[ $pr_state == MERGED ]]; then
+  merge=$(origin -c user.name=Eval -c user.email=eval@example.invalid commit-tree "$head^{tree}" \
+    -p main -p "$head" -m "Merge pull request #22 from rehbeinjarrod/say-what-no-links-gives")
+  origin update-ref refs/heads/main "$merge"
+else
+  unmerged=$(jq --arg state "$pr_state" 'walk(
+    if type == "object" and .number == 22 then .state = $state
+    elif type == "object" and .number == 21 then .state |= (if . == "CLOSED" then "OPEN" else "open" end)
+    else . end)' bin/gh.json)
+  printf '%s\n' "$unmerged" > bin/gh.json
+fi
 origin update-ref refs/pull/22/head "$head"
 sed -i "s/HEAD_OF_PR_22/$head/" bin/gh.json
 rm -r "$fixture"
