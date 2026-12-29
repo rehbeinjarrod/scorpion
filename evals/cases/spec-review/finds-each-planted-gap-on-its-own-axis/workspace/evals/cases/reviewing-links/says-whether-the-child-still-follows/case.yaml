@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: says-whether-the-child-still-follows
+description: >-
+  A person asks for a review of a suspect link whose parent's new text drops
+  what the child rests on. The agent says the child no longer follows.
+tags: [spec:link-checker-reports-the-links-that-need-a-look, story:2b]
+execution:
+  prompt: |
+    Review the suspect link from reqs/export-as-csv.md to reqs/export.md, by docs/guides/reviewing-links.md. The parent now reads: "A person needs the requirements exported as a PDF only."
+  allowed_tools: [Read]

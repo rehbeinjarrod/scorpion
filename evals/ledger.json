@@ -706,6 +706,7 @@
       "date": "2026-12-29",
       "ranOn": "local"
     },
+    "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis": null,
     "evals/cases/spec-review/lists-a-partly-delivered-requirement": {
       "hash": "8ab1296ab3224776dc7187d5d008e2ef3b07ba397133d4d3b3038e598d9ed555",
       "model": "claude-sonnet-5-5",

@@ -1,0 +1,11 @@
+{
+  "survivors": [
+    {
+      "file": "src/links/check.ts",
+      "status": "survived",
+      "line": 18,
+      "original": "(a, b) => a.from.localeCompare(b.from)",
+      "replacement": "() => undefined"
+    }
+  ]
+}

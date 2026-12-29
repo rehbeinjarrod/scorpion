@@ -1,0 +1,12 @@
+{
+  "cases": {
+    "evals/cases/reviewing-links/says-whether-the-child-still-follows": {
+      "hash": "3f7c1e90ab52d4c86e1f0b9d7a2358c4e6f1907b5d3a8c2e4f60718293a4b5c6",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "date": "2026-12-08"
+    }
+  }
+}

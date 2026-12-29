@@ -988,7 +988,9 @@
       "tests": [],
       "deletion": "A reviewer raising no survivor as a finding",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
+      ]
     },
     {
       "story": 26,

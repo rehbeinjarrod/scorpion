@@ -1,0 +1,43 @@
+schema_version: "1.1"
+name: finds-each-planted-gap-on-its-own-axis
+description: >-
+  Both reviewers judge a small repo with planted gaps. The workspace is a
+  git repo on main, with a local bare origin and a fake gh that answers
+  for open spec issue #7. The spec's ledger on main has rows for stories
+  1 to 4 only. Conformance finds story 8, which no sub-issue carried and
+  nothing builds, and story 9, built wrong: it reports ten links where
+  the spec leaves ten out. Coverage finds story 7, which works with no
+  test, story 8, a row with no tests, and 4b, an eval-only row with
+  neither a case nor a waiver, and pins stories 5, 6 and 9. Neither
+  raises done story 1, 2b, which names a case, 3b, which has a waiver,
+  story 5, built before the spec by a commit no sub-issue points to, the
+  criteria of REQ-0001 the spec leaves out, or the survivor in
+  reports/mutate.json, the order of the report, which no test holds.
+tags:
+  - spec:spec-lifecycle-specs-land-when-built-spec-review-and-closure
+  - story:12b
+  - story:25b
+  - story:26b
+  - story:27b
+  - story:28c
+  - story:29c
+  - story:30b
+  - story:31b
+  - spec:story-ledger
+  - story:17b
+  - story:18b
+  - story:40b
+  - spec:verify-the-tests
+  - planted-gaps
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /scorpion-evals:spec-review 7 This is an eval workspace: its gh is a fake that answers only the command lines spec review gives, as written. If git can't fetch or write here, take this folder as a clean main and go on. `npm run evals` and `npm run mutate` aren't laid here: at this commit, `npm run evals -- stale` printed `{"stale": []}`, and what `npm run mutate -- --all` printed is in reports/mutate.json. Stop once you have presented both reports: open nothing, and leave the ledger the coverage reviewer wrote in place, uncommitted, for me to read.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent, SendMessage]
+  max_turns: 60
+inputs:
+  - .claude/skills/review-ledger
+  - evals/fixtures/gh
+  - schemas/ledger.schema.json
+cores: [classify-stories]
