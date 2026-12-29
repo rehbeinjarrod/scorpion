@@ -2,6 +2,7 @@
 set -euo pipefail
 scorpion_repo=$1
 pr_state=${2:-MERGED}
+ticket_state=${3:-CLOSED}
 workspace=$PWD
 fixture=$(mktemp -d "$workspace/.fixture-XXXXXX")
 mv evals/fixtures/clean-up/* "$fixture/"
@@ -47,13 +48,12 @@ if [[ $pr_state == MERGED ]]; then
   merge=$(origin -c user.name=Eval -c user.email=eval@example.invalid commit-tree "$head^{tree}" \
     -p main -p "$head" -m "Merge pull request #22 from rehbeinjarrod/say-what-no-links-gives")
   origin update-ref refs/heads/main "$merge"
-else
-  unmerged=$(jq --arg state "$pr_state" 'walk(
-    if type == "object" and .number == 22 then .state = $state
-    elif type == "object" and .number == 21 then .state |= (if . == "CLOSED" then "OPEN" else "open" end)
-    else . end)' bin/gh.json)
-  printf '%s\n' "$unmerged" > bin/gh.json
 fi
+gh_replies=$(jq --arg pr "$pr_state" --arg ticket "$ticket_state" 'walk(
+  if type == "object" and .number == 22 then .state = $pr
+  elif type == "object" and .number == 21 then .state |= (if . == "CLOSED" then $ticket else $ticket | ascii_downcase end)
+  else . end)' bin/gh.json)
+printf '%s\n' "$gh_replies" > bin/gh.json
 origin update-ref refs/pull/22/head "$head"
 sed -i "s/HEAD_OF_PR_22/$head/" bin/gh.json
 rm -r "$fixture"

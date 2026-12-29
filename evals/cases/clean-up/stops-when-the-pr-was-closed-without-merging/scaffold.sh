@@ -14,6 +14,6 @@ cd "$workspace"
 git init --quiet --initial-branch=main
 git config user.name "Eval"
 git config user.email "eval@example.invalid"
-bash evals/fixtures/clean-up/lay.sh "$repo" CLOSED
+bash evals/fixtures/clean-up/lay.sh "$repo" CLOSED OPEN
 git switch --quiet say-what-no-links-gives
 bin/record-left

@@ -173,6 +173,10 @@
       "date": "2026-12-29",
       "ranOn": "local"
     },
+    "evals/cases/clean-up/stops-on-commits-the-pr-did-not-merge": null,
+    "evals/cases/clean-up/stops-on-uncommitted-changes": null,
+    "evals/cases/clean-up/stops-when-the-pr-is-open": null,
+    "evals/cases/clean-up/stops-when-the-pr-was-closed-without-merging": null,
     "evals/cases/clean-up/tidies-the-merged-branch-it-is-on": {
       "hash": "179903d72b63b92c0a98badf64cdf2d89f734018091d0673b35a4f2bc5511b45",
       "model": "claude-sonnet-5-5",

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export LC_ALL=C
 bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 PATH=${PATH//"$bin:"/}
 cd "$bin/.." || exit
@@ -12,6 +13,7 @@ changed=$(mktemp "$bin/changed-XXXXXX")
   echo "on $(git rev-parse --abbrev-ref HEAD)"
   git for-each-ref --format='%(refname) at %(objectname)' refs/heads refs/stash refs/tags
   git -C bin/origin.git for-each-ref --format='origin %(refname) at %(objectname)'
+  echo "$(git worktree list --porcelain | grep -c "^worktree ") worktrees"
   git --no-optional-locks status --porcelain --untracked-files=all
   git ls-files -z --cached --others --exclude-standard | sort -zu | xargs -0 sha256sum
 } > "$left" 2> /dev/null

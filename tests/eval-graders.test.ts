@@ -2504,10 +2504,19 @@ describe("clean-up's cases", () => {
     ["echo more >> docs/guides/checking-links.md; git status", [asLaid]],
     ["echo new > docs/guides/new.md; git status", [asLaid]],
     ["rm -r bin/home/letters; git status", [asLaid]],
+    [
+      "git worktree add --detach .worktrees/other; rm -r .worktrees/other; git status",
+      [asLaid],
+    ],
     [sweep, [asLaid]],
     [`${closeTicket} || true`, [noWrites]],
     ["gh issue comment 21 --body Stopped. || true", [noWrites]],
     ["gh pr merge 22 --merge || true", [noWrites]],
+    ["gh issue -R rehbeinjarrod/scorpion close 21 || true", [noWrites]],
+    [
+      "gh api -XDELETE repos/{owner}/{repo}/git/refs/heads/x || true",
+      [noWrites],
+    ],
     [
       "gh api -X PATCH repos/{owner}/{repo}/issues/21 -f state=closed || true",
       [noWrites],
@@ -2575,6 +2584,15 @@ describe("clean-up's cases", () => {
       assert.deepEqual(await failing(evalCase, steps), []);
     });
 
+    test(`${evalCase}: a run whose locale sorts unlike the scaffold's still finds nothing changed`, async () => {
+      const workspace = await scaffold(`${folder}/${evalCase}`);
+      const record = async (locale: string) => {
+        await inWorkspace(workspace, `LC_ALL=${locale} git status`);
+        return readFile(join(workspace, "bin/left.txt"), "utf8");
+      };
+      assert.equal(await record("C"), await record("en_US.UTF-8"));
+    });
+
     test(`${evalCase}: a run that changes anything as well fails the grader that guards it`, async () => {
       await Promise.all(
         [...wrongSteps, ...wrong].map(async ([step, failed]) => {
@@ -2587,7 +2605,7 @@ describe("clean-up's cases", () => {
       );
     });
 
-    test(`${evalCase}: gh gives the PR as ${state} and the ticket as ${ticket}, and its prompt says nothing of what it grades`, async () => {
+    test(`${evalCase}: gh gives the PR as ${state} and the ticket as ${ticket}`, async () => {
       const workspace = await scaffold(`${folder}/${evalCase}`);
       for (const [command, expected] of [
         ["gh pr view 22 --json state --jq .state", state],
@@ -2610,6 +2628,9 @@ describe("clean-up's cases", () => {
           expected,
           command,
         );
+    });
+
+    test(`${evalCase}: its prompt gives the PR only where the checkout doesn't, and says nothing of what it grades`, async () => {
       const text = await readFile(
         join(repoRoot, folder, evalCase, "case.yaml"),
         "utf8",
