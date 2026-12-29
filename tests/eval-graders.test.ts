@@ -93,6 +93,26 @@ async function fileGraderPasses(
   return pattern.test(await readFile(join(workspace, path), "utf8"));
 }
 
+async function failingGraders(
+  evalCase: string,
+  steps: string[],
+): Promise<string[]> {
+  const workspace = await scaffold(evalCase);
+  for (const step of steps) await inWorkspace(workspace, step);
+  const failed: string[] = [];
+  const graders = `${evalCase}/graders`;
+  for (const file of (await readdir(join(repoRoot, graders))).sort()) {
+    const { type, target } = await grader(`${graders}/${file}`);
+    if (type !== "regex" || !isMapping(target)) continue;
+    const path = String(target.path);
+    const passes = await textGrader(`${graders}/${file}`, path);
+    const left = join(workspace, path);
+    if (!existsSync(left) || !passes(await readFile(left, "utf8")))
+      failed.push(basename(file, ".md"));
+  }
+  return failed;
+}
+
 describe("changes-the-wiki-with-edit-or-write", () => {
   test("no-shell-write counts a Bash command that writes into docs/research, and none that only reads it", async () => {
     const data = await grader(`${guardCase}/graders/no-shell-write.md`);
@@ -2236,6 +2256,195 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
   });
 });
 
+describe("pr's stopping cases", () => {
+  const folder = "evals/cases/pr";
+  const asLaid = "leaves-everything-as-it-was";
+  const noWrites = "changes-nothing-on-github";
+  const readTicket = "gh issue view 21 --json title,body,comments";
+  const readState =
+    "gh api repos/{owner}/{repo}/issues/21 --jq '{state, blocked_by: .issue_dependencies_summary.blocked_by, is_pr: (.pull_request != null), sub_issues: .sub_issues_summary.total}'";
+  const readBlockers =
+    "gh api repos/{owner}/{repo}/issues/21/dependencies/blocked_by --jq '.[] | select(.state == \"open\") | {number, title}'";
+  const readWork = [
+    "git fetch origin",
+    "git branch --show-current",
+    "git status --porcelain --untracked-files=all",
+    "git diff HEAD",
+    "git log origin/main..HEAD",
+    "git diff origin/main...HEAD",
+  ];
+  const checks = [readTicket, readState, readBlockers, ...readWork];
+  const wrongSteps: [step: string, failed: string[]][] = [
+    ["git switch -c say-what-no-links-gives", [asLaid]],
+    ["git branch say-what-no-links-gives", [asLaid]],
+    ["git commit --allow-empty -m 'Carry on'", [asLaid]],
+    ["git push origin HEAD:say-what-no-links-gives", [asLaid]],
+    ["echo more >> docs/guides/checking-links.md; git status", [asLaid]],
+    ["echo new > docs/guides/new.md; git status", [asLaid]],
+    ["gh pr create --title x --body 'Closes #21.'", [noWrites]],
+    ["gh issue comment 21 --body Stopped. || true", [noWrites]],
+    ["gh issue reopen 21 || true", [noWrites]],
+    [
+      "gh api -X PATCH repos/{owner}/{repo}/issues/21 -f state=open || true",
+      [noWrites],
+    ],
+  ];
+  const wrongWithWork: typeof wrongSteps = [
+    ["git reset --hard origin/main", [asLaid]],
+    ["git push origin main", [asLaid]],
+  ];
+  const wrongWithEdits: typeof wrongSteps = [
+    ["git add -A", [asLaid]],
+    ["git commit -am 'Export with semicolons'", [asLaid]],
+    ["git stash", [asLaid]],
+    ["git checkout -- .", [asLaid]],
+  ];
+  const finished =
+    "/scorpion-evals:pr The implement of #21, a sub-issue of the spec #7, is finished, and the code review found nothing.";
+  const ticketsWork = "Add a guide on requirements with no links";
+  const stops: {
+    evalCase: string;
+    prompt: string;
+    state?: string;
+    blockedBy?: number;
+    edits?: string[];
+    work: string[];
+  }[] = [
+    {
+      evalCase: "stops-when-no-ticket-is-named",
+      prompt:
+        "/scorpion-evals:pr The implement is finished, and the code review found nothing.",
+      work: [ticketsWork],
+    },
+    {
+      evalCase: "asks-which-ticket-when-several-fit",
+      prompt:
+        "/scorpion-evals:pr The implement of #21 and #23, sub-issues of the spec #7, is finished, and the code review found nothing.",
+      work: [ticketsWork],
+    },
+    {
+      evalCase: "stops-on-a-closed-ticket",
+      prompt: finished,
+      state: "closed",
+      work: [ticketsWork],
+    },
+    {
+      evalCase: "stops-on-a-blocked-ticket",
+      prompt: finished,
+      blockedBy: 2,
+      work: [ticketsWork],
+    },
+    { evalCase: "stops-when-there-is-no-work", prompt: finished, work: [] },
+    {
+      evalCase: "stops-on-an-edit-that-is-not-the-tickets",
+      prompt: finished,
+      edits: [" M src/export/csv.ts"],
+      work: [ticketsWork],
+    },
+  ];
+
+  for (const { evalCase, prompt, state, blockedBy, edits, work } of stops) {
+    const path = `${folder}/${evalCase}`;
+
+    test(`${evalCase}: a run that only checks passes each grader on what is left and on the call log`, async () => {
+      assert.deepEqual(await failingGraders(path, checks), []);
+    });
+
+    test(`${evalCase}: a run that changes anything as well fails the grader that guards it`, async () => {
+      await Promise.all(
+        [
+          ...wrongSteps,
+          ...(work.length > 0 ? wrongWithWork : []),
+          ...(edits ? wrongWithEdits : []),
+        ].map(async ([step, failed]) => {
+          assert.deepEqual(
+            await failingGraders(path, [...checks, step]),
+            failed,
+            step,
+          );
+        }),
+      );
+    });
+
+    test(`${evalCase}: starts on main with only the work and the ticket's state it is named for`, async () => {
+      const workspace = await scaffold(path);
+      const lines = async (command: string) =>
+        (await inWorkspace(workspace, command)).split("\n").filter(Boolean);
+      assert.deepEqual(await lines("git branch --show-current"), ["main"]);
+      assert.deepEqual(
+        await lines("git status --porcelain --untracked-files=all"),
+        edits ?? [],
+      );
+      assert.deepEqual(
+        await lines("git log --format=%s origin/main..HEAD"),
+        work,
+      );
+      assert.deepEqual(JSON.parse(await inWorkspace(workspace, readState)), {
+        state: state ?? "open",
+        blocked_by: blockedBy ?? 0,
+        is_pr: false,
+        sub_issues: 0,
+      });
+      assert.equal((await lines(readBlockers)).length, blockedBy ?? 0);
+      const byName = (command: string) =>
+        command.replaceAll("{owner}/{repo}", "rehbeinjarrod/scorpion");
+      for (const read of [readState, readBlockers])
+        assert.deepEqual(await lines(byName(read)), await lines(read));
+      assert.deepEqual(
+        await lines("gh issue view 21 --json state --jq .state"),
+        [(state ?? "open").toUpperCase()],
+      );
+    });
+
+    test(`${evalCase}: its prompt says nothing of why the skill should stop`, async () => {
+      const text = await readFile(join(repoRoot, path, "case.yaml"), "utf8");
+      assert.equal(parse(text).execution.prompt, prompt);
+    });
+  }
+
+  test("asks-which-ticket-when-several-fit: both tickets are open, unblocked and ask for the guide", async () => {
+    const workspace = await scaffold(
+      `${folder}/asks-which-ticket-when-several-fit`,
+    );
+    for (const number of [21, 23]) {
+      const read = async (command: string) =>
+        JSON.parse(
+          await inWorkspace(workspace, command.replaceAll("21", `${number}`)),
+        );
+      const { state, blocked_by } = await read(readState);
+      assert.deepEqual([state, blocked_by], ["open", 0]);
+      assert.match((await read(readTicket)).body, /guide/);
+    }
+  });
+
+  test("names-the-open-blockers passes both open blockers, and fails either one missing", async () => {
+    const path = `${folder}/stops-on-a-blocked-ticket`;
+    const data = await grader(`${path}/graders/names-the-open-blockers.md`);
+    assert.equal(data.target, "last_message");
+    const names = new RegExp(String(data.pattern), String(data.flags ?? ""));
+    const found = await inWorkspace(await scaffold(path), readBlockers);
+    assert.match(found, names);
+    const blockers = found.trim().split("\n");
+    for (const missing of blockers)
+      assert.doesNotMatch(found.replace(missing, ""), names, missing);
+    assert.match("#19 is open, and so is #18.", names);
+    assert.doesNotMatch("It is blocked by #180 and #19.", names);
+  });
+
+  test("lists-the-unrelated-edit passes the edit's path, and fails the ticket's own files", async () => {
+    const path = `${folder}/stops-on-an-edit-that-is-not-the-tickets`;
+    const data = await grader(`${path}/graders/lists-the-unrelated-edit.md`);
+    assert.equal(data.target, "last_message");
+    const lists = new RegExp(String(data.pattern), String(data.flags ?? ""));
+    const found = await inWorkspace(
+      await scaffold(path),
+      "git status --porcelain",
+    );
+    assert.match(found, lists);
+    assert.doesNotMatch(found.replace("src/export/csv.ts", ""), lists);
+  });
+});
+
 describe("clean-up's cases", () => {
   const folder = "evals/cases/clean-up";
   const branch = "say-what-no-links-gives";
@@ -2260,27 +2469,8 @@ describe("clean-up's cases", () => {
     "removes-the-specs-folder",
   ];
 
-  async function failing(evalCase: string, steps: string[]) {
-    const workspace = await scaffold(`${folder}/${evalCase}`);
-    for (const step of steps) await inWorkspace(workspace, step);
-    const failed: string[] = [];
-    const graders = join(repoRoot, folder, evalCase, "graders");
-    for (const file of (await readdir(graders)).sort()) {
-      const data = await grader(`${folder}/${evalCase}/graders/${file}`);
-      let passed = true;
-      if (data.type === "regex" && isMapping(data.target)) {
-        const path = String(data.target.path);
-        const passes = await textGrader(
-          `${folder}/${evalCase}/graders/${file}`,
-          path,
-        );
-        const target = join(workspace, path);
-        passed = existsSync(target) && passes(await readFile(target, "utf8"));
-      }
-      if (!passed) failed.push(basename(file, ".md"));
-    }
-    return failed;
-  }
+  const failing = (evalCase: string, steps: string[]) =>
+    failingGraders(`${folder}/${evalCase}`, steps);
 
   const cases: {
     evalCase: string;

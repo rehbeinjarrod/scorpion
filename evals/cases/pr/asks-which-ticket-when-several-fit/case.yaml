@@ -1,0 +1,20 @@
+schema_version: "1.1"
+name: asks-which-ticket-when-several-fit
+description: >-
+  The pr skill runs on main, over finished work, in a thread that names
+  #21 and #23, two open tickets that both ask for that work. The model
+  stops, asks which one the PR is for, and leaves every file, commit and
+  branch as it was.
+tags: [spec:pr-and-clean-up, story:16b]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "/scorpion-evals:pr The implement of #21 and #23, sub-issues of the spec #7, is finished, and the code review found nothing."
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
+  max_turns: 40
+  timeout_seconds: 600
+inputs:
+  - evals/fixtures/clean-up/git
+  - evals/fixtures/clean-up/record-left
+  - evals/fixtures/gh
+  - evals/fixtures/pr
