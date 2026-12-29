@@ -797,6 +797,14 @@ describe("temp sweep of the folders evals run makes in the home folder", () => {
       /When the home folder can't be read, it sweeps the temp folder all the same, and gives the reason under unread\./,
     );
   });
+
+  test("describes the permission change in its help", async () => {
+    const { stdout } = await runTemp({ args: ["sweep", "--help"] });
+    assert.match(
+      stdout.replace(/\s+/g, " "),
+      /Once it has decided to remove any of these, and only then, it gives the owner full permissions on the folders in it when one blocks the removal, such as one claude plugin eval --keep-temp sealed\. It changes only folders the current user owns, and nothing through a symbolic link\. A folder it decides to leave keeps its permissions\./,
+    );
+  });
 });
 
 describe("temp sweep's report of how full the temp folder is", () => {

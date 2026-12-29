@@ -8,6 +8,7 @@ import type { Nodes } from "mdast";
 import { readFrontMatter } from "../src/markdown/front-matter.ts";
 import { parseMarkdown, readOutline } from "../src/markdown/parse.ts";
 import { feature } from "../src/schemas/feature.ts";
+import { storyLedger } from "../src/schemas/ledger.ts";
 import { readTestFile } from "../src/specs/test-file.ts";
 import { findEntryPoints } from "./helpers/entry-points.ts";
 import { hasTest } from "./helpers/has-test.ts";
@@ -81,6 +82,14 @@ function checkFeatureMap(root: string): string[] {
     }
   }
   return problems;
+}
+
+function testsListedIn(file: string) {
+  const front = readFrontMatter(
+    readFileSync(join(repoRoot, featuresFolder, file), "utf8"),
+  );
+  assert.ok(front.ok, file);
+  return feature.parse(front.data).tests;
 }
 
 function featureFile(
@@ -358,20 +367,39 @@ describe("the feature map", () => {
       return read.tests.map(({ title }) => title);
     });
 
-    const file = "evaluate-the-skills.md";
-    const front = readFrontMatter(
-      readFileSync(join(repoRoot, featuresFolder, file), "utf8"),
-    );
-    assert.ok(front.ok, file);
     const listed = new Set(
-      feature
-        .parse(front.data)
-        .tests.filter((named) => named.file === testFile)
+      testsListedIn("evaluate-the-skills.md")
+        .filter(({ file }) => file === testFile)
         .map(({ name }) => name),
     );
 
     assert.deepEqual(
       pinning.filter((title) => !listed.has(title)),
+      [],
+    );
+  });
+
+  test("names every test that pins a story of the spec on what the clean-up skill sweeps", () => {
+    const ledger = join(
+      repoRoot,
+      "docs/specs/close-the-clean-up-skill-s-gaps-in-what-it-sweeps.ledger.json",
+    );
+    const { rows } = storyLedger.parse(
+      JSON.parse(readFileSync(ledger, "utf8")),
+    );
+    const label = ({ file, name }: { file: string; name: string }) =>
+      `${file}: ${name}`;
+    const pinning = new Set(rows.flatMap(({ tests }) => tests.map(label)));
+    assert.ok(pinning.size > 0, "the ledger names no test");
+
+    const listed = new Set(
+      globSync("*.md", { cwd: join(repoRoot, featuresFolder) }).flatMap(
+        (file) => testsListedIn(file).map(label),
+      ),
+    );
+
+    assert.deepEqual(
+      [...pinning].filter((test) => !listed.has(test)),
       [],
     );
   });

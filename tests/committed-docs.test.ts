@@ -255,6 +255,13 @@ describe("committed docs", () => {
     );
   });
 
+  test("the root AGENTS.md commands table says npm test holds the coverage floors and removes its coverage folder", () => {
+    assert.match(
+      commandRow("npm test"),
+      /fails below the coverage floors in the `test` script, and removes its `scorpion-coverage-\*` folder when it ends/,
+    );
+  });
+
   test("the root AGENTS.md commands table lists check:plugin, and check's row names it as a step", () => {
     assert.match(
       commandRow("npm run check:plugin"),
