@@ -193,35 +193,14 @@
       "story": 6,
       "class": "test",
       "clause": 2,
-      "tests": [
-        {
-          "file": "tests/temp-sweep.test.ts",
-          "name": "leaves a folder whose name doesn't start with scorpion-"
-        },
-        {
-          "file": "tests/temp-sweep.test.ts",
-          "name": "leaves a scorpion-* folder that isn't directly in the temp folder"
-        }
-      ],
+      "tests": [],
       "deletion": "temp sweep removing a folder with another name, or one nested in another folder",
-      "mutation": [
-        {
-          "file": "src/temp/sweep.ts",
-          "text": "    if (!name.startsWith(sweptFolderPrefix)) continue;\n",
-          "replacement": ""
-        },
-        {
-          "file": "src/temp/sweep.ts",
-          "text": "!name.startsWith(sweptFolderPrefix)",
-          "replacement": "!name.includes(sweptFolderPrefix)"
-        },
-        {
-          "file": "src/temp/sweep.ts",
-          "text": "(await readdir(tempFolder)).sort()) {\n    if (!name.startsWith(sweptFolderPrefix)) continue;",
-          "replacement": "(\n    await readdir(tempFolder, { recursive: true })\n  ).sort()) {\n    if (!name.split(\"/\").at(-1)?.startsWith(sweptFolderPrefix)) continue;"
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/707",
+        "story": 14
+      }
     },
     {
       "story": 7,
@@ -329,40 +308,14 @@
       "story": 10,
       "class": "test",
       "clause": 2,
-      "tests": [
-        {
-          "file": "tests/temp-sweep.test.ts",
-          "name": "removes scorpion-* folders an hour old, with what they hold, and reports them"
-        },
-        {
-          "file": "tests/temp-sweep.test.ts",
-          "name": "reports a folder it couldn't remove, removes the rest and exits 1"
-        }
-      ],
+      "tests": [],
       "deletion": "temp sweep no longer reporting as JSON what it removed and couldn't, or exiting 0 when it couldn't remove a folder",
-      "mutation": [
-        {
-          "file": "src/temp/sweep.ts",
-          "text": "      result.removed.push(folder);\n",
-          "replacement": ""
-        },
-        {
-          "file": "src/temp/sweep.ts",
-          "text": "      result.failed.push({ folder, reason });\n",
-          "replacement": ""
-        },
-        {
-          "file": "src/temp/cli.ts",
-          "text": "JSON.stringify(result, null, 2)",
-          "replacement": "result.removed.join(\"\\n\")"
-        },
-        {
-          "file": "src/temp/cli.ts",
-          "text": "result.failed.length > 0 ? 1 : 0",
-          "replacement": "0"
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/707",
+        "story": 20
+      }
     },
     {
       "story": 11,
