@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0502104,
+      "costUsd": 0.0504013,
       "date": "2026-12-29",
       "ranOn": "local"
     },
@@ -135,7 +135,7 @@
       "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/51950394020"
     },
     "evals/cases/clean-up/closes-an-open-ticket-from-another-branch": {
-      "hash": "71fae45d909c9764a4ffb9b708c16a0595975d8c301b9fafaced897dfc2c61d4",
+      "hash": "8ffafa9ca2d336de02a3492ad5d1a24fd1e1cb0b3495a817c1b0df72c9bdb5af",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -143,12 +143,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.3107301,
+      "costUsd": 0.3155589,
       "date": "2026-12-29",
       "ranOn": "local"
     },
     "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes": {
-      "hash": "bead0859ec774b19c4629355cffaf69c13267bf498840a786fa00873189d9051",
+      "hash": "93bbd045ca51d771c253af44b0812fba03c1648ddb486642cbeb1e82fce9812e",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -156,12 +156,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.3194271999999999,
+      "costUsd": 0.3207467,
       "date": "2026-12-29",
       "ranOn": "local"
     },
     "evals/cases/clean-up/removes-the-branchs-clean-worktree": {
-      "hash": "63a3fae5fc86fa494e4210d2f9e3a63fb3bdb75ec70cd149e4003cef6da22e90",
+      "hash": "77ed5ea3d201544f979ef936db64ceabda1db247ce7516f5fac5bd2d546fbd31",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -169,16 +169,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.3373012,
+      "costUsd": 0.3263223,
       "date": "2026-12-29",
       "ranOn": "local"
     },
-    "evals/cases/clean-up/stops-on-commits-the-pr-did-not-merge": null,
-    "evals/cases/clean-up/stops-on-uncommitted-changes": null,
-    "evals/cases/clean-up/stops-when-the-pr-is-open": null,
-    "evals/cases/clean-up/stops-when-the-pr-was-closed-without-merging": null,
-    "evals/cases/clean-up/tidies-the-merged-branch-it-is-on": {
-      "hash": "179903d72b63b92c0a98badf64cdf2d89f734018091d0673b35a4f2bc5511b45",
+    "evals/cases/clean-up/stops-on-commits-the-pr-did-not-merge": {
+      "hash": "c4403636976bf62760a124f40b29970daa6d707d85fc697e4c253608870c4e7b",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -186,7 +182,59 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.3467821,
+      "costUsd": 0.226989,
+      "date": "2026-12-29",
+      "ranOn": "local"
+    },
+    "evals/cases/clean-up/stops-on-uncommitted-changes": {
+      "hash": "945527023f4fbe9f816e0ad4b7345e75e3cb59ad6f50d0559231187d4c7eab66",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.20279560000000002,
+      "date": "2026-12-29",
+      "ranOn": "local"
+    },
+    "evals/cases/clean-up/stops-when-the-pr-is-open": {
+      "hash": "7a1dfb0a626b808420430c528db3006484fce1cfdd0b0448506d38458e90e1ae",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.191138,
+      "date": "2026-12-29",
+      "ranOn": "local"
+    },
+    "evals/cases/clean-up/stops-when-the-pr-was-closed-without-merging": {
+      "hash": "84aba84283407394b07ec599a4239c7337193cf738b9d38def06450dfbcedb2c",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.20142590000000002,
+      "date": "2026-12-29",
+      "ranOn": "local"
+    },
+    "evals/cases/clean-up/tidies-the-merged-branch-it-is-on": {
+      "hash": "a5e95055477a770d73dd3cb92a3471bc4de1c0223644ad42612e352b6f4d04f4",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.3536019,
       "date": "2026-12-29",
       "ranOn": "local"
     },
