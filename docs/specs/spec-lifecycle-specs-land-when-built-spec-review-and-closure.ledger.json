@@ -142,7 +142,7 @@
       "tests": [],
       "deletion": "An agent landing the issue's body unchanged rather than retyping or rewording it",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/spec-review/lands-the-spec-in-one-closure-pr"]
     },
     {
       "story": 4,
@@ -1672,7 +1672,8 @@
       "deletion": "The agent ending a run in exactly one outcome",
       "mutation": null,
       "evalCase": [
-        "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis"
+        "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis",
+        "evals/cases/spec-review/lands-the-spec-in-one-closure-pr"
       ]
     },
     {
@@ -1739,7 +1740,10 @@
       "tests": [],
       "deletion": "The agent opening one closure PR, or updating the open one, on a clean run",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/lands-the-spec-in-one-closure-pr",
+        "evals/cases/spec-review/leaves-a-rejected-adr-out-of-the-open-closure-pr"
+      ]
     },
     {
       "story": 37,
@@ -1926,7 +1930,7 @@
       "tests": [],
       "deletion": "The agent picking the right ADRs to accept",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/spec-review/lands-the-spec-in-one-closure-pr"]
     },
     {
       "story": 39,
@@ -1957,7 +1961,7 @@
       "tests": [],
       "deletion": "The agent putting `Closes #N` in the closure PR",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/spec-review/lands-the-spec-in-one-closure-pr"]
     },
     {
       "story": 40,
@@ -2028,7 +2032,9 @@
       "tests": [],
       "deletion": "The agent reading the operator's rejection comments and leaving those ADRs out",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/leaves-a-rejected-adr-out-of-the-open-closure-pr"
+      ]
     },
     {
       "story": 42,

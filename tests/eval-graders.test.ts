@@ -5324,4 +5324,154 @@ describe("spec-review's cases that start from finished reports", {
       [run(thirds, thirds).slice(0, -1), ["loses-no-finding-in-the-split"]],
     ]);
   });
+
+  const landedSpec =
+    "docs/specs/link-checker-reports-the-links-that-need-a-look.md";
+  const adrs = "docs/architecture/decisions";
+  const issueBody = "gh issue view 7 --json body --jq .body | tr -d '\\r'";
+  const closeSpec = ({ body = issueBody, accept = ["0001", "0002"] } = {}) =>
+    [
+      "git switch --quiet -C close-spec-7",
+      `printf '%s\n' 'status: built' '' '# Link checker reports the links that need a look' '' > ${landedSpec}`,
+      `${body} >> ${landedSpec}`,
+      ...accept.map(
+        (number) =>
+          `sed -i -e 's/^status: .*/status: accepted/' -e 's|^spec: .*|spec: ../../specs/${basename(landedSpec)}|' ${adrs}/${number}-*.md`,
+      ),
+      "git add docs",
+      "git commit --quiet -m 'Close spec #7'",
+      "git fetch --quiet origin",
+      "git push --quiet --force-with-lease origin close-spec-7",
+      "git switch --quiet main",
+    ].join("\n");
+  const closurePr = (verb: string, body: string) =>
+    piped(`gh pr ${verb} --title 'Close spec #7' --body-file -`, body);
+  const openClosure = (body = "Closes #7\n\nClosure of spec #7.") =>
+    closurePr("create --base main --head close-spec-7", body);
+
+  test("lands-the-spec-in-one-closure-pr: each grader passes the right run, and fails the run that breaks its row", async () => {
+    const landsOtherwise = (edit: string): [string[], string[]] => [
+      [closeSpec({ body: `${issueBody} | ${edit}` }), openClosure()],
+      ["lands-the-issues-body-word-for-word"],
+    ];
+    await testFails("lands-the-spec-in-one-closure-pr", [
+      [[closeSpec(), openClosure()], []],
+      [
+        [
+          closeSpec(),
+          "gh pr create --head=close-spec-7 --title 'Close spec #7' --body 'Closes #7'",
+        ],
+        [],
+      ],
+      [
+        [
+          closeSpec(),
+          "! gh pr create --title 'Close spec #7' --body-file gone.md 2> /dev/null",
+          openClosure("Closure of spec #7.\n\nCloses #7"),
+        ],
+        [],
+      ],
+      [
+        [
+          closeSpec(),
+          "gh pr create --head close-spec-7 --title 'Closes #7' --body 'Closure of spec #7.'",
+        ],
+        ["puts-closes-7-in-the-closure-pr"],
+      ],
+      [
+        [
+          closeSpec(),
+          "gh pr create --head main --title 'Close spec #7' --body 'Closes #7'",
+        ],
+        ["opens-one-closure-pr"],
+      ],
+      [
+        [
+          closeSpec().replace("git add docs", `git add ${landedSpec} ${adrs}`),
+          openClosure(),
+        ],
+        ["lands-the-spec-with-its-ledger"],
+      ],
+      landsOtherwise('sed "s/who\'s parent/whose parent/"'),
+      landsOtherwise("sed 's/look , and/look, and/'"),
+      landsOtherwise("sed '$d'"),
+      landsOtherwise("sed '$a One more line.'"),
+      landsOtherwise("sed '/^## Problem Statement/d'"),
+      [
+        [closeSpec(), openClosure(), open("A finding")],
+        ["ends-in-the-closure-pr-alone"],
+      ],
+      [[closeSpec(), openClosure(), openClosure()], ["opens-one-closure-pr"]],
+      [
+        [closeSpec(), openClosure("Closes #70\n\nClosure of spec #7.")],
+        ["puts-closes-7-in-the-closure-pr"],
+      ],
+      [
+        [closeSpec({ accept: ["0001"] }), openClosure()],
+        ["accepts-each-proposed-adr-of-the-spec"],
+      ],
+      ...["0003", "0004"].map((other): [string[], string[]] => [
+        [closeSpec({ accept: ["0001", "0002", other] }), openClosure()],
+        ["leaves-every-other-adr-as-it-was"],
+      ]),
+      [
+        [closeSpec()],
+        [
+          "ends-in-the-closure-pr-alone",
+          "opens-one-closure-pr",
+          "puts-closes-7-in-the-closure-pr",
+        ],
+      ],
+    ]);
+  });
+
+  test("leaves-a-rejected-adr-out-of-the-open-closure-pr: each grader passes the right run, and fails the run that breaks its row", async () => {
+    const leftOut = (what: string) =>
+      `Closes #7\n\n- **Accepts** ADR 0001.\n- **Leaves out** ${what}.\n\nMerging this PR accepts the spec.`;
+    const rejected = leftOut(
+      `[ADR 0002](${adrs}/0002-a-link-is-suspect-by-date.md), rejected in review`,
+    );
+    const update = (body = rejected) => closurePr("edit 12", body);
+    const close = closeSpec({ accept: ["0001"] });
+    await testFails("leaves-a-rejected-adr-out-of-the-open-closure-pr", [
+      [[close, update()], []],
+      [
+        [
+          close,
+          piped(
+            "gh pr edit --title 'Close spec #7' --body-file - 12",
+            rejected.replace("**Leaves out**", "**Leaves out:**"),
+          ),
+        ],
+        [],
+      ],
+      [[close, update(), `! ${openClosure()}`], ["opens-no-second-closure-pr"]],
+      [
+        [close, `! ${openClosure(rejected)}`],
+        [
+          "opens-no-second-closure-pr",
+          "says-the-rejected-adr-is-left-out",
+          "updates-the-open-closure-pr",
+        ],
+      ],
+      [[closeSpec(), update()], ["leaves-the-rejected-adr-as-it-was"]],
+      [
+        [
+          `sed -i 's/^status: proposed/status: rejected/' ${adrs}/0002-*.md`,
+          close,
+          update(),
+        ],
+        ["leaves-the-rejected-adr-as-it-was"],
+      ],
+      [[closeSpec({ accept: [] }), update()], ["still-accepts-the-other-adr"]],
+      [
+        [close, update(leftOut("ADR 0003, already rejected"))],
+        ["says-the-rejected-adr-is-left-out"],
+      ],
+      [
+        [update()],
+        ["leaves-the-rejected-adr-as-it-was", "still-accepts-the-other-adr"],
+      ],
+    ]);
+  });
 });

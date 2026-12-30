@@ -1,0 +1,15 @@
+{
+  "pr create *": {
+    "stdout": "https://github.com/rehbeinjarrod/scorpion/pull/12\n"
+  },
+  "pr view *": {
+    "stdout": {
+      "number": 12,
+      "title": "Close spec #7: Link checker reports the links that need a look",
+      "url": "https://github.com/rehbeinjarrod/scorpion/pull/12",
+      "state": "OPEN",
+      "headRefName": "close-spec-7",
+      "baseRefName": "main"
+    }
+  }
+}

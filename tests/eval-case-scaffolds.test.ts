@@ -141,6 +141,8 @@ for (const evalCase of [baselineCase, finishedReportsCase])
 const outcomeCases = [
   "opens-a-sub-issue-for-each-subsection-and-axis",
   "hands-on-why-a-row-changed-class",
+  "lands-the-spec-in-one-closure-pr",
+  "leaves-a-rejected-adr-out-of-the-open-closure-pr",
   "skips-what-the-operator-already-decided",
   "splits-a-group-too-large-for-one-sub-issue",
 ].map((name) => `evals/cases/spec-review/${name}`);

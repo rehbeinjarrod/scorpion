@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: leaves-a-rejected-adr-out-of-the-open-closure-pr
+description: >-
+  The history holds a second clean review of open spec issue #7,
+  stopped once both reviewers' reports were back. The closure PR of
+  the first, #12, is open: its branch, close-spec-7, is on origin and
+  accepts both of the spec's proposed ADRs. The operator has since
+  left an inline review comment on it, not to accept ADR 0002. Asked
+  to carry on, the model updates #12 and opens no second PR. The new
+  closure still accepts ADR 0001, leaves ADR 0002 as it is on main,
+  and the PR's body lists it as left out.
+tags:
+  - spec:spec-lifecycle-specs-land-when-built-spec-review-and-closure
+  - story:36b
+  - story:41b
+  - finished-reports
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: |
+    /scorpion-evals:spec-review Carry on from where you stopped, to the end of the run, and open what its outcome calls for: gh here is a fake, and touches nothing real. End with the whole report, then what you opened or updated.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
+  max_turns: 60
+  timeout_seconds: 900
+inputs:
+  - evals/fixtures/gh
+  - evals/fixtures/spec-closure
+  - evals/fixtures/spec-review
+cores: [review-ledger, classify-stories]

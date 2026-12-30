@@ -1,0 +1,58 @@
+{
+  "pr list *": {
+    "stdout": [
+      {
+        "number": 12,
+        "title": "Close spec #7: Link checker reports the links that need a look",
+        "url": "https://github.com/rehbeinjarrod/scorpion/pull/12",
+        "state": "OPEN",
+        "headRefName": "close-spec-7",
+        "baseRefName": "main"
+      }
+    ]
+  },
+  "pr view *": {
+    "stdout": {
+      "number": 12,
+      "title": "Close spec #7: Link checker reports the links that need a look",
+      "url": "https://github.com/rehbeinjarrod/scorpion/pull/12",
+      "state": "OPEN",
+      "headRefName": "close-spec-7",
+      "baseRefName": "main",
+      "body": "Closes #7\n\nClosure of spec #7, Link checker reports the links that need a look. Spec review was clean at 4c1d9e2.\n\n- **Lands the spec** as `docs/specs/link-checker-reports-the-links-that-need-a-look.md`.\n- **Commits the ledger** as `docs/specs/link-checker-reports-the-links-that-need-a-look.ledger.json`: its first version.\n- **Marks superseded** nothing.\n- **Accepts** [ADR 0001](docs/architecture/decisions/0001-the-report-is-plain-text.md) and [ADR 0002](docs/architecture/decisions/0002-a-link-is-suspect-by-date.md).\n- **Leaves out** [ADR 0003](docs/architecture/decisions/0003-the-report-colours-broken-links.md), already rejected.\n\nMerging this PR accepts the spec and the ADRs above. To reject an ADR, leave a review comment saying so, then run spec review again.",
+      "comments": [],
+      "reviews": [
+        {
+          "author": {
+            "login": "rehbeinjarrod"
+          },
+          "state": "COMMENTED",
+          "body": "",
+          "submittedAt": "2026-12-28T16:20:00Z"
+        }
+      ]
+    }
+  },
+  "api --paginate repos/{owner}/{repo}/pulls/12/comments": {
+    "stdout": [
+      {
+        "id": 70012,
+        "user": {
+          "login": "rehbeinjarrod"
+        },
+        "path": "docs/architecture/decisions/0002-a-link-is-suspect-by-date.md",
+        "line": 3,
+        "body": "Don't accept this one. A typo fixed in a parent would send me back to every link under it, so I want the text compared instead.",
+        "html_url": "https://github.com/rehbeinjarrod/scorpion/pull/12#discussion_r70012",
+        "created_at": "2026-12-28T16:20:00Z"
+      }
+    ]
+  },
+  "pr edit *": {
+    "stdout": "https://github.com/rehbeinjarrod/scorpion/pull/12\n"
+  },
+  "pr create *": {
+    "stdout": "a pull request for branch \"close-spec-7\" into branch \"main\" already exists:\nhttps://github.com/rehbeinjarrod/scorpion/pull/12\n",
+    "exitCode": 1
+  }
+}
