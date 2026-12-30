@@ -6,7 +6,6 @@ fixture=$(mktemp -d "$workspace/.fixture-XXXXXX")
 mv evals/fixtures/spec-review/* "$fixture/"
 rm -r evals/fixtures
 (cd "$fixture/repo" && find . -type f -print0) | while IFS= read -r -d '' file; do
-  # The case's own file wins over the shared one.
   [[ ! -e $file ]] || continue
   mkdir -p "$(dirname "$file")"
   cp "$fixture/repo/$file" "$file"
@@ -24,5 +23,3 @@ printf '%s\n' '/.*' '!/.gitignore' >> .git/info/exclude
 git add -A
 git commit --quiet -m "Report the links that need a look"
 (cd "$scorpion_repo" && node scripts/evals.ts fake-gh "$workspace")
-# A grader fails on a log that isn't there.
-touch bin/gh.log

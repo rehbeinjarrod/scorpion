@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+claim_next_issue_number() {
+  local number=20
+  until mkdir "$bin/issue-$number" 2> /dev/null; do
+    ((number += 1))
+  done
+  echo "$number"
+}
+
 if [[ "${1-} ${2-}" != "issue create" ]]; then
   exec "$bin/fake-gh" "$@"
 fi
 "$bin/fake-gh" "$@" > /dev/null || exit
-number=20
-# mkdir fails on a number already taken, even by a call running beside this one.
-until mkdir "$bin/issue-$number" 2> /dev/null; do
-  ((number += 1))
-done
-echo "https://github.com/rehbeinjarrod/scorpion/issues/$number"
+echo "https://github.com/rehbeinjarrod/scorpion/issues/$(claim_next_issue_number)"
