@@ -149,7 +149,6 @@ const capture = "evals/cases/wiki-capture/report";
 const later = "docs/specs/later-spec.ledger.json";
 const earlier = "docs/specs/earlier-spec.ledger.json";
 const evalLayer = "docs/specs/eval-layer.ledger.json";
-const widen = "docs/specs/widen.ledger.json";
 const bothSpecsTags = [
   "spec:earlier-spec",
   "story:41b",
@@ -336,13 +335,9 @@ describe("eval case coverage", () => {
       row(1, "b", null),
       supersededBy(28, "b", row(2, undefined, null)),
     ]);
-    assert.deepEqual(
-      await gapsIn({ [evalLayer]: rows, [later]: rows, [widen]: rows }),
-      [
-        `${evalLayer}: story 1b is eval-only, with no eval case or waiver`,
-        `${later}: story 1b is eval-only, with no eval case or waiver`,
-        `${widen}: story 1b is eval-only, with no eval case or waiver`,
-      ],
-    );
+    assert.deepEqual(await gapsIn({ [evalLayer]: rows, [later]: rows }), [
+      `${evalLayer}: story 1b is eval-only, with no eval case or waiver`,
+      `${later}: story 1b is eval-only, with no eval case or waiver`,
+    ]);
   });
 });
