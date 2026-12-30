@@ -1394,7 +1394,7 @@
           "name": "every eval-only row, in any ledger, names an eval case, carries a waiver or is superseded"
         }
       ],
-      "deletion": "docs/specs/AGENTS.md no longer saying every `eval-only` row of a spec that lands after Eval layer names a case or carries a waiver",
+      "deletion": "docs/specs/AGENTS.md no longer saying every `eval-only` row, in any ledger, names a case, carries a waiver or is superseded",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
@@ -1415,7 +1415,7 @@
           "name": "an eval-only row with no case, waiver or successor is a gap in any spec, however old"
         }
       ],
-      "deletion": "An eval-only row of a spec that lands after Eval layer naming no eval case, with no gap reported",
+      "deletion": "An eval-only row, in any ledger, with no eval case, waiver or successor, and no gap reported",
       "mutation": [
         {
           "file": "tests/eval-coverage.test.ts",

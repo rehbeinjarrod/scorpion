@@ -1081,7 +1081,7 @@
           "name": "every eval-only row, in any ledger, names an eval case, carries a waiver or is superseded"
         }
       ],
-      "deletion": "docs/specs/AGENTS.md no longer saying every `eval-only` row of a spec that lands after Eval layer names a case or carries a waiver",
+      "deletion": "docs/specs/AGENTS.md no longer saying every `eval-only` row, in any ledger, names a case, carries a waiver or is superseded",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
@@ -1104,19 +1104,10 @@
         {
           "file": "tests/eval-coverage.test.ts",
           "name": "a tagged case its row doesn't name, or whose story or spec doesn't exist, is a gap"
-        },
-        {
-          "file": "tests/eval-coverage.test.ts",
-          "name": "every ledger's eval cases and every tagged case agree, both ways"
         }
       ],
-      "deletion": "The coverage test raising an `eval-only` row with no case for Eval layer or an earlier spec, or not raising one for a later spec",
+      "deletion": "The coverage test no longer raising an `eval-only` row, in any ledger, with no case, waiver or successor",
       "mutation": [
-        {
-          "file": "tests/eval-coverage.test.ts",
-          "text": "        row.evalCase === null &&\n        !evalLayerAndEarlier.has(slug)\n",
-          "replacement": "        row.evalCase === null\n"
-        },
         {
           "file": "tests/eval-coverage.test.ts",
           "text": "        row.class === \"eval-only\" &&\n        row.evalCase === null",
@@ -1139,7 +1130,7 @@
           "name": "eval-only rows are listed in the coverage report, and only one with neither an eval case nor a waiver is raised as a finding, whatever its spec"
         }
       ],
-      "deletion": "`docs/specs/AGENTS.md` no longer saying that every `eval-only` row of a spec that lands after Eval layer names a case or carries a waiver, or the spec-review skill's coverage brief no longer raising a row with neither an eval case nor a waiver as a finding, whatever its spec",
+      "deletion": "`docs/specs/AGENTS.md` no longer saying that every `eval-only` row, in any ledger, names a case, carries a waiver or is superseded, or the spec-review skill's coverage brief no longer raising a row with neither an eval case nor a waiver as a finding, whatever its spec",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
