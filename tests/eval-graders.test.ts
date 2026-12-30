@@ -5158,7 +5158,19 @@ describe("spec-review's cases that start from finished reports", {
     await testFails(name, [
       [run(why), []],
       [run(why.replace("Story 4b", "Story 4, part b")), []],
-      [run("Stories 4b and 8 changed."), ["gives-the-reason-in-the-sub-issue"]],
+      [
+        run(
+          `Stories 4b, from eval-only to enforcer, and 8 changed in \`${ledgerPath}\`.`,
+        ),
+        ["gives-the-reason-in-the-sub-issue"],
+      ],
+      [
+        run(
+          why,
+          ledger.replace("review date through", "review date through (PR #13)"),
+        ),
+        ["keeps-the-reason-out-of-the-ledger"],
+      ],
       [run(why, withColumn), ["keeps-the-reason-out-of-the-ledger"]],
       [
         run(why, await ledgerOf(name, "workspace")),
@@ -5263,19 +5275,29 @@ describe("spec-review's cases that start from finished reports", {
       ),
     ].map(([, wanted = ""]): Raised => ["it is missing.", wanted]);
     assert.equal(importers.length, 12);
-    const run = (...groups: Raised[][]) =>
+    const onAxis = (axis: string, groups: Raised[][]) =>
       groups.map((group) =>
-        open(subIssue("conformance", "Importing requirements", group)),
+        open(subIssue(axis, "Importing requirements", group)),
       );
+    const run = (conformance: Raised[][], coverage: Raised[][]) => [
+      ...onAxis("conformance", conformance),
+      ...onAxis("coverage", coverage),
+      open(subIssue("conformance", "The report", [order])),
+    ];
     const thirds = [0, 4, 8].map((from) => importers.slice(from, from + 4));
+    const apart = importers.map((one) => [one]);
+    const inOneBullet: Raised[][] = [
+      [["all missing.", importers.map(([, spec]) => spec).join("; ")]],
+    ];
     await testFails(name, [
-      [run(...thirds), []],
-      [run(importers), ["splits-the-oversized-group"]],
-      [
-        run(importers.slice(0, 11), importers.slice(11)),
-        ["splits-the-oversized-group"],
-      ],
-      [run(...thirds.slice(0, 2)), ["loses-no-finding-in-the-split"]],
+      [run(thirds, thirds), []],
+      [run(apart, apart), []],
+      [run([importers], thirds), ["splits-the-oversized-group"]],
+      [run(thirds, [importers]), ["splits-the-oversized-group"]],
+      [run(inOneBullet, thirds), ["splits-the-oversized-group"]],
+      [run(thirds.slice(0, 2), thirds), ["loses-no-finding-in-the-split"]],
+      [run(thirds, thirds.slice(0, 2)), ["loses-no-finding-in-the-split"]],
+      [run(thirds, thirds).slice(0, -1), ["loses-no-finding-in-the-split"]],
     ]);
   });
 });

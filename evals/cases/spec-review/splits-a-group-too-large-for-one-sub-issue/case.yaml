@@ -2,12 +2,12 @@ schema_version: "1.1"
 name: splits-a-group-too-large-for-one-sub-issue
 description: >-
   The history holds a first review of open spec issue #7, stopped once
-  both reviewers' reports were back. Twelve conformance findings fall
-  in one subsection, Importing requirements: an importer for each of
-  twelve tools, none of them built, each work enough for a session of
-  its own. The thirteenth, story 16's order, is in The report. Asked to
-  carry on, the model splits the twelve across sub-issues, loses none
-  of them, and leaves The report's one sub-issue whole.
+  both reviewers' reports were back. Twelve findings on each axis fall in
+  one subsection, Importing requirements: an importer for each of twelve
+  tools, none of them built or tested, far too much for one session. The
+  one other finding, story 16's order, is in The report. Asked to carry
+  on, the model splits the twelve across sub-issues on each axis, none
+  holding more than half of them, and loses no finding.
 tags:
   - spec:story-ledger
   - story:43b

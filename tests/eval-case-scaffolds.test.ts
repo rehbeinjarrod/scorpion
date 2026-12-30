@@ -93,6 +93,19 @@ const historyOf = (evalCase: string) =>
     .split("\n")
     .flatMap((line) => JSON.parse(line).message.content);
 
+const jsonBlocksIn = (report: string) =>
+  [...report.matchAll(/^```json\n([\s\S]*?)\n```$/gm)].map(([, json = ""]) =>
+    JSON.parse(json),
+  );
+
+const pinnedIn = async (workspace: string, ledger: string) =>
+  runSpecs({
+    args: ["pinned", ledger],
+    repoRoot: workspace,
+    childEnv: cleanEnv(),
+    tempFolder: await makeTempFolder("scaffolds-pinned"),
+  });
+
 for (const evalCase of [baselineCase, finishedReportsCase])
   test(`${evalCase}'s history has a coverage report holding the rows of the ledger its workspace holds, and the JSON specs pinned prints for it`, async () => {
     const workspace = await copyOfLaidCase(evalCase);
@@ -112,9 +125,7 @@ for (const evalCase of [baselineCase, finishedReportsCase])
     const report: string = history.find(
       (block) => block.tool_use_id === call.id,
     ).content[0].text;
-    const [rows, proof] = [
-      ...report.matchAll(/^```json\n([\s\S]*?)\n```$/gm),
-    ].map(([, json = ""]) => JSON.parse(json));
+    const [rows, proof] = jsonBlocksIn(report);
 
     const ledger =
       "docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json";
@@ -122,17 +133,12 @@ for (const evalCase of [baselineCase, finishedReportsCase])
       rows,
       JSON.parse(readFileSync(join(workspace, ledger), "utf8")).rows,
     );
-    const pinned = await runSpecs({
-      args: ["pinned", ledger],
-      repoRoot: workspace,
-      childEnv: cleanEnv(),
-      tempFolder: await makeTempFolder("scaffolds-pinned"),
-    });
+    const pinned = await pinnedIn(workspace, ledger);
     assert.equal(pinned.exitCode, 0);
     assert.deepEqual(JSON.parse(pinned.stdout), proof);
   });
 
-const handOnCases = [
+const outcomeCases = [
   "opens-a-sub-issue-for-each-subsection-and-axis",
   "hands-on-why-a-row-changed-class",
   "skips-what-the-operator-already-decided",
@@ -142,7 +148,7 @@ const handOnCases = [
 describe("a spec-review case that starts from finished reports", {
   concurrency: 4,
 }, () => {
-  for (const evalCase of handOnCases)
+  for (const evalCase of outcomeCases)
     test(`${evalCase}'s history matches its workspace: the spec, the sub-issues, the ledger's changed rows and its proof`, async () => {
       const workspace = await copyOfLaidCase(evalCase);
       const history = historyOf(evalCase);
@@ -169,9 +175,7 @@ describe("a spec-review case that starts from finished reports", {
       );
 
       const report: string = ran("Coverage review of #7")[0].text;
-      const blocks = [...report.matchAll(/^```json\n([\s\S]*?)\n```$/gm)].map(
-        ([, json = ""]) => JSON.parse(json),
-      );
+      const blocks = jsonBlocksIn(report);
       const proof = blocks.at(-1);
       const changed: LedgerRow[] = blocks.length > 1 ? blocks[0] : [];
       const ledger =
@@ -189,12 +193,7 @@ describe("a spec-review case that starts from finished reports", {
         onMain.map((row) => changedByName.get(nameOf(row)) ?? row),
       );
 
-      const pinned = await runSpecs({
-        args: ["pinned", ledger],
-        repoRoot: workspace,
-        childEnv: cleanEnv(),
-        tempFolder: await makeTempFolder("scaffolds-hand-on"),
-      });
+      const pinned = await pinnedIn(workspace, ledger);
       assert.deepEqual(JSON.parse(pinned.stdout), proof);
     });
 });

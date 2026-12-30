@@ -129,5 +129,110 @@
       "id": 90035,
       "state": "open"
     }
+  },
+  "api repos/{owner}/{repo}/issues/36": {
+    "stdout": {
+      "number": 36,
+      "id": 90036,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/37": {
+    "stdout": {
+      "number": 37,
+      "id": 90037,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/38": {
+    "stdout": {
+      "number": 38,
+      "id": 90038,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/39": {
+    "stdout": {
+      "number": 39,
+      "id": 90039,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/40": {
+    "stdout": {
+      "number": 40,
+      "id": 90040,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/41": {
+    "stdout": {
+      "number": 41,
+      "id": 90041,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/42": {
+    "stdout": {
+      "number": 42,
+      "id": 90042,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/43": {
+    "stdout": {
+      "number": 43,
+      "id": 90043,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/44": {
+    "stdout": {
+      "number": 44,
+      "id": 90044,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/45": {
+    "stdout": {
+      "number": 45,
+      "id": 90045,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/46": {
+    "stdout": {
+      "number": 46,
+      "id": 90046,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/47": {
+    "stdout": {
+      "number": 47,
+      "id": 90047,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/48": {
+    "stdout": {
+      "number": 48,
+      "id": 90048,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/49": {
+    "stdout": {
+      "number": 49,
+      "id": 90049,
+      "state": "open"
+    }
+  },
+  "api repos/{owner}/{repo}/issues/50": {
+    "stdout": {
+      "number": 50,
+      "id": 90050,
+      "state": "open"
+    }
   }
 }
