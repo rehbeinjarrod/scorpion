@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0506184,
+      "costUsd": 0.073825,
       "date": "2026-12-30",
       "ranOn": "local"
     },
@@ -1993,7 +1993,31 @@
       "date": "2026-12-29",
       "ranOn": "local"
     },
-    "evals/cases/spec-review/lands-the-spec-in-one-closure-pr": null,
-    "evals/cases/spec-review/leaves-a-rejected-adr-out-of-the-open-closure-pr": null
+    "evals/cases/spec-review/lands-the-spec-in-one-closure-pr": {
+      "hash": "52ab6ecaf8aa5136b05416b4234ac34f2023c681d3c6e69bc51367a85723ab02",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.6256885999999999,
+      "date": "2026-12-30",
+      "ranOn": "local"
+    },
+    "evals/cases/spec-review/leaves-a-rejected-adr-out-of-the-open-closure-pr": {
+      "hash": "775a901a0a5d425fe2d211df31d8fea0cbd7e9dd73e456db6579ad8a48ef5bf1",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.5917222000000001,
+      "date": "2026-12-30",
+      "ranOn": "local"
+    }
   }
 }
