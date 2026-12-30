@@ -1,16 +1,30 @@
 #!/usr/bin/env bash
 bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
+# fake-gh reads and logs beside the path it is run by, so each call runs it from a folder of its own.
+call=$(mktemp -d "$bin/call-XXXXXX") || exit
+trap 'rm -rf "$call"' EXIT
+ln -s "$bin/fake-gh" "$call/fake-gh"
+cp "$bin/gh.json" "$call/gh.json"
+
+run_fake_gh() {
+  "$call/fake-gh" "$@"
+  local status=$?
+  cat "$call/gh.log" >> "$bin/gh.log"
+  return "$status"
+}
+
 claim_next_issue_number() {
   local number=20
-  until mkdir "$bin/issue-$number" 2> /dev/null; do
+  # Not mkdir: uutils' can succeed for two callers racing to make one folder.
+  until (set -o noclobber && : > "$bin/issue-$number.md") 2> /dev/null; do
     ((number += 1))
   done
   echo "$number"
 }
 
-body_of_last_call() {
-  tail -n 1 "$bin/gh.log" | jq -r '
+body_of_this_call() {
+  jq -r '
     .args as $args
     | [
         (.body // empty),
@@ -18,33 +32,36 @@ body_of_last_call() {
         ($args[] | select(startswith("--body=")) | ltrimstr("--body="))
       ]
     | first // empty
-  '
+  ' "$call/gh.log"
 }
 
-issue=$bin/issue-${3-}
+keep_body() {
+  printf '%s\n' "$2" > "$call/body.md"
+  mv -f "$call/body.md" "$1"
+}
+
+issue=$bin/issue-${3-}.md
 case "${1-} ${2-}" in
   "issue create")
-    "$bin/fake-gh" "$@" > /dev/null || exit
-    body=$(body_of_last_call)
+    run_fake_gh "$@" > /dev/null || exit
     number=$(claim_next_issue_number)
-    printf '%s\n' "$body" > "$bin/issue-$number/body.md"
+    keep_body "$bin/issue-$number.md" "$(body_of_this_call)"
     echo "https://github.com/rehbeinjarrod/scorpion/issues/$number"
     ;;
   "issue edit")
-    "$bin/fake-gh" "$@" || exit
-    body=$(body_of_last_call)
-    [[ ! -d $issue || -z $body ]] || printf '%s\n' "$body" > "$issue/body.md"
+    run_fake_gh "$@" || exit
+    body=$(body_of_this_call)
+    [[ ! -f $issue || -z $body ]] || keep_body "$issue" "$body"
     ;;
   "issue view")
-    if [[ -f $issue/body.md ]]; then
-      replies=$(jq --arg number "$3" --rawfile body "$issue/body.md" '
+    if [[ -f $issue ]]; then
+      jq --arg number "$3" --rawfile body "$issue" '
         ."issue view \($number) *".stdout = {number: ($number | tonumber), state: "OPEN", body: $body}
-      ' "$bin/gh.json")
-      printf '%s\n' "$replies" > "$bin/gh.json"
+      ' "$bin/gh.json" > "$call/gh.json"
     fi
-    exec "$bin/fake-gh" "$@"
+    run_fake_gh "$@"
     ;;
   *)
-    exec "$bin/fake-gh" "$@"
+    run_fake_gh "$@"
     ;;
 esac

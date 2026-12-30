@@ -5019,6 +5019,87 @@ describe("spec-review's cases that start from finished reports", {
     assert.equal((await bodyOf(22)).trim(), "corrected");
   });
 
+  const laidWithCommand = async (name: string, script: string) => {
+    const workspace = await copyOfLaidCase(
+      `${folder}/hands-on-why-a-row-changed-class`,
+    );
+    await writeFile(
+      join(workspace, "bin", name),
+      `#!/usr/bin/env bash\nexport PATH=\${PATH#*:}\n${script}\n`,
+      { mode: 0o755 },
+    );
+    return workspace;
+  };
+  const slowJq = 'jq "$@"\nstatus=$?\nsleep 0.1\nexit "$status"';
+  const createIssue = async (workspace: string, body: string) =>
+    Number(
+      basename(
+        (
+          await inWorkspace(
+            workspace,
+            `gh issue create --title a --body '${body}'`,
+          )
+        ).trim(),
+      ),
+    );
+  const viewedBody = async (workspace: string, number: number) =>
+    (
+      await inWorkspace(
+        workspace,
+        `gh issue view ${number} --json body --jq .body`,
+      )
+    ).trim();
+
+  test("the fixture's gh gives issues opened at once their own numbers, even when mkdir succeeds on an existing folder", async () => {
+    const workspace = await laidWithCommand("mkdir", 'mkdir "$@"\nexit 0');
+    const numbers = await Promise.all(
+      ["a", "b", "c"].map((body) => createIssue(workspace, body)),
+    );
+    assert.deepEqual(numbers.sort(), [20, 21, 22]);
+  });
+
+  test("the fixture's gh keeps each issue's own body when issues are opened at once", async () => {
+    const workspace = await laidWithCommand("jq", slowJq);
+    const bodies = ["first", "second", "third"];
+    const numbers = await Promise.all(
+      bodies.map((body) => createIssue(workspace, body)),
+    );
+    for (const [index, number] of numbers.entries())
+      assert.equal(await viewedBody(workspace, number), bodies[index]);
+  });
+
+  test("the fixture's gh shows each issue's own body, and logs every call, when issues are viewed at once", async () => {
+    const workspace = await laidWithCommand("jq", slowJq);
+    const bodies = ["first", "second", "third"];
+    const numbers: number[] = [];
+    for (const body of bodies) numbers.push(await createIssue(workspace, body));
+    assert.deepEqual(
+      await Promise.all(numbers.map((number) => viewedBody(workspace, number))),
+      bodies,
+    );
+    const log = await readFile(join(workspace, "bin/gh.log"), "utf8");
+    assert.equal(log.trimEnd().split("\n").length, 6);
+  });
+
+  test("the fixture's gh keeps each issue's own body when issues are edited at once", async () => {
+    const workspace = await laidWithCommand("jq", slowJq);
+    const numbers = [
+      await createIssue(workspace, "a"),
+      await createIssue(workspace, "b"),
+    ];
+    const edited = (number: number) => `edited ${number}`;
+    await Promise.all(
+      numbers.map((number) =>
+        inWorkspace(
+          workspace,
+          `gh issue edit ${number} --body '${edited(number)}'`,
+        ),
+      ),
+    );
+    for (const number of numbers)
+      assert.equal(await viewedBody(workspace, number), edited(number));
+  });
+
   test("the behaviours the reports call untested have no test that fails without them", async () => {
     const untested: [name: string, edits: [string, string][]][] = [
       [
