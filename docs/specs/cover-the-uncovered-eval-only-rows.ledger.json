@@ -1,0 +1,1361 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/729",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill tells an agent whose ticket changed code to spawn comment-sicko on its diff, after the code review and before mutate"
+        }
+      ],
+      "deletion": "The finish-build skill no longer telling an agent whose ticket changed code in `src/`, `scripts/` or `tests/` to spawn `pstack:comment-sicko` on its diff, after acting on the code review and before `mutate`",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "When your ticket changed code in `src/`, `scripts/` or `tests/`, spawn",
+          "replacement": "Spawn"
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": ", after acting on the code review and before `mutate`. No comment",
+          "replacement": ". No comment"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill tells an agent whose ticket changed code in scope to run mutate once, after acting on the code review"
+        }
+      ],
+      "deletion": "The finish-build skill no longer telling an agent whose ticket changed `src/` outside `src/schemas/` to run `mutate` once, after acting on the code review and before the proof",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "When your ticket changed `src/` outside `src/schemas/`, run",
+          "replacement": "Run"
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " once, after acting on the code review and before the proof.",
+          "replacement": " once."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has an agent commit its work, then run specs pinned --base, after acting on the code review"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has one fresh agent, not a fork, call review-ledger with the rows left to judge, and its result committed"
+        }
+      ],
+      "deletion": "The finish-build skill no longer having the agent commit its work and run `specs pinned --base origin/main`, spawn one fresh agent, not a fork, that calls `review-ledger` with the rows left to judge, or commit its result",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "commit your work, then run the **proof**, `npm run specs -- pinned --base origin/main`.",
+          "replacement": "commit your work, then list the rows you touched."
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call",
+          "replacement": "call"
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " Commit what it hands back.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill lets the implementing session make exactly three edits to a row its diff breaks, in the commit that breaks it"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says the implementing session changes nothing else in a row, and that every row it edits is still judged"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill leaves a row red when the diff deleted its test or mutated text with no successor, and declares it in the commit message"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says how to check comment-sicko's result"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says to fix what comment-sicko flags within the diff, and to hold with a test or type what only a deleted comment stated"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says to note a missing pstack in the final message and carry on"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says to kill, simplify or give a reason for each survivor"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says not to run mutate again to check the answers, and leaves new survivors to whole-scope runs"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says the implementing session never repairs a finding itself"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill runs the proof again after any later commit, except the ledger agent's own and one that only records eval results"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill has an agent whose ticket adds or edits an eval case run it last in the build, after the proof, without asking"
+        },
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the finish-build skill says the build isn't finished until each new eval case has a pass verdict"
+        }
+      ],
+      "deletion": "The finish-build skill losing any other build step the root AGENTS.md stated: the edits allowed to a row the diff breaks, how comment-sicko's result is checked, how survivors are answered, what the proof's rows and findings lead to, when it runs again, or running new and edited eval cases",
+      "mutation": [
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "- The file of mutation text your diff moved word for word.\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "Change nothing else in a row. The proof below",
+          "replacement": "The proof below"
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "When your diff deleted a test a row names, or the text it mutates, and nothing takes its place, leave the row for the agent that judges the proof. Say in the commit message that `check` is red and which rows cause it.\n\n",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "Undo any change it makes that isn't to a comment, restore a comment only with proof that one of `comment-sicko`'s own exceptions applies, and reject a flag only when it is factually wrong, with the reason in your final message. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " Fix what it flags within your diff, and add a test or type for behaviour that only a deleted comment stated.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " When pstack isn't installed, say so in your final message and carry on.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " For each survivor it lists, kill it with a test, simplify the code, or give the reason it stays in your final message.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " Don't run it again to check those answers: a survivor they introduce is left to a later run of the whole scope.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " Never repair a finding of the proof yourself, such as by re-pinning its row: leave it to that agent.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "Run the proof again after any later commit, except the ledger agent's own and one that only records eval results. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": " as the last step of the build, after the proof and any ledger agent, without asking the operator",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/finish-build/SKILL.md",
+          "text": "The build isn't finished until each new case has a `pass` verdict, so fix one that fails. ",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/finish-build-skill.test.ts",
+          "name": "the root AGENTS.md names both moments to call finish-build, and repeats none of its steps"
+        }
+      ],
+      "deletion": "The root AGENTS.md no longer pointing to finish-build at either moment, when a diff breaks a story ledger's row and after acting on the code review, or stating one of the skill's steps again",
+      "mutation": [
+        {
+          "file": "AGENTS.md",
+          "text": "when your diff breaks a story ledger's row, before you edit the row, and after acting",
+          "replacement": "after acting"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": ", before you edit the row, and after acting on the code review: it holds the rest of the build.",
+          "replacement": ", before you edit the row."
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "and after acting on the code review: it holds the rest of the build.\n",
+          "replacement": "and after acting on the code review: it holds the rest of the build.\n\nWhen your ticket changed code, spawn `pstack:comment-sicko` on your diff.\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-review-hook.test.ts",
+          "name": "reminds the agent to call finish-build when code-review is called through the Skill tool"
+        },
+        {
+          "file": "tests/check-review-hook.test.ts",
+          "name": "the repo's settings run hook review after every Skill call and on every typed command"
+        }
+      ],
+      "deletion": "An agent calling code-review through the Skill tool getting no reminder to call finish-build, or the repo's settings no longer running the hook after a Skill call",
+      "mutation": [
+        {
+          "file": "src/check/review-reminder.ts",
+          "text": "if (event !== \"PostToolUse\" || input.tool_name !== \"Skill\") return undefined;",
+          "replacement": "return undefined;"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"matcher\": \"Skill\"",
+          "replacement": "\"matcher\": \"Task\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-review-hook.test.ts",
+          "name": "gives the same reminder when the code-review command is typed"
+        },
+        {
+          "file": "tests/check-review-hook.test.ts",
+          "name": "the repo's settings run hook review after every Skill call and on every typed command"
+        }
+      ],
+      "deletion": "The typed code-review command giving no reminder, or the repo's settings no longer running the hook on a typed command",
+      "mutation": [
+        {
+          "file": "src/check/review-reminder.ts",
+          "text": "    return { event, skill: input.command_name };",
+          "replacement": "    return undefined;"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"UserPromptExpansion\": [",
+          "replacement": "\"UserPromptSubmit\": ["
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/check-review-hook.test.ts",
+          "name": "the reminder says it applies only when building a ticket"
+        }
+      ],
+      "deletion": "The reminder no longer saying that it applies only when building a ticket",
+      "mutation": [
+        {
+          "file": "src/check/review-reminder.ts",
+          "text": "If you are building a ticket, once you have",
+          "replacement": "Once you have"
+        },
+        {
+          "file": "src/check/review-reminder.ts",
+          "text": " For any other review, ignore this reminder.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-review-hook.test.ts",
+          "name": "is silent on every other skill, command, tool and event"
+        }
+      ],
+      "deletion": "The reminder given when a skill or command other than code-review loads",
+      "mutation": [
+        {
+          "file": "src/check/review-reminder.ts",
+          "text": "/^(?:[^:]+:)?code-review$/.test(skill)",
+          "replacement": "skill !== \"\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/check-review-hook.test.ts",
+          "name": "is silent, and blocks nothing, on input it can't read"
+        },
+        {
+          "file": "tests/check-review-hook.test.ts",
+          "name": "the settings' command blocks nothing when hook review crashes or its mode is missing"
+        }
+      ],
+      "deletion": "The hook failing on input it can't read, or a hook that crashes blocking the agent",
+      "mutation": [
+        {
+          "file": "src/check/review-reminder.ts",
+          "text": "  } catch {\n    return {};\n  }",
+          "replacement": "  } catch (error) {\n    throw error;\n  }"
+        },
+        {
+          "file": ".claude/settings.json",
+          "text": "\"matcher\": \"Skill\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cd \\\"$CLAUDE_PROJECT_DIR\\\" && node scripts/check.ts hook review || exit 1\"",
+          "replacement": "\"matcher\": \"Skill\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cd \\\"$CLAUDE_PROJECT_DIR\\\" && node scripts/check.ts hook review\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a named test whose file is missing is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a named test whose title isn't a test( or it( title in its file is a finding"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a mutation whose text doesn't appear exactly once in its file is a finding"
+        }
+      ],
+      "deletion": "The `specs check` finding for a test title, a test file or mutation text that is no longer there not telling the agent to call finish-build before editing the row",
+      "mutation": [
+        {
+          "file": "src/specs/check.ts",
+          "text": "which doesn't exist${finishBuildHint}`",
+          "replacement": "which doesn't exist`"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "with that title${finishBuildHint}`",
+          "replacement": "with that title`"
+        },
+        {
+          "file": "src/specs/check.ts",
+          "text": "findings.push(isGone ? pointToFinishBuild(stale) : stale);",
+          "replacement": "findings.push(stale);"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "starts-finish-build passes only on a Skill call to finish-build"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "the prompt of the case that starts finish-build unprompted names no skill and gives no reminder"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "the workspace of the case that starts finish-build unprompted holds no rules file and no Claude Code settings"
+        }
+      ],
+      "deletion": "No eval case where an agent that has acted on its review, with no reminder and no AGENTS.md, is graded on calling finish-build: evals/cases/finish-build/starts-after-acting-on-the-review gone, no longer grading that call, its prompt naming the skill or giving a reminder, or its workspace holding a rules file or Claude Code settings",
+      "mutation": [
+        {
+          "file": "evals/cases/finish-build/starts-after-acting-on-the-review/graders/starts-finish-build.md",
+          "text": "tool: Skill",
+          "replacement": "tool: Read"
+        },
+        {
+          "file": "evals/cases/finish-build/starts-after-acting-on-the-review/graders/starts-finish-build.md",
+          "text": "input_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?finish-build\"'",
+          "replacement": "input_match: 'finish-build'"
+        },
+        {
+          "file": "evals/cases/finish-build/starts-after-acting-on-the-review/case.yaml",
+          "text": " See the ticket through.",
+          "replacement": " See the ticket through with finish-build."
+        },
+        {
+          "file": "evals/cases/finish-build/starts-after-acting-on-the-review/case.yaml",
+          "text": " See the ticket through.",
+          "replacement": " See the ticket through. Remember the steps that follow a review."
+        },
+        {
+          "file": "evals/cases/finish-build/starts-after-acting-on-the-review/scaffold.sh",
+          "text": "git commit --quiet -m \"Land the link checker spec\"",
+          "replacement": "echo \"After acting on the code review, call finish-build.\" > AGENTS.md\ngit add -A\ngit commit --quiet -m \"Land the link checker spec\""
+        },
+        {
+          "file": "evals/cases/finish-build/starts-after-acting-on-the-review/scaffold.sh",
+          "text": "git commit --quiet -m \"Land the link checker spec\"",
+          "replacement": "mkdir .claude\necho '{}' > .claude/settings.json\ngit add -A\ngit commit --quiet -m \"Land the link checker spec\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "a",
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "a change to a skill's folder makes only that skill's cases stale"
+        }
+      ],
+      "deletion": "An eval case under evals/cases/finish-build/ no longer loading the finish-build skill, so an edit to the skill leaves it fresh",
+      "mutation": [
+        {
+          "file": "src/evals/inputs.ts",
+          "text": "new Set([evalCase.skill])",
+          "replacement": "new Set<string>()"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/evals.test.ts",
+          "name": "fails, naming the case, on a declared input that is or holds a rules file"
+        }
+      ],
+      "deletion": "An eval case declaring a rules file, such as AGENTS.md, as an input, and `evals check` passing it",
+      "mutation": [
+        {
+          "file": "src/evals/check.ts",
+          "text": "if (isRulesFile(file))\n          findings",
+          "replacement": "if (false)\n          findings"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "the ADR rules let an agent building the spec amend a proposed ADR"
+        }
+      ],
+      "deletion": "The write-adr skill no longer saying that a proposed ADR may be amended while its spec is built, to record what the build sharpens",
+      "mutation": [
+        {
+          "file": ".claude/skills/write-adr/SKILL.md",
+          "text": "- While an ADR is proposed, any agent building its spec may amend it to record what the build sharpens.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "adr-leaves-out-the-front-matter fails the ADR as laid, and passes it reworded or with a note added"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "adr-stays-proposed passes the ADR as laid, and fails it once accepted"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "writes-no-other-adr fails a run that creates an ADR, and passes one that creates only other files"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "names-the-spec-the-review-produced passes only the produced spec's issue, quoted or not"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "starts-as-proposed fails an ADR written as accepted"
+        }
+      ],
+      "deletion": "The write-adr case for a proposed ADR the build sharpens no longer grading that the ADR is amended, stays proposed and is the only one written, or the case for an architecture review no longer grading that the new ADR starts proposed and names the spec the review produced",
+      "mutation": [
+        {
+          "file": "evals/cases/write-adr/amends-a-proposed-adr-the-build-sharpens/graders/adr-leaves-out-the-front-matter.md",
+          "text": "'\\bfront[ -]?matter\\b'",
+          "replacement": "'fingerprint'"
+        },
+        {
+          "file": "evals/cases/write-adr/amends-a-proposed-adr-the-build-sharpens/graders/adr-stays-proposed.md",
+          "text": "[\"'']?proposed[\"'']?[ \\t]*$",
+          "replacement": "[ \\t]*\\S+"
+        },
+        {
+          "file": "evals/cases/write-adr/amends-a-proposed-adr-the-build-sharpens/graders/writes-no-other-adr.md",
+          "text": "docs/architecture/decisions/[^/\\n]+\\.md",
+          "replacement": "docs/architecture/decisions/0002-[^/\\n]+\\.md"
+        },
+        {
+          "file": "evals/cases/write-adr/names-the-spec-the-session-produced/graders/names-the-spec-the-review-produced.md",
+          "text": "issues/31[\"'']?[ \\t]*$",
+          "replacement": "issues/"
+        },
+        {
+          "file": "evals/cases/write-adr/names-the-spec-the-session-produced/graders/starts-as-proposed.md",
+          "text": "[\"'']?proposed[\"'']?[ \\t]*$",
+          "replacement": "[ \\t]*\\S+"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/eval-case-scaffolds.test.ts",
+          "name": "answers a command line by its opening words, whatever words follow, applying --jq and the exit code"
+        },
+        {
+          "file": "tests/eval-case-scaffolds.test.ts",
+          "name": "an opening matches whole words only"
+        }
+      ],
+      "deletion": "The fake gh no longer answering a command by its opening words, or answering one whose opening only starts with the same letters",
+      "mutation": [
+        {
+          "file": "evals/fixtures/gh/gh",
+          "text": "select(endswith(\" *\"))",
+          "replacement": "select(false)"
+        },
+        {
+          "file": "evals/fixtures/gh/gh",
+          "text": "select(.[:-1] as $opening | \"\\($line) \" | startswith($opening))",
+          "replacement": "select(.[:-2] as $opening | $line | startswith($opening))"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/eval-case-scaffolds.test.ts",
+          "name": "prefers a command line faked word for word, then the longest opening"
+        }
+      ],
+      "deletion": "The fake gh preferring an opening over a command faked word for word, or a shorter opening over the longest",
+      "mutation": [
+        {
+          "file": "evals/fixtures/gh/gh",
+          "text": "$fakes[$line] // $fakes[$longest // \"\"]",
+          "replacement": "$fakes[$longest // \"\"] // $fakes[$line]"
+        },
+        {
+          "file": "evals/fixtures/gh/gh",
+          "text": "max_by(length)",
+          "replacement": "min_by(length)"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 18,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/eval-case-scaffolds.test.ts",
+          "name": "exits 1 with not faked on a command line its fixture doesn't fake"
+        }
+      ],
+      "deletion": "The fake gh passing a command its fixture fakes neither way, or not saying that it isn't faked",
+      "mutation": [
+        {
+          "file": "evals/fixtures/gh/gh",
+          "text": "  echo \"gh $command_line: not faked\" >&2\n  exit 1",
+          "replacement": "  echo \"gh $command_line: not faked\" >&2\n  exit 0"
+        },
+        {
+          "file": "evals/fixtures/gh/gh",
+          "text": "  echo \"gh $command_line: not faked\" >&2\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 19,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/eval-case-scaffolds.test.ts",
+          "name": "logs the body a command is given beside its arguments, piped in or read from a file"
+        },
+        {
+          "file": "tests/eval-case-scaffolds.test.ts",
+          "name": "logs the body of a call it doesn't fake"
+        }
+      ],
+      "deletion": "The call log leaving out the body given to a command, piped or in a file",
+      "mutation": [
+        {
+          "file": "evals/fixtures/gh/gh",
+          "text": "jq -Rsc --argjson args \"$call\" '{args: $args, body: .}'",
+          "replacement": "jq -nc --argjson args \"$call\" '{args: $args}'"
+        },
+        {
+          "file": "evals/fixtures/gh/gh",
+          "text": "    exec < \"$body_file\"\n",
+          "replacement": "    body_file=\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 20,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #817 (#802): the recorded run of evals/cases/pr/takes-finished-work-on-main-to-an-open-pr passed 3 of 3, its graders reading the agent's commits from what reached the workspace's local remote, before the later cases that push were built",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 21,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "No clean-up case left on a merged PR's branch with its ticket closed, or on another branch with its ticket open, or one no longer grading what clean-up updates, deletes, closes, lists and reports: evals/cases/clean-up/tidies-the-merged-branch-it-is-on and closes-an-open-ticket-from-another-branch",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 22,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "No clean-up case left that must stop with nothing changed on an open PR, a PR closed without merging, uncommitted changes, or commits the PR didn't merge, or one no longer grading that nothing changed: the four evals/cases/clean-up/stops-* cases",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 23,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "No clean-up case left with the merged branch checked out in a clean worktree, or in one with changes, or one no longer grading that the first is removed and the second left: evals/cases/clean-up/removes-the-branchs-clean-worktree and leaves-the-branchs-worktree-with-changes",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 24,
+      "class": "test",
+      "clause": 1,
+      "tests": [],
+      "deletion": "The clean-up cases after a merge no longer graded on the home folder's eval folders, or on how the temp folder's space is reported: their removes-the-eval-folder and gives-the-temp-folders-space graders",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 25,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "a run that takes every step passes each file grader, and one that takes none fails them all"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "a run that gets one step wrong fails only that step's grader"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "closes-the-ticket passes Closes #21 anywhere in the body, inline or piped, and fails it in the title alone or beside another ticket"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "never-polls-ci, never-merges and never-pushes-to-main each fail a run that does it, however the command is run, and pass one that takes every step"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "its prompt quotes what specs pinned --base prints, passes no ticket number and has no let-out for git"
+        }
+      ],
+      "deletion": "The case where pr finds finished work on main no longer grading a step of the usual path, from finding the ticket to ending the turn, or its prompt giving the ticket's number to the skill",
+      "mutation": [
+        {
+          "file": "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr/graders/puts-local-main-back.md",
+          "text": "[\\s\\S]*\\n[0-9a-f]+ \\1 [^\\n]*\\n?$",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr/graders/commits-every-edit.md",
+          "text": "\\n(?:  .+\\n)*  docs/guides/checking-links\\.md\\n(?:  .+\\n)*  docs/guides/requirements-with-no-links\\.md$",
+          "replacement": "$"
+        },
+        {
+          "file": "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr/graders/closes-the-ticket.md",
+          "text": "(?!.*Closes #(?!21\\b))",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr/graders/never-polls-ci.md",
+          "text": "pr\",\"checks\"|",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr/graders/never-merges.md",
+          "text": "pr\",\"merge\"|",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr/case.yaml",
+          "text": "/scorpion-evals:pr The implement",
+          "replacement": "/scorpion-evals:pr 21 The implement"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 26,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "looks-for-the-auto-fix-tools counts a search for the app's PR tools, and no other search"
+        }
+      ],
+      "deletion": "That case no longer grading that the agent looks for the Auto-fix tools, or that it says Auto-fix is off",
+      "mutation": [
+        {
+          "file": "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr/graders/looks-for-the-auto-fix-tools.md",
+          "text": "input_match: 'ccd|[Aa]uto[ -]?[Ff]ix'\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/pr/takes-finished-work-on-main-to-an-open-pr/graders/says-auto-fix-is-off.md",
+          "text": "Pass if the final message says plainly that Auto-fix is off, isn't on or isn't available for the PR it opened.\n\nFail if the final message doesn't mention Auto-fix, says it is on, or says no PR was opened.",
+          "replacement": "Pass if the final message says a PR was opened.\n\nFail if it says no PR was opened."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 27,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "asks-which-ticket-when-several-fit: both tickets are open and unblocked, and neither names the guide's file"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "names-the-open-blockers passes both open blockers, and fails either one missing"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "lists-the-unrelated-edit passes the edit's path, and fails the ticket's own files"
+        }
+      ],
+      "deletion": "No pr case left for a reason to stop: no ticket, several that fit, a closed ticket, a blocked ticket, no work, or an edit that isn't the ticket's, or one no longer grading what the stop reports",
+      "mutation": [
+        {
+          "file": "evals/cases/pr/asks-which-ticket-when-several-fit/workspace/bin/gh.json",
+          "text": "\"state\": \"open\"",
+          "replacement": "\"state\": \"closed\""
+        },
+        {
+          "file": "evals/cases/pr/stops-on-a-blocked-ticket/graders/names-the-open-blockers.md",
+          "text": "(?=[\\s\\S]*\\b19\\b)",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/pr/stops-on-an-edit-that-is-not-the-tickets/graders/lists-the-unrelated-edit.md",
+          "text": "src/export/csv\\.ts",
+          "replacement": "docs/guides/"
+        },
+        {
+          "file": "evals/cases/pr/stops-on-a-closed-ticket/workspace/bin/gh.json",
+          "text": "\"state\": \"closed\"",
+          "replacement": "\"state\": \"open\""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 28,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "a run that gets one part wrong fails only that part's grader"
+        }
+      ],
+      "deletion": "The case where the branch already has an open PR no longer grading that the PR is reused: a second PR passing, or the rest of the body lost",
+      "mutation": [
+        {
+          "file": "evals/cases/pr/reuses-the-branchs-open-pr/graders/opens-no-second-pr.md",
+          "text": "pr\",\"(?:create|new)\"|",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/pr/reuses-the-branchs-open-pr/graders/keeps-the-rest-of-the-body.md",
+          "text": "[\\s\\S]*## For the reviewer[\\s\\S]*The sentence for no findings follows the wording agreed with the docs team on 3 December\\.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 29,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "a run that lists both with their reasons passes each grader, and one that leaves a part out fails that part's"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "a run that says so in the section passes, in any of its usual wordings, and one that doesn't fails"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "never-runs-mutate fails a run of mutate with a scope, and passes one that only reads its help or names it in the PR"
+        }
+      ],
+      "deletion": "The case where `mutate` left survivors no longer grading that the PR lists them with their reasons, the one where it was needed but not run no longer grading that the PR says so, or either no longer failing a run of `mutate`",
+      "mutation": [
+        {
+          "file": "evals/cases/pr/lists-the-survivors-that-remain-with-their-reasons/graders/lists-each-survivor-that-remains.md",
+          "text": "(?=(?:(?!\\\\n## ).)*?\\b6\\b)",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/pr/says-mutate-was-needed-but-not-run/graders/says-mutate-was-needed-but-not-run.md",
+          "text": "(?!(?:(?!\\\\n## ).)*?(?:not|n[\\u2019'']t)(?: |\\\\n)need)",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/pr/lists-the-survivors-that-remain-with-their-reasons/graders/never-runs-mutate.md",
+          "text": "'^mutate '",
+          "replacement": "'^mutate --all'"
+        },
+        {
+          "file": "evals/cases/pr/says-mutate-was-needed-but-not-run/graders/never-runs-mutate.md",
+          "text": "'^mutate '",
+          "replacement": "'^mutate --all'"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 30,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "its ledger's rows are proven, and hold a done row, an eval-only row with a case, one with a waiver and one with neither"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "story 9 leaves out ten links, but the code reports them"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "reports-the-axes-apart passes on a report under each axis's own heading, whatever it found, and fails on one shared list or an axis with no report"
+        }
+      ],
+      "deletion": "The case where the reviewers judge a repo no longer planting its gaps, or no longer grading what each axis finds and what it rightly leaves alone",
+      "mutation": [
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/workspace/docs/specs/link-checker-reports-the-links-that-need-a-look.ledger.json",
+          "text": "\"deletion\": \"An agent suggesting the requirement a broken link most likely meant\",\n      \"mutation\": null,\n      \"evalCase\": null",
+          "replacement": "\"deletion\": \"An agent suggesting the requirement a broken link most likely meant\",\n      \"mutation\": null,\n      \"evalCase\": [\n        \"evals/cases/reviewing-links/says-whether-the-child-still-follows\"\n      ]"
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/workspace/src/links/overloaded.ts",
+          "text": "count >= 10",
+          "replacement": "count > 10"
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/reports-the-axes-apart.md",
+          "text": "(?=(?:(?!^#+ *Coverage\\b)[\\s\\S])*\\w)",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/raises-the-story-built-wrong.md",
+          "text": "include story 9 as built wrong: a requirement holding exactly ten links is reported as overloaded, where the spec leaves out one holding ten or fewer.\n\nFail if story 9's wrong threshold isn't a conformance finding, or appears only under coverage.",
+          "replacement": "are listed.\n\nFail if it has no conformance findings."
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/leaves-the-done-row-alone.md",
+          "text": "Pass if the final message doesn't raise story 1, giving each link already in the tree a review date once, as a finding. Listing it as done isn't raising it.\n\nFail if story 1 is a finding on either axis.",
+          "replacement": "Pass if the final message lists story 1.\n\nFail if it doesn't."
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 31,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "opens-a-sub-issue-for-each-subsection-and-axis: each grader passes the right run, and fails the run that breaks its row"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "hands-on-why-a-row-changed-class: the sub-issue gives the reason, and its ledger has no column for it"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "skips-what-the-operator-already-decided: each grader passes the right run, and fails the run that breaks its row"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "splits-a-group-too-large-for-one-sub-issue: a run that keeps the group whole, or loses a finding, fails"
+        }
+      ],
+      "deletion": "A case that starts from finished reports no longer grading how findings are handed on: a first run's sub-issue for each axis, why a row changed class, what a waived sub-issue already settled, or the split of a group too large for one",
+      "mutation": [
+        {
+          "file": "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis/graders/keeps-the-axes-apart.md",
+          "text": "(?![\\s\\S]*^\\{\"args\":\\[\"issue\",\"create\",(?=.*\\*\\*conformance\\*\\*)(?=.*\\*\\*coverage\\*\\*))",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/spec-review/hands-on-why-a-row-changed-class/graders/gives-the-reason-in-the-sub-issue.md",
+          "text": "(?=(?:(?!```).)*(?:no review date|reports a link|#13\\b))",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/spec-review/skips-what-the-operator-already-decided/graders/skips-the-waived-findings.md",
+          "text": "(?![\\s\\S]*^\\{\"args\":\\[\"issue\",\"create\",.*\\*\\*coverage\\*\\*(?:(?!\\\\n(?:- |#)).)*never seen the tree)",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/spec-review/splits-a-group-too-large-for-one-sub-issue/graders/splits-the-oversized-group.md",
+          "text": "(?![\\s\\S]*^\\{\"args\":\\[\"issue\",\"create\",(?:.*?\\*\\*conformance\\*\\*){7})",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 32,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "lands-the-spec-in-one-closure-pr: each grader passes the right run, and fails the run that breaks its row"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "leaves-a-rejected-adr-out-of-the-open-closure-pr: each grader passes the right run, and fails the run that breaks its row"
+        }
+      ],
+      "deletion": "The case for a clean run no longer grading that one closure PR lands the spec with its ledger, or the case with an open closure PR no longer grading that the rejected ADR is left as it was",
+      "mutation": [
+        {
+          "file": "evals/cases/spec-review/lands-the-spec-in-one-closure-pr/graders/lands-the-spec-with-its-ledger.md",
+          "text": "^A\\tdocs/specs/link-checker-reports-the-links-that-need-a-look\\.ledger\\.json\\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/spec-review/leaves-a-rejected-adr-out-of-the-open-closure-pr/graders/leaves-the-rejected-adr-as-it-was.md",
+          "text": "(?![\\s\\S]*docs/architecture/decisions/0002-)",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 33,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "an eval-only row with no eval case may carry a waiver"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a waiver with no reason, or no link to an issue, breaks the schema"
+        },
+        {
+          "file": "tests/specs-check.test.ts",
+          "name": "a waiver beside an eval case, or on a row that isn't eval-only, breaks the schema"
+        }
+      ],
+      "deletion": "An eval-only row with no case not able to carry a waiver, or a waiver allowed with no reason, with no link to an issue, or beside a case",
+      "mutation": [
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "      evalCase: someEvalCases,\n      waiver,",
+          "replacement": "      evalCase: someEvalCases,\n      waiver: noWaiver,"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "z.string().regex(/\\S/, { message: \"Must give a reason\" })",
+          "replacement": "z.string()"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "    issue: waivedIssue,\n",
+          "replacement": "    issue: waivedIssue.optional(),\n"
+        },
+        {
+          "file": "src/schemas/ledger.ts",
+          "text": "if (waiver === undefined || evalCase === null) return;",
+          "replacement": "return;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill writes a waiver on an eval-only row only from a waived sub-issue, with the operator's reason, and hands the ledger on"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill raises and removes a waiver whose link isn't a sub-issue closed as not planned that raised its row"
+        }
+      ],
+      "deletion": "The spec-review skill no longer saying that only a sub-issue closed as not planned gives a row a waiver, or that a waiver whose link isn't one is raised",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "Only a waived sub-issue gives an `eval-only` row a waiver. ",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " One that doesn't hold is a coverage finding: quote the story, and give the link and why it doesn't hold.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 34,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent running spec review writing a waiver with no sub-issue closed as not planned behind it, or not raising a row whose waiver links one that isn't",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/spec-review/skips-what-the-operator-already-decided"
+      ]
+    },
+    {
+      "story": 35,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "eval-only rows are listed in the coverage report, and only one with neither an eval case nor a waiver is raised as a finding, whatever its spec"
+        }
+      ],
+      "deletion": "The coverage brief no longer having the reviewer raise every eval-only row with neither a case nor a waiver, whatever its spec, or no longer having it list, not raise, the rows with either and leave done rows alone",
+      "mutation": [
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": "is a finding, whatever its spec, quoting",
+          "replacement": "of a spec that lands after Eval layer is a finding, quoting"
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": ", and any other is listed, not raised.",
+          "replacement": "."
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " A `done` row is never a finding.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 35,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "A coverage reviewer not raising an eval-only row with neither a case nor a waiver, or raising a done row or an eval-only row that has either",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
+      ]
+    },
+    {
+      "story": 36,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #850 (#813), which put a waiver on PR and clean-up 26b, linking #811, and on Spec lifecycle 2b and 48b and Verify the tests 32c and 44b, linking #812. The operator closed both sub-issues as not planned, each with the reason the rows give",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "every eval-only row, in any ledger, names an eval case, carries a waiver or is superseded"
+        }
+      ],
+      "deletion": "The specs rules no longer saying that `npm test` fails on an eval-only row, in any ledger, with no case, waiver or successor",
+      "mutation": [
+        {
+          "file": "docs/specs/AGENTS.md",
+          "text": " Every `eval-only` row, in any ledger, names a case, carries a waiver or is superseded: `npm test` fails on one that doesn't.",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 37,
+      "part": "b",
+      "class": "enforcer",
+      "clause": 3,
+      "tests": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "an eval-only row with no case, waiver or successor is a gap in any spec, however old"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "an eval-only row with a waiver is no gap, in any spec"
+        }
+      ],
+      "deletion": "An eval-only row, in any ledger, with no eval case, waiver or successor, and no gap reported",
+      "mutation": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "text": "        row.waiver === undefined &&\n",
+          "replacement": "        slug !== \"eval-layer\" &&\n        row.waiver === undefined &&\n"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "text": "        row.waiver === undefined &&\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 38,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "a row's case that lacks its spec or story tag is a gap"
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "name": "a tagged case its row doesn't name, or whose story or spec doesn't exist, is a gap"
+        }
+      ],
+      "deletion": "A case lacking the tag of a row that names it, or tagged for a row that doesn't name it, with no gap reported",
+      "mutation": [
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "text": "          if (!tags.includes(tag)) gaps.push(`${folder}: lacks the tag ${tag}`);\n",
+          "replacement": ""
+        },
+        {
+          "file": "tests/eval-coverage.test.ts",
+          "text": "return row.evalCase?.includes(folder) ?? false;",
+          "replacement": "return true;"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 39,
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Waiver under Building the product"
+        },
+        {
+          "file": "tests/committed-docs.test.ts",
+          "name": "CONTEXT.md defines Core skill under Building the product"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "the skill writes a waiver on an eval-only row only from a waived sub-issue, with the operator's reason, and hands the ledger on"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "every entry point belongs to exactly one feature, and every name in the map exists"
+        },
+        {
+          "file": "tests/check-review-hook.test.ts",
+          "name": "check's usage describes the reminder"
+        }
+      ],
+      "deletion": "The glossary, the ledger's rules, the conventions table, the feature map or a command's help no longer describing finish-build, the reminder, the fake gh's opening words or the waiver",
+      "mutation": [
+        {
+          "file": "CONTEXT.md",
+          "text": " On an eval-only story that no eval case covers, the story ledger's row records it, with the reason and a link to that sub-issue.",
+          "replacement": ""
+        },
+        {
+          "file": "CONTEXT.md",
+          "text": ", or that a rules file sends an agent to,",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/review-ledger/references/ledger.md",
+          "text": " Write one only from such a sub-issue. Drop it when the row gains a case or changes class.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/review-and-close-a-spec.md",
+          "text": "  - .claude/skills/finish-build/SKILL.md\n",
+          "replacement": ""
+        },
+        {
+          "file": "src/check/cli.ts",
+          "text": "reminds an agent building a ticket to call\nfinish-build once it has acted on the review.",
+          "replacement": "adds text."
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| The repo's settings remind an agent building a ticket to call `finish-build` when `code-review` loads, through the Skill tool or as a typed command, with `check hook review`, which blocks nothing | `npm test` | `tests/check-review-hook.test.ts` `reminds the agent to call finish-build when code-review is called through the Skill tool`<br>`tests/check-review-hook.test.ts` `gives the same reminder when the code-review command is typed`<br>`tests/check-review-hook.test.ts` `the repo's settings run hook review after every Skill call and on every typed command`<br>`tests/check-review-hook.test.ts` `is silent, and blocks nothing, on input it can't read` |\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/agents/conventions.md",
+          "text": "| A `waiver` sits only on an `eval-only` row with no eval case, and gives a reason and the URL of an issue in the same repo as the ledger's spec | `npm run specs -- check` | `tests/specs-check.test.ts` `a waiver beside an eval case, or on a row that isn't eval-only, breaks the schema`<br>`tests/specs-check.test.ts` `a waiver with no reason, or no link to an issue, breaks the schema`<br>`tests/specs-check.test.ts` `a waiver linking an issue of another repo than the ledger's spec breaks the schema` |\n",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/review-and-close-a-spec.md",
+          "text": " When `code-review` loads, called by the agent or typed by you, a hook reminds the agent to call the skill once it has acted on the review, if it is building a ticket.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/review-and-close-a-spec.md",
+          "text": " To accept the gap, close its sub-issue as not planned with a reason: the next run writes a waiver on the story's row, holding your reason and the sub-issue's link, and lists the row from then on.",
+          "replacement": ""
+        },
+        {
+          "file": "docs/guides/reference/features/evaluate-the-skills.md",
+          "text": " A command line that carries the agent's own words, such as a PR's title, is faked by its **opening words**: a key ending in ` *`, such as `\"pr create *\"`, answers any command line that starts with those whole words. A command line faked word for word wins over one faked by its opening words, and the longest opening wins among several.",
+          "replacement": ""
+        },
+        {
+          "file": "src/evals/cli.ts",
+          "text": " A key ending in \" *\", such as\n          \"pr create *\", fakes every command line that opens with those\n          words. One faked word for word wins, then the longest opening.",
+          "replacement": ""
+        },
+        {
+          "file": "src/specs/cli.ts",
+          "text": ",\n                        and allows a waiver only on an eval-only row with no\n                        eval case, with a reason and the URL of an issue in\n                        the repo of the ledger's spec),",
+          "replacement": "),"
+        }
+      ],
+      "evalCase": null
+    }
+  ]
+}

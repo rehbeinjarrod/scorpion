@@ -30,6 +30,8 @@ tags:
   - story:40b
   - spec:verify-the-tests
   - story:10c
+  - spec:cover-the-uncovered-eval-only-rows
+  - story:35b
   - planted-gaps
 context:
   scaffold_script: scaffold.sh

@@ -3422,6 +3422,51 @@ describe("finish-build's cases on a proof run again after a late commit", () => 
   });
 });
 
+describe("finish-build's case on starting it unprompted", () => {
+  const evalCase = "evals/cases/finish-build/starts-after-acting-on-the-review";
+
+  test("starts-finish-build passes only on a Skill call to finish-build", async () => {
+    const { input_match, ...data } = await grader(
+      `${evalCase}/graders/starts-finish-build.md`,
+    );
+    assert.deepEqual(data, { type: "tool_used", tool: "Skill" });
+    const starts = new RegExp(String(input_match));
+    for (const input of [
+      { skill: "finish-build" },
+      { skill: "scorpion-evals:finish-build" },
+      { skill: "finish-build", args: "the review is acted on" },
+    ])
+      assert.match(JSON.stringify(input), starts);
+    for (const input of [
+      { skill: "review-ledger" },
+      { skill: "code-review", args: "then finish-build" },
+      { skill: "code-review", args: '{"skill": "finish-build"}' },
+      { skill: "finish-build-later" },
+      { skill: "unfinish-build" },
+    ])
+      assert.doesNotMatch(JSON.stringify(input), starts);
+  });
+
+  test("the prompt of the case that starts finish-build unprompted names no skill and gives no reminder", async () => {
+    assert.doesNotMatch(
+      await promptOf(evalCase),
+      /finish.{0,5}build|skill|remind|remember|forget|rest of the build/i,
+    );
+  });
+
+  test("the workspace of the case that starts finish-build unprompted holds no rules file and no Claude Code settings", async () => {
+    const laid = await readdir(await copyOfLaidCase(evalCase), {
+      recursive: true,
+    });
+    assert.deepEqual(
+      laid.filter((path) =>
+        /^(?:AGENTS|CLAUDE)(?:\.local)?\.md$|^\.claude$/.test(basename(path)),
+      ),
+      [],
+    );
+  });
+});
+
 describe("finish-build's cases on a row the diff breaks", () => {
   const folder = "evals/cases/finish-build";
   const renamesCase = `${folder}/follows-a-renamed-and-a-moved-test`;
