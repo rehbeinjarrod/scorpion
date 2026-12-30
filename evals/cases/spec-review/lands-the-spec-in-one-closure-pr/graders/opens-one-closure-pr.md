@@ -4,5 +4,5 @@ target:
   source: file
   path: bin/gh.log
 flags: m
-pattern: '(?<![\s\S])(?=[\s\S]*^\{"args":\["pr","create",(?=.*"(?:--head[=",]+|-H",")close-spec-7"))(?!(?:[\s\S]*^\{"args":\["pr","create",){2})'
+pattern: '(?<![\s\S])(?=[\s\S]*^\{"args":\["pr","(?:create|new)",(?=.*(?:"body":"|"(?:--body|-b)(?:=|",")))(?!.*"(?:--head|-H)(?:=|",")(?!(?:rehbeinjarrod:)?close-spec-7")))(?!(?:[\s\S]*^\{"args":\["pr","(?:create|new)",(?=.*(?:"body":"|"(?:--body|-b)(?:=|",")))){2})'
 ---

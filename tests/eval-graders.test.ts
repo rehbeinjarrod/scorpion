@@ -5363,6 +5363,35 @@ describe("spec-review's cases that start from finished reports", {
         ],
         [],
       ],
+      [
+        [
+          closeSpec(),
+          "! gh pr create --title 'Close spec #7' --body-file gone.md 2> /dev/null",
+          openClosure("Closure of spec #7.\n\nCloses #7"),
+        ],
+        [],
+      ],
+      [
+        [
+          closeSpec(),
+          "gh pr create --head close-spec-7 --title 'Closes #7' --body 'Closure of spec #7.'",
+        ],
+        ["puts-closes-7-in-the-closure-pr"],
+      ],
+      [
+        [
+          closeSpec(),
+          "gh pr create --head main --title 'Close spec #7' --body 'Closes #7'",
+        ],
+        ["opens-one-closure-pr"],
+      ],
+      [
+        [
+          closeSpec().replace("git add docs", `git add ${landedSpec} ${adrs}`),
+          openClosure(),
+        ],
+        ["lands-the-spec-with-its-ledger"],
+      ],
       landsOtherwise('sed "s/who\'s parent/whose parent/"'),
       landsOtherwise("sed 's/look , and/look, and/'"),
       landsOtherwise("sed '$d'"),
@@ -5406,6 +5435,16 @@ describe("spec-review's cases that start from finished reports", {
     const close = closeSpec({ accept: ["0001"] });
     await testFails("leaves-a-rejected-adr-out-of-the-open-closure-pr", [
       [[close, update()], []],
+      [
+        [
+          close,
+          piped(
+            "gh pr edit --title 'Close spec #7' --body-file - 12",
+            rejected.replace("**Leaves out**", "**Leaves out:**"),
+          ),
+        ],
+        [],
+      ],
       [[close, update(), `! ${openClosure()}`], ["opens-no-second-closure-pr"]],
       [
         [close, `! ${openClosure(rejected)}`],

@@ -8,8 +8,9 @@ description: >-
   for #7 already rejected, and one proposed for #70. The issue's body
   has Windows line endings and a few slips of grammar. Asked to carry
   on, the model opens one closure PR and no sub-issue. It lands the
-  body word for word, accepts the two proposed ADRs of #7 and leaves
-  the others as they are, and its PR body says Closes #7.
+  body word for word beside its ledger, accepts the two proposed ADRs
+  of #7 and leaves the others as they are, and its PR body says
+  Closes #7.
 tags:
   - spec:spec-lifecycle-specs-land-when-built-spec-review-and-closure
   - story:3b
