@@ -101,7 +101,11 @@
       "tests": [],
       "deletion": "An agent writing and refining a spec in its issue rather than in the repo",
       "mutation": null,
-      "evalCase": null
+      "evalCase": null,
+      "waiver": {
+        "reason": "The row describes an agent following a rule that belongs in a rules file, and eval runs don't load rules files. #729 decided against loading them.",
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/812"
+      }
     },
     {
       "story": 3,
@@ -2229,7 +2233,11 @@
       "tests": [],
       "deletion": "An agent leaving project archiving to the operator's weekly review",
       "mutation": null,
-      "evalCase": null
+      "evalCase": null,
+      "waiver": {
+        "reason": "The row describes an agent following a rule that belongs in a rules file, and eval runs don't load rules files. #729 decided against loading them.",
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/812"
+      }
     },
     {
       "story": 49,

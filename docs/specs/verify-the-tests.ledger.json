@@ -1249,7 +1249,11 @@
       "tests": [],
       "deletion": "Whoever sets a new floor measuring it as the rule says, and raising it only by hand",
       "mutation": null,
-      "evalCase": null
+      "evalCase": null,
+      "waiver": {
+        "reason": "The row describes an agent following a rule that belongs in a rules file, and eval runs don't load rules files. #729 decided against loading them.",
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/812"
+      }
     },
     {
       "story": 33,
@@ -1669,7 +1673,11 @@
       "tests": [],
       "deletion": "An agent choosing the main feature of an entry point that serves several",
       "mutation": null,
-      "evalCase": null
+      "evalCase": null,
+      "waiver": {
+        "reason": "The row describes an agent following a rule that belongs in a rules file, and eval runs don't load rules files. #729 decided against loading them.",
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/812"
+      }
     },
     {
       "story": 45,
