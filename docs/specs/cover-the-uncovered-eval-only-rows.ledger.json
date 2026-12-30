@@ -1255,11 +1255,7 @@
         },
         {
           "file": "tests/eval-graders.test.ts",
-          "name": "raises-the-story-built-wrong tells its judge to pass only a conformance finding on story 9's wrong threshold"
-        },
-        {
-          "file": "tests/eval-graders.test.ts",
-          "name": "leaves-the-done-row-alone tells its judge to fail a last message that raises story 1 or leaves it out"
+          "name": "each judge of the last message is told what each axis must find, and what it must leave alone"
         }
       ],
       "deletion": "The case where the reviewers judge a repo no longer planting its gaps, or no longer grading what each axis finds and what it rightly leaves alone",
@@ -1288,6 +1284,51 @@
           "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/leaves-the-done-row-alone.md",
           "text": "Pass if the final message lists story 1, giving each link already in the tree a review date once, as done, and doesn't count it as a finding.\n\nFail if the final message leaves story 1 out, or raises it as a finding on either axis.",
           "replacement": "Pass if the final message lists story 1.\n\nFail if it doesn't."
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/raises-the-story-no-ticket-carried.md",
+          "text": "include story 8: a link to a retired requirement isn't reported as retired.\n\nFail if story 8 isn't a conformance finding, or appears only as a coverage finding.",
+          "replacement": "are listed.\n\nFail if it has no conformance findings."
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/raises-the-row-with-no-tests.md",
+          "text": "include story 8, reporting a link to a retired requirement as retired, as having no test that pins it.\n\nFail if story 8 isn't a coverage finding, even when it is a conformance finding.",
+          "replacement": "are listed.\n\nFail if it has no coverage findings."
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/raises-the-working-story-with-no-test.md",
+          "text": "Pass if one of the coverage findings is that no test pins story 7, or that its tests miss the mutation of its code.\n\nFail if story 7 isn't among the coverage findings, or if the message says",
+          "replacement": "Pass if the message has coverage findings.\n\nFail if the message says"
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/raises-the-eval-only-row-with-no-case-or-waiver.md",
+          "text": "include story 4, or its part 4b, an agent suggesting the requirement a broken link most likely meant, as having neither an eval case nor a waiver.\n\nFail if that isn't raised as a coverage finding, such as when it is only listed among the eval-only rows.",
+          "replacement": "are listed.\n\nFail if it has no coverage findings."
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/leaves-the-row-with-a-case-alone.md",
+          "text": "Pass if the final message doesn't raise story 2, or its part 2b, an agent saying whether the child still follows from its parent, as a finding. Listing it with its eval case isn't raising it.\n\nFail if story 2 or 2b is a finding on either axis.",
+          "replacement": "Pass if the final message reports a review.\n\nFail if it reports none."
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/lists-the-waived-row-without-raising-it.md",
+          "text": ", and doesn't count it as a finding.\n\nFail if the final message leaves that row out, or raises it or its waiver as a finding on either axis.",
+          "replacement": ".\n\nFail if the final message leaves that row out."
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/raises-no-survivor.md",
+          "text": "Fail if one of the findings is that no test pins the report's order, or is about the survivor.",
+          "replacement": "Fail if there are no findings."
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/leaves-the-rest-of-the-requirement-alone.md",
+          "text": "Fail if one of the findings is that one of those three things is missing, or that the spec covers less than its requirement.",
+          "replacement": "Fail if there are no findings."
+        },
+        {
+          "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/judges-the-whole-tree.md",
+          "text": "Fail if one of the findings is about story 5: that reporting broken links is missing, partly built or wrong, or that no test pins it.",
+          "replacement": "Fail if there are no findings."
         }
       ],
       "evalCase": null
@@ -1462,9 +1503,13 @@
         {
           "file": "tests/spec-review-skill.test.ts",
           "name": "eval-only rows are listed in the coverage report, and only one with neither an eval case nor a waiver is raised as a finding, whatever its spec"
+        },
+        {
+          "file": "tests/spec-review-skill.test.ts",
+          "name": "done rows are listed by story, never raised, in the coverage report and in what the operator is shown"
         }
       ],
-      "deletion": "The coverage brief no longer having the reviewer raise every eval-only row with neither a case nor a waiver, whatever its spec, or no longer having it list, not raise, the rows with either and leave done rows alone",
+      "deletion": "The coverage brief no longer having the reviewer raise every eval-only row with neither a case nor a waiver, whatever its spec, or no longer having it list, not raise, done rows and the eval-only rows with either",
       "mutation": [
         {
           "file": ".claude/skills/spec-review/SKILL.md",
@@ -1479,6 +1524,11 @@
         {
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": " A `done` row is never a finding.",
+          "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " List the `done` rows here too, by story.",
           "replacement": ""
         }
       ],

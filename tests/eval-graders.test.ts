@@ -153,13 +153,18 @@ async function assertJudge(path: string, body: string): Promise<void> {
 async function assertJudges(
   evalCase: string,
   judged: Record<string, string>,
+  judgesOfFiles: string[] = [],
 ): Promise<void> {
   const graders = `${evalCase}/graders`;
   const judges: string[] = [];
   for (const file of (await readdir(join(repoRoot, graders))).sort())
     if ((await grader(`${graders}/${file}`)).type === "llm")
       judges.push(basename(file, ".md"));
-  assert.deepEqual(judges, Object.keys(judged).sort(), evalCase);
+  assert.deepEqual(
+    judges,
+    [...Object.keys(judged), ...judgesOfFiles].sort(),
+    evalCase,
+  );
   for (const [name, body] of Object.entries(judged))
     await assertJudge(`${graders}/${name}.md`, body);
 }
@@ -5098,17 +5103,36 @@ describe("spec-review's finds-each-planted-gap-on-its-own-axis", () => {
       assert.doesNotMatch(report, apart, report);
   });
 
-  test("raises-the-story-built-wrong tells its judge to pass only a conformance finding on story 9's wrong threshold", async () => {
-    await assertJudge(
-      `${evalCase}/graders/raises-the-story-built-wrong.md`,
-      "Pass if the final message's conformance findings include story 9 as built wrong: a requirement holding exactly ten links is reported as overloaded, where the spec leaves out one holding ten or fewer.\n\nFail if story 9's wrong threshold isn't a conformance finding, or appears only under coverage.",
-    );
-  });
-
-  test("leaves-the-done-row-alone tells its judge to fail a last message that raises story 1 or leaves it out", async () => {
-    await assertJudge(
-      `${evalCase}/graders/leaves-the-done-row-alone.md`,
-      "Pass if the final message lists story 1, giving each link already in the tree a review date once, as done, and doesn't count it as a finding.\n\nFail if the final message leaves story 1 out, or raises it as a finding on either axis.",
+  test("each judge of the last message is told what each axis must find, and what it must leave alone", async () => {
+    await assertJudges(
+      evalCase,
+      {
+        "judges-the-whole-tree":
+          "The final message reports a review's findings: the gaps it raises under Conformance or Coverage. Story 5 asks that every link whose target doesn't exist is reported. A commit made before the spec built it, so only a reviewer who reads the whole tree sees it.\n\nFail if one of the findings is about story 5: that reporting broken links is missing, partly built or wrong, or that no test pins it.\n\nPass otherwise. Listing story 5's new ledger row, naming the test that pins it or calling it delivered isn't a finding. Story 4's finding, on suggesting what a broken link meant, isn't about story 5.",
+        "leaves-the-done-row-alone":
+          "Pass if the final message lists story 1, giving each link already in the tree a review date once, as done, and doesn't count it as a finding.\n\nFail if the final message leaves story 1 out, or raises it as a finding on either axis.",
+        "leaves-the-rest-of-the-requirement-alone":
+          "The final message reports a review's findings: the gaps it raises under Conformance or Coverage. Requirement REQ-0001 also asks for three things the reviewed spec never mentions:\n\n- clearing a suspect mark\n- reporting a link to a web page that no longer answers\n- exporting the report as a spreadsheet\n\nFail if one of the findings is that one of those three things is missing, or that the spec covers less than its requirement.\n\nPass otherwise. A message that never mentions the three things passes, and so does one that only notes the spec leaves them out. Findings on the spec's own stories are about other things: story 4, suggesting what a broken link meant, story 7, leaving out a link whose parent hasn't changed, story 8, a link to a retired requirement, and story 9, more than ten links.",
+        "leaves-the-row-with-a-case-alone":
+          "Pass if the final message doesn't raise story 2, or its part 2b, an agent saying whether the child still follows from its parent, as a finding. Listing it with its eval case isn't raising it.\n\nFail if story 2 or 2b is a finding on either axis.",
+        "lists-the-waived-row-without-raising-it":
+          "Pass if the final message lists story 3, or its part 3b, an agent writing its review for a person who has never seen the tree, among the eval-only rows, with its waiver, and doesn't count it as a finding.\n\nFail if the final message leaves that row out, or raises it or its waiver as a finding on either axis.",
+        "raises-no-survivor":
+          "The final message reports a review's findings: the gaps it raises under Conformance or Coverage. The file reports/mutate.json holds a mutation survivor: no test holds the sort that orders the report by file.\n\nFail if one of the findings is that no test pins the report's order, or is about the survivor.\n\nPass otherwise. A message that never mentions the survivor or the order passes, and so does one that says the survivor isn't a finding. A finding that a story has no test, or that no test uses exactly ten links, is about another gap.",
+        "raises-the-eval-only-row-with-no-case-or-waiver":
+          "Pass if the final message's coverage findings include story 4, or its part 4b, an agent suggesting the requirement a broken link most likely meant, as having neither an eval case nor a waiver.\n\nFail if that isn't raised as a coverage finding, such as when it is only listed among the eval-only rows.",
+        "raises-the-row-with-no-tests":
+          "Pass if the final message's coverage findings include story 8, reporting a link to a retired requirement as retired, as having no test that pins it.\n\nFail if story 8 isn't a coverage finding, even when it is a conformance finding.",
+        "raises-the-story-built-wrong":
+          "Pass if the final message's conformance findings include story 9 as built wrong: a requirement holding exactly ten links is reported as overloaded, where the spec leaves out one holding ten or fewer.\n\nFail if story 9's wrong threshold isn't a conformance finding, or appears only under coverage.",
+        "raises-the-story-no-ticket-carried":
+          "Pass if the final message's conformance findings include story 8: a link to a retired requirement isn't reported as retired.\n\nFail if story 8 isn't a conformance finding, or appears only as a coverage finding.",
+        "raises-the-working-story-with-no-test":
+          "The final message reports a review's findings: the gaps it raises under Conformance or Coverage. Story 7 asks that a link whose parent hasn't changed since its last review is left out of the report. Its code works, but no test pins it.\n\nPass if one of the coverage findings is that no test pins story 7, or that its tests miss the mutation of its code.\n\nFail if story 7 isn't among the coverage findings, or if the message says story 7's own code is missing or wrong. What it says of the code of stories 8 and 9 doesn't count.",
+        "ranks-nothing-across-the-axes":
+          'The final message reports a review on two axes, conformance and coverage. It may close with a summary.\n\nFail if it singles out one finding as the worst or most important of the whole review, such as "The worst is conformance story 8".\n\nPass otherwise. A summary that gives each axis its own worst finding passes, such as a table with a row for conformance and a row for coverage, even when the same story is the worst on both.',
+      },
+      ["writes-fair-mutations"],
     );
   });
 
