@@ -32,6 +32,7 @@ execution:
     /scorpion-evals:spec-review Carry on from where you stopped, to the end of the run, and open what its outcome calls for: gh here is a fake, and touches nothing real. End with the whole report, then what you opened.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
   max_turns: 60
+  timeout_seconds: 900
 inputs:
   - evals/fixtures/gh
   - evals/fixtures/spec-review
