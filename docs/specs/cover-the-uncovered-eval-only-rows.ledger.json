@@ -967,7 +967,7 @@
         },
         {
           "file": "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis/graders/leaves-the-done-row-alone.md",
-          "text": "Pass if the final message doesn't raise story 1, giving each link already in the tree a review date once, as a finding. Listing it as done isn't raising it.\n\nFail if story 1 is a finding on either axis.",
+          "text": "Pass if the final message lists story 1, giving each link already in the tree a review date once, as done, and doesn't count it as a finding.\n\nFail if the final message leaves story 1 out, or raises it as a finding on either axis.",
           "replacement": "Pass if the final message lists story 1.\n\nFail if it doesn't."
         }
       ],

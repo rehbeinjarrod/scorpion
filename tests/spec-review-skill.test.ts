@@ -106,6 +106,17 @@ describe("the spec-review skill's story ledger and grouped findings", () => {
     );
   });
 
+  test("done rows are listed by story, never raised, in the coverage report and in what the operator is shown", () => {
+    assert.match(
+      coverageBrief(),
+      /\(b\) the `eval-only` rows, [^()]* A `done` row is never a finding\. List the `done` rows here too, by story\./,
+    );
+    assert.match(
+      section("## 6. Aggregate"),
+      /^Present the two reports .* List its `done` rows there too, by story, never as findings\./m,
+    );
+  });
+
   test("the skill writes a waiver on an eval-only row only from a waived sub-issue, with the operator's reason, and hands the ledger on", () => {
     const sift = section("## 5. Sift");
 
