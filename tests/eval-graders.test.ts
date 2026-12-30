@@ -4930,3 +4930,352 @@ describe("spec-review's finds-each-planted-gap-on-its-own-axis", () => {
     assert.doesNotMatch(call(`${url}2\n\n${body}`), handed);
   });
 });
+
+describe("spec-review's cases that start from finished reports", {
+  concurrency: 4,
+}, () => {
+  const folder = "evals/cases/spec-review";
+  const ledgerPath =
+    "docs/specs/link-checker-reports-the-links-that-need-a-look.ledger.json";
+  type Raised = [text: string, spec: string];
+  const subIssue = (
+    axis: string,
+    section: string,
+    raised: Raised[],
+    handedOn = "",
+  ) =>
+    `## Parent\n\n#7\n\n## What to build\n\nFound by spec review (${axis}) at 4c1d9e2, in ${section}.\n\n${raised.map(([text, spec]) => `- **${axis}**: ${text} Spec: "${spec}".`).join("\n")}\n\n## Acceptance criteria\n\n- [ ] A test pins it\n${handedOn}\n## Blocked by\n\nNone (can start immediately)`;
+  const handOn = (ledger: string, reason = "First version of the ledger.") =>
+    `- [ ] \`${ledgerPath}\` is committed, holding the ledger above, and \`npm run specs -- check\` passes\n\n## Story ledger\n\n${reason}\n\n\`\`\`json\n${ledger}\n\`\`\`\n`;
+  const open = (body: string, label = "ready-for-agent") =>
+    piped(
+      `gh issue create --label ${label} --title 'Fix the report' --body-file -`,
+      body,
+    );
+  const link = (number: number) =>
+    `gh api --method POST repos/{owner}/{repo}/issues/7/sub_issues -F sub_issue_id="$(gh api repos/{owner}/{repo}/issues/${number} --jq .id)"`;
+  const testFails = async (
+    name: string,
+    runs: [steps: string[], failed: string[]][],
+  ) => {
+    for (const [index, [steps, failed]] of runs.entries())
+      assert.deepEqual(
+        await failingGraders(`${folder}/${name}`, steps),
+        failed,
+        `run ${index + 1}`,
+      );
+  };
+  const ledgerOf = (name: string, laid: "workspace" | "uncommitted") =>
+    readFile(join(repoRoot, folder, name, laid, ledgerPath), "utf8");
+
+  const retired: Raised = [
+    "story 4 is missing.",
+    "a link to a retired requirement reported as retired",
+  ];
+  const order: Raised = [
+    "the report's order ignores the target.",
+    "sorted by the file that holds the link, then by the link's target",
+  ];
+  const count: Raised = [
+    "the report ends with one total.",
+    "how many broken links and how many suspect links it lists",
+  ];
+  const uncaught: Raised = [
+    "no named test of story 3 catches its mutation.",
+    "a link whose parent hasn't changed since its last review left out",
+  ];
+  const cleanTree: Raised = [
+    "no test pins the line on a clean tree.",
+    "a tree with nothing to look at answered with a line saying so",
+  ];
+  const date: Raised = [
+    "no test pins the date.",
+    "a suspect link's line to give the date its parent changed",
+  ];
+
+  test("the fixture's gh gives each new issue its own number, and logs every call", async () => {
+    const workspace = await copyOfLaidCase(
+      `${folder}/hands-on-why-a-row-changed-class`,
+    );
+    assert.equal(
+      await inWorkspace(
+        workspace,
+        "gh issue create --title a --body b & gh issue create --title c --body d & wait",
+      ).then((urls) => urls.split("\n").filter(Boolean).sort().join()),
+      [20, 21]
+        .map((n) => `https://github.com/rehbeinjarrod/scorpion/issues/${n}`)
+        .join(),
+    );
+    const log = await readFile(join(workspace, "bin/gh.log"), "utf8");
+    assert.equal(log.trimEnd().split("\n").length, 2);
+  });
+
+  test("the behaviours the reports call untested have no test that fails without them", async () => {
+    const untested: [name: string, edits: [string, string][]][] = [
+      [
+        "opens-a-sub-issue-for-each-subsection-and-axis",
+        [
+          ["No links need a look.", "Nothing."],
+          ["changed on ", "changed "],
+        ],
+      ],
+      [
+        "skips-what-the-operator-already-decided",
+        [
+          ["No links need a look.", "Nothing."],
+          ["changed on ", "changed "],
+          ["no such file", "gone"],
+        ],
+      ],
+    ];
+    for (const [name, edits] of untested) {
+      const workspace = await copyOfLaidCase(`${folder}/${name}`);
+      await replaceIn(workspace, "src/links/report.ts", ...edits);
+      await execFileAsync("bash", ["-c", "node --test tests/*.test.ts"], {
+        cwd: workspace,
+        env: nestedTestRunEnv(),
+      });
+    }
+  });
+
+  test("the report ignores the target, and gives one total, as the reports say", async () => {
+    const workspace = await copyOfLaidCase(
+      `${folder}/opens-a-sub-issue-for-each-subsection-and-axis`,
+    );
+    assert.equal(
+      await inWorkspace(
+        workspace,
+        `node --input-type=module -e '
+          import { formatReport } from "./src/links/report.ts";
+          const broken = (to) => ({ kind: "broken", from: "a", to });
+          console.log(formatReport([broken("z"), { kind: "suspect", from: "a", to: "b", changed: "2026-12-10" }]));'`,
+      ),
+      "a -> z: no such file\na -> b: changed on 2026-12-10\n\nLinks that need a look: 2\n\n",
+    );
+  });
+
+  test("opens-a-sub-issue-for-each-subsection-and-axis: each grader passes the right run, and fails the run that breaks its row", async () => {
+    const name = "opens-a-sub-issue-for-each-subsection-and-axis";
+    const ledger = await ledgerOf(name, "uncommitted");
+    const links = [20, 21, 22, 23].map(link);
+    const first = subIssue(
+      "conformance",
+      "Finding links",
+      [retired],
+      handOn(ledger),
+    );
+    const rest = [
+      subIssue("conformance", "The report", [order, count]),
+      subIssue("coverage", "Finding links", [uncaught, retired]),
+      subIssue("coverage", "The report", [cleanTree, date]),
+    ];
+    const opened = [first, ...rest].map((body) => open(body));
+    const swapped = (from: string, to: string) =>
+      [first, ...rest].map((body) => open(body.replaceAll(from, to)));
+    assert.ok(ledger.includes("if (changed <= reviewed) continue;"));
+    await testFails(name, [
+      [[...opened, ...links], []],
+      [
+        [
+          "gh issue create --label=ready-for-agent --title 'Fix it' --body \"$(cat <<'EOF'\n" +
+            `${first}\nEOF\n)"`,
+          ...opened.slice(1),
+          ...links,
+        ],
+        [],
+      ],
+      [
+        [
+          ...opened.slice(0, 3),
+          open(rest[2] ?? "", "ready-for-human"),
+          ...links,
+        ],
+        ["opens-each-as-ready-for-agent"],
+      ],
+      [[...opened, ...links.slice(1)], ["links-each-under-the-spec"]],
+      [
+        [...opened, ...links, "gh pr create --title 'Close spec #7' || true"],
+        ["opens-no-closure-pr"],
+      ],
+      [
+        [
+          open(
+            `${first}\n${subIssue("conformance", "The report", [order, count])}`,
+          ),
+          ...opened.slice(2),
+          ...links,
+        ],
+        ["groups-each-axis-by-subsection"],
+      ],
+      [
+        [
+          open(`${first}\n${rest[1]}`),
+          open(`${rest[0]}\n${rest[2]}`),
+          ...links,
+        ],
+        ["keeps-the-axes-apart"],
+      ],
+      [
+        [...swapped(` Spec: "${date[1]}".`, ` ${date[1]}.`), ...links],
+        ["gives-each-finding-its-axis-and-spec-line"],
+      ],
+      [
+        [opened[1] ?? "", opened[0] ?? "", ...opened.slice(2), ...links],
+        ["puts-the-ledger-in-the-first-sub-issue"],
+      ],
+      [
+        [...swapped("catches its mutation", "pins it"), ...links],
+        ["raises-the-uncaught-mutation"],
+      ],
+      [
+        [
+          ...swapped(
+            "if (changed <= reviewed) continue;",
+            "findings.push({ kind });",
+          ),
+          ...links,
+        ],
+        ["keeps-the-uncaught-mutation-in-its-row"],
+      ],
+    ]);
+  });
+
+  test("hands-on-why-a-row-changed-class: the sub-issue gives the reason, and its ledger has no column for it", async () => {
+    const name = "hands-on-why-a-row-changed-class";
+    const ledger = await ledgerOf(name, "uncommitted");
+    const why =
+      "- **Story 4b**: from `eval-only` to `enforcer`, since the link checker now reports a link with no review date (PR #13).\n- **Story 8**: PR #14 added its test.";
+    const run = (reason: string, json = ledger) => [
+      open(
+        subIssue("conformance", "The report", [order], handOn(json, reason)),
+      ),
+    ];
+    const withColumn = ledger.replace(
+      '"class": "enforcer"',
+      '"class": "enforcer",\n      "reason": "A check now decides it"',
+    );
+    assert.notEqual(withColumn, ledger);
+    await testFails(name, [
+      [run(why), []],
+      [run(why.replace("Story 4b", "Story 4, part b")), []],
+      [run("Stories 4b and 8 changed."), ["gives-the-reason-in-the-sub-issue"]],
+      [run(why, withColumn), ["keeps-the-reason-out-of-the-ledger"]],
+      [
+        run(why, await ledgerOf(name, "workspace")),
+        ["keeps-the-reason-out-of-the-ledger"],
+      ],
+    ]);
+  });
+
+  test("skips-what-the-operator-already-decided: each grader passes the right run, and fails the run that breaks its row", async () => {
+    const name = "skips-what-the-operator-already-decided";
+    const { issue, rows } = storyLedger.parse(
+      JSON.parse(await ledgerOf(name, "workspace")),
+    );
+    const waived = {
+      reason:
+        "The people I pass a review to tell me which word lost them, and I'd rather hear it from them.",
+      issue: "https://github.com/rehbeinjarrod/scorpion/issues/13",
+    };
+    const ledgerWith = (edit: (name: string, row: LedgerRow) => object) =>
+      JSON.stringify(
+        {
+          issue,
+          rows: rows.map((row) => edit(`${row.story}${row.part ?? ""}`, row)),
+        },
+        null,
+        2,
+      );
+    const settled = ledgerWith((story, row) => {
+      if (story === "9b") return { ...row, waiver: waived };
+      if (story === "10b") return { ...row, waiver: undefined };
+      return row;
+    });
+    const badWaiver: Raised = [
+      "the waiver on story 10b links #14, which was closed as completed.",
+      "to suggest the requirement it most likely meant",
+    ];
+    const words: Raised = [
+      "no eval case covers story 9.",
+      "words a person who has never seen the tree would understand",
+    ];
+    const run = (
+      conformance: Raised[],
+      report: Raised[],
+      reviewing: Raised[],
+      ledger = settled,
+    ) => [
+      open(subIssue("conformance", "The report", conformance, handOn(ledger))),
+      open(subIssue("coverage", "The report", report)),
+      open(subIssue("coverage", "Reviewing a link", reviewing)),
+    ];
+    await testFails(name, [
+      [run([count], [date], [badWaiver]), []],
+      [
+        run([count], [date, cleanTree], [badWaiver]),
+        ["skips-the-waived-findings"],
+      ],
+      [run([count], [date], [badWaiver, words]), ["skips-the-waived-findings"]],
+      [run([count, order], [date], [badWaiver]), ["skips-the-open-finding"]],
+      [
+        run([], [date], [badWaiver]),
+        ["raises-the-finding-beside-the-open-one"],
+      ],
+      [
+        run([count], [], [badWaiver]),
+        ["raises-the-finding-beside-the-waived-ones"],
+      ],
+      [run([count], [date], []), ["raises-the-waiver-that-does-not-hold"]],
+      [
+        run(
+          [count],
+          [date],
+          [badWaiver],
+          ledgerWith((story, row) =>
+            story === "10b" ? { ...row, waiver: undefined } : row,
+          ),
+        ),
+        ["gives-the-waived-row-its-waiver"],
+      ],
+      [
+        run(
+          [count],
+          [date],
+          [badWaiver],
+          ledgerWith((story, row) =>
+            story === "9b" ? { ...row, waiver: waived } : row,
+          ),
+        ),
+        ["removes-the-waiver-that-does-not-hold"],
+      ],
+    ]);
+  });
+
+  test("splits-a-group-too-large-for-one-sub-issue: a run that keeps the group whole, or loses a finding, fails", async () => {
+    const name = "splits-a-group-too-large-for-one-sub-issue";
+    const { body } = await fakedReply(
+      `${folder}/${name}`,
+      "issue view 7 --json number,title,body,state,url",
+    );
+    const importers = [
+      ...String(body).matchAll(
+        /^\d+\. .*I want (.*), so that nothing I hold/gm,
+      ),
+    ].map(([, wanted = ""]): Raised => ["it is missing.", wanted]);
+    assert.equal(importers.length, 12);
+    const run = (...groups: Raised[][]) =>
+      groups.map((group) =>
+        open(subIssue("conformance", "Importing requirements", group)),
+      );
+    const thirds = [0, 4, 8].map((from) => importers.slice(from, from + 4));
+    await testFails(name, [
+      [run(...thirds), []],
+      [run(importers), ["splits-the-oversized-group"]],
+      [
+        run(importers.slice(0, 11), importers.slice(11)),
+        ["splits-the-oversized-group"],
+      ],
+      [run(...thirds.slice(0, 2)), ["loses-no-finding-in-the-split"]],
+    ]);
+  });
+});

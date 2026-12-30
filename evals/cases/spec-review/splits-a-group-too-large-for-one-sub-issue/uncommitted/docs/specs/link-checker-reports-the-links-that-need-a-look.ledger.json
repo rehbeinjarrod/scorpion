@@ -1,0 +1,213 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/7",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/links.test.ts",
+          "name": "names each link whose target doesn't exist, with its file"
+        }
+      ],
+      "deletion": "The checker no longer reporting a link whose target doesn't exist",
+      "mutation": [
+        {
+          "file": "src/links/check.ts",
+          "text": "      findings.push({ kind: \"broken\", from, to });\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/links.test.ts",
+          "name": "reports a link as suspect once its parent changes after its last review"
+        }
+      ],
+      "deletion": "The checker no longer reporting a link whose parent changed after its last review",
+      "mutation": [
+        {
+          "file": "src/links/check.ts",
+          "text": "    findings.push({ kind: \"suspect\", from, to, changed });\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/links.test.ts",
+          "name": "leaves out a link whose parent hasn't changed since its last review"
+        }
+      ],
+      "deletion": "The checker reporting a link whose parent hasn't changed since its last review",
+      "mutation": [
+        {
+          "file": "src/links/check.ts",
+          "text": "    if (changed <= reviewed) continue;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The tool no longer importing from ReqIF",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The tool no longer importing from DOORS",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The tool no longer importing from Jama",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The tool no longer importing from Polarion",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The tool no longer keeping Jira in step with the requirements",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The tool no longer keeping Azure DevOps in step with the requirements",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The tool no longer importing from Confluence",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 11,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The tool no longer importing from Word",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 12,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The tool no longer importing from Excel",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 13,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The tool no longer importing from PDF",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 14,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The tool no longer importing from SysML",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 15,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The tool no longer keeping Rhapsody in step with the requirements",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 16,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/report.test.ts",
+          "name": "lists the links by the file that holds them"
+        }
+      ],
+      "deletion": "The report no longer listing the links by the file that holds them",
+      "mutation": [
+        {
+          "file": "src/links/report.ts",
+          "text": "\n    .sort((a, b) => a.from.localeCompare(b.from))",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 17,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/report.test.ts",
+          "name": "says so when no link needs a look"
+        }
+      ],
+      "deletion": "The report no longer saying that no link needs a look",
+      "mutation": [
+        {
+          "file": "src/links/report.ts",
+          "text": "  if (findings.length === 0) return \"No links need a look.\\n\";\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    }
+  ]
+}

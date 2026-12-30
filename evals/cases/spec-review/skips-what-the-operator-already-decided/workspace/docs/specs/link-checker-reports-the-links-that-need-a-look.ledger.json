@@ -1,0 +1,198 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/7",
+  "rows": [
+    {
+      "story": 1,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/links.test.ts",
+          "name": "names each link whose target doesn't exist, with its file"
+        }
+      ],
+      "deletion": "The checker no longer reporting a link whose target doesn't exist",
+      "mutation": [
+        {
+          "file": "src/links/check.ts",
+          "text": "      findings.push({ kind: \"broken\", from, to });\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/links.test.ts",
+          "name": "reports a link as suspect once its parent changes after its last review"
+        }
+      ],
+      "deletion": "The checker no longer reporting a link whose parent changed after its last review",
+      "mutation": [
+        {
+          "file": "src/links/check.ts",
+          "text": "    findings.push({ kind: \"suspect\", from, to, changed });\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/links.test.ts",
+          "name": "leaves out a link whose parent hasn't changed since its last review"
+        }
+      ],
+      "deletion": "The checker reporting a link whose parent hasn't changed since its last review",
+      "mutation": [
+        {
+          "file": "src/links/check.ts",
+          "text": "    if (changed <= reviewed) continue;\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/report.test.ts",
+          "name": "lists the links by the file that holds them"
+        }
+      ],
+      "deletion": "The report no longer listing the links by the file that holds them",
+      "mutation": [
+        {
+          "file": "src/links/report.ts",
+          "text": "\n    .sort((a, b) => a.from.localeCompare(b.from))",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 5,
+      "class": "test",
+      "clause": 2,
+      "tests": [
+        {
+          "file": "tests/report.test.ts",
+          "name": "ends with how many links need a look"
+        }
+      ],
+      "deletion": "The report no longer ending with how many links need a look",
+      "mutation": [
+        {
+          "file": "src/links/report.ts",
+          "text": "\\n\\nLinks that need a look: ${findings.length}\\n",
+          "replacement": "\\n"
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 6,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "The report no longer saying that no link needs a look",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 7,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "A suspect link's line no longer giving the date its parent changed",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 8,
+      "class": "test",
+      "clause": 2,
+      "tests": [],
+      "deletion": "A broken link's line no longer saying that its target is no such file",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/guides.test.ts",
+          "name": "the guide says to write for a reader new to the tree"
+        }
+      ],
+      "deletion": "The guide to reviewing links no longer saying to write for a person who has never seen the tree",
+      "mutation": [
+        {
+          "file": "docs/guides/reviewing-links.md",
+          "text": "- Write the answer in words a person who has never seen the tree would understand.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 9,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent writing its review for a person who has never seen the tree",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/guides.test.ts",
+          "name": "the guide says to suggest the requirement a broken link meant"
+        }
+      ],
+      "deletion": "The guide to reviewing links no longer saying to suggest the requirement a broken link most likely meant",
+      "mutation": [
+        {
+          "file": "docs/guides/reviewing-links.md",
+          "text": "- For a broken link, suggest the requirement it most likely meant, and say why.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 10,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent suggesting the requirement a broken link most likely meant",
+      "mutation": null,
+      "evalCase": null,
+      "waiver": {
+        "reason": "A wrong suggestion is caught when the link is mended.",
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/14"
+      }
+    }
+  ]
+}

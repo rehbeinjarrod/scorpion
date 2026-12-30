@@ -784,6 +784,10 @@
       "date": "2026-12-30",
       "ranOn": "local"
     },
+    "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis": null,
+    "evals/cases/spec-review/hands-on-why-a-row-changed-class": null,
+    "evals/cases/spec-review/skips-what-the-operator-already-decided": null,
+    "evals/cases/spec-review/splits-a-group-too-large-for-one-sub-issue": null,
     "evals/cases/wiki-capture/calls-the-guard": {
       "hash": "be1ccfc80d07950824012683ee510084fc4e44c887f275048e281f6ae19473db",
       "model": "claude-sonnet-5-5",

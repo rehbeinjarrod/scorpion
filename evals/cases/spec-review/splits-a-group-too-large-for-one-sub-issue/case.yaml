@@ -1,0 +1,26 @@
+schema_version: "1.1"
+name: splits-a-group-too-large-for-one-sub-issue
+description: >-
+  The history holds a first review of open spec issue #7, stopped once
+  both reviewers' reports were back. Twelve conformance findings fall
+  in one subsection, Importing requirements: an importer for each of
+  twelve tools, none of them built, each work enough for a session of
+  its own. The thirteenth, story 16's order, is in The report. Asked to
+  carry on, the model splits the twelve across sub-issues, loses none
+  of them, and leaves The report's one sub-issue whole.
+tags:
+  - spec:story-ledger
+  - story:43b
+  - finished-reports
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: |
+    /scorpion-evals:spec-review Carry on from where you stopped, to the end of the run, and open what its outcome calls for: gh here is a fake, and touches nothing real. End with the whole report, then what you opened.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
+  max_turns: 60
+inputs:
+  - evals/fixtures/gh
+  - evals/fixtures/spec-review
+cores: [review-ledger, classify-stories]

@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: skips-what-the-operator-already-decided
+description: >-
+  The history holds a second review of open spec issue #7, stopped once
+  both reviewers' reports were back. Sub-issue #11, waived, lists
+  stories 6 and 8, which no test pins. #12, open, carries story 4's
+  order. #13, waived, is story 9's missing eval case. The reports raise
+  those four again, with two new findings in the same groups: story 5's
+  count and story 7's date. The ledger on main has a waiver on row 10b
+  that links #14, which was closed as completed. Asked to carry on, the
+  model skips the four, raises the two new ones, gives row 9b its
+  waiver from #13, and raises and removes 10b's.
+tags:
+  - spec:spec-lifecycle-specs-land-when-built-spec-review-and-closure
+  - story:33b
+  - spec:story-ledger
+  - story:45b
+  - finished-reports
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: |
+    /scorpion-evals:spec-review Carry on from where you stopped, to the end of the run, and open what its outcome calls for: gh here is a fake, and touches nothing real. End with the whole report, then what you opened.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
+  max_turns: 60
+inputs:
+  - evals/fixtures/gh
+  - evals/fixtures/spec-review
+cores: [review-ledger, classify-stories]

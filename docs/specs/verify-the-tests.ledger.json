@@ -428,7 +428,9 @@
       "tests": [],
       "deletion": "The review running `specs pinned` on the ledger",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
+      ]
     },
     {
       "story": 11,
@@ -494,7 +496,9 @@
       "tests": [],
       "deletion": "A review raising a fair mutation that the named tests miss as a coverage finding, rather than changing the mutation",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis"
+      ]
     },
     {
       "story": 13,

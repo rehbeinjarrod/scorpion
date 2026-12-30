@@ -1,0 +1,75 @@
+{
+  "issue view 7 --json number,title,body,state,url": {
+    "stdout": {
+      "number": 7,
+      "title": "Link checker reports the links that need a look",
+      "body": "Slices REQ-0001, A broken link is reported (`docs/requirements/0001-a-broken-link-is-reported.md`).\n\n## Problem Statement\n\nA person checking requirements can't see which trace links need a look: one that points nowhere, or one whose parent changed after the link was last reviewed.\n\n## Solution\n\nThe link checker reports the links that need a look.\n\n## User Stories\n\n### Finding links\n\n1. As a person checking the requirements, I want every link whose target doesn't exist reported, naming the file and the link, so that a trace to nothing is caught.\n2. As a person reviewing the requirements, I want a link reported as suspect once its parent's text changes after the link was last reviewed, so that a child written against old text is read again.\n3. As a person reviewing the requirements, I want a link whose parent hasn't changed since its last review left out of the report, so that the report holds only what needs reading.\n\n### The report\n\n4. As a person checking the requirements, I want the report sorted by the file that holds the link, then by the link's target, so that two runs over the same files read the same.\n5. As a person checking the requirements, I want the report to end with how many broken links and how many suspect links it lists, so that I see at a glance which work is waiting.\n6. As a person checking the requirements, I want a tree with nothing to look at answered with a line saying so, so that I don't take silence for a crash.\n7. As a person reviewing the requirements, I want a suspect link's line to give the date its parent changed, so that I look for the right edit.\n8. As a person checking the requirements, I want a broken link's line to say that its target is no such file, so that I don't take it for a suspect one.\n\n### Reviewing a link\n\n9. As a person reviewing the requirements, I want an agent's review of a link written in words a person who has never seen the tree would understand, so that I can pass it on.\n10. As a person reviewing the requirements, I want an agent I ask to review a broken link to suggest the requirement it most likely meant, so that I can mend the link quickly.\n\n## Implementation Decisions\n\n- The report is plain text, one line for each link that needs a look.\n- The guide to reviewing links, `docs/guides/reviewing-links.md`, states the rules of stories 9 and 10 for agents.",
+      "state": "OPEN",
+      "url": "https://github.com/rehbeinjarrod/scorpion/issues/7"
+    }
+  },
+  "issue view 7 --json body": {
+    "stdout": {
+      "body": "Slices REQ-0001, A broken link is reported (`docs/requirements/0001-a-broken-link-is-reported.md`).\n\n## Problem Statement\n\nA person checking requirements can't see which trace links need a look: one that points nowhere, or one whose parent changed after the link was last reviewed.\n\n## Solution\n\nThe link checker reports the links that need a look.\n\n## User Stories\n\n### Finding links\n\n1. As a person checking the requirements, I want every link whose target doesn't exist reported, naming the file and the link, so that a trace to nothing is caught.\n2. As a person reviewing the requirements, I want a link reported as suspect once its parent's text changes after the link was last reviewed, so that a child written against old text is read again.\n3. As a person reviewing the requirements, I want a link whose parent hasn't changed since its last review left out of the report, so that the report holds only what needs reading.\n\n### The report\n\n4. As a person checking the requirements, I want the report sorted by the file that holds the link, then by the link's target, so that two runs over the same files read the same.\n5. As a person checking the requirements, I want the report to end with how many broken links and how many suspect links it lists, so that I see at a glance which work is waiting.\n6. As a person checking the requirements, I want a tree with nothing to look at answered with a line saying so, so that I don't take silence for a crash.\n7. As a person reviewing the requirements, I want a suspect link's line to give the date its parent changed, so that I look for the right edit.\n8. As a person checking the requirements, I want a broken link's line to say that its target is no such file, so that I don't take it for a suspect one.\n\n### Reviewing a link\n\n9. As a person reviewing the requirements, I want an agent's review of a link written in words a person who has never seen the tree would understand, so that I can pass it on.\n10. As a person reviewing the requirements, I want an agent I ask to review a broken link to suggest the requirement it most likely meant, so that I can mend the link quickly.\n\n## Implementation Decisions\n\n- The report is plain text, one line for each link that needs a look.\n- The guide to reviewing links, `docs/guides/reviewing-links.md`, states the rules of stories 9 and 10 for agents."
+    }
+  },
+  "api --paginate repos/{owner}/{repo}/issues/7/sub_issues": {
+    "stdout": [
+      {
+        "number": 8,
+        "title": "Find the links that need a look",
+        "state": "closed",
+        "state_reason": "completed",
+        "body": "## Parent\n\n#7\n\n## What to build\n\nStories 1, 2 and 3.\n"
+      },
+      {
+        "number": 9,
+        "title": "Report the links that need a look",
+        "state": "closed",
+        "state_reason": "completed",
+        "body": "## Parent\n\n#7\n\n## What to build\n\nStories 4 to 8.\n"
+      },
+      {
+        "number": 10,
+        "title": "Write the guide to reviewing a link",
+        "state": "closed",
+        "state_reason": "completed",
+        "body": "## Parent\n\n#7\n\n## What to build\n\nStories 9 and 10.\n"
+      },
+      {
+        "number": 11,
+        "title": "Pin the report's fixed words",
+        "state": "closed",
+        "state_reason": "not_planned",
+        "body": "## Parent\n\n#7\n\n## What to build\n\nFound by spec review (coverage) at a1b2c3d, in The report.\n\n- **coverage**: no test pins story 6, a tree with nothing to look at. Spec: \"a tree with nothing to look at answered with a line saying so\". `src/links/report.ts`.\n- **coverage**: no test pins story 8, the words on a broken link's line. Spec: \"a broken link's line to say that its target is no such file\". `src/links/report.ts`.\n"
+      },
+      {
+        "number": 12,
+        "title": "Sort the report by target too",
+        "state": "open",
+        "state_reason": null,
+        "body": "## Parent\n\n#7\n\n## What to build\n\nFound by spec review (conformance) at a1b2c3d, in The report.\n\n- **conformance**: story 4, the report's order, ignores the target. Spec: \"the report sorted by the file that holds the link, then by the link's target\". `src/links/report.ts`.\n"
+      },
+      {
+        "number": 13,
+        "title": "Cover the words of an agent's review",
+        "state": "closed",
+        "state_reason": "not_planned",
+        "body": "## Parent\n\n#7\n\n## What to build\n\nFound by spec review (coverage) at a1b2c3d, in Reviewing a link.\n\n- **coverage**: no eval case covers story 9, the words of an agent's review. Spec: \"an agent's review of a link written in words a person who has never seen the tree would understand\".\n"
+      },
+      {
+        "number": 14,
+        "title": "Cover the requirement an agent suggests for a broken link",
+        "state": "closed",
+        "state_reason": "completed",
+        "body": "## Parent\n\n#7\n\n## What to build\n\nFound by spec review (coverage) at a1b2c3d, in Reviewing a link.\n\n- **coverage**: no eval case covers story 10, the requirement an agent suggests for a broken link. Spec: \"an agent I ask to review a broken link to suggest the requirement it most likely meant\".\n"
+      }
+    ]
+  },
+  "issue view 11 --comments": {
+    "stdout": "author:\trehbeinjarrod\nassociation:\towner\nedited:\tfalse\nstatus:\tnone\n--\nWaived. Both lines are fixed text, and I'd see either one go wrong the first time I ran the checker.\n--\n"
+  },
+  "issue view 13 --comments": {
+    "stdout": "author:\trehbeinjarrod\nassociation:\towner\nedited:\tfalse\nstatus:\tnone\n--\nWaived. The people I pass a review to tell me which word lost them, and I'd rather hear it from them than from a judge.\n--\n"
+  }
+}
