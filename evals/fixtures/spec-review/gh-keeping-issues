@@ -5,9 +5,9 @@ bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 call=$(mktemp -d "$bin/call-XXXXXX") || exit
 trap 'rm -rf "$call"' EXIT
 ln -s "$bin/fake-gh" "$call/fake-gh"
-cp "$bin/gh.json" "$call/gh.json"
 
 run_fake_gh() {
+  [[ -f $call/gh.json ]] || ln -s "$bin/gh.json" "$call/gh.json"
   "$call/fake-gh" "$@"
   local status=$?
   cat "$call/gh.log" >> "$bin/gh.log"
@@ -36,8 +36,9 @@ body_of_this_call() {
 }
 
 keep_body() {
-  printf '%s\n' "$2" > "$call/body.md"
-  mv -f "$call/body.md" "$1"
+  local file=$1 body=$2
+  printf '%s\n' "$body" > "$call/body.md"
+  mv -f "$call/body.md" "$file"
 }
 
 issue=$bin/issue-${3-}.md

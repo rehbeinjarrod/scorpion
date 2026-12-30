@@ -4993,33 +4993,7 @@ describe("spec-review's cases that start from finished reports", {
     "a suspect link's line to give the date its parent changed",
   ];
 
-  test("the fixture's gh gives each new issue its own number, logs every call, and keeps each body as last edited", async () => {
-    const workspace = await copyOfLaidCase(
-      `${folder}/hands-on-why-a-row-changed-class`,
-    );
-    assert.equal(
-      await inWorkspace(
-        workspace,
-        "gh issue create --title a --body b & gh issue create --title c --body d & wait",
-      ).then((urls) => urls.split("\n").filter(Boolean).sort().join()),
-      [20, 21]
-        .map((n) => `https://github.com/rehbeinjarrod/scorpion/issues/${n}`)
-        .join(),
-    );
-    const log = await readFile(join(workspace, "bin/gh.log"), "utf8");
-    assert.equal(log.trimEnd().split("\n").length, 2);
-    const bodyOf = (number: number) =>
-      inWorkspace(workspace, `gh issue view ${number} --json body --jq .body`);
-    await inWorkspace(workspace, "gh issue create --title e --body first");
-    assert.equal((await bodyOf(22)).trim(), "first");
-    await inWorkspace(
-      workspace,
-      piped("gh issue edit 22 --body-file -", "corrected"),
-    );
-    assert.equal((await bodyOf(22)).trim(), "corrected");
-  });
-
-  const laidWithCommand = async (name: string, script: string) => {
+  const laidWithWrapped = async (name: string, script: string) => {
     const workspace = await copyOfLaidCase(
       `${folder}/hands-on-why-a-row-changed-class`,
     );
@@ -5050,8 +5024,32 @@ describe("spec-review's cases that start from finished reports", {
       )
     ).trim();
 
+  test("the fixture's gh gives each new issue its own number, logs every call, and keeps each body as last edited", async () => {
+    const workspace = await copyOfLaidCase(
+      `${folder}/hands-on-why-a-row-changed-class`,
+    );
+    assert.equal(
+      await inWorkspace(
+        workspace,
+        "gh issue create --title a --body b & gh issue create --title c --body d & wait",
+      ).then((urls) => urls.split("\n").filter(Boolean).sort().join()),
+      [20, 21]
+        .map((n) => `https://github.com/rehbeinjarrod/scorpion/issues/${n}`)
+        .join(),
+    );
+    const log = await readFile(join(workspace, "bin/gh.log"), "utf8");
+    assert.equal(log.trimEnd().split("\n").length, 2);
+    await inWorkspace(workspace, "gh issue create --title e --body first");
+    assert.equal(await viewedBody(workspace, 22), "first");
+    await inWorkspace(
+      workspace,
+      piped("gh issue edit 22 --body-file -", "corrected"),
+    );
+    assert.equal(await viewedBody(workspace, 22), "corrected");
+  });
+
   test("the fixture's gh gives issues opened at once their own numbers, even when mkdir succeeds on an existing folder", async () => {
-    const workspace = await laidWithCommand("mkdir", 'mkdir "$@"\nexit 0');
+    const workspace = await laidWithWrapped("mkdir", 'mkdir "$@"\nexit 0');
     const numbers = await Promise.all(
       ["a", "b", "c"].map((body) => createIssue(workspace, body)),
     );
@@ -5059,7 +5057,7 @@ describe("spec-review's cases that start from finished reports", {
   });
 
   test("the fixture's gh keeps each issue's own body when issues are opened at once", async () => {
-    const workspace = await laidWithCommand("jq", slowJq);
+    const workspace = await laidWithWrapped("jq", slowJq);
     const bodies = ["first", "second", "third"];
     const numbers = await Promise.all(
       bodies.map((body) => createIssue(workspace, body)),
@@ -5069,7 +5067,7 @@ describe("spec-review's cases that start from finished reports", {
   });
 
   test("the fixture's gh shows each issue's own body, and logs every call, when issues are viewed at once", async () => {
-    const workspace = await laidWithCommand("jq", slowJq);
+    const workspace = await laidWithWrapped("jq", slowJq);
     const bodies = ["first", "second", "third"];
     const numbers: number[] = [];
     for (const body of bodies) numbers.push(await createIssue(workspace, body));
@@ -5082,7 +5080,7 @@ describe("spec-review's cases that start from finished reports", {
   });
 
   test("the fixture's gh keeps each issue's own body when issues are edited at once", async () => {
-    const workspace = await laidWithCommand("jq", slowJq);
+    const workspace = await laidWithWrapped("jq", slowJq);
     const numbers = [
       await createIssue(workspace, "a"),
       await createIssue(workspace, "b"),
