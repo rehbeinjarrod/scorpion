@@ -153,7 +153,7 @@ async function assertJudge(path: string, body: string): Promise<void> {
 async function assertJudges(
   evalCase: string,
   judged: Record<string, string>,
-  judgesOfFiles: string[] = [],
+  judgesNotHeld: string[] = [],
 ): Promise<void> {
   const graders = `${evalCase}/graders`;
   const judges: string[] = [];
@@ -162,7 +162,7 @@ async function assertJudges(
       judges.push(basename(file, ".md"));
   assert.deepEqual(
     judges,
-    [...Object.keys(judged), ...judgesOfFiles].sort(),
+    [...Object.keys(judged), ...judgesNotHeld].sort(),
     evalCase,
   );
   for (const [name, body] of Object.entries(judged))
