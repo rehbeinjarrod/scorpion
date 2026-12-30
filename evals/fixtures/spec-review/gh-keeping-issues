@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
-# fake-gh reads and logs beside the path it is run by, so each call runs it from a folder of its own.
 call=$(mktemp -d "$bin/call-XXXXXX") || exit
 trap 'rm -rf "$call"' EXIT
 ln -s "$bin/fake-gh" "$call/fake-gh"
