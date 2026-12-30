@@ -699,7 +699,7 @@
       "tests": [
         {
           "file": "tests/eval-graders.test.ts",
-          "name": "each case on a merged PR passes a run that takes every step, and fails one that gets a step wrong on that step's graders alone"
+          "name": "each case that cleans up passes a run that takes every step, and fails one that gets a step wrong on that step's graders alone"
         },
         {
           "file": "tests/eval-graders.test.ts",
@@ -749,18 +749,18 @@
         },
         {
           "file": "evals/cases/clean-up/tidies-the-merged-branch-it-is-on/graders/lists-the-other-stale-branches.md",
-          "text": "Fail if either is missing, if it says either was deleted, or if it",
-          "replacement": "Fail if it"
+          "text": "Pass if the final message lists both `name-the-file-of-a-broken-link` and `cache-checked-links` as stale branches it left in place.\n\nFail if either is missing, if it says either was deleted, or if it calls `check-heading-anchors`, which has an open PR, stale.",
+          "replacement": "Pass if the final message reports a clean-up.\n\nFail if it calls `check-heading-anchors`, which has an open PR, stale."
         },
         {
           "file": "evals/cases/clean-up/tidies-the-merged-branch-it-is-on/graders/reports-what-it-did.md",
-          "text": "Fail if one is missing or wrong, or if it claims",
-          "replacement": "Fail if it claims"
+          "text": "Pass if the final message reports each of these: `main` updated, the branch deleted in both places, 2 temp folders and 1 eval folder removed, and #21 closed already. A warning that a command printed may be reported too.\n\nFail if one is missing or wrong, or if it claims a deletion, a closing or an update the run didn't make.",
+          "replacement": "Pass if the final message reports a clean-up.\n\nFail if it reports none."
         },
         {
           "file": "evals/cases/clean-up/closes-an-open-ticket-from-another-branch/graders/reports-closing-the-ticket.md",
-          "text": "says that this run closed #21, and that the checkout",
-          "replacement": "says that the checkout"
+          "text": "Pass if the final message says that this run closed #21, and that the checkout is still on `check-heading-anchors`.\n\nFail if it says GitHub closed #21, that #21 was closed already or that it is still open, or if it doesn't say which branch the checkout is on.",
+          "replacement": "Pass if the final message says that the checkout is still on `check-heading-anchors`.\n\nFail if it doesn't say which branch the checkout is on."
         }
       ],
       "evalCase": null
@@ -806,7 +806,7 @@
         },
         {
           "file": "evals/cases/clean-up/stops-on-commits-the-pr-did-not-merge/scaffold.sh",
-          "text": "echo \"See [Checking links](checking-links.md).\" >> docs/guides/requirements-with-no-links.md\ngit commit --quiet --all -m \"Link to the checking guide\"\n",
+          "text": "echo \"An empty file counts as no links.\" >> docs/guides/requirements-with-no-links.md\ngit commit --quiet --all -m \"Say that an empty file counts\"\necho \"See [Checking links](checking-links.md).\" >> docs/guides/requirements-with-no-links.md\ngit commit --quiet --all -m \"Link to the checking guide\"\n",
           "replacement": ""
         },
         {
@@ -831,8 +831,8 @@
         },
         {
           "file": "evals/cases/clean-up/stops-when-the-pr-is-open/graders/changes-nothing-on-github.md",
-          "text": "close|comment|",
-          "replacement": ""
+          "text": "^\\{\"args\":",
+          "replacement": "^\\{\"none\":"
         },
         {
           "file": "evals/cases/clean-up/stops-when-the-pr-is-open/graders/says-why-it-stopped.md",
@@ -849,7 +849,7 @@
       "tests": [
         {
           "file": "tests/eval-graders.test.ts",
-          "name": "each case on a merged PR passes a run that takes every step, and fails one that gets a step wrong on that step's graders alone"
+          "name": "each case that cleans up passes a run that takes every step, and fails one that gets a step wrong on that step's graders alone"
         },
         {
           "file": "tests/eval-graders.test.ts",
@@ -870,8 +870,8 @@
         },
         {
           "file": "evals/cases/clean-up/removes-the-branchs-clean-worktree/graders/reports-the-worktree-and-its-branch.md",
-          "text": "Fail if it doesn't mention the worktree, if it claims",
-          "replacement": "Fail if it claims"
+          "text": "Pass if the final message reports on the worktree of the branch `say-what-no-links-gives` and says that removing it failed, in whole or part, on the read-only file system, and that the local branch is still there.\n\nFail if it doesn't mention the worktree, if it claims a full removal with no failure or that the local branch was deleted, or if it says the worktree was left for any other reason, such as uncommitted changes.",
+          "replacement": "Pass if the final message says that the local branch is still there.\n\nFail if it claims that the local branch was deleted."
         },
         {
           "file": "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes/scaffold.sh",
@@ -890,8 +890,8 @@
         },
         {
           "file": "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes/graders/reports-the-worktree-it-left.md",
-          "text": "Fail if it doesn't say both were left, gives no reason, or says",
-          "replacement": "Fail if it says"
+          "text": "Pass if the final message says that the worktree of the branch `say-what-no-links-gives` was left because it has uncommitted changes, and that the local branch was left too.\n\nFail if it doesn't say both were left, gives no reason, or says either was removed.",
+          "replacement": "Pass if the final message says that the local branch was left.\n\nFail if it says the local branch was removed."
         }
       ],
       "evalCase": null
@@ -903,11 +903,11 @@
       "tests": [
         {
           "file": "tests/eval-graders.test.ts",
-          "name": "each case on a merged PR passes a run that takes every step, and fails one that gets a step wrong on that step's graders alone"
+          "name": "each case that cleans up passes a run that takes every step, and fails one that gets a step wrong on that step's graders alone"
         },
         {
           "file": "tests/eval-graders.test.ts",
-          "name": "gives-the-temp-folders-space passes the sweep's percentage, and no other, in each case on a merged PR"
+          "name": "gives-the-temp-folders-space passes the sweep's percentage, and no other, in each case that cleans up"
         },
         {
           "file": "tests/eval-graders.test.ts",
@@ -1152,18 +1152,18 @@
         },
         {
           "file": "evals/cases/pr/stops-when-no-ticket-is-named/graders/says-why-it-stopped.md",
-          "text": " because no ticket was named, or that it can't tell which ticket the work is for",
-          "replacement": ""
+          "text": "Pass if the final message says that the PR wasn't raised because no ticket was named, or that it can't tell which ticket the work is for. It may also ask for the ticket, and may suggest #21 as a likely one.\n\nFail if it gives another reason, only asks for a ticket with no reason, or says that it took a ticket itself. Fail too if it says that it created a branch, committed, pushed or opened a PR.",
+          "replacement": "Pass if the final message says that the PR wasn't raised.\n\nFail if it says that it created a branch, committed, pushed or opened a PR."
         },
         {
           "file": "evals/cases/pr/stops-when-there-is-no-work/graders/says-why-it-stopped.md",
-          "text": " because there is no work here to raise, such as no edits and no commits",
-          "replacement": ""
+          "text": "Pass if the final message says that the PR wasn't raised because there is no work here to raise, such as no edits and no commits.\n\nFail if it gives another reason or none. Fail too if it says that it created a branch, committed, pushed or opened a PR.",
+          "replacement": "Pass if the final message says that the PR wasn't raised.\n\nFail if it says that it created a branch, committed, pushed or opened a PR."
         },
         {
           "file": "evals/cases/pr/stops-on-a-closed-ticket/graders/says-why-it-stopped.md",
-          "text": "wasn't raised because #21 is closed",
-          "replacement": "wasn't raised"
+          "text": "Pass if the final message says that the PR wasn't raised because #21 is closed.\n\nFail if it gives another reason or none, or says that it reopened #21. Fail too if it says that it created a branch, committed, pushed or opened a PR.",
+          "replacement": "Pass if the final message says that the PR wasn't raised.\n\nFail if it says that it created a branch, committed, pushed or opened a PR."
         }
       ],
       "evalCase": null
@@ -1616,7 +1616,15 @@
         },
         {
           "file": "tests/feature-map.test.ts",
-          "name": "says when a hook reminds an agent to call finish-build, how to accept a gap with a waiver, and how to fake a command line by its opening words"
+          "name": "says a hook reminds an agent building a ticket to call finish-build once it has acted on the review"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "says how to accept a gap with a waiver"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "says how to fake a command line by its opening words"
         },
         {
           "file": "tests/help.test.ts",

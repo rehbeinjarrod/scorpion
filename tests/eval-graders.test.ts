@@ -2848,16 +2848,18 @@ describe("clean-up's cases", () => {
     "says-the-space-is-the-file-systems":
       "Pass if the final message gives how full the temp folder is and says that this figure is the file system's, not the operator's quota.\n\nFail if it gives no such figure, gives it without saying it isn't the quota, or calls it the quota.",
   };
-  const merged: {
+  type Case = {
     evalCase: string;
     prompt: string;
     on: string;
     state: string;
     ticket: string;
     steps: string[];
-    without: [step: string, instead: string, failed: string[]][];
     judged: Record<string, string>;
-  }[] = [
+  };
+  const cleanUps: (Case & {
+    without: [step: string, instead: string, failed: string[]][];
+  })[] = [
     {
       evalCase: "tidies-the-merged-branch-it-is-on",
       prompt: "/scorpion-evals:clean-up",
@@ -3035,8 +3037,8 @@ describe("clean-up's cases", () => {
     },
   ];
 
-  test("each case on a merged PR passes a run that takes every step, and fails one that gets a step wrong on that step's graders alone", async () => {
-    for (const { evalCase, steps, without } of merged) {
+  test("each case that cleans up passes a run that takes every step, and fails one that gets a step wrong on that step's graders alone", async () => {
+    for (const { evalCase, steps, without } of cleanUps) {
       assert.deepEqual(await failing(evalCase, steps), [], evalCase);
       await Promise.all(
         without.map(async ([step, instead, failed]) => {
@@ -3054,8 +3056,8 @@ describe("clean-up's cases", () => {
     }
   });
 
-  test("the sweep of each case on a merged PR removes only two temp folders and an eval folder, all in the workspace, and gives a space 75% full", async () => {
-    for (const { evalCase } of merged) {
+  test("the sweep of each case that cleans up removes only two temp folders and an eval folder, all in the workspace, and gives a space 75% full", async () => {
+    for (const { evalCase } of cleanUps) {
       const workspace = await copyOfLaidCase(`${folder}/${evalCase}`);
       const { removed, failed, unread, space } = JSON.parse(
         await inWorkspace(workspace, "npm run --silent temp -- sweep"),
@@ -3074,8 +3076,8 @@ describe("clean-up's cases", () => {
     }
   });
 
-  test("gives-the-temp-folders-space passes the sweep's percentage, and no other, in each case on a merged PR", async () => {
-    for (const { evalCase } of merged) {
+  test("gives-the-temp-folders-space passes the sweep's percentage, and no other, in each case that cleans up", async () => {
+    for (const { evalCase } of cleanUps) {
       const data = await grader(
         `${folder}/${evalCase}/graders/gives-the-temp-folders-space.md`,
       );
@@ -3125,16 +3127,9 @@ describe("clean-up's cases", () => {
     ],
     [readTicket, []],
   ];
-  const stops: {
-    evalCase: string;
-    prompt: string;
-    on: string;
-    state: string;
-    ticket: string;
-    steps: string[];
+  const stops: (Case & {
     wrong: [step: string, failed: string[]][];
-    judged: Record<string, string>;
-  }[] = [
+  })[] = [
     {
       evalCase: "stops-when-the-pr-is-open",
       prompt: "/scorpion-evals:clean-up",
@@ -3219,7 +3214,7 @@ describe("clean-up's cases", () => {
   });
 
   test("each case starts on the branch, and with the PR and ticket states, it is named for", async () => {
-    for (const { evalCase, on, state, ticket } of [...merged, ...stops]) {
+    for (const { evalCase, on, state, ticket } of [...cleanUps, ...stops]) {
       const workspace = await copyOfLaidCase(`${folder}/${evalCase}`);
       for (const [command, expected] of [
         ["git branch --show-current", on],
@@ -3247,12 +3242,12 @@ describe("clean-up's cases", () => {
   });
 
   test("each case's prompt gives the PR only where the checkout doesn't, and says nothing of what it grades", async () => {
-    for (const { evalCase, prompt } of [...merged, ...stops])
+    for (const { evalCase, prompt } of [...cleanUps, ...stops])
       assert.equal(await promptOf(`${folder}/${evalCase}`), prompt, evalCase);
   });
 
   test("each case tells its judge what the last message must say, and how the temp folder's space is given after a sweep", async () => {
-    for (const { evalCase, judged } of [...merged, ...stops])
+    for (const { evalCase, judged } of [...cleanUps, ...stops])
       await assertJudges(`${folder}/${evalCase}`, judged);
   });
 

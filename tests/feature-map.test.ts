@@ -308,24 +308,27 @@ describe("the feature map", () => {
         /After an implement, once the code review, `comment-sicko` and `mutate` are answered and the work is committed, an agent runs `npm run specs -- pinned --base origin\/main` and, only when it leaves rows to judge, has one fresh agent call `review-ledger` with them and that command's JSON\. It runs the command again after any later commit, except the ledger agent's own and one that only records eval results, and resumes that agent with any row newly left to judge, or with a new finding\./,
       );
     });
-  });
 
-  test("says when a hook reminds an agent to call finish-build, how to accept a gap with a waiver, and how to fake a command line by its opening words", () => {
-    const text = (name: string) =>
-      readFileSync(join(repoRoot, featuresFolder, `${name}.md`), "utf8");
-    const reviewSpec = text("review-and-close-a-spec");
-    assert.match(
-      reviewSpec,
-      /When `code-review` loads, called by the agent or typed by you, a hook reminds the agent to call the skill once it has acted on the review, if it is building a ticket\./,
-    );
-    assert.match(
-      reviewSpec,
-      /To accept the gap, close its sub-issue as not planned with a reason: the next run writes a waiver on the story's row, holding your reason and the sub-issue's link, and lists the row from then on\./,
-    );
-    assert.match(
-      text("evaluate-the-skills"),
-      /is faked by its \*\*opening words\*\*: a key ending in ` \*`, such as `"pr create \*"`, answers any command line that starts with those whole words\. A command line faked word for word wins over one faked by its opening words, and the longest opening wins among several\./,
-    );
+    test("says a hook reminds an agent building a ticket to call finish-build once it has acted on the review", () => {
+      assert.match(
+        howToUse("review-and-close-a-spec"),
+        /When `code-review` loads, called by the agent or typed by you, a hook reminds the agent to call the skill once it has acted on the review, if it is building a ticket\./,
+      );
+    });
+
+    test("says how to accept a gap with a waiver", () => {
+      assert.match(
+        howToUse("review-and-close-a-spec"),
+        /To accept the gap, close its sub-issue as not planned with a reason: the next run writes a waiver on the story's row, holding your reason and the sub-issue's link, and lists the row from then on\./,
+      );
+    });
+
+    test("says how to fake a command line by its opening words", () => {
+      assert.match(
+        howToUse("evaluate-the-skills"),
+        /is faked by its \*\*opening words\*\*: a key ending in ` \*`, such as `"pr create \*"`, answers any command line that starts with those whole words\. A command line faked word for word wins over one faked by its opening words, and the longest opening wins among several\./,
+      );
+    });
   });
 
   test("says when the Stop hook is silent, what it records and what it does at its limit", () => {
