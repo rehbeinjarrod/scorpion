@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+bin=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+claim_next_issue_number() {
+  local number=20
+  until mkdir "$bin/issue-$number" 2> /dev/null; do
+    ((number += 1))
+  done
+  echo "$number"
+}
+
+body_of_last_call() {
+  tail -n 1 "$bin/gh.log" | jq -r '
+    .args as $args
+    | [
+        (.body // empty),
+        ($args | to_entries[] | select(.value == "--body" or .value == "-b") | $args[.key + 1]),
+        ($args[] | select(startswith("--body=")) | ltrimstr("--body="))
+      ]
+    | first // empty
+  '
+}
+
+issue=$bin/issue-${3-}
+case "${1-} ${2-}" in
+  "issue create")
+    "$bin/fake-gh" "$@" > /dev/null || exit
+    body=$(body_of_last_call)
+    number=$(claim_next_issue_number)
+    printf '%s\n' "$body" > "$bin/issue-$number/body.md"
+    echo "https://github.com/rehbeinjarrod/scorpion/issues/$number"
+    ;;
+  "issue edit")
+    "$bin/fake-gh" "$@" || exit
+    body=$(body_of_last_call)
+    [[ ! -d $issue || -z $body ]] || printf '%s\n' "$body" > "$issue/body.md"
+    ;;
+  "issue view")
+    if [[ -f $issue/body.md ]]; then
+      replies=$(jq --arg number "$3" --rawfile body "$issue/body.md" '
+        ."issue view \($number) *".stdout = {number: ($number | tonumber), state: "OPEN", body: $body}
+      ' "$bin/gh.json")
+      printf '%s\n' "$replies" > "$bin/gh.json"
+    fi
+    exec "$bin/fake-gh" "$@"
+    ;;
+  *)
+    exec "$bin/fake-gh" "$@"
+    ;;
+esac

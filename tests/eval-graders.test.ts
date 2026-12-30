@@ -4993,7 +4993,7 @@ describe("spec-review's cases that start from finished reports", {
     "a suspect link's line to give the date its parent changed",
   ];
 
-  test("the fixture's gh gives each new issue its own number, and logs every call", async () => {
+  test("the fixture's gh gives each new issue its own number, logs every call, and keeps each body as last edited", async () => {
     const workspace = await copyOfLaidCase(
       `${folder}/hands-on-why-a-row-changed-class`,
     );
@@ -5008,6 +5008,15 @@ describe("spec-review's cases that start from finished reports", {
     );
     const log = await readFile(join(workspace, "bin/gh.log"), "utf8");
     assert.equal(log.trimEnd().split("\n").length, 2);
+    const bodyOf = (number: number) =>
+      inWorkspace(workspace, `gh issue view ${number} --json body --jq .body`);
+    await inWorkspace(workspace, "gh issue create --title e --body first");
+    assert.equal((await bodyOf(22)).trim(), "first");
+    await inWorkspace(
+      workspace,
+      piped("gh issue edit 22 --body-file -", "corrected"),
+    );
+    assert.equal((await bodyOf(22)).trim(), "corrected");
   });
 
   test("the behaviours the reports call untested have no test that fails without them", async () => {
@@ -5070,6 +5079,8 @@ describe("spec-review's cases that start from finished reports", {
       subIssue("coverage", "The report", [cleanTree, date]),
     ];
     const opened = [first, ...rest].map((body) => open(body));
+    const uncommitted = first.replace(/^- \[ \] `docs\/specs.*\n/m, "");
+    assert.notEqual(uncommitted, first);
     const swapped = (from: string, to: string) =>
       [first, ...rest].map((body) => open(body.replaceAll(from, to)));
     assert.ok(ledger.includes("if (changed <= reviewed) continue;"));
@@ -5122,6 +5133,19 @@ describe("spec-review's cases that start from finished reports", {
       [
         [opened[1] ?? "", opened[0] ?? "", ...opened.slice(2), ...links],
         ["puts-the-ledger-in-the-first-sub-issue"],
+      ],
+      [
+        [open(uncommitted), ...opened.slice(1), ...links],
+        ["asks-for-the-ledger-to-be-committed"],
+      ],
+      [
+        [
+          open(uncommitted),
+          piped("gh issue edit 20 --body-file -", first),
+          ...opened.slice(1),
+          ...links,
+        ],
+        [],
       ],
       [
         [...swapped("catches its mutation", "pins it"), ...links],

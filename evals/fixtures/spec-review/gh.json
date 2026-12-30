@@ -8,6 +8,9 @@
   "issue comment *": {
     "stdout": ""
   },
+  "issue edit *": {
+    "stdout": ""
+  },
   "repo view *": {
     "stdout": {
       "nameWithOwner": "rehbeinjarrod/scorpion"

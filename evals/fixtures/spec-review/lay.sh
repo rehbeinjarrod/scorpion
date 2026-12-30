@@ -16,7 +16,7 @@ gh_replies=$(jq --slurp '
 ' "$fixture/gh.json" bin/gh.json)
 printf '%s\n' "$gh_replies" > bin/gh.json
 mv bin/gh bin/fake-gh
-install -m 755 "$fixture/gh-numbering-issues" bin/gh
+install -m 755 "$fixture/gh-keeping-issues" bin/gh
 rm -r "$fixture"
 # The eval's sandbox lays its own dotfiles in the workspace, unreadable.
 printf '%s\n' '/.*' '!/.gitignore' >> .git/info/exclude
