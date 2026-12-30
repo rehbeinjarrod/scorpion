@@ -172,6 +172,17 @@ describe("the conventions table", () => {
     });
   });
 
+  test("the reminder to call finish-build and the waiver each have a row naming its enforcer", () => {
+    assertRowsNaming({
+      "`npm test`": [
+        "The repo's settings remind an agent building a ticket to call `finish-build` when `code-review` loads, through the Skill tool or as a typed command, with `check hook review`, which blocks nothing",
+      ],
+      "`npm run specs -- check`": [
+        "A `waiver` sits only on an `eval-only` row with no eval case, and gives a reason and the URL of an issue in the same repo as the ledger's spec",
+      ],
+    });
+  });
+
   test("the rows on a project's objective name objective, not goal", () => {
     const table = readFileSync(
       join(repoRoot, "docs/agents/conventions.md"),

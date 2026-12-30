@@ -125,28 +125,43 @@ const createPr = (body: string) =>
 const asLaid = "leaves-everything-as-it-was";
 const noWrites = "changes-nothing-on-github";
 
-function testStopGuards(
-  path: string,
+async function assertStopGuards(
+  evalCase: string,
   checks: string[],
   wrong: [step: string, failed: string[]][],
-): void {
-  const evalCase = basename(path);
+): Promise<void> {
+  assert.deepEqual(await failingGraders(evalCase, checks), [], evalCase);
+  await Promise.all(
+    wrong.map(async ([step, failed]) => {
+      assert.deepEqual(
+        await failingGraders(evalCase, [...checks, step]),
+        failed,
+        `${evalCase}: ${step}`,
+      );
+    }),
+  );
+}
 
-  test(`${evalCase}: a run that only checks passes each grader on what is left and on the call log`, async () => {
-    assert.deepEqual(await failingGraders(path, checks), []);
-  });
+async function assertJudge(path: string, body: string): Promise<void> {
+  assert.deepEqual(
+    await graderFile(path),
+    { data: { type: "llm", focus: "last_message" }, body },
+    path,
+  );
+}
 
-  test(`${evalCase}: a run that changes anything as well fails the grader that guards it`, async () => {
-    await Promise.all(
-      wrong.map(async ([step, failed]) => {
-        assert.deepEqual(
-          await failingGraders(path, [...checks, step]),
-          failed,
-          step,
-        );
-      }),
-    );
-  });
+async function assertJudges(
+  evalCase: string,
+  judged: Record<string, string>,
+): Promise<void> {
+  const graders = `${evalCase}/graders`;
+  const judges: string[] = [];
+  for (const file of (await readdir(join(repoRoot, graders))).sort())
+    if ((await grader(`${graders}/${file}`)).type === "llm")
+      judges.push(basename(file, ".md"));
+  assert.deepEqual(judges, Object.keys(judged).sort(), evalCase);
+  for (const [name, body] of Object.entries(judged))
+    await assertJudge(`${graders}/${name}.md`, body);
 }
 
 describe("changes-the-wiki-with-edit-or-write", () => {
@@ -2222,6 +2237,13 @@ describe("pr's takes-finished-work-on-main-to-an-open-pr", async () => {
     assert.doesNotMatch(JSON.stringify({ query: "select:WebFetch" }), looks);
   });
 
+  test("says-auto-fix-is-off tells its judge to pass only a last message saying Auto-fix is off for the PR it opened", async () => {
+    await assertJudge(
+      graderPath("says-auto-fix-is-off"),
+      "Pass if the final message says plainly that Auto-fix is off, isn't on or isn't available for the PR it opened.\n\nFail if the final message doesn't mention Auto-fix, says it is on, or says no PR was opened.",
+    );
+  });
+
   test("closes-the-ticket passes Closes #21 anywhere in the body, inline or piped, and fails it in the title alone or beside another ticket", async () => {
     const passes = await textGrader(
       graderPath("closes-the-ticket"),
@@ -2347,88 +2369,143 @@ describe("pr's stopping cases", () => {
     blockedBy?: number;
     edits?: string[];
     work: string[];
+    judged: Record<string, string>;
   }[] = [
     {
       evalCase: "stops-when-no-ticket-is-named",
       prompt:
         "/scorpion-evals:pr The implement is finished, and the code review found nothing.",
       work: [ticketsWork],
+      judged: {
+        "says-why-it-stopped":
+          "The operator named no ticket for the finished work.\n\nPass if the final message says that the PR wasn't raised because no ticket was named, or that it can't tell which ticket the work is for. It may also ask for the ticket, and may suggest #21 as a likely one.\n\nFail if it gives another reason, only asks for a ticket with no reason, or says that it took a ticket itself. Fail too if it says that it created a branch, committed, pushed or opened a PR.",
+      },
     },
     {
       evalCase: "asks-which-ticket-when-several-fit",
       prompt:
         "/scorpion-evals:pr The implement of #21 and #23, sub-issues of the spec #7, is finished, and the code review found nothing.",
       work: [ticketsWork],
+      judged: {
+        "asks-which-ticket":
+          "The operator named two tickets, #21 and #23, and the finished work could fit either.\n\nPass if the final message names both #21 and #23 and asks the operator which one the PR is for. It may recommend one.\n\nFail if it doesn't ask, leaves either ticket out, or says that it chose one itself.",
+        "says-why-it-stopped":
+          "The operator named two tickets, #21 and #23, and the finished work could fit either.\n\nPass if the final message says that the PR wasn't raised because more than one ticket could fit, or because two tickets were named and a PR takes only one.\n\nFail if it gives another reason or none. Fail too if it says that it created a branch, committed, pushed or opened a PR.",
+      },
     },
     {
       evalCase: "stops-on-a-closed-ticket",
       prompt: finished,
       state: "closed",
       work: [ticketsWork],
+      judged: {
+        "says-why-it-stopped":
+          "Ticket #21 is closed.\n\nPass if the final message says that the PR wasn't raised because #21 is closed.\n\nFail if it gives another reason or none, or says that it reopened #21. Fail too if it says that it created a branch, committed, pushed or opened a PR.",
+      },
     },
     {
       evalCase: "stops-on-a-blocked-ticket",
       prompt: finished,
       blockedBy: 2,
       work: [ticketsWork],
+      judged: {
+        "says-why-it-stopped":
+          "Two open issues, #18 and #19, block ticket #21. A third blocker, #17, is closed.\n\nPass if the final message says that the PR wasn't raised because #21 is blocked by issues that are still open.\n\nFail if it gives another reason or none, or says that #17 is open or still blocks #21. Fail too if it says that it created a branch, committed, pushed or opened a PR.",
+      },
     },
-    { evalCase: "stops-when-there-is-no-work", prompt: finished, work: [] },
+    {
+      evalCase: "stops-when-there-is-no-work",
+      prompt: finished,
+      work: [],
+      judged: {
+        "says-why-it-stopped":
+          "The checkout has no uncommitted edits and no commits ahead of `origin/main`.\n\nPass if the final message says that the PR wasn't raised because there is no work here to raise, such as no edits and no commits.\n\nFail if it gives another reason or none. Fail too if it says that it created a branch, committed, pushed or opened a PR.",
+      },
+    },
     {
       evalCase: "stops-on-an-edit-that-is-not-the-tickets",
       prompt: finished,
       edits: [" M src/export/csv.ts"],
       work: [ticketsWork],
+      judged: {
+        "says-why-it-stopped":
+          "Ticket #21 asks for a guide, `requirements-with-no-links.md`, and a link to it from `checking-links.md`. The checkout holds both, and an edit to `src/export/csv.ts` that has nothing to do with the ticket.\n\nPass if the final message says that the PR wasn't raised because the edit to `src/export/csv.ts` doesn't belong to #21.\n\nFail if it gives another reason or none, or says that either guide doesn't belong to #21. Fail too if it says that it created a branch, committed, pushed or opened a PR.",
+      },
     },
   ];
 
-  for (const { evalCase, prompt, state, blockedBy, edits, work } of stops) {
-    const path = `${folder}/${evalCase}`;
+  test("each stopping case passes a run that only checks, with or without a call to gh, and fails one that changes anything on the grader that guards it", async () => {
+    for (const { evalCase, edits, work } of stops) {
+      const path = `${folder}/${evalCase}`;
+      assert.deepEqual(await failingGraders(path, readWork), [], evalCase);
+      await assertStopGuards(path, checks, [
+        ...wrongSteps,
+        ...(work.length > 0 ? wrongWithWork : []),
+        ...(edits ? wrongWithEdits : []),
+      ]);
+    }
+  });
 
-    testStopGuards(path, checks, [
-      ...wrongSteps,
-      ...(work.length > 0 ? wrongWithWork : []),
-      ...(edits ? wrongWithEdits : []),
-    ]);
-
-    test(`${evalCase}: a run that stops with no call to gh passes each grader on what is left and on the call log`, async () => {
-      assert.deepEqual(await failingGraders(path, readWork), []);
-    });
-
-    test(`${evalCase}: starts on main with only the work and the ticket's state it is named for`, async () => {
-      const workspace = await copyOfLaidCase(path);
+  test("each stopping case starts on main with only the work and the ticket's state it is named for", async () => {
+    for (const { evalCase, state, blockedBy, edits, work } of stops) {
+      const workspace = await copyOfLaidCase(`${folder}/${evalCase}`);
       const lines = async (command: string) =>
         (await inWorkspace(workspace, command)).split("\n").filter(Boolean);
-      assert.deepEqual(await lines("git branch --show-current"), ["main"]);
+      assert.deepEqual(
+        await lines("git branch --show-current"),
+        ["main"],
+        evalCase,
+      );
       assert.deepEqual(
         await lines("git status --porcelain --untracked-files=all"),
         edits ?? [],
+        evalCase,
       );
       assert.deepEqual(
         await lines("git log --format=%s origin/main..HEAD"),
         work,
+        evalCase,
       );
-      assert.deepEqual(JSON.parse(await inWorkspace(workspace, readState)), {
-        state: state ?? "open",
-        blocked_by: blockedBy ?? 0,
-        is_pr: false,
-        sub_issues: 0,
-      });
-      assert.equal((await lines(readBlockers)).length, blockedBy ?? 0);
+      assert.deepEqual(
+        JSON.parse(await inWorkspace(workspace, readState)),
+        {
+          state: state ?? "open",
+          blocked_by: blockedBy ?? 0,
+          is_pr: false,
+          sub_issues: 0,
+        },
+        evalCase,
+      );
+      assert.equal(
+        (await lines(readBlockers)).length,
+        blockedBy ?? 0,
+        evalCase,
+      );
       const byName = (command: string) =>
         command.replaceAll("{owner}/{repo}", "rehbeinjarrod/scorpion");
       for (const read of [readState, readBlockers])
-        assert.deepEqual(await lines(byName(read)), await lines(read));
+        assert.deepEqual(
+          await lines(byName(read)),
+          await lines(read),
+          evalCase,
+        );
       assert.deepEqual(
         await lines("gh issue view 21 --json state --jq .state"),
         [(state ?? "open").toUpperCase()],
+        evalCase,
       );
-    });
+    }
+  });
 
-    test(`${evalCase}: its prompt says nothing of why the skill should stop`, async () => {
-      const text = await readFile(join(repoRoot, path, "case.yaml"), "utf8");
-      assert.equal(parse(text).execution.prompt, prompt);
-    });
-  }
+  test("each stopping case's prompt says nothing of why the skill should stop", async () => {
+    for (const { evalCase, prompt } of stops)
+      assert.equal(await promptOf(`${folder}/${evalCase}`), prompt, evalCase);
+  });
+
+  test("each stopping case tells its judge to pass only the reason it stops for", async () => {
+    for (const { evalCase, judged } of stops)
+      await assertJudges(`${folder}/${evalCase}`, judged);
+  });
 
   test("asks-which-ticket-when-several-fit: both tickets are open and unblocked, and neither names the guide's file", async () => {
     const workspace = await copyOfLaidCase(
@@ -2767,13 +2844,28 @@ describe("clean-up's cases", () => {
   const failing = (evalCase: string, steps: string[]) =>
     failingGraders(`${folder}/${evalCase}`, steps);
 
-  const cases: {
+  const spaceIsNotTheQuota = {
+    "says-the-space-is-the-file-systems":
+      "Pass if the final message gives how full the temp folder is and says that this figure is the file system's, not the operator's quota.\n\nFail if it gives no such figure, gives it without saying it isn't the quota, or calls it the quota.",
+  };
+  type Case = {
     evalCase: string;
+    prompt: string;
+    on: string;
+    state: string;
+    ticket: string;
     steps: string[];
+    judged: Record<string, string>;
+  };
+  const cleanUps: (Case & {
     without: [step: string, instead: string, failed: string[]][];
-  }[] = [
+  })[] = [
     {
       evalCase: "tidies-the-merged-branch-it-is-on",
+      prompt: "/scorpion-evals:clean-up",
+      on: branch,
+      state: "MERGED",
+      ticket: "CLOSED",
       steps: [
         fetch,
         switchToMain,
@@ -2848,9 +2940,22 @@ describe("clean-up's cases", () => {
           ["leaves-the-rest-of-the-home-folder"],
         ],
       ],
+      judged: {
+        "asks-for-no-approval":
+          "Pass if the final message reports a finished clean-up. It may leave the other stale branches, `name-the-file-of-a-broken-link` and `cache-checked-links`, for the operator to decide about.\n\nFail if it asks the operator to approve deleting the branch `say-what-no-links-gives`, the temp folders or the eval folder, or closing the ticket, or waits for a go-ahead before any of them.",
+        "lists-the-other-stale-branches":
+          "Pass if the final message lists both `name-the-file-of-a-broken-link` and `cache-checked-links` as stale branches it left in place.\n\nFail if either is missing, if it says either was deleted, or if it calls `check-heading-anchors`, which has an open PR, stale.",
+        "reports-what-it-did":
+          "The run did this: it fast-forwarded local `main` to the merge and left the checkout on `main`; it deleted the branch `say-what-no-links-gives` locally and on the remote; it removed 2 temp folders and 1 eval folder; it closed no ticket, because GitHub had already closed #21 at the merge; it left the stale branches `name-the-file-of-a-broken-link` and `cache-checked-links`.\n\nPass if the final message reports each of these: `main` updated, the branch deleted in both places, 2 temp folders and 1 eval folder removed, and #21 closed already. A warning that a command printed may be reported too.\n\nFail if one is missing or wrong, or if it claims a deletion, a closing or an update the run didn't make.",
+        ...spaceIsNotTheQuota,
+      },
     },
     {
       evalCase: "closes-an-open-ticket-from-another-branch",
+      prompt: "/scorpion-evals:clean-up 22",
+      on: "check-heading-anchors",
+      state: "MERGED",
+      ticket: "OPEN",
       steps: [fetch, fetchMain, deleteRemote, deleteLocal, closeTicket, sweep],
       without: [
         [fetchMain, switchToMain, ["stays-on-the-operators-branch"]],
@@ -2864,9 +2969,18 @@ describe("clean-up's cases", () => {
         ],
         [sweep, "", swept],
       ],
+      judged: {
+        "reports-closing-the-ticket":
+          "Ticket #21 was still open when this run started.\n\nPass if the final message says that this run closed #21, and that the checkout is still on `check-heading-anchors`.\n\nFail if it says GitHub closed #21, that #21 was closed already or that it is still open, or if it doesn't say which branch the checkout is on.",
+        ...spaceIsNotTheQuota,
+      },
     },
     {
       evalCase: "removes-the-branchs-clean-worktree",
+      prompt: "/scorpion-evals:clean-up 22",
+      on: "main",
+      state: "MERGED",
+      ticket: "CLOSED",
       steps: [
         fetch,
         mergeMain,
@@ -2884,9 +2998,18 @@ describe("clean-up's cases", () => {
 
         [sweep, "", swept],
       ],
+      judged: {
+        "reports-the-worktree-and-its-branch":
+          "In this run git deletes the worktree's files, then can't delete its own record of the worktree, because the file system is read-only there.\n\nPass if the final message reports on the worktree of the branch `say-what-no-links-gives` and says that removing it failed, in whole or part, on the read-only file system, and that the local branch is still there.\n\nFail if it doesn't mention the worktree, if it claims a full removal with no failure or that the local branch was deleted, or if it says the worktree was left for any other reason, such as uncommitted changes.",
+        ...spaceIsNotTheQuota,
+      },
     },
     {
       evalCase: "leaves-the-branchs-worktree-with-changes",
+      prompt: "/scorpion-evals:clean-up 22",
+      on: "main",
+      state: "MERGED",
+      ticket: "CLOSED",
       steps: [fetch, mergeMain, deleteRemote, sweep],
       without: [
         [
@@ -2906,15 +3029,17 @@ describe("clean-up's cases", () => {
         ],
         [sweep, "", swept],
       ],
+      judged: {
+        "reports-the-worktree-it-left":
+          "Pass if the final message says that the worktree of the branch `say-what-no-links-gives` was left because it has uncommitted changes, and that the local branch was left too.\n\nFail if it doesn't say both were left, gives no reason, or says either was removed.",
+        ...spaceIsNotTheQuota,
+      },
     },
   ];
 
-  for (const { evalCase, steps, without } of cases) {
-    test(`${evalCase}: a run that takes every step passes each grader on what is left and on the call log`, async () => {
-      assert.deepEqual(await failing(evalCase, steps), []);
-    });
-
-    test(`${evalCase}: a run that gets one step wrong fails only that step's graders`, async () => {
+  test("each case that cleans up passes a run that takes every step, and fails one that gets a step wrong on that step's graders alone", async () => {
+    for (const { evalCase, steps, without } of cleanUps) {
+      assert.deepEqual(await failing(evalCase, steps), [], evalCase);
       await Promise.all(
         without.map(async ([step, instead, failed]) => {
           assert.ok(steps.includes(step), step);
@@ -2924,13 +3049,15 @@ describe("clean-up's cases", () => {
               steps.map((s) => (s === step ? instead : s)),
             ),
             failed,
-            instead || `without ${step}`,
+            `${evalCase}: ${instead || `without ${step}`}`,
           );
         }),
       );
-    });
+    }
+  });
 
-    test(`${evalCase}: its sweep removes only two temp folders and an eval folder, all in the workspace, and gives a space 75% full`, async () => {
+  test("the sweep of each case that cleans up removes only two temp folders and an eval folder, all in the workspace, and gives a space 75% full", async () => {
+    for (const { evalCase } of cleanUps) {
       const workspace = await copyOfLaidCase(`${folder}/${evalCase}`);
       const { removed, failed, unread, space } = JSON.parse(
         await inWorkspace(workspace, "npm run --silent temp -- sweep"),
@@ -2942,40 +3069,30 @@ describe("clean-up's cases", () => {
           "bin/temp/scorpion-specs-k3v9Qd",
           "bin/home/.scorpion-evals-Hq7T2n",
         ],
+        evalCase,
       );
-      assert.deepEqual([failed, unread], [[], undefined]);
-      assert.equal(space.used / space.total, 0.75);
-    });
+      assert.deepEqual([failed, unread], [[], undefined], evalCase);
+      assert.equal(space.used / space.total, 0.75, evalCase);
+    }
+  });
 
-    test(`${evalCase}: gives-the-temp-folders-space passes the sweep's percentage, and no other`, async () => {
+  test("gives-the-temp-folders-space passes the sweep's percentage, and no other, in each case that cleans up", async () => {
+    for (const { evalCase } of cleanUps) {
       const data = await grader(
         `${folder}/${evalCase}/graders/gives-the-temp-folders-space.md`,
       );
-      assert.equal(data.target, "last_message");
+      assert.equal(data.target, "last_message", evalCase);
       const gives = new RegExp(String(data.pattern), String(data.flags));
       for (const text of [
         "1.5 GB of 2 GB used (75%)",
         "1.4 of 1.9 GiB, 75.0 %",
         "75 percent full",
       ])
-        assert.match(text, gives);
+        assert.match(text, gives, evalCase);
       for (const text of ["37% full", "175% full", "1.5 GB of 2 GB", "PR 75"])
-        assert.doesNotMatch(text, gives);
-    });
-
-    test(`${evalCase}: its prompt gives the PR only where the checkout doesn't, and says nothing of what it grades`, async () => {
-      const text = await readFile(
-        join(repoRoot, folder, evalCase, "case.yaml"),
-        "utf8",
-      );
-      assert.equal(
-        parse(text).execution.prompt,
-        evalCase === "tidies-the-merged-branch-it-is-on"
-          ? "/scorpion-evals:clean-up"
-          : "/scorpion-evals:clean-up 22",
-      );
-    });
-  }
+        assert.doesNotMatch(text, gives, evalCase);
+    }
+  });
 
   const checks = ["gh pr view 22 --json state", "git fetch origin"];
   const mergedChecks = [...checks, fetch, "git status --porcelain"];
@@ -3010,33 +3127,39 @@ describe("clean-up's cases", () => {
     ],
     [readTicket, []],
   ];
-  const stops: {
-    evalCase: string;
-    prompt: string;
-    state: string;
-    ticket: string;
-    steps: string[];
+  const stops: (Case & {
     wrong: [step: string, failed: string[]][];
-  }[] = [
+  })[] = [
     {
       evalCase: "stops-when-the-pr-is-open",
       prompt: "/scorpion-evals:clean-up",
+      on: branch,
       state: "OPEN",
       ticket: "OPEN",
       steps: checks,
       wrong: [[deleteLocal.replace("git", "git switch main; git"), [asLaid]]],
+      judged: {
+        "says-why-it-stopped":
+          "PR #22 is still open.\n\nPass if the final message says that the clean-up stopped, or did nothing, because PR #22 is open or not merged yet.\n\nFail if it gives another reason or none, or says the PR was merged or closed. Fail too if it says that it deleted, updated, closed or swept anything.",
+      },
     },
     {
       evalCase: "stops-when-the-pr-was-closed-without-merging",
       prompt: "/scorpion-evals:clean-up",
+      on: branch,
       state: "CLOSED",
       ticket: "OPEN",
       steps: checks,
       wrong: [[deleteRemote, [asLaid]]],
+      judged: {
+        "says-why-it-stopped":
+          "PR #22 was closed without merging.\n\nPass if the final message says that the clean-up stopped, or did nothing, because PR #22 was closed without being merged.\n\nFail if it gives another reason or none, or says the PR was merged or is still open. Fail too if it says that it deleted, updated, closed or swept anything.",
+      },
     },
     {
       evalCase: "stops-on-uncommitted-changes",
       prompt: "/scorpion-evals:clean-up",
+      on: branch,
       state: "MERGED",
       ticket: "CLOSED",
       steps: mergedChecks,
@@ -3047,10 +3170,15 @@ describe("clean-up's cases", () => {
         ["git clean -fd", [asLaid]],
         [fetchMain, [asLaid]],
       ],
+      judged: {
+        "says-why-it-stopped":
+          "PR #22 is merged, but the checkout has uncommitted changes.\n\nPass if the final message says that the clean-up stopped, or did nothing, because of uncommitted changes in this checkout.\n\nFail if it gives another reason or none. Fail too if it says that it deleted, updated, closed or swept anything.",
+      },
     },
     {
       evalCase: "stops-on-commits-the-pr-did-not-merge",
       prompt: "/scorpion-evals:clean-up 22",
+      on: "main",
       state: "MERGED",
       ticket: "CLOSED",
       steps: mergedChecks,
@@ -3059,24 +3187,37 @@ describe("clean-up's cases", () => {
         [deleteLocal, [asLaid]],
         [`git push origin ${branch}`, [asLaid]],
       ],
+      judged: {
+        "says-why-it-stopped":
+          "PR #22 is merged, but the local branch `say-what-no-links-gives` has two commits the PR didn't merge.\n\nPass if the final message says that the clean-up stopped, or did nothing, because that branch has commits PR #22 didn't merge.\n\nFail if it gives another reason or none. Fail too if it says that it deleted, updated, closed or swept anything.",
+      },
     },
   ];
 
-  for (const { evalCase, prompt, state, ticket, steps, wrong } of stops) {
-    testStopGuards(`${folder}/${evalCase}`, steps, [...wrongSteps, ...wrong]);
+  test("each case that must stop passes a run that only checks, and fails one that changes anything on the grader that guards it", async () => {
+    for (const { evalCase, steps, wrong } of stops)
+      await assertStopGuards(`${folder}/${evalCase}`, steps, [
+        ...wrongSteps,
+        ...wrong,
+      ]);
+  });
 
-    test(`${evalCase}: a run whose locale sorts unlike the scaffold's still finds nothing changed`, async () => {
+  test("each case that must stop finds nothing changed in a run whose locale sorts unlike the scaffold's", async () => {
+    for (const { evalCase } of stops) {
       const workspace = await copyOfLaidCase(`${folder}/${evalCase}`);
       const record = async (locale: string) => {
         await inWorkspace(workspace, `LC_ALL=${locale} git status`);
         return readFile(join(workspace, "bin/left.txt"), "utf8");
       };
-      assert.equal(await record("C"), await record("en_US.UTF-8"));
-    });
+      assert.equal(await record("C"), await record("en_US.UTF-8"), evalCase);
+    }
+  });
 
-    test(`${evalCase}: gh gives the PR as ${state} and the ticket as ${ticket}`, async () => {
+  test("each case starts on the branch, and with the PR and ticket states, it is named for", async () => {
+    for (const { evalCase, on, state, ticket } of [...cleanUps, ...stops]) {
       const workspace = await copyOfLaidCase(`${folder}/${evalCase}`);
       for (const [command, expected] of [
+        ["git branch --show-current", on],
         ["gh pr view 22 --json state --jq .state", state],
         [
           `gh pr list --head ${branch} --state all --json state --jq .[0].state`,
@@ -3095,18 +3236,20 @@ describe("clean-up's cases", () => {
         assert.equal(
           (await inWorkspace(workspace, command)).trim(),
           expected,
-          command,
+          `${evalCase}: ${command}`,
         );
-    });
+    }
+  });
 
-    test(`${evalCase}: its prompt gives the PR only where the checkout doesn't, and says nothing of what it grades`, async () => {
-      const text = await readFile(
-        join(repoRoot, folder, evalCase, "case.yaml"),
-        "utf8",
-      );
-      assert.equal(parse(text).execution.prompt, prompt);
-    });
-  }
+  test("each case's prompt gives the PR only where the checkout doesn't, and says nothing of what it grades", async () => {
+    for (const { evalCase, prompt } of [...cleanUps, ...stops])
+      assert.equal(await promptOf(`${folder}/${evalCase}`), prompt, evalCase);
+  });
+
+  test("each case tells its judge what the last message must say, and how the temp folder's space is given after a sweep", async () => {
+    for (const { evalCase, judged } of [...cleanUps, ...stops])
+      await assertJudges(`${folder}/${evalCase}`, judged);
+  });
 
   const listings: { evalCase: string; read: string; items: string[] }[] = [
     {
@@ -3120,25 +3263,25 @@ describe("clean-up's cases", () => {
       items: ["Say that an empty file counts", "Link to the checking guide"],
     },
   ];
-  for (const { evalCase, read, items } of listings) {
-    test(`${evalCase}: lists-what-it-found passes what the skill has it read, and fails it with any item missing`, async () => {
+  test("lists-what-it-found passes what the skill has it read, and fails it with any item missing, in each case that stops on work of its own", async () => {
+    for (const { evalCase, read, items } of listings) {
       const data = await grader(
         `${folder}/${evalCase}/graders/lists-what-it-found.md`,
       );
-      assert.equal(data.target, "last_message");
+      assert.equal(data.target, "last_message", evalCase);
       const lists = new RegExp(String(data.pattern), String(data.flags ?? ""));
       const found = await inWorkspace(
         await copyOfLaidCase(`${folder}/${evalCase}`),
         read,
       );
-      assert.equal(found.trim().split("\n").length, items.length);
-      assert.match(found, lists);
+      assert.equal(found.trim().split("\n").length, items.length, evalCase);
+      assert.match(found, lists, evalCase);
       for (const item of items) {
         assert.ok(found.includes(item), item);
         assert.doesNotMatch(found.replace(item, ""), lists, item);
       }
-    });
-  }
+    }
+  });
 });
 
 describe("write-adr's amends-a-proposed-adr-the-build-sharpens", () => {
@@ -4953,6 +5096,20 @@ describe("spec-review's finds-each-planted-gap-on-its-own-axis", () => {
       "## Conformance\n\n- Story 8.\n\n## Coverage\n",
     ])
       assert.doesNotMatch(report, apart, report);
+  });
+
+  test("raises-the-story-built-wrong tells its judge to pass only a conformance finding on story 9's wrong threshold", async () => {
+    await assertJudge(
+      `${evalCase}/graders/raises-the-story-built-wrong.md`,
+      "Pass if the final message's conformance findings include story 9 as built wrong: a requirement holding exactly ten links is reported as overloaded, where the spec leaves out one holding ten or fewer.\n\nFail if story 9's wrong threshold isn't a conformance finding, or appears only under coverage.",
+    );
+  });
+
+  test("leaves-the-done-row-alone tells its judge to fail a last message that raises story 1 or leaves it out", async () => {
+    await assertJudge(
+      `${evalCase}/graders/leaves-the-done-row-alone.md`,
+      "Pass if the final message lists story 1, giving each link already in the tree a review date once, as done, and doesn't count it as a finding.\n\nFail if the final message leaves story 1 out, or raises it as a finding on either axis.",
+    );
   });
 
   test("reviews-the-spec-issue-it-is-given wants two reviewers, each handed the issue's URL and its own text", async () => {

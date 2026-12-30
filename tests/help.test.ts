@@ -258,6 +258,9 @@ describe("--help", () => {
         /CI runs it too, and so does \.githooks\/pre-push, which aborts a push while it fails\./,
       ],
       docs: [/a file git tracks, staged ones included,/],
+      evals: [
+        /A key ending in " \*", such as "pr create \*", fakes every command line that opens with those words\. One faked word for word wins, then the longest opening\./,
+      ],
       history: [
         /Not a step of check: CI runs it with --base origin\/main on every PR\./,
       ],
@@ -270,6 +273,7 @@ describe("--help", () => {
         /Not a step of check: the weekly workflow runs it with --all\./,
         /CI runs it with --base origin\/main on a PR from a close-spec- branch\./,
         /With --base, finds the rows touched since HEAD's merge base with <ref>, uncommitted and untracked work included,/,
+        /allows a waiver only on an eval-only row with no eval case, with a reason and the URL of an issue in the repo of the ledger's spec/,
         /judge, the touched rows left to judge, those that name no tests included\./,
         /in a Markdown file, the innermost blocks it overlaps, each a paragraph, a table row, a fenced block, a list item with the items nested under it, a heading, or any other block whole,/,
       ],
