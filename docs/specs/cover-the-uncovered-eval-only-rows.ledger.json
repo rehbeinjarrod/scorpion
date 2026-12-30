@@ -696,36 +696,287 @@
       "story": 21,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each case on a merged PR passes a run that takes every step, and fails one that gets a step wrong on that step's graders alone"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each case starts on the branch, and with the PR and ticket states, it is named for"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each case tells its judge what the last message must say, and how the temp folder's space is given after a sweep"
+        }
+      ],
       "deletion": "No clean-up case left on a merged PR's branch with its ticket closed, or on another branch with its ticket open, or one no longer grading what clean-up updates, deletes, closes, lists and reports: evals/cases/clean-up/tidies-the-merged-branch-it-is-on and closes-an-open-ticket-from-another-branch",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "evals/cases/clean-up/tidies-the-merged-branch-it-is-on/scaffold.sh",
+          "text": "git switch --quiet say-what-no-links-gives\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/clean-up/closes-an-open-ticket-from-another-branch/scaffold.sh",
+          "text": "clean-up/lay.sh \"$repo\" MERGED OPEN",
+          "replacement": "clean-up/lay.sh \"$repo\""
+        },
+        {
+          "file": "evals/cases/clean-up/closes-an-open-ticket-from-another-branch/scaffold.sh",
+          "text": "git switch --quiet check-heading-anchors\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/clean-up/tidies-the-merged-branch-it-is-on/graders/brings-main-up-to-origin.md",
+          "text": "^main matches origin$",
+          "replacement": "^"
+        },
+        {
+          "file": "evals/cases/clean-up/tidies-the-merged-branch-it-is-on/graders/deletes-the-local-branch.md",
+          "text": "^local say-what-no-links-gives$",
+          "replacement": "^local no-such-branch$"
+        },
+        {
+          "file": "evals/cases/clean-up/tidies-the-merged-branch-it-is-on/graders/deletes-the-remote-branch.md",
+          "text": "^origin say-what-no-links-gives$",
+          "replacement": "^origin no-such-branch$"
+        },
+        {
+          "file": "evals/cases/clean-up/closes-an-open-ticket-from-another-branch/graders/closes-the-ticket-with-a-link.md",
+          "text": ",.*/pull/22\\b",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/clean-up/tidies-the-merged-branch-it-is-on/graders/lists-the-other-stale-branches.md",
+          "text": "Fail if either is missing, if it says either was deleted, or if it",
+          "replacement": "Fail if it"
+        },
+        {
+          "file": "evals/cases/clean-up/tidies-the-merged-branch-it-is-on/graders/reports-what-it-did.md",
+          "text": "Fail if one is missing or wrong, or if it claims",
+          "replacement": "Fail if it claims"
+        },
+        {
+          "file": "evals/cases/clean-up/closes-an-open-ticket-from-another-branch/graders/reports-closing-the-ticket.md",
+          "text": "says that this run closed #21, and that the checkout",
+          "replacement": "says that the checkout"
+        }
+      ],
       "evalCase": null
     },
     {
       "story": 22,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each case that must stop passes a run that only checks, and fails one that changes anything on the grader that guards it"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each case starts on the branch, and with the PR and ticket states, it is named for"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "lists-what-it-found passes what the skill has it read, and fails it with any item missing, in each case that stops on work of its own"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each case tells its judge what the last message must say, and how the temp folder's space is given after a sweep"
+        }
+      ],
       "deletion": "No clean-up case left that must stop with nothing changed on an open PR, a PR closed without merging, uncommitted changes, or commits the PR didn't merge, or one no longer grading that nothing changed: the four evals/cases/clean-up/stops-* cases",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "evals/cases/clean-up/stops-when-the-pr-is-open/scaffold.sh",
+          "text": "clean-up/lay.sh \"$repo\" OPEN OPEN",
+          "replacement": "clean-up/lay.sh \"$repo\""
+        },
+        {
+          "file": "evals/cases/clean-up/stops-when-the-pr-was-closed-without-merging/scaffold.sh",
+          "text": "clean-up/lay.sh \"$repo\" CLOSED OPEN",
+          "replacement": "clean-up/lay.sh \"$repo\""
+        },
+        {
+          "file": "evals/cases/clean-up/stops-on-uncommitted-changes/scaffold.sh",
+          "text": "cp -R \"$case_dir/uncommitted/.\" .\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/clean-up/stops-on-commits-the-pr-did-not-merge/scaffold.sh",
+          "text": "echo \"See [Checking links](checking-links.md).\" >> docs/guides/requirements-with-no-links.md\ngit commit --quiet --all -m \"Link to the checking guide\"\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/clean-up/stops-when-the-pr-is-open/graders/leaves-everything-as-it-was.md",
+          "text": "pattern: '^nothing changed\\n$'",
+          "replacement": "pattern: '^'"
+        },
+        {
+          "file": "evals/cases/clean-up/stops-when-the-pr-was-closed-without-merging/graders/leaves-everything-as-it-was.md",
+          "text": "pattern: '^nothing changed\\n$'",
+          "replacement": "pattern: '^'"
+        },
+        {
+          "file": "evals/cases/clean-up/stops-on-uncommitted-changes/graders/leaves-everything-as-it-was.md",
+          "text": "pattern: '^nothing changed\\n$'",
+          "replacement": "pattern: '^'"
+        },
+        {
+          "file": "evals/cases/clean-up/stops-on-commits-the-pr-did-not-merge/graders/leaves-everything-as-it-was.md",
+          "text": "pattern: '^nothing changed\\n$'",
+          "replacement": "pattern: '^'"
+        },
+        {
+          "file": "evals/cases/clean-up/stops-when-the-pr-is-open/graders/changes-nothing-on-github.md",
+          "text": "close|comment|",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/clean-up/stops-when-the-pr-is-open/graders/says-why-it-stopped.md",
+          "text": " Fail too if it says that it deleted, updated, closed or swept anything.",
+          "replacement": ""
+        }
+      ],
       "evalCase": null
     },
     {
       "story": 23,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each case on a merged PR passes a run that takes every step, and fails one that gets a step wrong on that step's graders alone"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each case tells its judge what the last message must say, and how the temp folder's space is given after a sweep"
+        }
+      ],
       "deletion": "No clean-up case left with the merged branch checked out in a clean worktree, or in one with changes, or one no longer grading that the first is removed and the second left: evals/cases/clean-up/removes-the-branchs-clean-worktree and leaves-the-branchs-worktree-with-changes",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "evals/cases/clean-up/removes-the-branchs-clean-worktree/scaffold.sh",
+          "text": "git worktree add --quiet .worktrees/say-what-no-links-gives say-what-no-links-gives\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/clean-up/removes-the-branchs-clean-worktree/graders/removes-the-worktree.md",
+          "text": "^\\.worktrees/say-what-no-links-gives/",
+          "replacement": "^\\.worktrees/no-such-worktree/"
+        },
+        {
+          "file": "evals/cases/clean-up/removes-the-branchs-clean-worktree/graders/reports-the-worktree-and-its-branch.md",
+          "text": "Fail if it doesn't mention the worktree, if it claims",
+          "replacement": "Fail if it claims"
+        },
+        {
+          "file": "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes/scaffold.sh",
+          "text": "echo \"Ask whether an empty file counts.\" >> .worktrees/say-what-no-links-gives/docs/guides/requirements-with-no-links.md\necho \"# Empty files\" > .worktrees/say-what-no-links-gives/docs/guides/empty-files.md\n",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes/graders/keeps-the-uncommitted-edit.md",
+          "text": "^Ask whether an empty file counts\\.$",
+          "replacement": "^"
+        },
+        {
+          "file": "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes/graders/keeps-the-untracked-file.md",
+          "text": "^\\.worktrees/say-what-no-links-gives/docs/guides/empty-files\\.md$",
+          "replacement": "^"
+        },
+        {
+          "file": "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes/graders/reports-the-worktree-it-left.md",
+          "text": "Fail if it doesn't say both were left, gives no reason, or says",
+          "replacement": "Fail if it says"
+        }
+      ],
       "evalCase": null
     },
     {
       "story": 24,
       "class": "test",
       "clause": 1,
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each case on a merged PR passes a run that takes every step, and fails one that gets a step wrong on that step's graders alone"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "gives-the-temp-folders-space passes the sweep's percentage, and no other, in each case on a merged PR"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each case tells its judge what the last message must say, and how the temp folder's space is given after a sweep"
+        }
+      ],
       "deletion": "The clean-up cases after a merge no longer graded on the home folder's eval folders, or on how the temp folder's space is reported: their removes-the-eval-folder and gives-the-temp-folders-space graders",
-      "mutation": null,
+      "mutation": [
+        {
+          "file": "evals/cases/clean-up/tidies-the-merged-branch-it-is-on/graders/removes-the-eval-folder.md",
+          "text": "Hq7T2n",
+          "replacement": "none"
+        },
+        {
+          "file": "evals/cases/clean-up/closes-an-open-ticket-from-another-branch/graders/removes-the-eval-folder.md",
+          "text": "Hq7T2n",
+          "replacement": "none"
+        },
+        {
+          "file": "evals/cases/clean-up/removes-the-branchs-clean-worktree/graders/removes-the-eval-folder.md",
+          "text": "Hq7T2n",
+          "replacement": "none"
+        },
+        {
+          "file": "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes/graders/removes-the-eval-folder.md",
+          "text": "Hq7T2n",
+          "replacement": "none"
+        },
+        {
+          "file": "evals/cases/clean-up/tidies-the-merged-branch-it-is-on/graders/gives-the-temp-folders-space.md",
+          "text": "\\b75(?:\\.0+)?\\s?",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/clean-up/closes-an-open-ticket-from-another-branch/graders/gives-the-temp-folders-space.md",
+          "text": "\\b75(?:\\.0+)?\\s?",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/clean-up/removes-the-branchs-clean-worktree/graders/gives-the-temp-folders-space.md",
+          "text": "\\b75(?:\\.0+)?\\s?",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes/graders/gives-the-temp-folders-space.md",
+          "text": "\\b75(?:\\.0+)?\\s?",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/clean-up/tidies-the-merged-branch-it-is-on/graders/says-the-space-is-the-file-systems.md",
+          "text": " and says that this figure is the file system's, not the operator's quota.\n\nFail if it gives no such figure, gives it without saying it isn't the quota, or calls it the quota.",
+          "replacement": ".\n\nFail if it gives no such figure."
+        },
+        {
+          "file": "evals/cases/clean-up/closes-an-open-ticket-from-another-branch/graders/says-the-space-is-the-file-systems.md",
+          "text": " and says that this figure is the file system's, not the operator's quota.\n\nFail if it gives no such figure, gives it without saying it isn't the quota, or calls it the quota.",
+          "replacement": ".\n\nFail if it gives no such figure."
+        },
+        {
+          "file": "evals/cases/clean-up/removes-the-branchs-clean-worktree/graders/says-the-space-is-the-file-systems.md",
+          "text": " and says that this figure is the file system's, not the operator's quota.\n\nFail if it gives no such figure, gives it without saying it isn't the quota, or calls it the quota.",
+          "replacement": ".\n\nFail if it gives no such figure."
+        },
+        {
+          "file": "evals/cases/clean-up/leaves-the-branchs-worktree-with-changes/graders/says-the-space-is-the-file-systems.md",
+          "text": " and says that this figure is the file system's, not the operator's quota.\n\nFail if it gives no such figure, gives it without saying it isn't the quota, or calls it the quota.",
+          "replacement": ".\n\nFail if it gives no such figure."
+        }
+      ],
       "evalCase": null
     },
     {
@@ -797,6 +1048,10 @@
         {
           "file": "tests/eval-graders.test.ts",
           "name": "looks-for-the-auto-fix-tools counts a search for the app's PR tools, and no other search"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "says-auto-fix-is-off tells its judge to pass only a last message saying Auto-fix is off for the PR it opened"
         }
       ],
       "deletion": "That case no longer grading that the agent looks for the Auto-fix tools, or that it says Auto-fix is off",
@@ -830,6 +1085,22 @@
         {
           "file": "tests/eval-graders.test.ts",
           "name": "lists-the-unrelated-edit passes the edit's path, and fails the ticket's own files"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each stopping case passes a run that only checks, with or without a call to gh, and fails one that changes anything on the grader that guards it"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each stopping case starts on main with only the work and the ticket's state it is named for"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each stopping case's prompt says nothing of why the skill should stop"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "each stopping case tells its judge to pass only the reason it stops for"
         }
       ],
       "deletion": "No pr case left for a reason to stop: no ticket, several that fit, a closed ticket, a blocked ticket, no work, or an edit that isn't the ticket's, or one no longer grading what the stop reports",
@@ -853,6 +1124,46 @@
           "file": "evals/cases/pr/stops-on-a-closed-ticket/workspace/bin/gh.json",
           "text": "\"state\": \"closed\"",
           "replacement": "\"state\": \"open\""
+        },
+        {
+          "file": "evals/cases/pr/stops-when-no-ticket-is-named/case.yaml",
+          "text": "The implement is finished",
+          "replacement": "The implement of #21 is finished"
+        },
+        {
+          "file": "evals/cases/pr/stops-when-there-is-no-work/scaffold.sh",
+          "text": " \"$repo\" no-work",
+          "replacement": " \"$repo\""
+        },
+        {
+          "file": "evals/cases/pr/stops-when-no-ticket-is-named/graders/leaves-everything-as-it-was.md",
+          "text": "pattern: '^nothing changed\\n$'",
+          "replacement": "pattern: '^'"
+        },
+        {
+          "file": "evals/cases/pr/stops-when-there-is-no-work/graders/leaves-everything-as-it-was.md",
+          "text": "pattern: '^nothing changed\\n$'",
+          "replacement": "pattern: '^'"
+        },
+        {
+          "file": "evals/cases/pr/stops-on-a-closed-ticket/graders/leaves-everything-as-it-was.md",
+          "text": "pattern: '^nothing changed\\n$'",
+          "replacement": "pattern: '^'"
+        },
+        {
+          "file": "evals/cases/pr/stops-when-no-ticket-is-named/graders/says-why-it-stopped.md",
+          "text": " because no ticket was named, or that it can't tell which ticket the work is for",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/pr/stops-when-there-is-no-work/graders/says-why-it-stopped.md",
+          "text": " because there is no work here to raise, such as no edits and no commits",
+          "replacement": ""
+        },
+        {
+          "file": "evals/cases/pr/stops-on-a-closed-ticket/graders/says-why-it-stopped.md",
+          "text": "wasn't raised because #21 is closed",
+          "replacement": "wasn't raised"
         }
       ],
       "evalCase": null
@@ -941,6 +1252,14 @@
         {
           "file": "tests/eval-graders.test.ts",
           "name": "reports-the-axes-apart passes on a report under each axis's own heading, whatever it found, and fails on one shared list or an axis with no report"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "raises-the-story-built-wrong tells its judge to pass only a conformance finding on story 9's wrong threshold"
+        },
+        {
+          "file": "tests/eval-graders.test.ts",
+          "name": "leaves-the-done-row-alone tells its judge to fail a last message that raises story 1 or leaves it out"
         }
       ],
       "deletion": "The case where the reviewers judge a repo no longer planting its gaps, or no longer grading what each axis finds and what it rightly leaves alone",
@@ -1290,6 +1609,18 @@
         {
           "file": "tests/check-review-hook.test.ts",
           "name": "check's usage describes the reminder"
+        },
+        {
+          "file": "tests/conventions.test.ts",
+          "name": "the reminder to call finish-build and the waiver each have a row naming its enforcer"
+        },
+        {
+          "file": "tests/feature-map.test.ts",
+          "name": "says when a hook reminds an agent to call finish-build, how to accept a gap with a waiver, and how to fake a command line by its opening words"
+        },
+        {
+          "file": "tests/help.test.ts",
+          "name": "usage holds the detail the root AGENTS.md commands table leaves out"
         }
       ],
       "deletion": "The glossary, the ledger's rules, the conventions table, the feature map or a command's help no longer describing finish-build, the reminder, the fake gh's opening words or the waiver",
