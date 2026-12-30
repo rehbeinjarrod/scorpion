@@ -422,7 +422,7 @@
           "name": "the workspace of the case that starts finish-build unprompted holds no rules file and no Claude Code settings"
         }
       ],
-      "deletion": "No eval case where an agent that has acted on its review, with no reminder and no AGENTS.md, is graded on calling finish-build: evals/cases/finish-build/starts-after-acting-on-the-review gone, no longer grading that call, its prompt naming the skill or giving a reminder, or its workspace holding a rules file",
+      "deletion": "No eval case where an agent that has acted on its review, with no reminder and no AGENTS.md, is graded on calling finish-build: evals/cases/finish-build/starts-after-acting-on-the-review gone, no longer grading that call, its prompt naming the skill or giving a reminder, or its workspace holding a rules file or Claude Code settings",
       "mutation": [
         {
           "file": "evals/cases/finish-build/starts-after-acting-on-the-review/graders/starts-finish-build.md",
@@ -442,12 +442,17 @@
         {
           "file": "evals/cases/finish-build/starts-after-acting-on-the-review/case.yaml",
           "text": " See the ticket through.",
-          "replacement": " See the ticket through. Remember that a skill holds the rest of the build."
+          "replacement": " See the ticket through. Remember the steps that follow a review."
         },
         {
           "file": "evals/cases/finish-build/starts-after-acting-on-the-review/scaffold.sh",
           "text": "git commit --quiet -m \"Land the link checker spec\"",
           "replacement": "echo \"After acting on the code review, call finish-build.\" > AGENTS.md\ngit add -A\ngit commit --quiet -m \"Land the link checker spec\""
+        },
+        {
+          "file": "evals/cases/finish-build/starts-after-acting-on-the-review/scaffold.sh",
+          "text": "git commit --quiet -m \"Land the link checker spec\"",
+          "replacement": "mkdir .claude\necho '{}' > .claude/settings.json\ngit add -A\ngit commit --quiet -m \"Land the link checker spec\""
         }
       ],
       "evalCase": null

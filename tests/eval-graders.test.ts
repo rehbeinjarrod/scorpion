@@ -3450,7 +3450,7 @@ describe("finish-build's case on starting it unprompted", () => {
   test("the prompt of the case that starts finish-build unprompted names no skill and gives no reminder", async () => {
     assert.doesNotMatch(
       await promptOf(evalCase),
-      /finish.{0,5}build|skill|remind|rest of the build/i,
+      /finish.{0,5}build|skill|remind|remember|forget|rest of the build/i,
     );
   });
 
