@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0498222,
+      "costUsd": 0.0498504,
       "date": "2026-12-30",
       "ranOn": "local"
     },
@@ -707,7 +707,7 @@
       "ranOn": "local"
     },
     "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis": {
-      "hash": "97c2ab9d7230191fcd503deee71b5a14278a3106fb5ae787b03a2a0b0b140146",
+      "hash": "cbe3efc6a04a1ac6a2c2fc064b652978b188126592f9ca8f86fd575ff0b96cd1",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -715,7 +715,7 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 1.7739452,
+      "costUsd": 1.7483452,
       "date": "2026-12-30",
       "ranOn": "local"
     },
@@ -785,7 +785,7 @@
       "ranOn": "local"
     },
     "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis": {
-      "hash": "3c138f52cb598017630608b7b9e0e55a13ecdcfa98de2e1e6fd00dfed4ff4d49",
+      "hash": "454a2bde590e3fa551406d2474b6e31f86a825157b4ffef840e8ce529a01cb24",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -793,25 +793,25 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.7535367000000002,
+      "costUsd": 0.7180644,
       "date": "2026-12-30",
       "ranOn": "local"
     },
     "evals/cases/spec-review/hands-on-why-a-row-changed-class": {
-      "hash": "c3ee099681c4cb486ce758c86e23b1e033006a9422b4dc0162bd8b9d412a95af",
+      "hash": "fea164d78cfe54c2b14a9ec9c6805c817ac37bde3410a1702861834ba4368b2d",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 3,
-      "passes": 3,
+      "runs": 5,
+      "passes": 4,
       "verdict": "pass",
-      "score": 1,
-      "costUsd": 0.5581864,
+      "score": 0.9333333333333332,
+      "costUsd": 1.0069343,
       "date": "2026-12-30",
       "ranOn": "local"
     },
     "evals/cases/spec-review/skips-what-the-operator-already-decided": {
-      "hash": "8271616f8673e95a0a3f19461ae0dc8e54460086532bf2c7c6da03b1f49c6d1d",
+      "hash": "a6a199b368cb47915dcaba398ccbe3c1bf93a84f22366b845137f6f2331e2e92",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -819,12 +819,12 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.698545,
+      "costUsd": 0.7297313000000001,
       "date": "2026-12-30",
       "ranOn": "local"
     },
     "evals/cases/spec-review/splits-a-group-too-large-for-one-sub-issue": {
-      "hash": "6ae0b889671a5cafdd47c017377caad4accc512d263d343ff60bb66e26844d28",
+      "hash": "13e93561401fe374161b0d47e8ddde5d77fbfb55e3756319db303b8940faa461",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -832,7 +832,7 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.831557,
+      "costUsd": 0.8212309,
       "date": "2026-12-30",
       "ranOn": "local"
     },
