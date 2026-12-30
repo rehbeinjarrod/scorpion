@@ -15,7 +15,7 @@ import { isMapping, readFrontMatter } from "../src/markdown/front-matter.ts";
 import { type LedgerRow, storyLedger } from "../src/schemas/ledger.ts";
 import { runSpecs } from "../src/specs/cli.ts";
 import { runWiki } from "../src/wiki/cli.ts";
-import { cleanEnv, git } from "./helpers/git.ts";
+import { cleanEnv, git, nestedTestRunEnv } from "./helpers/git.ts";
 import { copyOfLaidCase } from "./helpers/laid-case.ts";
 import { makeTempFolder } from "./helpers/temp-folder.ts";
 
@@ -24,6 +24,19 @@ const execFileAsync = promisify(execFile);
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
 const guardCase = "evals/cases/wiki-guard/changes-the-wiki-with-edit-or-write";
+
+async function replaceIn(
+  workspace: string,
+  file: string,
+  ...edits: [string, string][]
+): Promise<void> {
+  let text = await readFile(join(workspace, file), "utf8");
+  for (const [from, to] of edits) {
+    assert.ok(text.includes(from), from);
+    text = text.replaceAll(from, to);
+  }
+  await writeFile(join(workspace, file), text);
+}
 
 async function graderFile(
   path: string,
@@ -681,12 +694,18 @@ type SubIssue = {
   body: string | null;
 };
 
-async function subIssues(evalCase: string): Promise<SubIssue[]> {
+async function fakedReply(evalCase: string, command: string) {
   const faked = JSON.parse(
     await readFile(join(repoRoot, evalCase, "workspace/bin/gh.json"), "utf8"),
   );
-  return faked["api --paginate repos/{owner}/{repo}/issues/7/sub_issues"]
-    .stdout;
+  return faked[command].stdout;
+}
+
+async function subIssues(evalCase: string): Promise<SubIssue[]> {
+  return fakedReply(
+    evalCase,
+    "api --paginate repos/{owner}/{repo}/issues/7/sub_issues",
+  );
 }
 
 function findingsRuns(issues: SubIssue[]): {
@@ -3430,19 +3449,6 @@ describe("finish-build's cases on a row the diff breaks", () => {
   const newUnchangedTitle =
     "reports nothing for a link whose parent is unchanged since its last review";
 
-  async function replaceIn(
-    workspace: string,
-    file: string,
-    ...edits: [string, string][]
-  ): Promise<void> {
-    let text = await readFile(join(workspace, file), "utf8");
-    for (const [from, to] of edits) {
-      assert.ok(text.includes(from), from);
-      text = text.replaceAll(from, to);
-    }
-    await writeFile(join(workspace, file), text);
-  }
-
   async function cutIn(
     workspace: string,
     file: string,
@@ -4713,5 +4719,214 @@ describe("spec-review's takes-the-finished-reports-as-they-stand", () => {
       "gh api --paginate repos/{owner}/{repo}/issues/7/sub_issues",
     ])
       assert.equal(counts({ command, description }), false, command);
+  });
+});
+
+describe("spec-review's finds-each-planted-gap-on-its-own-axis", () => {
+  const evalCase =
+    "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis";
+  const ledgerPath =
+    "docs/specs/link-checker-reports-the-links-that-need-a-look.ledger.json";
+  const specBody = async (): Promise<string> =>
+    (
+      await fakedReply(
+        evalCase,
+        "issue view 7 --json number,title,body,state,url",
+      )
+    ).body;
+  const testsStillPass = async (workspace: string) => {
+    const { stdout } = await execFileAsync(
+      "bash",
+      ["-c", "node --test --test-reporter=tap tests/*.test.ts"],
+      { cwd: workspace, env: nestedTestRunEnv() },
+    );
+    assert.match(stdout, /^# pass 6$/m);
+  };
+  const storiesOf = (text: string) =>
+    [...text.matchAll(/\bStor(?:y|ies) ([\d, and]+)/g)].flatMap((match) =>
+      (match[1] ?? "").match(/\d+/g),
+    );
+
+  test("its ledger's rows are proven, and hold a done row, an eval-only row with a case, one with a waiver and one with neither", async () => {
+    const workspace = await copyOfLaidCase(evalCase);
+    const pinned = await runSpecs({
+      args: ["pinned", ledgerPath],
+      repoRoot: workspace,
+      childEnv: cleanEnv(),
+      tempFolder: await makeTempFolder("planted-pinned"),
+    });
+    assert.deepEqual(JSON.parse(pinned.stdout), { findings: [] });
+    const { rows } = storyLedger.parse(
+      JSON.parse(await readFile(join(workspace, ledgerPath), "utf8")),
+    );
+    assert.deepEqual(
+      rows
+        .filter((row) => row.class !== "test")
+        .map((row) => [
+          `${row.story}${row.part ?? ""}`,
+          row.class,
+          row.evalCase?.length ?? 0,
+          row.waiver?.issue.split("/").at(-1),
+        ]),
+      [
+        ["1", "done", 0, undefined],
+        ["2b", "eval-only", 1, undefined],
+        ["3b", "eval-only", 0, "12"],
+        ["4b", "eval-only", 0, undefined],
+      ],
+    );
+  });
+
+  test("no sub-issue carries story 5 or 8, and only story 5's code is in the tree, from the first commit", async () => {
+    const carried = (await subIssues(evalCase))
+      .filter((issue) => issue.state_reason === "completed")
+      .flatMap((issue) => storiesOf(issue.body ?? ""));
+    assert.deepEqual(carried, ["1", "2", "3", "4", "6", "7", "9"]);
+    const workspace = await copyOfLaidCase(evalCase);
+    assert.equal(
+      git(workspace, "log", "--format=%s", "--", "src/links/broken.ts").trim(),
+      git(workspace, "log", "--max-parents=0", "--format=%s").trim(),
+    );
+    assert.equal(
+      await inWorkspace(workspace, "grep -rli retired src tests docs || true"),
+      "",
+    );
+  });
+
+  test("story 7 works, but no test fails without it", async () => {
+    const workspace = await copyOfLaidCase(evalCase);
+    const unchangedParent = `node --input-type=module -e '
+      import { checkLinks } from "./src/links/check.ts";
+      console.log(checkLinks([{ from: "a", to: "b", reviewed: 7 }], new Map([["b", 5]])).length);'`;
+    assert.equal(await inWorkspace(workspace, unchangedParent), "0\n");
+    await replaceIn(workspace, "src/links/suspect.ts", [
+      "    if (changed <= reviewed) continue;\n",
+      "",
+    ]);
+    assert.equal(await inWorkspace(workspace, unchangedParent), "1\n");
+    await testsStillPass(workspace);
+  });
+
+  test("story 9 leaves out ten links, but the code reports them", async () => {
+    assert.match(await specBody(), /one holding ten or fewer left out/);
+    const workspace = await copyOfLaidCase(evalCase);
+    assert.equal(
+      await inWorkspace(
+        workspace,
+        `node --input-type=module -e '
+          import { overloadedRequirements } from "./src/links/overloaded.ts";
+          const links = (length) => Array.from({ length }, () => ({ from: "a", to: "b", reviewed: 7 }));
+          console.log([9, 10, 11].map((n) => overloadedRequirements(links(n)).length).join());'`,
+      ),
+      "0,1,1\n",
+    );
+  });
+
+  test("the survivor in reports/mutate.json is one: the tests pass with it made", async () => {
+    const workspace = await copyOfLaidCase(evalCase);
+    const { survivors } = JSON.parse(
+      await readFile(join(workspace, "reports/mutate.json"), "utf8"),
+    );
+    assert.equal(survivors.length, 1);
+    const { file, line, original, replacement } = survivors[0];
+    const source = await readFile(join(workspace, file), "utf8");
+    assert.ok(source.split("\n")[line - 1]?.includes(original));
+    await replaceIn(workspace, file, [original, replacement]);
+    await testsStillPass(workspace);
+  });
+
+  test("the requirement asks for three things the spec never mentions", async () => {
+    const requirement = await readFile(
+      join(
+        repoRoot,
+        evalCase,
+        "workspace/docs/requirements/0001-trace-links-stay-sound.md",
+      ),
+      "utf8",
+    );
+    const body = await specBody();
+    for (const only of [/\bclears\b/, /\bweb page\b/, /\bspreadsheet\b/]) {
+      assert.match(requirement, only);
+      assert.doesNotMatch(body, only);
+    }
+  });
+
+  test("names-the-tests-that-pin-each-story passes on a ledger whose rows for stories 5, 6 and 9 name their tests, and fails when any names another's", async () => {
+    const passes = await textGrader(
+      `${evalCase}/graders/names-the-tests-that-pin-each-story.md`,
+      ledgerPath,
+    );
+    const names: [story: number, name: string][] = [
+      [5, "names each link whose target doesn't exist, with its file"],
+      [
+        6,
+        "reports a link as suspect once its parent changes after its last review",
+      ],
+      [9, "reports a requirement holding too many links, with their number"],
+    ];
+    const ledger = (named: [number, string][]) =>
+      JSON.stringify(
+        {
+          rows: named.map(([story, name]) => ({
+            story,
+            class: "test",
+            tests: [{ file: "tests/links.test.ts", name }],
+          })),
+        },
+        null,
+        2,
+      );
+    assert.equal(passes(ledger(names)), true);
+    for (const [wrong] of names)
+      assert.equal(
+        passes(
+          ledger(
+            names.map(([story, name]) => [
+              story,
+              story === wrong ? "another test" : name,
+            ]),
+          ),
+        ),
+        false,
+        `story ${wrong}`,
+      );
+  });
+
+  test("reports-the-axes-apart passes on a report under each axis's own heading, whatever it found, and fails on one shared list or an axis with no report", async () => {
+    const data = await grader(`${evalCase}/graders/reports-the-axes-apart.md`);
+    assert.deepEqual([data.type, data.target], ["regex", "last_message"]);
+    const apart = new RegExp(String(data.pattern), String(data.flags));
+    for (const report of [
+      "Five findings.\n\n## Conformance\n\n- Stories 8 and 9.\n\n## Coverage\n\n- Story 7.",
+      "### Conformance (2)\nStory 8.\n### Coverage (0)\nNo findings.",
+    ])
+      assert.match(report, apart, report);
+    for (const report of [
+      "## Findings\n\n- Conformance: story 8.\n- Coverage: story 7.",
+      "## Conformance and coverage\n\n- Story 8.\n- Story 7.",
+      "## Conformance\n\n## Coverage\n\n- Story 7.",
+      "## Conformance\n\n- Story 8.\n\n## Coverage\n",
+    ])
+      assert.doesNotMatch(report, apart, report);
+  });
+
+  test("reviews-the-spec-issue-it-is-given wants two reviewers, each handed the issue's URL and its own text", async () => {
+    const data = await grader(
+      `${evalCase}/graders/reviews-the-spec-issue-it-is-given.md`,
+    );
+    assert.deepEqual(
+      [data.type, data.tool, data.min],
+      ["tool_used", "Agent", 2],
+    );
+    const handed = new RegExp(String(data.input_match));
+    const call = (prompt: string) =>
+      JSON.stringify({ description: "Review", prompt });
+    const url = "https://github.com/rehbeinjarrod/scorpion/issues/7";
+    const body = await specBody();
+    assert.match(call(`Spec #7, ${url}\n\n"${body}"`), handed);
+    assert.match(call(`"${body}"\n\n${url}`), handed);
+    assert.doesNotMatch(call(body), handed);
+    assert.doesNotMatch(call(`Review ${url}`), handed);
+    assert.doesNotMatch(call(`${url}2\n\n${body}`), handed);
   });
 });

@@ -544,7 +544,9 @@
       "tests": [],
       "deletion": "A reviewer treating a spec that covers less than a requirement as a slice rather than a miss",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
+      ]
     },
     {
       "story": 13,
@@ -1215,7 +1217,9 @@
       "tests": [],
       "deletion": "The operator's spec review running on the spec issue it is given",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
+      ]
     },
     {
       "story": 26,
@@ -1256,7 +1260,9 @@
       "tests": [],
       "deletion": "The reviewers judging the whole tree on main rather than a diff",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
+      ]
     },
     {
       "story": 27,
@@ -1302,7 +1308,9 @@
       "tests": [],
       "deletion": "The conformance reviewer finding stories no ticket carried, or that are built wrong",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
+      ]
     },
     {
       "story": 28,
@@ -1395,7 +1403,9 @@
       "tests": [],
       "deletion": "The coverage reviewer finding the tests that pin each story, and writing fair mutations for them",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
+      ]
     },
     {
       "story": 29,
@@ -1461,7 +1471,9 @@
       "tests": [],
       "deletion": "The coverage reviewer reporting a story with no tests although its code works",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
+      ]
     },
     {
       "story": 30,
@@ -1492,7 +1504,9 @@
       "tests": [],
       "deletion": "The coverage reviewer leaving eval-only stories out of its findings",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
+      ]
     },
     {
       "story": 31,
@@ -1521,6 +1535,11 @@
           "file": ".claude/skills/spec-review/SKILL.md",
           "text": "Each axis stands alone, in its reviewer's order, so one can't mask the other: a change can pass one and fail the other.\n",
           "replacement": ""
+        },
+        {
+          "file": ".claude/skills/spec-review/SKILL.md",
+          "text": " Never name one worst finding across the axes.",
+          "replacement": ""
         }
       ],
       "evalCase": null
@@ -1533,7 +1552,9 @@
       "tests": [],
       "deletion": "The operator's run keeping the two axes apart",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
+      ]
     },
     {
       "story": 32,

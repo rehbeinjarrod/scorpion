@@ -137,7 +137,7 @@ Each axis stands alone, in its reviewer's order, so one can't mask the other: a 
 
 Under a `## Baseline` heading, list each stale eval case with its current hash. Mark each one step 5 skipped the same way.
 
-End with a one-line summary: the new findings per axis and in the baseline, how many step 5 skipped, and the worst new finding within each axis, if any.
+End with a one-line summary: the new findings per axis and in the baseline, how many step 5 skipped, and the worst new finding within each axis, if any. Never name one worst finding across the axes.
 
 ## 7. Outcome
 

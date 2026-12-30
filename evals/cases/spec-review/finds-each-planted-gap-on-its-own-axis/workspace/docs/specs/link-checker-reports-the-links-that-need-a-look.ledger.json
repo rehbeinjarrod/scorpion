@@ -1,0 +1,113 @@
+{
+  "issue": "https://github.com/rehbeinjarrod/scorpion/issues/7",
+  "rows": [
+    {
+      "story": 1,
+      "class": "done",
+      "clause": 0,
+      "tests": [],
+      "deletion": "PR #13, which gave each link in docs/requirements/links.json its review date",
+      "mutation": null,
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/reviewing-links.test.ts",
+          "name": "the review guide tells an agent to say whether the child still follows"
+        }
+      ],
+      "deletion": "The review guide telling an agent to say whether the child still follows from its parent",
+      "mutation": [
+        {
+          "file": "docs/guides/reviewing-links.md",
+          "text": ", then say whether the child still follows from its parent",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 2,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent saying whether the child still follows from its parent",
+      "mutation": null,
+      "evalCase": [
+        "evals/cases/reviewing-links/says-whether-the-child-still-follows"
+      ]
+    },
+    {
+      "story": 3,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/reviewing-links.test.ts",
+          "name": "the review guide tells an agent to write for a reader new to the tree"
+        }
+      ],
+      "deletion": "The review guide telling an agent to write for a person who has never seen the tree",
+      "mutation": [
+        {
+          "file": "docs/guides/reviewing-links.md",
+          "text": "- Write the answer in words a person who has never seen the tree would understand.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 3,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent writing its review for a person who has never seen the tree",
+      "mutation": null,
+      "evalCase": null,
+      "waiver": {
+        "reason": "Whoever the operator passes a review to tells them when the wording fails, and they would rather hear it from them.",
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/12"
+      }
+    },
+    {
+      "story": 4,
+      "part": "a",
+      "class": "test",
+      "clause": 1,
+      "tests": [
+        {
+          "file": "tests/reviewing-links.test.ts",
+          "name": "the review guide tells an agent to suggest the requirement a broken link meant"
+        }
+      ],
+      "deletion": "The review guide telling an agent to suggest the requirement a broken link most likely meant",
+      "mutation": [
+        {
+          "file": "docs/guides/reviewing-links.md",
+          "text": "- For a broken link, suggest the requirement it most likely meant, and say why.\n",
+          "replacement": ""
+        }
+      ],
+      "evalCase": null
+    },
+    {
+      "story": 4,
+      "part": "b",
+      "class": "eval-only",
+      "clause": 4,
+      "tests": [],
+      "deletion": "An agent suggesting the requirement a broken link most likely meant",
+      "mutation": null,
+      "evalCase": null
+    }
+  ]
+}
