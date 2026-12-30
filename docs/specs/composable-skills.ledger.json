@@ -1391,15 +1391,15 @@
       "tests": [
         {
           "file": "tests/committed-docs.test.ts",
-          "name": "every eval-only row of a spec that lands after Eval layer names an eval case or carries a waiver"
+          "name": "every eval-only row, in any ledger, names an eval case, carries a waiver or is superseded"
         }
       ],
       "deletion": "docs/specs/AGENTS.md no longer saying every `eval-only` row of a spec that lands after Eval layer names a case or carries a waiver",
       "mutation": [
         {
           "file": "docs/specs/AGENTS.md",
-          "text": "every `eval-only` row names a case or carries a waiver.",
-          "replacement": "an `eval-only` row may name no case."
+          "text": "Every `eval-only` row, in any ledger, names a case, carries a waiver or is superseded",
+          "replacement": "An `eval-only` row may name no case"
         }
       ],
       "evalCase": null
@@ -1412,14 +1412,14 @@
       "tests": [
         {
           "file": "tests/eval-coverage.test.ts",
-          "name": "an eval-only row with no case is a gap only for a spec that lands after Eval layer"
+          "name": "an eval-only row with no case, waiver or successor is a gap in any spec, however old"
         }
       ],
       "deletion": "An eval-only row of a spec that lands after Eval layer naming no eval case, with no gap reported",
       "mutation": [
         {
           "file": "tests/eval-coverage.test.ts",
-          "text": "        row.evalCase === null &&\n        !evalLayerAndEarlier.has(slug)",
+          "text": "        row.evalCase === null",
           "replacement": "        false"
         }
       ],

@@ -11,20 +11,6 @@ const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
 const specsFolder = "docs/specs";
 
-const evalLayerAndEarlier = new Set([
-  "bind",
-  "conventions-as-lint-rules",
-  "eval-layer",
-  "go-public",
-  "pr-and-clean-up",
-  "research-wiki-capture-ingest-lint-and-para-review-for-a-local-llm-wiki-with-typescript-tooling",
-  "shrink-prose",
-  "spec-lifecycle-specs-land-when-built-spec-review-and-closure",
-  "story-ledger",
-  "verify-the-tests",
-  "widen",
-]);
-
 function storyName(story: number, part = ""): string {
   return `${story}${part}`;
 }
@@ -59,8 +45,7 @@ async function coverageGaps(root: string): Promise<string[]> {
       if (
         row.waiver === undefined &&
         row.class === "eval-only" &&
-        row.evalCase === null &&
-        !evalLayerAndEarlier.has(slug)
+        row.evalCase === null
       ) {
         gaps.push(
           `${ledger}: story ${story} is eval-only, with no eval case or waiver`,
@@ -163,6 +148,8 @@ function ledger(rows: unknown[]): string {
 const capture = "evals/cases/wiki-capture/report";
 const later = "docs/specs/later-spec.ledger.json";
 const earlier = "docs/specs/earlier-spec.ledger.json";
+const evalLayer = "docs/specs/eval-layer.ledger.json";
+const widen = "docs/specs/widen.ledger.json";
 const bothSpecsTags = [
   "spec:earlier-spec",
   "story:41b",
@@ -338,24 +325,24 @@ describe("eval case coverage", () => {
       },
     };
     const rows = ledger([waived, row(2, undefined, null)]);
-    assert.deepEqual(
-      await gapsIn({
-        "docs/specs/eval-layer.ledger.json": rows,
-        [later]: rows,
-      }),
-      [`${later}: story 2 is eval-only, with no eval case or waiver`],
-    );
+    assert.deepEqual(await gapsIn({ [evalLayer]: rows, [later]: rows }), [
+      `${evalLayer}: story 2 is eval-only, with no eval case or waiver`,
+      `${later}: story 2 is eval-only, with no eval case or waiver`,
+    ]);
   });
 
-  test("an eval-only row with no case is a gap only for a spec that lands after Eval layer", async () => {
-    const rows = ledger([row(1, "b", null)]);
+  test("an eval-only row with no case, waiver or successor is a gap in any spec, however old", async () => {
+    const rows = ledger([
+      row(1, "b", null),
+      supersededBy(28, "b", row(2, undefined, null)),
+    ]);
     assert.deepEqual(
-      await gapsIn({
-        "docs/specs/eval-layer.ledger.json": rows,
-        "docs/specs/widen.ledger.json": rows,
-        [later]: rows,
-      }),
-      [`${later}: story 1b is eval-only, with no eval case or waiver`],
+      await gapsIn({ [evalLayer]: rows, [later]: rows, [widen]: rows }),
+      [
+        `${evalLayer}: story 1b is eval-only, with no eval case or waiver`,
+        `${later}: story 1b is eval-only, with no eval case or waiver`,
+        `${widen}: story 1b is eval-only, with no eval case or waiver`,
+      ],
     );
   });
 });

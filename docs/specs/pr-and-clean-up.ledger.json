@@ -1187,7 +1187,11 @@
       "tests": [],
       "deletion": "The agent turning Auto-fix on for the PR",
       "mutation": null,
-      "evalCase": null
+      "evalCase": null,
+      "waiver": {
+        "reason": "Auto-fix is reached only through the desktop app's own tools, which an eval run doesn't have and can't mock.",
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/811"
+      }
     },
     {
       "story": 27,

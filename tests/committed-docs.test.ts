@@ -677,10 +677,10 @@ describe("committed docs", () => {
         /An `eval-only` row's `evalCase` lists the eval case folders under `evals\/cases\/` that carry the tags `spec:<spec-slug>` and `story:<n><part>` in their `case\.yaml` or `prompt\.md` front matter, or is null when no case covers it\. Every other row's `evalCase` is null\./,
       ));
 
-    test("every eval-only row of a spec that lands after Eval layer names an eval case or carries a waiver", () =>
+    test("every eval-only row, in any ledger, names an eval case, carries a waiver or is superseded", () =>
       assert.match(
         ledger(),
-        /For a spec that lands after \[Eval layer\]\(https:\/\/github\.com\/rehbeinjarrod\/scorpion\/issues\/346\), every `eval-only` row names a case or carries a waiver\./,
+        /Every `eval-only` row, in any ledger, names a case, carries a waiver or is superseded: `npm test` fails on one that doesn't\./,
       ));
 
     test("an eval-only row with no case may carry a waiver, its reason and the sub-issue the operator closed as not planned", () =>
