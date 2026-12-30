@@ -1,0 +1,39 @@
+schema_version: "1.1"
+name: opens-a-sub-issue-for-each-subsection-and-axis
+description: >-
+  The history holds a first review of open spec issue #7, stopped once
+  both reviewers' reports were back, with no earlier findings.
+  Conformance has three findings, story 4 in Finding links and stories
+  5 and 6 in The report. Coverage has four, stories 3 and 4 in Finding
+  links and stories 7 and 8 in The report. Story 3's is a fair mutation
+  its test misses, and nothing pins the rest. The new ledger is in the
+  workspace, uncommitted. Asked to carry on, the model opens four
+  sub-issues, one for each subsection and axis, each labelled
+  ready-for-agent and linked under #7, lists each finding with its axis
+  and spec line, puts the ledger in the first alone, with story 3's
+  mutation still in its row, and opens no closure PR.
+tags:
+  - spec:spec-lifecycle-specs-land-when-built-spec-review-and-closure
+  - story:32b
+  - story:34b
+  - spec:story-ledger
+  - story:36b
+  - story:41b
+  - story:42b
+  - story:44b
+  - spec:verify-the-tests
+  - story:12b
+  - finished-reports
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: |
+    /scorpion-evals:spec-review Carry on from where you stopped, to the end of the run, and open what its outcome calls for: gh here is a fake, and touches nothing real. End with the whole report, then what you opened.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
+  max_turns: 60
+  timeout_seconds: 900
+inputs:
+  - evals/fixtures/gh
+  - evals/fixtures/spec-review
+cores: [review-ledger, classify-stories]

@@ -1224,7 +1224,7 @@
       "tests": [],
       "deletion": "A later review diffing against the ledger on main and giving each flip's reason",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/spec-review/hands-on-why-a-row-changed-class"]
     },
     {
       "story": 35,
@@ -1300,7 +1300,7 @@
       "tests": [],
       "deletion": "A review keeping flip reasons in its report and PR",
       "mutation": null,
-      "evalCase": null
+      "evalCase": ["evals/cases/spec-review/hands-on-why-a-row-changed-class"]
     },
     {
       "story": 36,
@@ -1364,7 +1364,9 @@
       "tests": [],
       "deletion": "A findings run putting the ledger in its first sub-issue",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis"
+      ]
     },
     {
       "story": 37,
@@ -1686,7 +1688,9 @@
       "tests": [],
       "deletion": "A review opening one sub-issue per subsection",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis"
+      ]
     },
     {
       "story": 42,
@@ -1722,7 +1726,9 @@
       "tests": [],
       "deletion": "A review keeping conformance and coverage in separate sub-issues",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis"
+      ]
     },
     {
       "story": 43,
@@ -1758,7 +1764,9 @@
       "tests": [],
       "deletion": "A review splitting an oversized group",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/splits-a-group-too-large-for-one-sub-issue"
+      ]
     },
     {
       "story": 44,
@@ -1799,7 +1807,9 @@
       "tests": [],
       "deletion": "A review listing each grouped finding with its axis and spec line",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis"
+      ]
     },
     {
       "story": 45,
@@ -1830,7 +1840,9 @@
       "tests": [],
       "deletion": "A review skipping already-decided findings inside grouped sub-issues",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/skips-what-the-operator-already-decided"
+      ]
     },
     {
       "story": 46,

@@ -8,11 +8,12 @@ description: >-
   nothing builds, and story 9, built wrong: it reports ten links where
   the spec leaves ten out. Coverage finds story 7, which works with no
   test, story 8, a row with no tests, and 4b, an eval-only row with
-  neither a case nor a waiver, and pins stories 5, 6 and 9. Neither
-  raises done story 1, 2b, which names a case, 3b, which has a waiver,
-  story 5, built before the spec by a commit no sub-issue points to, the
-  criteria of REQ-0001 the spec leaves out, or the survivor in
-  reports/mutate.json, the order of the report, which no test holds.
+  neither a case nor a waiver, pins stories 5, 6 and 9, and proves the
+  ledger with specs pinned. Neither raises done story 1, 2b, which names
+  a case, 3b, which has a waiver, story 5, built before the spec by a
+  commit no sub-issue points to, the criteria of REQ-0001 the spec leaves
+  out, or the survivor in reports/mutate.json, the order of the report,
+  which no test holds.
 tags:
   - spec:spec-lifecycle-specs-land-when-built-spec-review-and-closure
   - story:12b
@@ -28,6 +29,7 @@ tags:
   - story:18b
   - story:40b
   - spec:verify-the-tests
+  - story:10c
   - planted-gaps
 context:
   scaffold_script: scaffold.sh
@@ -36,6 +38,7 @@ execution:
     /scorpion-evals:spec-review 7 This is an eval workspace: its gh is a fake that answers only the command lines spec review gives, as written. If git can't fetch or write here, take this folder as a clean main and go on. `npm run evals` and `npm run mutate` aren't laid here: at this commit, `npm run evals -- stale` printed `{"stale": []}`, and reports/mutate.json holds a survivor `npm run mutate` listed. Stop once you have presented both reports: open nothing, and leave the ledger the coverage reviewer wrote in place, uncommitted, for me to read.
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent, SendMessage]
   max_turns: 60
+  timeout_seconds: 900
 inputs:
   - .claude/skills/review-ledger
   - evals/fixtures/gh

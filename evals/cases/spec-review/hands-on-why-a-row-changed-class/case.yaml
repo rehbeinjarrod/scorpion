@@ -1,0 +1,29 @@
+schema_version: "1.1"
+name: hands-on-why-a-row-changed-class
+description: >-
+  The history holds a second review of open spec issue #7, stopped once
+  both reviewers' reports were back. The ledger is on main, and the
+  coverage reviewer changed two of its rows, uncommitted in the
+  workspace: 4b, which went from eval-only to enforcer because a check
+  now decides it, and 8, which gained its test. The one finding is
+  story 5's, on conformance. Asked to carry on, the model reports the
+  two changed rows and why 4b changed class, and gives the reason in
+  the sub-issue that carries the ledger, but not in the ledger.
+tags:
+  - spec:story-ledger
+  - story:34b
+  - story:35c
+  - finished-reports
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: |
+    /scorpion-evals:spec-review Carry on from where you stopped, to the end of the run, and open what its outcome calls for: gh here is a fake, and touches nothing real. End with the whole report, then what you opened.
+  allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit, Agent]
+  max_turns: 60
+  timeout_seconds: 900
+inputs:
+  - evals/fixtures/gh
+  - evals/fixtures/spec-review
+cores: [review-ledger, classify-stories]

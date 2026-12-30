@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.049496200000000004,
+      "costUsd": 0.0506184,
       "date": "2026-12-30",
       "ranOn": "local"
     },
@@ -707,7 +707,7 @@
       "ranOn": "local"
     },
     "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis": {
-      "hash": "97c2ab9d7230191fcd503deee71b5a14278a3106fb5ae787b03a2a0b0b140146",
+      "hash": "cbe3efc6a04a1ac6a2c2fc064b652978b188126592f9ca8f86fd575ff0b96cd1",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
@@ -715,7 +715,7 @@
       "passes": 3,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 1.7739452,
+      "costUsd": 1.7483452,
       "date": "2026-12-30",
       "ranOn": "local"
     },
@@ -781,6 +781,58 @@
       "verdict": "pass",
       "score": 1,
       "costUsd": 0.4137566,
+      "date": "2026-12-30",
+      "ranOn": "local"
+    },
+    "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis": {
+      "hash": "454a2bde590e3fa551406d2474b6e31f86a825157b4ffef840e8ce529a01cb24",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.7180644,
+      "date": "2026-12-30",
+      "ranOn": "local"
+    },
+    "evals/cases/spec-review/hands-on-why-a-row-changed-class": {
+      "hash": "69aefe4d18ca8aa0cff32e1a9b0999d5b65801ddac33958fd091df21442c82bd",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.6115572,
+      "date": "2026-12-30",
+      "ranOn": "local"
+    },
+    "evals/cases/spec-review/skips-what-the-operator-already-decided": {
+      "hash": "a6a199b368cb47915dcaba398ccbe3c1bf93a84f22366b845137f6f2331e2e92",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.7297313000000001,
+      "date": "2026-12-30",
+      "ranOn": "local"
+    },
+    "evals/cases/spec-review/splits-a-group-too-large-for-one-sub-issue": {
+      "hash": "13e93561401fe374161b0d47e8ddde5d77fbfb55e3756319db303b8940faa461",
+      "model": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "cliVersion": "2.1.337",
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.8212309,
       "date": "2026-12-30",
       "ranOn": "local"
     },

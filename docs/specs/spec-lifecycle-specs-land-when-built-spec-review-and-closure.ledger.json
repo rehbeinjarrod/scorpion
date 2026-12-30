@@ -1595,7 +1595,9 @@
       "tests": [],
       "deletion": "The agent opening the findings as sub-issues and stopping",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis"
+      ]
     },
     {
       "story": 33,
@@ -1631,7 +1633,9 @@
       "tests": [],
       "deletion": "The agent matching a new finding to a waived one",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/skips-what-the-operator-already-decided"
+      ]
     },
     {
       "story": 34,
@@ -1667,7 +1671,9 @@
       "tests": [],
       "deletion": "The agent ending a run in exactly one outcome",
       "mutation": null,
-      "evalCase": null
+      "evalCase": [
+        "evals/cases/spec-review/opens-a-sub-issue-for-each-subsection-and-axis"
+      ]
     },
     {
       "story": 35,

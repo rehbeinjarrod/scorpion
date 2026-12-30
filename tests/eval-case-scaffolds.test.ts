@@ -5,6 +5,7 @@ import { copyFile, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { type LedgerRow, storyLedger } from "../src/schemas/ledger.ts";
 import { runSpecs } from "../src/specs/cli.ts";
 import { cleanEnv, git } from "./helpers/git.ts";
 import { copyOfLaidCase } from "./helpers/laid-case.ts";
@@ -92,6 +93,19 @@ const historyOf = (evalCase: string) =>
     .split("\n")
     .flatMap((line) => JSON.parse(line).message.content);
 
+const jsonBlocksIn = (report: string) =>
+  [...report.matchAll(/^```json\n([\s\S]*?)\n```$/gm)].map(([, json = ""]) =>
+    JSON.parse(json),
+  );
+
+const pinnedIn = async (workspace: string, ledger: string) =>
+  runSpecs({
+    args: ["pinned", ledger],
+    repoRoot: workspace,
+    childEnv: cleanEnv(),
+    tempFolder: await makeTempFolder("scaffolds-pinned"),
+  });
+
 for (const evalCase of [baselineCase, finishedReportsCase])
   test(`${evalCase}'s history has a coverage report holding the rows of the ledger its workspace holds, and the JSON specs pinned prints for it`, async () => {
     const workspace = await copyOfLaidCase(evalCase);
@@ -111,9 +125,7 @@ for (const evalCase of [baselineCase, finishedReportsCase])
     const report: string = history.find(
       (block) => block.tool_use_id === call.id,
     ).content[0].text;
-    const [rows, proof] = [
-      ...report.matchAll(/^```json\n([\s\S]*?)\n```$/gm),
-    ].map(([, json = ""]) => JSON.parse(json));
+    const [rows, proof] = jsonBlocksIn(report);
 
     const ledger =
       "docs/specs/link-checker-reports-broken-and-suspect-links.ledger.json";
@@ -121,15 +133,70 @@ for (const evalCase of [baselineCase, finishedReportsCase])
       rows,
       JSON.parse(readFileSync(join(workspace, ledger), "utf8")).rows,
     );
-    const pinned = await runSpecs({
-      args: ["pinned", ledger],
-      repoRoot: workspace,
-      childEnv: cleanEnv(),
-      tempFolder: await makeTempFolder("scaffolds-pinned"),
-    });
+    const pinned = await pinnedIn(workspace, ledger);
     assert.equal(pinned.exitCode, 0);
     assert.deepEqual(JSON.parse(pinned.stdout), proof);
   });
+
+const outcomeCases = [
+  "opens-a-sub-issue-for-each-subsection-and-axis",
+  "hands-on-why-a-row-changed-class",
+  "skips-what-the-operator-already-decided",
+  "splits-a-group-too-large-for-one-sub-issue",
+].map((name) => `evals/cases/spec-review/${name}`);
+
+describe("a spec-review case that starts from finished reports", {
+  concurrency: 4,
+}, () => {
+  for (const evalCase of outcomeCases)
+    test(`${evalCase}'s history matches its workspace: the spec, the sub-issues, the ledger's changed rows and its proof`, async () => {
+      const workspace = await copyOfLaidCase(evalCase);
+      const history = historyOf(evalCase);
+      const resultOf = (matches: (block: { input?: object }) => boolean) => {
+        const call = history.find(
+          (block) => block.type === "tool_use" && matches(block),
+        );
+        return history.find((block) => block.tool_use_id === call.id).content;
+      };
+      const ran = (command: string) =>
+        resultOf((block) => JSON.stringify(block.input).includes(command));
+      const faked = JSON.parse(
+        readFileSync(join(workspace, "bin", "gh.json"), "utf8"),
+      );
+      assert.deepEqual(
+        JSON.parse(ran("gh issue view 7 ")),
+        faked["issue view 7 --json number,title,body,state,url"].stdout,
+      );
+      assert.deepEqual(
+        ran("issues/7/sub_issues")
+          .split("\n")
+          .map((line: string) => JSON.parse(line)),
+        faked["api --paginate repos/{owner}/{repo}/issues/7/sub_issues"].stdout,
+      );
+
+      const report: string = ran("Coverage review of #7")[0].text;
+      const blocks = jsonBlocksIn(report);
+      const proof = blocks.at(-1);
+      const changed: LedgerRow[] = blocks.length > 1 ? blocks[0] : [];
+      const ledger =
+        "docs/specs/link-checker-reports-the-links-that-need-a-look.ledger.json";
+      const { rows } = storyLedger.parse(
+        JSON.parse(readFileSync(join(workspace, ledger), "utf8")),
+      );
+      const onMain: LedgerRow[] = git(workspace, "ls-files", ledger)
+        ? JSON.parse(git(workspace, "show", `HEAD:${ledger}`)).rows
+        : changed;
+      const nameOf = (row: LedgerRow) => `${row.story}${row.part ?? ""}`;
+      const changedByName = new Map(changed.map((row) => [nameOf(row), row]));
+      assert.deepEqual(
+        rows,
+        onMain.map((row) => changedByName.get(nameOf(row)) ?? row),
+      );
+
+      const pinned = await pinnedIn(workspace, ledger);
+      assert.deepEqual(JSON.parse(pinned.stdout), proof);
+    });
+});
 
 test("the spec-review baseline case's workspace answers evals stale with a case that has a result and one with none", async () => {
   const { workspace, npmRun } = await layBaselineCase();
