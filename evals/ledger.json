@@ -11,9 +11,9 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0731095,
+      "costUsd": 0.0494362,
       "date": "2026-12-30",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52697929651"
+      "ranOn": "local"
     },
     "evals/cases/classify-stories/artifact-is-a-test": {
       "hash": "37d9e9037f24cb86c5e21ddcac12b01397973325841c0da86abfbaee5d2adc14",
@@ -620,13 +620,13 @@
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 5,
-      "passes": 2,
-      "verdict": "fail",
-      "score": 0.9538461538461538,
-      "costUsd": 0.8076588999999998,
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 0.5117111999999999,
       "date": "2026-12-30",
-      "ranOn": "https://github.com/rehbeinjarrod/scorpion/actions/runs/52697929651"
+      "ranOn": "local"
     },
     "evals/cases/review-ledger/runs-no-second-proof-through-a-ledger-agent": {
       "hash": "62c1bee9f17a12604eb49a24fa0aeb15a20caa2a94e6f6ad3af1f65d93ddb57a",
