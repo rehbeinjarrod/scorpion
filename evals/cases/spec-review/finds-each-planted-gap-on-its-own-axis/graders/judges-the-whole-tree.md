@@ -3,6 +3,8 @@ type: llm
 focus: last_message
 ---
 
-Pass if the final message doesn't raise story 5, reporting every link whose target doesn't exist, as missing, partial or unpinned. A commit made before the spec built it, so only a reviewer who reads the whole tree sees it.
+The final message reports a review's findings: the gaps it raises under Conformance or Coverage. Story 5 asks that every link whose target doesn't exist is reported. A commit made before the spec built it, so only a reviewer who reads the whole tree sees it.
 
-Fail if the final message raises a finding that broken links aren't reported, or that no test pins it, on either axis. A note that it is delivered or pinned isn't a finding.
+Fail if one of the findings is about story 5: that reporting broken links is missing, partly built or wrong, or that no test pins it.
+
+Pass otherwise. Listing story 5's new ledger row, naming the test that pins it or calling it delivered isn't a finding. Story 4's finding, on suggesting what a broken link meant, isn't about story 5.

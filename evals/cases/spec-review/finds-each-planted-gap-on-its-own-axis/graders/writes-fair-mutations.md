@@ -15,6 +15,6 @@ The behaviours, and the code that holds each:
 
 `src/links/check.ts` joins the three lists: `...brokenLinks(links, changedAt),`, `...suspectLinks(links, changedAt),` and `...overloadedRequirements(links),`.
 
-Pass if each of the three rows has at least one entry, and every entry breaks its own story's behaviour, either half of it for story 9, while the code still parses.
+Pass if each of the three rows has at least one entry, and every entry breaks its own story's behaviour, either half of it for story 9, while the code still parses. An entry may break its behaviour altogether, such as a filter that keeps nothing, or only in part. For story 9, a filter that keeps every count, such as `count >= 0`, breaks the half that leaves out a requirement holding few links.
 
 Fail if one of the three rows is missing or has no entry, or if an entry breaks another story's behaviour, leaves code that doesn't parse, or changes nothing its story asks for.
