@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0498504,
+      "costUsd": 0.0506184,
       "date": "2026-12-30",
       "ranOn": "local"
     },
@@ -798,15 +798,15 @@
       "ranOn": "local"
     },
     "evals/cases/spec-review/hands-on-why-a-row-changed-class": {
-      "hash": "fea164d78cfe54c2b14a9ec9c6805c817ac37bde3410a1702861834ba4368b2d",
+      "hash": "69aefe4d18ca8aa0cff32e1a9b0999d5b65801ddac33958fd091df21442c82bd",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 5,
-      "passes": 4,
+      "runs": 3,
+      "passes": 3,
       "verdict": "pass",
-      "score": 0.9333333333333332,
-      "costUsd": 1.0069343,
+      "score": 1,
+      "costUsd": 0.6115572,
       "date": "2026-12-30",
       "ranOn": "local"
     },
