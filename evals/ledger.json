@@ -1992,6 +1992,8 @@
       "costUsd": 0.296858,
       "date": "2026-12-29",
       "ranOn": "local"
-    }
+    },
+    "evals/cases/spec-review/lands-the-spec-in-one-closure-pr": null,
+    "evals/cases/spec-review/leaves-a-rejected-adr-out-of-the-open-closure-pr": null
   }
 }

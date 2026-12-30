@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+spec=docs/specs/link-checker-reports-the-links-that-need-a-look.md
+closure=$(dirname "$PWD")/closure
+while read -r _ commit ref; do
+  [[ $ref == refs/heads/close-spec-7 && $commit =~ [^0] ]] || continue
+  rm -rf "$closure"
+  mkdir "$closure"
+  git diff --no-renames --name-status main "$commit" > "$closure/files.txt"
+  git grep -E '^(status|spec):' "$commit" -- docs/architecture/decisions |
+    sed "s/^$commit://" > "$closure/adrs.txt"
+  if git cat-file -e "$commit:$spec" 2> /dev/null; then
+    git show "$commit:$spec" > "$closure/spec.md"
+  fi
+done
