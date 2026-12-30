@@ -11,7 +11,7 @@
       "passes": 1,
       "verdict": "pass",
       "score": 1,
-      "costUsd": 0.0490644,
+      "costUsd": 0.0479237,
       "date": "2026-12-30",
       "ranOn": "local"
     },
@@ -707,15 +707,15 @@
       "ranOn": "local"
     },
     "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis": {
-      "hash": "23656c2fa4f8f2a06e647039554f6ab8ee9c9b6a0ef9218013b46ed7ba7df335",
+      "hash": "1917991bbb69489013746e9e4424be67174759f8d06c688d6cc3e0ea9480e9ba",
       "model": "claude-sonnet-5-5",
       "judgeModel": "claude-sonnet-5-5",
       "cliVersion": "2.1.337",
-      "runs": 5,
-      "passes": 2,
-      "verdict": "fail",
-      "score": 0.9411764705882352,
-      "costUsd": 3.0340165,
+      "runs": 3,
+      "passes": 3,
+      "verdict": "pass",
+      "score": 1,
+      "costUsd": 1.7569541000000004,
       "date": "2026-12-30",
       "ranOn": "local"
     },
