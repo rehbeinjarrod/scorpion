@@ -789,40 +789,14 @@
       "story": 21,
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/finish-build-skill.test.ts",
-          "name": "the finish-build skill tells an agent whose ticket changed code in scope to run mutate once, after acting on the code review"
-        },
-        {
-          "file": "tests/finish-build-skill.test.ts",
-          "name": "the root AGENTS.md names both moments to call finish-build, and repeats none of its steps"
-        }
-      ],
+      "tests": [],
       "deletion": "The root AGENTS.md no longer sending an agent to the finish-build skill after acting on the code review, or that skill no longer telling an agent whose ticket changed `src/` outside `src/schemas/` to run `mutate`, after acting on the code review and before finishing",
-      "mutation": [
-        {
-          "file": ".claude/skills/finish-build/SKILL.md",
-          "text": "When your ticket changed `src/` outside `src/schemas/`, run `npm run mutate -- --base origin/main` once, after acting on the code review and before the proof. ",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/finish-build/SKILL.md",
-          "text": "When your ticket changed `src/` outside `src/schemas/`, run",
-          "replacement": "Run"
-        },
-        {
-          "file": ".claude/skills/finish-build/SKILL.md",
-          "text": " once, after acting on the code review and before the proof.",
-          "replacement": " once."
-        },
-        {
-          "file": "AGENTS.md",
-          "text": ", before you edit the row, and after acting on the code review: it holds the rest of the build.",
-          "replacement": ", before you edit the row."
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/729",
+        "story": 2
+      }
     },
     {
       "story": 22,

@@ -648,35 +648,15 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/spec-review-skill.test.ts",
-          "name": "eval-only rows are listed in the coverage report, and only one with neither an eval case nor a waiver is raised as a finding, whatever its spec"
-        },
-        {
-          "file": "tests/spec-review-skill.test.ts",
-          "name": "the coverage brief reports a test or enforcer row with no tests as a finding, even when the code works"
-        }
-      ],
+      "tests": [],
       "deletion": "The coverage brief raising eval-only or done rows as findings",
-      "mutation": [
-        {
-          "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "listed by story with their eval cases and waivers: one with neither a case nor a waiver is a finding, whatever its spec, quoting the story, with what an eval case would have to show, and any other is listed, not raised.",
-          "replacement": "listed by story with their eval cases and waivers: these are all findings."
-        },
-        {
-          "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "(a) `test` or `enforcer` rows with no tests",
-          "replacement": "(a) `test`, `enforcer` or `done` rows with no tests"
-        },
-        {
-          "file": ".claude/skills/spec-review/SKILL.md",
-          "text": " A `done` row is never a finding.",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/729",
+        "story": 35,
+        "part": "a"
+      }
     },
     {
       "story": 18,
@@ -686,9 +666,12 @@
       "tests": [],
       "deletion": "A reviewer not raising eval-only or done rows as findings",
       "mutation": null,
-      "evalCase": [
-        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
-      ]
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/729",
+        "story": 35,
+        "part": "b"
+      }
     },
     {
       "story": 19,
@@ -1621,31 +1604,15 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/spec-review-skill.test.ts",
-          "name": "eval-only rows are listed in the coverage report, and only one with neither an eval case nor a waiver is raised as a finding, whatever its spec"
-        }
-      ],
+      "tests": [],
       "deletion": "The skill no longer listing eval-only rows apart from findings",
-      "mutation": [
-        {
-          "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "listed by story with their eval cases and waivers: one with neither a case nor a waiver is a finding, whatever its spec, quoting the story, with what an eval case would have to show, and any other is listed, not raised.",
-          "replacement": "listed by story with their eval cases and waivers: these are all findings."
-        },
-        {
-          "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "; (b) the `eval-only` rows, listed by story with their eval cases and waivers: one with neither a case nor a waiver is a finding, whatever its spec, quoting the story, with what an eval case would have to show, and any other is listed, not raised",
-          "replacement": ""
-        },
-        {
-          "file": ".claude/skills/spec-review/SKILL.md",
-          "text": ", the coverage report's eval-only rows listed, and counted as findings only where the brief raised them",
-          "replacement": ""
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/729",
+        "story": 35,
+        "part": "a"
+      }
     },
     {
       "story": 40,
@@ -1655,9 +1622,12 @@
       "tests": [],
       "deletion": "A review listing eval-only rows without raising them",
       "mutation": null,
-      "evalCase": [
-        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
-      ]
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/729",
+        "story": 35,
+        "part": "b"
+      }
     },
     {
       "story": 41,

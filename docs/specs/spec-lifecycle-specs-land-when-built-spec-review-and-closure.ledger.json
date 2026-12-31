@@ -1484,21 +1484,15 @@
       "part": "a",
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/spec-review-skill.test.ts",
-          "name": "eval-only rows are listed in the coverage report, and only one with neither an eval case nor a waiver is raised as a finding, whatever its spec"
-        }
-      ],
+      "tests": [],
       "deletion": "The coverage brief raising eval-only rows as findings",
-      "mutation": [
-        {
-          "file": ".claude/skills/spec-review/SKILL.md",
-          "text": "listed by story with their eval cases and waivers: one with neither a case nor a waiver is a finding, whatever its spec, quoting the story, with what an eval case would have to show, and any other is listed, not raised.",
-          "replacement": "listed by story with their eval cases and waivers: these are all findings."
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/729",
+        "story": 35,
+        "part": "a"
+      }
     },
     {
       "story": 30,
@@ -1508,9 +1502,12 @@
       "tests": [],
       "deletion": "The coverage reviewer leaving eval-only stories out of its findings",
       "mutation": null,
-      "evalCase": [
-        "evals/cases/spec-review/finds-each-planted-gap-on-its-own-axis"
-      ]
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/729",
+        "story": 35,
+        "part": "b"
+      }
     },
     {
       "story": 31,
