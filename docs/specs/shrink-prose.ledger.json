@@ -41,35 +41,14 @@
       "story": 5,
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/finish-build-skill.test.ts",
-          "name": "the finish-build skill tells an agent whose ticket changed code to spawn comment-sicko on its diff, after the code review and before mutate"
-        },
-        {
-          "file": "tests/finish-build-skill.test.ts",
-          "name": "the root AGENTS.md names both moments to call finish-build, and repeats none of its steps"
-        }
-      ],
+      "tests": [],
       "deletion": "The root AGENTS.md no longer sending an agent to the finish-build skill after acting on the code review, or that skill no longer telling an agent whose ticket changed code in `src/`, `scripts/` or `tests/` to spawn `pstack:comment-sicko` on its diff, after acting on the code review and before `mutate`",
-      "mutation": [
-        {
-          "file": ".claude/skills/finish-build/SKILL.md",
-          "text": "When your ticket changed code in `src/`, `scripts/` or `tests/`, spawn",
-          "replacement": "Spawn"
-        },
-        {
-          "file": ".claude/skills/finish-build/SKILL.md",
-          "text": ", after acting on the code review and before `mutate`. No comment",
-          "replacement": ". No comment"
-        },
-        {
-          "file": "AGENTS.md",
-          "text": ", before you edit the row, and after acting on the code review: it holds the rest of the build.",
-          "replacement": ", before you edit the row."
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/729",
+        "story": 1
+      }
     },
     {
       "story": 6,

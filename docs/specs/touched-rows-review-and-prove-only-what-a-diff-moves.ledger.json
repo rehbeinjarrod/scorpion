@@ -615,44 +615,14 @@
       "story": 22,
       "class": "test",
       "clause": 1,
-      "tests": [
-        {
-          "file": "tests/finish-build-skill.test.ts",
-          "name": "the finish-build skill has an agent commit its work, then run specs pinned --base, after acting on the code review"
-        },
-        {
-          "file": "tests/finish-build-skill.test.ts",
-          "name": "the finish-build skill has one fresh agent, not a fork, call review-ledger with the rows left to judge, and its result committed"
-        },
-        {
-          "file": "tests/finish-build-skill.test.ts",
-          "name": "the root AGENTS.md names both moments to call finish-build, and repeats none of its steps"
-        }
-      ],
+      "tests": [],
       "deletion": "The root AGENTS.md no longer sending an agent to the finish-build skill after acting on the code review, or that skill losing its rule to commit and run `specs pinned --base origin/main` after the code review and, when it leaves rows to judge, have one fresh agent, not a fork, call review-ledger with them and commit its result",
-      "mutation": [
-        {
-          "file": ".claude/skills/finish-build/SKILL.md",
-          "text": "After acting on the code review, `comment-sicko` and `mutate`, commit your work, then run the **proof**, `npm run specs -- pinned --base origin/main`.",
-          "replacement": "After acting on the code review, `comment-sicko` and `mutate`, commit your work, then list the rows you touched."
-        },
-        {
-          "file": ".claude/skills/finish-build/SKILL.md",
-          "text": "spawn one fresh `general-purpose` agent, not a fork, so your context doesn't shape its judgement, and have it call",
-          "replacement": "call"
-        },
-        {
-          "file": ".claude/skills/finish-build/SKILL.md",
-          "text": " Commit what it hands back.",
-          "replacement": ""
-        },
-        {
-          "file": "AGENTS.md",
-          "text": ", before you edit the row, and after acting on the code review: it holds the rest of the build.",
-          "replacement": ", before you edit the row."
-        }
-      ],
-      "evalCase": null
+      "mutation": null,
+      "evalCase": null,
+      "supersededBy": {
+        "issue": "https://github.com/rehbeinjarrod/scorpion/issues/729",
+        "story": 3
+      }
     },
     {
       "story": 23,
