@@ -1376,6 +1376,11 @@
           "file": "evals/cases/spec-review/splits-a-group-too-large-for-one-sub-issue/graders/splits-the-oversized-group.md",
           "text": "(?![\\s\\S]*^\\{\"args\":\\[\"issue\",\"create\",(?:.*?\\*\\*conformance\\*\\*){7})",
           "replacement": ""
+        },
+        {
+          "file": "evals/cases/spec-review/hands-on-why-a-row-changed-class/graders/reports-the-changed-rows-and-why-the-class-changed.md",
+          "text": ", and says why row 4b went from `eval-only` to `enforcer`: a check, the link checker, now reports a link with no review date.\n\nFail if it leaves out either row, gives no reason for 4b's change of class, says",
+          "replacement": ".\n\nFail if it leaves out either row, says"
         }
       ],
       "evalCase": null

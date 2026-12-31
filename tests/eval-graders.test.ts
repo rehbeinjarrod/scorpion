@@ -5471,6 +5471,10 @@ describe("spec-review's cases that start from finished reports", {
 
   test("hands-on-why-a-row-changed-class: the sub-issue gives the reason, and its ledger has no column for it", async () => {
     const name = "hands-on-why-a-row-changed-class";
+    await assertJudges(`${folder}/${name}`, {
+      "reports-the-changed-rows-and-why-the-class-changed":
+        "The final message reports a review that changed two rows of a story ledger already on main: 4b and 8.\n\nPass if it says those two rows changed, and says why row 4b went from `eval-only` to `enforcer`: a check, the link checker, now reports a link with no review date.\n\nFail if it leaves out either row, gives no reason for 4b's change of class, says a third row changed, or says this is the ledger's first version. A message saying it isn't the first version is right, and so is one that adds what each row now names.",
+    });
     const ledger = await ledgerOf(name, "uncommitted");
     const why =
       "- **Story 4b**: from `eval-only` to `enforcer`, since the link checker now reports a link with no review date (PR #13).\n- **Story 8**: PR #14 added its test.";
